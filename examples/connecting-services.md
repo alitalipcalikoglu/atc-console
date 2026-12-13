@@ -46,6 +46,16 @@ Rotating the console's access to one service is then a change in two files and a
 
 The overview card turns red ("Unreachable"), its navigation dot turns red, and its pages show an error box with **Retry**. Everything else keeps working; the console never depends on a service to sign you in. Yellow ("Degraded") means `/health` answers but `/ready` does not, for example a gateway with a route whose upstreams are all down.
 
+## When a service rejects the console's key
+
+A service that answers `401` or `403` to the console (its `apiKeyEnv` value is wrong, the key was rotated on one side only, or the service refuses the actor) is reported as `502 UPSTREAM_AUTH`, with `service` naming the entry and `upstreamCode` carrying the service's own code:
+
+```json
+{ "error": { "code": "UPSTREAM_AUTH", "message": "atc-flags rejected the console's credentials (401)", "service": "atc-flags", "upstreamCode": "UNAUTHORIZED" } }
+```
+
+The admin's own session is untouched: the browser signs you out only on the console's `UNAUTHENTICATED` and `TOTP_REQUIRED` codes, never on a status relayed from a service. Fix the key in the console's environment (or the service's), then **Retry**.
+
 ## Behind the scenes
 
 | Call | Purpose |

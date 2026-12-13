@@ -16,9 +16,13 @@ export class ApiError extends Error {
 
 /**
  * Thin fetch wrapper for the console's own API: same-origin cookies, CSRF header on writes,
- * JSON in/out, typed errors. A 401 on an authenticated call triggers `onUnauthenticated`.
+ * JSON in/out, typed errors. A 401 carrying one of the console's own session codes triggers
+ * `onUnauthenticated`; any other 401 (a service relaying its own) is just an error.
  */
 export class Api {
+  /** Error codes that mean the console session itself is gone or incomplete. */
+  static SESSION_CODES = new Set(['UNAUTHENTICATED', 'TOTP_REQUIRED']);
+
   /** @param {{ onUnauthenticated?: (code: string) => void }} [o] */
   constructor({ onUnauthenticated } = {}) {
     this.onUnauthenticated = onUnauthenticated;
@@ -48,10 +52,15 @@ export class Api {
     try { data = text ? JSON.parse(text) : null; } catch { data = null; }
     if (!res.ok) {
       const err = new ApiError(res.status, data?.error ?? {});
-      if (res.status === 401 && !o.quiet401 && this.onUnauthenticated) this.onUnauthenticated(err.code);
+      if (res.status === 401 && !o.quiet401) this.#unauthenticated(err);
       throw err;
     }
     return data;
+  }
+
+  /** @param {ApiError} err */
+  #unauthenticated(err) {
+    if (Api.SESSION_CODES.has(err.code) && this.onUnauthenticated) this.onUnauthenticated(err.code);
   }
 
   /** @template T @param {string} path @param {{ signal?: AbortSignal, quiet401?: boolean }} [o] @returns {Promise<T>} */
@@ -78,7 +87,7 @@ export class Api {
       let data = null;
       try { data = await res.json(); } catch { data = null; }
       const err = new ApiError(res.status, data?.error ?? {});
-      if (res.status === 401 && this.onUnauthenticated) this.onUnauthenticated(err.code);
+      if (res.status === 401) this.#unauthenticated(err);
       throw err;
     }
     const url = URL.createObjectURL(await res.blob());

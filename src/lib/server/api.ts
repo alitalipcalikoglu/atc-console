@@ -116,6 +116,20 @@ export class ApiResponse {
       && 'code' in error
     )) {
       const serviceError = error as ServiceError;
+      // A service that rejects the console's own key or actor is a misconfiguration between the two
+      // hosts, not the admin's session: it is reported as a bad upstream, never relayed as a 401/403 that
+      // would make the browser sign the admin out.
+      if (serviceError.statusCode === 401 || serviceError.statusCode === 403) {
+        return Response.json({
+          error: {
+            code: 'UPSTREAM_AUTH',
+            message: `${serviceError.service ?? 'the service'} rejected the console's credentials (${serviceError.statusCode})`,
+            service: serviceError.service,
+            upstreamCode: serviceError.code,
+            ...(serviceError.details ? { details: serviceError.details } : {}),
+          },
+        }, { status: 502 });
+      }
       return Response.json({
         error: {
           code: serviceError.code,
