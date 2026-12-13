@@ -1,4 +1,5 @@
 <script>
+  import { FormValidation } from '#lib/client/validation.js';
   /** Create/edit dialog body shared by the list and detail pages. Emits a plain patch/create object. */
   import Dialog from '#lib/components/Dialog.svelte';
   import HelpTip from '#lib/components/HelpTip.svelte';
@@ -6,6 +7,8 @@
   import { t } from '#lib/client/i18n.svelte.js';
   /** @type {{ open: boolean, title: string, submitLabel: string, initial?: any, busy?: boolean, onsubmit: (body: any) => void, onclose: () => void }} */
   let { open, title, submitLabel, initial = null, busy = false, onsubmit, onclose } = $props();
+  /** @type {HTMLFormElement|undefined} */
+  let formEl = $state();
   let url = $state('');
   let slug = $state('');
   let tags = $state('');
@@ -37,7 +40,7 @@
 
 <Dialog help={t('help.dialog.slLink')} {open} {title} {onclose}>
   {#if !initial}<p class="small muted" style="margin-bottom:12px">{t('sl.createDesc')}</p>{/if}
-  <form class="stack" onsubmit={(e) => { e.preventDefault(); submit(); }}>
+  <form {@attach FormValidation.attach} bind:this={formEl} class="stack" onsubmit={(e) => { e.preventDefault(); submit(); }}>
     <div class="field"><FieldLabel for="lf-url" help={t('help.sl.url')}>{t('sl.url')}</FieldLabel><input id="lf-url" class="input" type="url" placeholder="https://" bind:value={url} required /></div>
     {#if !initial}<div class="field"><FieldLabel for="lf-slug" help={t('help.sl.slug')}>{t('sl.slug')} <span class="faint">({t('common.optional')})</span></FieldLabel><input id="lf-slug" class="input mono" bind:value={slug} pattern={'[A-Za-z0-9][A-Za-z0-9_-]{2,63}'} /><span class="hint">{t('sl.slugHint')}</span></div>{/if}
     <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px">
@@ -51,6 +54,6 @@
   </form>
   {#snippet footer()}
     <button class="btn" onclick={onclose} disabled={busy}>{t('common.cancel')}</button>
-    <button class="btn primary" onclick={submit} disabled={busy || !url.trim()}>{submitLabel}</button>
+    <button class="btn primary" onclick={() => formEl?.requestSubmit()} disabled={busy || !url.trim()}>{submitLabel}</button>
   {/snippet}
 </Dialog>

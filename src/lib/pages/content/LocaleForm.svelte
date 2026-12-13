@@ -1,10 +1,13 @@
 <script>
+  import { FormValidation } from '#lib/client/validation.js';
   /** Add a locale (tag + fallback) or change an existing locale's fallback. */
   import Dialog from '#lib/components/Dialog.svelte';
   import FieldLabel from '#lib/components/FieldLabel.svelte';
   import { t } from '#lib/client/i18n.svelte.js';
   /** @type {{ open: boolean, ns: any, locale?: any, busy?: boolean, onsubmit: (locale: string, fallback: string|null) => void, onclose: () => void }} */
   let { open, ns, locale = null, busy = false, onsubmit, onclose } = $props();
+  /** @type {HTMLFormElement|undefined} */
+  let formEl = $state();
   let tag = $state('');
   let fallback = $state('');
   $effect(() => { if (!open) return; tag = locale?.locale ?? ''; fallback = locale?.fallback ?? ''; });
@@ -15,7 +18,7 @@
 </script>
 
 <Dialog help={t('help.dialog.ctLocale')} {open} title={locale ? t('ct.editLocale', { l: locale.locale }) : t('ct.addLocale')} {onclose}>
-  <form class="stack" onsubmit={(e) => { e.preventDefault(); submit(); }}>
+  <form {@attach FormValidation.attach} bind:this={formEl} class="stack" onsubmit={(e) => { e.preventDefault(); submit(); }}>
     {#if !locale}
       <div class="field"><FieldLabel for="cl-tag" help={t('help.ct.locale')}>{t('ct.locale')}</FieldLabel><input id="cl-tag" class="input mono" bind:value={tag} required maxlength="35" placeholder="tr-CY" /><span class="hint">{t('ct.defaultLocaleHint')}</span></div>
     {/if}
@@ -28,6 +31,6 @@
   </form>
   {#snippet footer()}
     <button class="btn" onclick={onclose} disabled={busy}>{t('common.cancel')}</button>
-    <button class="btn primary" onclick={submit} disabled={busy || (!locale && !tag.trim())}>{locale ? t('common.save') : t('ct.addLocale')}</button>
+    <button class="btn primary" onclick={() => formEl?.requestSubmit()} disabled={busy || (!locale && !tag.trim())}>{locale ? t('common.save') : t('ct.addLocale')}</button>
   {/snippet}
 </Dialog>

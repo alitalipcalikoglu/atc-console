@@ -1,10 +1,13 @@
 <script>
+  import { FormValidation } from '#lib/client/validation.js';
   /** Create or edit an index. Editing sends only the fields that changed. */
   import Dialog from '#lib/components/Dialog.svelte';
   import FieldLabel from '#lib/components/FieldLabel.svelte';
   import { t } from '#lib/client/i18n.svelte.js';
   /** @type {{ open: boolean, initial?: any, busy?: boolean, onsubmit: (body: any) => void, onclose: () => void }} */
   let { open, initial = null, busy = false, onsubmit, onclose } = $props();
+  /** @type {HTMLFormElement|undefined} */
+  let formEl = $state();
   let name = $state('');
   let description = $state('');
   let facets = $state('');
@@ -29,8 +32,8 @@
 </script>
 
 <Dialog help={t('help.dialog.seIndex')} {open} title={initial ? t('se.edit') : t('se.create')} {onclose}>
-  <form class="stack" onsubmit={(e) => { e.preventDefault(); submit(); }}>
-    {#if !initial}<div class="field"><FieldLabel for="if-name" help={t('help.se.name')}>{t('se.name')}</FieldLabel><input id="if-name" class="input mono" bind:value={name} required pattern={'[a-z0-9]+([.\\-_][a-z0-9]+)*'} placeholder="products" /><span class="hint">{t('se.nameHint')}</span></div>{/if}
+  <form {@attach FormValidation.attach} bind:this={formEl} class="stack" onsubmit={(e) => { e.preventDefault(); submit(); }}>
+    {#if !initial}<div class="field"><FieldLabel for="if-name" help={t('help.se.name')}>{t('se.name')}</FieldLabel><input id="if-name" class="input mono" bind:value={name} required pattern="[a-z0-9]+([.\-_][a-z0-9]+)*" placeholder="products" /><span class="hint">{t('se.nameHint')}</span></div>{/if}
     <div class="field"><FieldLabel for="if-desc" help={t('help.se.description')}>{t('fl.description')}</FieldLabel><input id="if-desc" class="input" bind:value={description} maxlength="500" /></div>
     <div class="field"><span class="small" style="font-weight:550;color:var(--text-2)">{t('se.weights')}</span>
       <div class="grid" style="grid-template-columns:repeat(3,1fr);gap:10px">
@@ -44,6 +47,6 @@
   </form>
   {#snippet footer()}
     <button class="btn" onclick={onclose} disabled={busy}>{t('common.cancel')}</button>
-    <button class="btn primary" onclick={submit} disabled={busy || !valid}>{initial ? t('common.save') : t('se.create')}</button>
+    <button class="btn primary" onclick={() => formEl?.requestSubmit()} disabled={busy || !valid}>{initial ? t('common.save') : t('se.create')}</button>
   {/snippet}
 </Dialog>

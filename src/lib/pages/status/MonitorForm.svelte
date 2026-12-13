@@ -1,4 +1,5 @@
 <script>
+  import { FormValidation } from '#lib/client/validation.js';
   /** Create a monitor (kind, id + settings) or edit one. A seeded monitor's URL is fixed by MONITOR_SEEDS; the kind is fixed once created. */
   import { untrack } from 'svelte';
   import HelpTip from '#lib/components/HelpTip.svelte';
@@ -7,6 +8,8 @@
   import { t } from '#lib/client/i18n.svelte.js';
   /** @type {{ open: boolean, initial?: any, busy?: boolean, onsubmit: (id: string, body: Record<string, unknown>) => void, onclose: () => void }} */
   let { open, initial = null, busy = false, onsubmit, onclose } = $props();
+  /** @type {HTMLFormElement|undefined} */
+  let formEl = $state();
   /** @type {'http'|'tcp'|'tls'|'dns'|'heartbeat'} */ let kind = $state('http');
   /** @type {'A'|'AAAA'|'CNAME'|'MX'|'TXT'|'NS'} */ let dnsType = $state('A');
   let id = $state('');
@@ -56,7 +59,7 @@
 </script>
 
 <Dialog help={t('help.dialog.stMonitor')} {open} title={initial ? t('stx.edit') : t('stx.create')} {onclose} wide>
-  <form class="stack" onsubmit={(e) => { e.preventDefault(); if (valid) submit(); }}>
+  <form {@attach FormValidation.attach} bind:this={formEl} class="stack" onsubmit={(e) => { e.preventDefault(); if (valid) submit(); }}>
     <div class="grid two-cols">
       {#if !initial}<div class="field"><FieldLabel for="mf-id" help={t('help.st.id')}>{t('stx.id')}</FieldLabel><input id="mf-id" class="input mono" bind:value={id} required placeholder="shop-api" /><span class="hint">{t('stx.idHint')}</span></div>{/if}
       {#if !initial}<div class="field"><FieldLabel for="mf-kind" help={t('help.st.kind')}>{t('stx.kind')}</FieldLabel><select id="mf-kind" class="select" bind:value={kind} onchange={() => { if (kind === 'dns' && url === 'https://') url = ''; else if (kind !== 'dns' && !url) url = 'https://'; }}>{#each ['http', 'tcp', 'tls', 'dns', 'heartbeat'] as k (k)}<option value={k}>{t(`stx.k.${k}`)}</option>{/each}</select><span class="hint">{t('stx.kindHint')}</span></div>{/if}
@@ -87,7 +90,7 @@
   </form>
   {#snippet footer()}
     <button class="btn" onclick={onclose} disabled={busy}>{t('common.cancel')}</button>
-    <button class="btn primary" onclick={submit} disabled={busy || !valid}>{initial ? t('common.save') : t('stx.create')}</button>
+    <button class="btn primary" onclick={() => formEl?.requestSubmit()} disabled={busy || !valid}>{initial ? t('common.save') : t('stx.create')}</button>
   {/snippet}
 </Dialog>
 

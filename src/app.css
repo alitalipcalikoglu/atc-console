@@ -83,6 +83,8 @@ kbd { font-family: var(--mono); font-size: .75rem; border: 1px solid var(--borde
 .btn.icon { padding: 0; width: 36px; } .btn.icon.sm { width: 30px; }
 /* Small controls keep their visual size; the pseudo element extends the tap target to 36 px. */
 .btn.sm, .seg button { position: relative; }
+/* Inline separator between short facts: "latency · uptime · refreshed". */
+.sep::before { content: " · "; white-space: pre; }
 .btn.sm::before, .seg button::before { content: ""; position: absolute; inset: -3px; }
 .seg button::before { inset: -4px 0; }
 .btn svg { width: 18px; height: 18px; flex: none; }

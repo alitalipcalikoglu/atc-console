@@ -18,7 +18,7 @@
     "dev": "vite dev",
     "build": "vite build",
     "preview": "vite preview",
-    "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
+    "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json && npm run lint",
     "smoke:build": "npm run build && node scripts/verify-sveltekit-build.mjs",
     "smoke:runtime": "npm run build && node --disable-warning=ExperimentalWarning scripts/verify-sveltekit-runtime.mjs",
     "smoke:auth": "npm run build && node --disable-warning=ExperimentalWarning scripts/verify-sveltekit-auth.mjs",
@@ -28,8 +28,9 @@
     "smoke:m7": "npm run build && node --disable-warning=ExperimentalWarning scripts/verify-sveltekit-m7.mjs",
     "smoke:browser": "npm run build && node --disable-warning=ExperimentalWarning scripts/verify-sveltekit-m7-browser.mjs",
     "admin": "node --disable-warning=ExperimentalWarning --env-file-if-exists=.env scripts/admin.js",
-    "test": "npm run build && node --disable-warning=ExperimentalWarning --test \"test/**/*.test.js\"",
-    "typecheck": "tsc -p jsconfig.json && npm run check"
+    "test": "npm run lint && npm run build && node --disable-warning=ExperimentalWarning --test \"test/**/*.test.js\"",
+    "typecheck": "tsc -p jsconfig.json && npm run check",
+    "lint": "eslint . --max-warnings 0"
   },
   "dependencies": {
     "@atc-web/atc-service-core": "github:alitalipcalikoglu/atc-service-core#v1.35.0",
@@ -39,14 +40,19 @@
     "yaml": "2.9.1"
   },
   "devDependencies": {
+    "@eslint/js": "10.0.1",
     "@sveltejs/adapter-node": "6.0.0",
     "@sveltejs/kit": "3.0.1",
     "@sveltejs/vite-plugin-svelte": "7.3.1",
     "@types/node": "22.20.3",
+    "eslint": "10.17.0",
+    "eslint-plugin-svelte": "3.24.1",
     "fastify": "5.12.9",
+    "globals": "17.15.0",
     "svelte": "5.57.2",
     "svelte-check": "4.7.6",
     "typescript": "6.0.3",
+    "typescript-eslint": "8.75.0",
     "vite": "8.3.4"
   },
   "imports": {

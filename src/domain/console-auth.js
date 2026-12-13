@@ -1,6 +1,6 @@
 import { SecretBox } from '@atc-web/atc-service-core/secrets';
 import { Totp } from '../crypto/totp.js';
-import { AdminStore } from '../store/admin-store.js';
+/** @import { AdminStore } from '../store/admin-store.js' */
 import { ConsoleError } from './errors.js';
 
 /** @typedef {import('../crypto/totp-keyring.js').TotpKeyring} TotpKeyring */

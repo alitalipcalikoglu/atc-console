@@ -1,5 +1,5 @@
 import { NotifyClient, Schemas } from '#lib/server/m4-contract.js';
-import { jsonRoute, number, record, text } from '#lib/server/m4.js';
+import { jsonRoute, number, record, text, type JsonObject } from '#lib/server/m4.js';
 
 export const GET = jsonRoute({
   auth: 'session', params: Schemas.serviceParams, query: Schemas.paging,
@@ -11,7 +11,7 @@ export const POST = jsonRoute({
   handler: async (context) => {
     // An admin's manual send is operational mail: it must reach an address that unsubscribed from other mail or complained.
     const output = await context.runtime.clients.get(context.params.sid, NotifyClient).send({ ...context.body, transactional: true });
-    record(context, 'atc-notify.message.send', (output as any)?.id ?? null, { service: context.params.sid, channel: context.body.channel, template: context.body.template, to: context.body.to });
+    record(context, 'atc-notify.message.send', (output as JsonObject)?.id ?? null, { service: context.params.sid, channel: context.body.channel, template: context.body.template, to: context.body.to });
     return output;
   },
 });

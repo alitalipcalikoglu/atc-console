@@ -1,4 +1,5 @@
 <script>
+  import { FormValidation } from '#lib/client/validation.js';
   /** Set or replace a subject override: custom windows or a block, optional note and expiry. PUT replaces, so the whole body is sent. */
   import Dialog from '#lib/components/Dialog.svelte';
   import HelpTip from '#lib/components/HelpTip.svelte';
@@ -8,6 +9,8 @@
   import { t } from '#lib/client/i18n.svelte.js';
   /** @type {{ open: boolean, subject?: string, initial?: any, policyLimits?: any[], busy?: boolean, onsubmit: (subject: string, body: any) => void, onclose: () => void }} */
   let { open, subject = '', initial = null, policyLimits = [], busy = false, onsubmit, onclose } = $props();
+  /** @type {HTMLFormElement|undefined} */
+  let formEl = $state();
   let subj = $state('');
   let mode = $state('limits');
   let note = $state('');
@@ -32,7 +35,7 @@
 </script>
 
 <Dialog help={t('help.dialog.rlOverride')} {open} title={initial ? t('rl.editOverride') : t('rl.addOverride')} {onclose}>
-  <form class="stack" onsubmit={(e) => { e.preventDefault(); submit(); }}>
+  <form {@attach FormValidation.attach} bind:this={formEl} class="stack" onsubmit={(e) => { e.preventDefault(); submit(); }}>
     <div class="field"><FieldLabel for="of-subject" help={t('help.rl.subject')}>{t('rl.subject')}</FieldLabel><input id="of-subject" class="input mono" bind:value={subj} maxlength="200" required disabled={Boolean(initial)} placeholder="key_7f3a" /><span class="hint">{t('rl.subjectHint')}</span></div>
     <div class="field"><span class="small" style="font-weight:550;color:var(--text-2)">{t('rl.overrideKind')}<HelpTip text={t('help.rl.overrideKind')} /></span>
       <div class="seg" role="group"><button type="button" aria-pressed={mode === 'limits'} onclick={() => { mode = 'limits'; }}>{t('rl.customLimits')}</button><button type="button" aria-pressed={mode === 'block'} onclick={() => { mode = 'block'; }}>{t('rl.block')}</button></div>
@@ -45,6 +48,6 @@
   </form>
   {#snippet footer()}
     <button class="btn" onclick={onclose} disabled={busy}>{t('common.cancel')}</button>
-    <button class="btn primary" onclick={submit} disabled={busy || !valid}>{t('common.save')}</button>
+    <button class="btn primary" onclick={() => formEl?.requestSubmit()} disabled={busy || !valid}>{t('common.save')}</button>
   {/snippet}
 </Dialog>

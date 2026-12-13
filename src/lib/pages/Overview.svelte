@@ -101,7 +101,7 @@
         </div>
         <div class="foot">
           <span class="grow truncate xs faint">
-            {#if o}{t('overview.latency')} {fmt.ms(o.latencyMs)}{#if o.summary?.uptimeSec != null}{' · '}{t('overview.uptime')} {fmt.duration(o.summary.uptimeSec)}{/if}{#if services.refreshedAt[s.id]}{' · '}<Time value={services.refreshedAt[s.id]} />{/if}{/if}
+            {#if o}{t('overview.latency')} {fmt.ms(o.latencyMs)}{#if o.summary?.uptimeSec != null}<span class="sep"></span>{t('overview.uptime')} {fmt.duration(o.summary.uptimeSec)}{/if}{#if services.refreshedAt[s.id]}<span class="sep"></span><Time value={services.refreshedAt[s.id]} />{/if}{/if}
           </span>
           {#if p.running}<span class="countdown" title="{t('poll.label')}: {p.effectiveSec} s"><Icon name="clock" size={12} />{p.inFlight ? '…' : `${p.countdown}s`}</span>{/if}
           <button class="btn ghost icon sm" onclick={() => refresh(s.id)} disabled={p.inFlight} aria-label="{t('common.refresh')} {s.label}" title={t('common.refresh')}><Icon name="refresh" size={14} /></button>

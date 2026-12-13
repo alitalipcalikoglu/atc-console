@@ -1,4 +1,5 @@
 <script>
+  import { FormValidation } from '#lib/client/validation.js';
   /** One place collection: places, JSON upload, nearby test, clear and delete. */
   import Page from '#lib/components/Page.svelte';
   import HelpTip from '#lib/components/HelpTip.svelte';
@@ -107,9 +108,9 @@
 
       <div class="layout two">
         <Panel title={t('ge.nearby')} bodyClass="stack">
-          <form class="row wrap" style="gap:8px" onsubmit={(e) => { e.preventDefault(); nearby(); }}>
-            <input id="ge-lat" class="input grow mono" style="min-width:110px" bind:value={lat} placeholder="41.0082" aria-label="lat" /><HelpTip text={t('help.ge.lat')} for="ge-lat" />
-            <input id="ge-lng" class="input grow mono" style="min-width:110px" bind:value={lng} placeholder="28.9784" aria-label="lng" /><HelpTip text={t('help.ge.lng')} for="ge-lng" />
+          <form {@attach FormValidation.attach} class="row wrap" style="gap:8px" onsubmit={(e) => { e.preventDefault(); nearby(); }}>
+            <input id="ge-lat" class="input grow mono" style="min-width:110px" bind:value={lat} placeholder="41.0082" aria-label={t('ge.lat')} /><HelpTip text={t('help.ge.lat')} for="ge-lat" />
+            <input id="ge-lng" class="input grow mono" style="min-width:110px" bind:value={lng} placeholder="28.9784" aria-label={t('ge.lng')} /><HelpTip text={t('help.ge.lng')} for="ge-lng" />
             <input id="ge-radius" class="input mono" style="width:84px;flex:none" bind:value={radius} aria-label={t('ge.radius')} /><HelpTip text={t('help.ge.radius')} for="ge-radius" />
             <button type="submit" class="btn" disabled={!nearValid}><Icon name="search" size={16} /><span class="hide-m"> {t('ge.search')}</span></button>
           </form>

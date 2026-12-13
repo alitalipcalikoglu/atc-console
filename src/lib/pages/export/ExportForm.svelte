@@ -1,4 +1,5 @@
 <script>
+  import { FormValidation } from '#lib/client/validation.js';
   /** New export: source, format, the source's own filters and an optional completion e-mail. */
   import { untrack } from 'svelte';
   import HelpTip from '#lib/components/HelpTip.svelte';
@@ -7,6 +8,8 @@
   import { t } from '#lib/client/i18n.svelte.js';
   /** @type {{ open: boolean, sources: any[], busy?: boolean, onsubmit: (body: Record<string, unknown>) => void, onclose: () => void }} */
   let { open, sources, busy = false, onsubmit, onclose } = $props();
+  /** @type {HTMLFormElement|undefined} */
+  let formEl = $state();
   let source = $state('');
   let format = $state(/** @type {'csv'|'ndjson'} */ ('csv'));
   /** @type {Record<string, string>} */ let filters = $state({});
@@ -27,7 +30,7 @@
 </script>
 
 <Dialog help={t('help.dialog.export')} {open} title={t('ex.create')} {onclose}>
-  <form class="stack" onsubmit={(e) => { e.preventDefault(); submit(); }}>
+  <form {@attach FormValidation.attach} bind:this={formEl} class="stack" onsubmit={(e) => { e.preventDefault(); submit(); }}>
     {#if !sources.length}<p class="small muted">{t('ex.noSources')}</p>{:else}
       <div class="field"><FieldLabel for="xf-source" help={t('help.ex.source')}>{t('ex.source')}</FieldLabel>
         <select id="xf-source" class="select" value={source} onchange={(e) => pickSource(/** @type {HTMLSelectElement} */ (e.currentTarget).value)}>{#each sources as s (s.id)}<option value={s.id}>{s.label} ({s.id}){s.personal ? ` · ${t('ex.personal')}` : ''}</option>{/each}</select></div>
@@ -49,7 +52,7 @@
   </form>
   {#snippet footer()}
     <button class="btn" onclick={onclose} disabled={busy}>{t('common.cancel')}</button>
-    <button class="btn primary" onclick={submit} disabled={busy || !source || missing}>{t('ex.create')}</button>
+    <button class="btn primary" onclick={() => formEl?.requestSubmit()} disabled={busy || !source || missing}>{t('ex.create')}</button>
   {/snippet}
 </Dialog>
 

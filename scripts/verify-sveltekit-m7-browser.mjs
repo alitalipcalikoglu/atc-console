@@ -156,8 +156,8 @@ try {
     `--user-data-dir=${join(scratch, 'chrome')}`, '--window-size=1440,900',
     '--host-resolver-rules=MAP * 0.0.0.0, EXCLUDE 127.0.0.1', 'about:blank',
   ], { stdio: ['ignore', 'ignore', 'pipe'] });
-  let chromeOutput = '';
-  chrome.stderr?.on('data', (chunk) => { chromeOutput += chunk; });
+  // Chrome's stderr is drained so a full pipe never blocks it; its content is not needed.
+  chrome.stderr?.resume();
   await waitUntil(async () => (await fetch(`http://127.0.0.1:${debuggerPort}/json/version`)).ok, 'Chrome debugger');
   const target = await fetch(`http://127.0.0.1:${debuggerPort}/json/new?${encodeURIComponent('about:blank')}`, { method: 'PUT' }).then((response) => response.json());
   cdp = new Cdp(target.webSocketDebuggerUrl);

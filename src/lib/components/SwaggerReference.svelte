@@ -28,6 +28,8 @@
     return () => {
       active = false;
       observer?.disconnect();
+      // The nodes removed here were rendered by Swagger UI, not by Svelte.
+      // eslint-disable-next-line svelte/no-dom-manipulating
       host?.replaceChildren();
     };
   });

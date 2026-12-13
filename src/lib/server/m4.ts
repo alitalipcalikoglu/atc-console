@@ -11,11 +11,20 @@ type Auth = 'session' | 'admin';
 type Params = Record<string, string>;
 type Query = Record<string, string | string[] | undefined>;
 
+/**
+ * A JSON object from a service, read by key. Services' responses are typed by their OpenAPI contracts,
+ * not by the console; a route reads the few fields it needs through this type.
+ */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- an index signature of `unknown` cannot be passed to the clients' typed parameters
+export type JsonObject = Record<string, any>;
+
 export type M4Context = {
   runtime: ConsoleRuntime;
   event: RequestEvent;
   params: Params;
   query: Query;
+  // The body has passed the route's Ajv schema; the client method's JSDoc types its fields.
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   body: any;
   admin: AdminRow;
   session: SessionRow;

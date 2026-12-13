@@ -1,4 +1,5 @@
 <script>
+  import { FormValidation } from '#lib/client/validation.js';
   /** Create a key or edit one key's description and per-locale values; only changed locales are sent. */
   import Dialog from '#lib/components/Dialog.svelte';
   import FieldLabel from '#lib/components/FieldLabel.svelte';
@@ -6,6 +7,8 @@
   import { t } from '#lib/client/i18n.svelte.js';
   /** @type {{ open: boolean, ns: any, entry?: any, busy?: boolean, onsubmit: (key: string, body: { description?: string, values?: Record<string, string|null> }) => void, ondelete?: () => void, onreview?: (locale: string, decision: 'approve'|'reject', value: string) => void, onclose: () => void }} */
   let { open, ns, entry = null, busy = false, onsubmit, ondelete, onreview, onclose } = $props();
+  /** @type {HTMLFormElement|undefined} */
+  let formEl = $state();
   let key = $state('');
   let description = $state('');
   /** @type {Record<string, string>} */ let values = $state({});
@@ -31,7 +34,7 @@
 </script>
 
 <Dialog help={t('help.dialog.ctKey')} {open} title={entry ? entry.key : t('ct.addKey')} {onclose} wide>
-  <form class="stack" onsubmit={(e) => { e.preventDefault(); submit(); }}>
+  <form {@attach FormValidation.attach} bind:this={formEl} class="stack" onsubmit={(e) => { e.preventDefault(); submit(); }}>
     {#if !entry}
       <div class="field"><FieldLabel for="ck-key" help={t('help.ct.key')}>{t('ct.key')}</FieldLabel><input id="ck-key" class="input mono" bind:value={key} required maxlength="128" pattern={'[a-z0-9][a-z0-9._\\-]{0,127}'} placeholder="cart.items" /><span class="hint">{t('ct.keyHint')}</span></div>
     {/if}
@@ -54,7 +57,7 @@
   {#snippet footer()}
     {#if entry && ondelete}<button class="btn danger" onclick={ondelete} disabled={busy}>{t('ct.deleteKey')}</button><span class="grow"></span>{/if}
     <button class="btn" onclick={onclose} disabled={busy}>{t('common.cancel')}</button>
-    <button class="btn primary" onclick={submit} disabled={busy || (!entry && !key.trim())}>{entry ? t('common.save') : t('ct.addKey')}</button>
+    <button class="btn primary" onclick={() => formEl?.requestSubmit()} disabled={busy || (!entry && !key.trim())}>{entry ? t('common.save') : t('ct.addKey')}</button>
   {/snippet}
 </Dialog>
 

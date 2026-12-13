@@ -19,7 +19,7 @@ export async function startConsole(options) {
 /** @param {Response} response */
 export async function observed(response) {
   const text = await response.text();
-  let body = null;
+  let body;
   try { body = text ? JSON.parse(text) : null; } catch { body = text; }
   return {
     status: response.status,

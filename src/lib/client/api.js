@@ -48,7 +48,7 @@ export class Api {
     if (res.status === 204) return /** @type {T} */ (null);
     const text = await res.text();
     /** @type {any} */
-    let data = null;
+    let data;
     try { data = text ? JSON.parse(text) : null; } catch { data = null; }
     if (!res.ok) {
       const err = new ApiError(res.status, data?.error ?? {});
@@ -84,7 +84,7 @@ export class Api {
   async download(path, body, filename) {
     const res = await fetch(`/api${path}`, { method: 'POST', headers: { accept: 'application/pdf, application/json', 'content-type': 'application/json', 'x-console-request': '1' }, body: JSON.stringify(body), credentials: 'same-origin' });
     if (!res.ok) {
-      let data = null;
+      let data;
       try { data = await res.json(); } catch { data = null; }
       const err = new ApiError(res.status, data?.error ?? {});
       if (res.status === 401) this.#unauthenticated(err);
@@ -117,7 +117,7 @@ export class Api {
       xhr.upload.onprogress = (e) => { if (e.lengthComputable) onProgress(e.loaded / e.total); };
       xhr.onerror = () => reject(new ApiError(0, { code: 'NETWORK', message: 'network error' }));
       xhr.onload = () => {
-        let data = null;
+        let data;
         try { data = xhr.responseText ? JSON.parse(xhr.responseText) : null; } catch { data = null; }
         if (xhr.status >= 200 && xhr.status < 300) resolve(data);
         else reject(new ApiError(xhr.status, data?.error ?? {}));

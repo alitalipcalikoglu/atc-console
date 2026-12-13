@@ -38,12 +38,10 @@
     catch (e) { toasts.error(e); } finally { busy = false; }
   }
 
-  /** @type {{ ok: boolean, detail: any }|null} */ let drilled = $state(null);
   async function drill() {
     busy = true;
     try {
       const r = /** @type {any} */ (await api.post(`${base}/drill`, {}));
-      drilled = { ok: r.ok, detail: r.detail };
       if (r.ok) toasts.ok(t('bk.drillOk')); else toasts.error(new Error(t('bk.drillBad', { error: r.detail?.error ?? '' })));
       await res.load();
     } catch (e) { toasts.error(e); } finally { busy = false; }

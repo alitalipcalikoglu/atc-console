@@ -1,4 +1,5 @@
 <script>
+  import { FormValidation } from '#lib/client/validation.js';
   /**
    * Create or edit a job. Editing sends only the fields that changed: re-sending an unchanged
    * schedule would recompute the next firing (and reject a one-shot that already fired).
@@ -11,6 +12,8 @@
   import { t, i18n } from '#lib/client/i18n.svelte.js';
   /** @type {{ open: boolean, sid: string, initial?: any, busy?: boolean, targetKeys: string[], timezones: string[], onsubmit: (body: any) => void, onclose: () => void }} */
   let { open, sid, initial = null, busy = false, targetKeys, timezones, onsubmit, onclose } = $props();
+  /** @type {HTMLFormElement|undefined} */
+  let formEl = $state();
   const fmt = $derived(new Fmt(i18n.lang));
   const METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'];
   const browserTz = Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -98,9 +101,9 @@
 </script>
 
 <Dialog help={t('help.dialog.job')} {open} title={initial ? t('sc.edit') : t('sc.create')} {onclose} wide>
-  <form class="stack" onsubmit={(e) => { e.preventDefault(); submit(); }}>
+  <form {@attach FormValidation.attach} bind:this={formEl} class="stack" onsubmit={(e) => { e.preventDefault(); submit(); }}>
     {#if !initial}
-      <div class="field"><FieldLabel for="jf-name" help={t('help.sc.name')}>{t('sc.name')}</FieldLabel><input id="jf-name" class="input mono" bind:value={name} required pattern={'[a-z0-9]+([.\\-_][a-z0-9]+)*'} placeholder="nightly.report" /><span class="hint">{t('sc.nameHint')}</span></div>
+      <div class="field"><FieldLabel for="jf-name" help={t('help.sc.name')}>{t('sc.name')}</FieldLabel><input id="jf-name" class="input mono" bind:value={name} required pattern="[a-z0-9]+([.\-_][a-z0-9]+)*" placeholder="nightly.report" /><span class="hint">{t('sc.nameHint')}</span></div>
     {/if}
     <div class="field"><FieldLabel for="jf-desc" help={t('help.sc.description')}>{t('fl.description')}</FieldLabel><input id="jf-desc" class="input" bind:value={description} maxlength="500" /></div>
 
@@ -138,6 +141,6 @@
   </form>
   {#snippet footer()}
     <button class="btn" onclick={onclose} disabled={busy}>{t('common.cancel')}</button>
-    <button class="btn primary" onclick={submit} disabled={busy || !valid}>{initial ? t('common.save') : t('sc.create')}</button>
+    <button class="btn primary" onclick={() => formEl?.requestSubmit()} disabled={busy || !valid}>{initial ? t('common.save') : t('sc.create')}</button>
   {/snippet}
 </Dialog>

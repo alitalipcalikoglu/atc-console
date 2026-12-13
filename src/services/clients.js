@@ -17,7 +17,8 @@ import { SchedulerClient } from './scheduler-client.js';
 import { SearchClient } from './search-client.js';
 import { ShortlinkClient } from './shortlink-client.js';
 import { WebhookOutClient } from './webhook-out-client.js';
-import { ServiceClient, ServiceError } from './client.js';
+import { ServiceError } from './client.js';
+/** @import { ServiceClient } from './client.js' */
 
 const CLIENT_TYPES = new Map([
   ['NotifyClient', 'atc-notify'], ['AuthClient', 'atc-auth'], ['MediaClient', 'atc-media'],

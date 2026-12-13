@@ -79,10 +79,9 @@ export class ServiceClient {
   /**
    * Hook for a service that verifies the actor name rather than trusting it (flags): add the proof
    * next to `X-Actor`. The base client sends the name alone.
-   * @param {Record<string, string>} headers @param {string} actor
+   * @param {Record<string, string>} _headers @param {string} _actor
    */
-  // eslint-disable-next-line no-unused-vars
-  signActor(headers, actor) {}
+  signActor(_headers, _actor) {}
 
   /**
    * @param {string} method
@@ -140,7 +139,7 @@ export class ServiceClient {
     if (res.status === 204) return /** @type {T} */ (null);
     const text = await res.text();
     /** @type {any} */
-    let data = null;
+    let data;
     try {
       data = text ? JSON.parse(text) : null;
     } catch {

@@ -41,7 +41,7 @@
 
 <div class="shell">
   {#if menuOpen}<button class="nav-backdrop" aria-label={t('common.close')} onclick={() => { menuOpen = false; }}></button>{/if}
-  <nav id="main-nav" class="nav" class:open={menuOpen} aria-label="main">
+  <nav id="main-nav" class={["nav", { open: menuOpen }]} aria-label={t("nav.main")}>
     <a href="/" class="brand"><img src="/icons/icon.svg" alt="" width="28" height="28" /> {t('app.name')}</a>
     <a href="/" aria-current={active('/') ? 'page' : undefined}><Icon name="home" /> {t('nav.overview')}</a>
     <div class="section">{t('nav.services')}</div>

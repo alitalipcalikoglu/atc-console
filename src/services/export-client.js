@@ -74,7 +74,7 @@ export class ExportClient extends ServiceClient {
    * @param {string|null} disposition @param {string} id @param {string} ext
    */
   static fileName(disposition, id, ext) {
-    let name = '';
+    let name;
     const star = /filename\*\s*=\s*UTF-8''([^;]+)/i.exec(disposition ?? '');
     const plain = /filename\s*=\s*"([^"]*)"/i.exec(disposition ?? '') ?? /filename\s*=\s*([^;\s]+)/i.exec(disposition ?? '');
     try { name = star ? decodeURIComponent(star[1]) : plain?.[1] ?? ''; } catch { name = plain?.[1] ?? ''; }

@@ -1,4 +1,5 @@
 <script>
+  import { FormValidation } from '#lib/client/validation.js';
   /** Create or edit a subscription. Editing sends only the fields that changed. */
   import Dialog from '#lib/components/Dialog.svelte';
   import HelpTip from '#lib/components/HelpTip.svelte';
@@ -6,6 +7,8 @@
   import { t } from '#lib/client/i18n.svelte.js';
   /** @type {{ open: boolean, initial?: any, busy?: boolean, onsubmit: (body: any) => void, onclose: () => void }} */
   let { open, initial = null, busy = false, onsubmit, onclose } = $props();
+  /** @type {HTMLFormElement|undefined} */
+  let formEl = $state();
   let name = $state('');
   let description = $state('');
   let url = $state('');
@@ -44,8 +47,8 @@
 </script>
 
 <Dialog help={t('help.dialog.whSubscription')} {open} title={initial ? t('wh.edit') : t('wh.create')} {onclose}>
-  <form class="stack" onsubmit={(e) => { e.preventDefault(); submit(); }}>
-    <div class="field"><FieldLabel for="sf-name" help={t('help.wh.name')}>{t('wh.name')}</FieldLabel><input id="sf-name" class="input mono" bind:value={name} required pattern={'[a-z0-9]+([.\\-_][a-z0-9]+)*'} placeholder="kargocu-a" /><span class="hint">{t('wh.nameHint')}</span></div>
+  <form {@attach FormValidation.attach} bind:this={formEl} class="stack" onsubmit={(e) => { e.preventDefault(); submit(); }}>
+    <div class="field"><FieldLabel for="sf-name" help={t('help.wh.name')}>{t('wh.name')}</FieldLabel><input id="sf-name" class="input mono" bind:value={name} required pattern="[a-z0-9]+([.\-_][a-z0-9]+)*" placeholder="kargocu-a" /><span class="hint">{t('wh.nameHint')}</span></div>
     <div class="field"><FieldLabel for="sf-desc" help={t('help.wh.description')}>{t('fl.description')}</FieldLabel><input id="sf-desc" class="input" bind:value={description} maxlength="500" /></div>
     <div class="field"><FieldLabel for="sf-url" help={t('help.wh.url')}>{t('wh.url')}</FieldLabel><input id="sf-url" class="input mono" type="url" bind:value={url} required placeholder="https://api.partner.example/hooks" /></div>
     <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px">
@@ -57,6 +60,6 @@
   </form>
   {#snippet footer()}
     <button class="btn" onclick={onclose} disabled={busy}>{t('common.cancel')}</button>
-    <button class="btn primary" onclick={submit} disabled={busy || !valid}>{initial ? t('common.save') : t('wh.create')}</button>
+    <button class="btn primary" onclick={() => formEl?.requestSubmit()} disabled={busy || !valid}>{initial ? t('common.save') : t('wh.create')}</button>
   {/snippet}
 </Dialog>

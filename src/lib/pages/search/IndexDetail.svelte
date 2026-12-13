@@ -1,4 +1,5 @@
 <script>
+  import { Html } from '#lib/client/html.js';
   /** Search inside one index: query, facet filters, ranked results with highlights; index and document management. */
   import Page from '#lib/components/Page.svelte';
   import HelpTip from '#lib/components/HelpTip.svelte';
@@ -149,8 +150,10 @@
             <ul class="hits">
               {#each hits as h (h.id)}
                 <li><button class="hit" onclick={() => openDoc(h.id)}>
-                  <div class="row" style="min-width:0"><span class="hit-title truncate">{@html h.highlights?.title ?? h.title}</span>{#if h.score !== null}<span class="xs faint mono hide-m">{t('se.score')} {h.score.toFixed(4)}</span>{/if}</div>
-                  {#if h.highlights?.body}<p class="small muted hit-body">{@html h.highlights.body}</p>{/if}
+                  <!-- eslint-disable svelte/no-at-html-tags -- Html.marks escapes the text; only the service's <mark> tags survive -->
+                  <div class="row" style="min-width:0"><span class="hit-title truncate">{@html Html.marks(h.highlights?.title ?? h.title)}</span>{#if h.score !== null}<span class="xs faint mono hide-m">{t('se.score')} {h.score.toFixed(4)}</span>{/if}</div>
+                  {#if h.highlights?.body}<p class="small muted hit-body">{@html Html.marks(h.highlights.body)}</p>{/if}
+                  <!-- eslint-enable svelte/no-at-html-tags -->
                   <div class="row wrap" style="gap:4px"><code class="xs">{h.id}</code>{#each h.tags as tg (tg)}<span class="badge plain">{tg}</span>{/each}{#each Object.entries(h.attrs) as [k, v] (k)}<span class="badge plain xs">{k}: {attrText(v)}</span>{/each}</div>
                 </button></li>
               {/each}

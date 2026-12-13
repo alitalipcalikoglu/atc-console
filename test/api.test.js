@@ -143,7 +143,7 @@ const fake = createServer((req, res) => {
     if (p === '/v1/events/export') return res.writeHead(200, { 'content-type': 'text/html', 'content-disposition': 'attachment; filename="../../evil name<script>.csv"' }).end('{"seq":1}\n{"seq":2}\n');
     if (p === '/v1/events/e1') return json(200, { event: { id: 'e1', seq: 42, action: 'atc-auth.login', meta: { k: 1 } } });
     if (p === '/media/csv') return res.writeHead(200, { 'content-type': 'text/csv', 'content-length': '12', 'content-disposition': `attachment; filename="auth-export.csv"; filename*=UTF-8''auth-export%20%C3%A7.csv` }).end("id,name\r\n1,a\r\n".slice(0, 12));
-    if (p === '/media/evil') return res.writeHead(200, { 'content-type': 'text/html', 'content-disposition': 'attachment; filename="../../x\"; <b>.html"' }).end('<script>alert(1)</script>');
+    if (p === '/media/evil') return res.writeHead(200, { 'content-type': 'text/html', 'content-disposition': 'attachment; filename="../../x"; <b>.html"' }).end('<script>alert(1)</script>');
     if (p === '/media/gone') return res.writeHead(404).end('{}');
     if (p === '/media/redirect') return res.writeHead(302, { location: 'http://example.com/' }).end();
     if (String(req.headers.authorization).endsWith('x'.repeat(40))) {
@@ -338,7 +338,7 @@ test('filesystem pages, generated assets and frontend/API 404 contracts', async 
   let res = await t.app.inject({ url: '/', headers: { cookie } });
   assert.equal(res.statusCode, 200);
   assert.match(res.body, /<title>[^<]*Console<\/title>/);
-  const asset = /(?:src|href)="((?:\.\/|\/)\_app\/immutable\/[^"]+)"/.exec(res.body)?.[1];
+  const asset = /(?:src|href)="((?:\.\/|\/)_app\/immutable\/[^"]+)"/.exec(res.body)?.[1];
   assert.ok(asset);
   res = await t.app.inject(new URL(asset, `${t.origin}/`).pathname);
   assert.equal(res.statusCode, 200);
@@ -714,7 +714,7 @@ test('scheduler: jobs, detail with runs, run now, patch, runs, cancel, preview, 
   res = await t.app.inject({ url: '/api/services/atc-scheduler/atc-scheduler/runs?status=pending&limit=10', headers: { cookie } });
   assert.equal(seen.at(-1)?.url, '/v1/runs?status=pending&limit=10');
   assert.equal(res.json().items.length, 2);
-  res = await t.app.inject({ url: '/api/services/atc-scheduler/atc-scheduler/jobs/nightly/runs?cursor=20', headers: { cookie } });
+  await t.app.inject({ url: '/api/services/atc-scheduler/atc-scheduler/jobs/nightly/runs?cursor=20', headers: { cookie } });
   assert.equal(seen.at(-1)?.url, '/v1/jobs/nightly/runs?cursor=20');
   assert.equal((await t.app.inject({ url: '/api/services/atc-scheduler/atc-scheduler/runs/8', headers: { cookie: viewer.cookie } })).json().run.status, 'retrying');
   assert.equal((await t.app.inject({ method: 'POST', url: '/api/services/atc-scheduler/atc-scheduler/runs/8/cancel', headers: { cookie: viewer.cookie, ...CSRF } })).statusCode, 403);

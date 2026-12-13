@@ -1,4 +1,5 @@
 <script>
+  import { FormValidation } from '#lib/client/validation.js';
   import Page from '#lib/components/Page.svelte';
   import HelpTip from '#lib/components/HelpTip.svelte';
   import FieldLabel from '#lib/components/FieldLabel.svelte';
@@ -13,6 +14,8 @@
   import { Resource } from '#lib/client/resource.svelte.js';
   import { useSession } from '#lib/client/session.svelte.js';
   const session = useSession();
+  /** @type {HTMLFormElement|undefined} */
+  let disableForm = $state();
   import { theme } from '#lib/client/theme.svelte.js';
   import { i18n, t } from '#lib/client/i18n.svelte.js';
   import { toasts } from '#lib/client/toast.svelte.js';
@@ -64,7 +67,7 @@
         </div>
       </div></div>
 
-      <Panel title={t('account.password')}><form class="stack" onsubmit={changePassword}>
+      <Panel title={t('account.password')}><form {@attach FormValidation.attach} class="stack" onsubmit={changePassword}>
         <div class="field"><FieldLabel for="cp" help={t('help.account.current')}>{t('account.current')}</FieldLabel><input id="cp" class="input" type="password" autocomplete="current-password" bind:value={cur} required /></div>
         <div class="field"><FieldLabel for="np" help={t('help.account.new')}>{t('account.new')}</FieldLabel><input id="np" class="input" type="password" autocomplete="new-password" bind:value={next} required />{#if PasswordHint.weak(next)}<span class="hint warn-text">{t('common.weakPassword')}</span>{/if}</div>
         <div><button class="btn primary" type="submit" disabled={busy || !cur || next.length < 12}>{t('common.save')}</button></div>
@@ -78,8 +81,9 @@
         {#if session.admin?.totpEnabled}
           <div><button class="btn danger" onclick={() => { disableOpen = true; }}>{t('account.disableTotp')}</button></div>
         {:else if enrol}
-          <form class="stack" onsubmit={confirmTotp}>
+          <form {@attach FormValidation.attach} class="stack" onsubmit={confirmTotp}>
             <p class="small">{t('account.scan')}</p>
+            <!-- eslint-disable-next-line svelte/no-at-html-tags -- the SVG is drawn locally by qr.js from the enrolment URI -->
             <div class="qr">{@html enrol.svg}</div>
             <div class="row wrap small"><span class="muted">{t('account.secret')}:</span><code style="word-break:break-all">{enrol.secret}</code><CopyButton text={enrol.secret} /></div>
             <div class="field"><FieldLabel for="tc" help={t('help.account.totpCode')}>{t('login.code')}</FieldLabel><input id="tc" class="input mono" inputmode="numeric" pattern={'[0-9]{6}'} maxlength="6" autocomplete="one-time-code" bind:value={code} required /></div>
@@ -104,11 +108,12 @@
 <Confirm open={othersOpen} title={t('account.logoutOthers')} message={t('account.logoutOthersDesc')} danger confirmLabel={t('account.logoutOthers')} {busy} onconfirm={logoutOthers} oncancel={() => { othersOpen = false; }} />
 <Dialog help={t('help.dialog.disableTotp')} open={disableOpen} title={t('account.disableTotp')} onclose={() => { disableOpen = false; }}>
   <p class="small muted" style="margin-bottom:12px">{t('account.disableTotpDesc')}</p>
-  <div class="stack">
-    <div class="field"><FieldLabel for="dp" help={t('help.account.disablePassword')}>{t('common.password')}</FieldLabel><input id="dp" class="input" type="password" autocomplete="current-password" bind:value={dPassword} /></div>
-    <div class="field"><FieldLabel for="dc" help={t('help.account.disableCode')}>{t('login.code')}</FieldLabel><input id="dc" class="input mono" inputmode="numeric" maxlength="6" bind:value={dCode} /></div>
-  </div>
-  {#snippet footer()}<button class="btn" onclick={() => { disableOpen = false; }}>{t('common.cancel')}</button><button class="btn danger solid" onclick={disableTotp} disabled={busy || !dPassword || dCode.length !== 6}>{t('account.disableTotp')}</button>{/snippet}
+  <form {@attach FormValidation.attach} bind:this={disableForm} class="stack" onsubmit={(e) => { e.preventDefault(); disableTotp(); }}>
+    <div class="field"><FieldLabel for="dp" help={t('help.account.disablePassword')}>{t('common.password')}</FieldLabel><input id="dp" class="input" type="password" autocomplete="current-password" bind:value={dPassword} required /></div>
+    <div class="field"><FieldLabel for="dc" help={t('help.account.disableCode')}>{t('login.code')}</FieldLabel><input id="dc" class="input mono" inputmode="numeric" minlength="6" maxlength="6" pattern="[0-9]{6}" bind:value={dCode} required /></div>
+    <button type="submit" class="sr-only">ok</button>
+  </form>
+  {#snippet footer()}<button class="btn" onclick={() => { disableOpen = false; }}>{t('common.cancel')}</button><button class="btn danger solid" onclick={() => disableForm?.requestSubmit()} disabled={busy}>{t('account.disableTotp')}</button>{/snippet}
 </Dialog>
 
 <style>

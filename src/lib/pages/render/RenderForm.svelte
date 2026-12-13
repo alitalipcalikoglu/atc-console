@@ -1,4 +1,5 @@
 <script>
+  import { FormValidation } from '#lib/client/validation.js';
   /** Queue a background render of a template: file name, where the PDF goes, the data. */
   import Dialog from '#lib/components/Dialog.svelte';
   import FieldLabel from '#lib/components/FieldLabel.svelte';
@@ -7,6 +8,8 @@
   import { t } from '#lib/client/i18n.svelte.js';
   /** @type {{ open: boolean, template: string, version: number, dataText: string, busy?: boolean, onsubmit: (body: { template: string, version: number, data: object, filename?: string, store: boolean }) => void, onclose: () => void }} */
   let { open, template, version, dataText, busy = false, onsubmit, onclose } = $props();
+  /** @type {HTMLFormElement|undefined} */
+  let formEl = $state();
   let filename = $state('');
   let store = $state(false);
   let text = $state('');
@@ -19,7 +22,7 @@
 </script>
 
 <Dialog {open} title={t('rd.queue')} help={t('help.dialog.renderQueue')} {onclose}>
-  <form class="stack" onsubmit={(e) => { e.preventDefault(); submit(); }}>
+  <form {@attach FormValidation.attach} bind:this={formEl} class="stack" onsubmit={(e) => { e.preventDefault(); submit(); }}>
     <p class="small muted no-margin">{t('rd.queueDesc', { template, v: version })}</p>
     <div class="field"><FieldLabel for="rj-name" help={t('help.rd.filename')}>{t('rd.filename')}</FieldLabel><input id="rj-name" class="input" type="text" maxlength="120" placeholder="{template}-v{version}" bind:value={filename} /></div>
     <div class="field"><span class="small field-label">{t('rd.storeInMedia')}<HelpTip text={t('help.rd.store')} /></span><Switch checked={store} label={t('rd.storeInMedia')} onchange={(next) => { store = next; }} /></div>
@@ -27,7 +30,7 @@
   </form>
   {#snippet footer()}
     <button class="btn" type="button" onclick={onclose} disabled={busy}>{t('common.cancel')}</button>
-    <button class="btn primary" type="button" onclick={submit} disabled={busy || !data.value}>{t('rd.queue')}</button>
+    <button class="btn primary" type="button" onclick={() => formEl?.requestSubmit()} disabled={busy || !data.value}>{t('rd.queue')}</button>
   {/snippet}
 </Dialog>
 

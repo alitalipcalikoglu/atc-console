@@ -1,4 +1,5 @@
 <script>
+  import { FormValidation } from '#lib/client/validation.js';
   import Icon from '#lib/components/Icon.svelte';
   import FieldLabel from '#lib/components/FieldLabel.svelte';
   import HelpTip from '#lib/components/HelpTip.svelte';
@@ -51,7 +52,7 @@
 <svelte:head><title>{t('login.title')} · Console</title></svelte:head>
 
 <div class="login-wrap">
-  <form class="card login" onsubmit={session.totpPending ? submitTotp : submit}>
+  <form {@attach FormValidation.attach} class="card login" onsubmit={session.totpPending ? submitTotp : submit}>
     <div class="row" style="margin-bottom:18px"><img src="/icons/icon.svg" alt="" width="36" height="36" style="border-radius:10px" /><div><h1 style="font-size:1.2rem">{session.totpPending ? t('login.totpTitle') : t('login.title')}<HelpTip text={session.totpPending ? t('help.login.totp') : t('help.login.page')} /></h1><p class="small muted">{session.totpPending ? t('login.totpSubtitle') : t('login.subtitle')}</p></div></div>
     {#if session.totpPending}
       <div class="field"><FieldLabel for="code" help={t('help.login.code')}>{t('login.code')}</FieldLabel><input id="code" class="input mono" style="letter-spacing:.3em;font-size:1.3rem;text-align:center" inputmode="numeric" pattern={'[0-9]{6}'} maxlength="6" autocomplete="one-time-code" bind:value={code} required /></div>

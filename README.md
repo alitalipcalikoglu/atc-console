@@ -43,11 +43,12 @@ check follows `PORT`; for a custom port, set and publish the same value (for exa
 `-e PORT=4304 -p 4304:4304`). The empty named `/data` volume is initialized for the unprivileged
 `node` user. A bind-mounted data directory must likewise be writable by that user.
 
-Tests and type check (`node:test`, TypeScript and `svelte-check`):
+Tests, type check and lint (`node:test`, TypeScript, `svelte-check`, ESLint with the Svelte and TypeScript plugins; `npm test` and `npm run check` run the lint first):
 
 ```bash
 npm test
 npm run typecheck
+npm run lint
 ```
 
 ## What you can do

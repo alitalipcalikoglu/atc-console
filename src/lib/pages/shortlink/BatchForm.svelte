@@ -1,4 +1,5 @@
 <script>
+  import { FormValidation } from '#lib/client/validation.js';
   /** Create many links at once: one destination per line (optionally followed by a code), shared tags and redirect kind; shows the per-line outcome. */
   import Dialog from '#lib/components/Dialog.svelte';
   import FieldLabel from '#lib/components/FieldLabel.svelte';
@@ -8,6 +9,8 @@
   import { t } from '#lib/client/i18n.svelte.js';
   /** @type {{ open: boolean, sid: string, busy?: boolean, onsubmit: (body: { links: object[] }) => Promise<any>, onclose: () => void }} */
   let { open, sid, busy = false, onsubmit, onclose } = $props();
+  /** @type {HTMLFormElement|undefined} */
+  let formEl = $state();
   let text = $state('');
   let tags = $state('');
   let permanent = $state(false);
@@ -36,15 +39,15 @@
       </tr>{/each}</tbody>
     </table></div>
   {:else}
-    <form class="stack" onsubmit={(e) => { e.preventDefault(); submit(); }}>
-      <div class="field"><FieldLabel for="sb-lines" help={t('help.sl.batchLines')}>{t('sl.batchLines')}</FieldLabel><textarea id="sb-lines" class="textarea mono" rows="10" placeholder={'https://example.com/spring-sale\nhttps://example.com/docs docs'} bind:value={text} spellcheck="false" aria-invalid={tooMany ? 'true' : undefined}></textarea>{#if tooMany}<span class="error">{t('sl.batchTooMany')}</span>{:else}<span class="xs faint">{t('sl.batchCount', { n: links.length })}</span>{/if}</div>
+    <form {@attach FormValidation.attach} bind:this={formEl} class="stack" onsubmit={(e) => { e.preventDefault(); submit(); }}>
+      <div class="field"><FieldLabel for="sb-lines" help={t('help.sl.batchLines')}>{t('sl.batchLines')}</FieldLabel><textarea id="sb-lines" class="textarea mono" rows="10" placeholder="https://example.com/spring-sale&#10;https://example.com/docs docs" bind:value={text} spellcheck="false" aria-invalid={tooMany ? 'true' : undefined}></textarea>{#if tooMany}<span class="error">{t('sl.batchTooMany')}</span>{:else}<span class="xs faint">{t('sl.batchCount', { n: links.length })}</span>{/if}</div>
       <div class="field"><FieldLabel for="sb-tags" help={t('help.sl.tags')}>{t('sl.tags')}</FieldLabel><input id="sb-tags" class="input" type="text" bind:value={tags} /></div>
       <div class="field"><span class="small field-label">{t('sl.permanent')}<HelpTip text={t('help.sl.permanent')} /></span><Switch checked={permanent} label={t('sl.permanent')} onchange={(next) => { permanent = next; }} /></div>
     </form>
   {/if}
   {#snippet footer()}
     <button class="btn" type="button" onclick={onclose} disabled={busy}>{outcome ? t('common.close') : t('common.cancel')}</button>
-    {#if !outcome}<button class="btn primary" type="button" onclick={submit} disabled={busy || !links.length || tooMany}>{t('sl.batchCreate', { n: links.length })}</button>{/if}
+    {#if !outcome}<button class="btn primary" type="button" onclick={() => formEl?.requestSubmit()} disabled={busy || !links.length || tooMany}>{t('sl.batchCreate', { n: links.length })}</button>{/if}
   {/snippet}
 </Dialog>
 

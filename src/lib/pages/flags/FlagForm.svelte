@@ -1,4 +1,5 @@
 <script>
+  import { FormValidation } from '#lib/client/validation.js';
   /** Create (key + kind + initial values) or edit (description, tags) dialog. */
   import Dialog from '#lib/components/Dialog.svelte';
   import HelpTip from '#lib/components/HelpTip.svelte';
@@ -7,6 +8,8 @@
   import { t } from '#lib/client/i18n.svelte.js';
   /** @type {{ open: boolean, initial?: any, busy?: boolean, onsubmit: (body: any) => void, onclose: () => void }} */
   let { open, initial = null, busy = false, onsubmit, onclose } = $props();
+  /** @type {HTMLFormElement|undefined} */
+  let formEl = $state();
   let key = $state('');
   /** @typedef {'boolean'|'string'|'number'|'json'} Kind */
   let kind = $state(/** @type {Kind} */ ('boolean'));
@@ -29,9 +32,9 @@
 </script>
 
 <Dialog help={t('help.dialog.flag')} {open} title={initial ? t('fl.edit') : t('fl.create')} {onclose}>
-  <form class="stack" onsubmit={(e) => { e.preventDefault(); submit(); }}>
+  <form {@attach FormValidation.attach} bind:this={formEl} class="stack" onsubmit={(e) => { e.preventDefault(); submit(); }}>
     {#if !initial}
-      <div class="field"><FieldLabel for="ff-key" help={t('help.fl.key')}>{t('fl.key')}</FieldLabel><input id="ff-key" class="input mono" bind:value={key} required pattern={'[a-z0-9]+([.\\-_][a-z0-9]+)*'} placeholder="checkout.new" /><span class="hint">{t('fl.keyHint')}</span></div>
+      <div class="field"><FieldLabel for="ff-key" help={t('help.fl.key')}>{t('fl.key')}</FieldLabel><input id="ff-key" class="input mono" bind:value={key} required pattern="[a-z0-9]+([.\-_][a-z0-9]+)*" placeholder="checkout.new" /><span class="hint">{t('fl.keyHint')}</span></div>
       <div class="field"><span class="small" style="font-weight:550;color:var(--text-2)">{t('fl.kind')}<HelpTip text={t('help.fl.kind')} /></span>
         <div class="seg">{#each KINDS as k (k)}<button type="button" aria-pressed={kind === k} onclick={() => pickKind(k)}>{k}</button>{/each}</div></div>
       <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px">
@@ -46,6 +49,6 @@
   </form>
   {#snippet footer()}
     <button class="btn" onclick={onclose} disabled={busy}>{t('common.cancel')}</button>
-    <button class="btn primary" onclick={submit} disabled={busy || (!initial && !key.trim())}>{initial ? t('common.save') : t('fl.create')}</button>
+    <button class="btn primary" onclick={() => formEl?.requestSubmit()} disabled={busy || (!initial && !key.trim())}>{initial ? t('common.save') : t('fl.create')}</button>
   {/snippet}
 </Dialog>

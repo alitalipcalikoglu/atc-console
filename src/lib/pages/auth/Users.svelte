@@ -1,4 +1,5 @@
 <script>
+  import { FormValidation } from '#lib/client/validation.js';
   import LinkRow from '#lib/components/LinkRow.svelte';
   import Page from '#lib/components/Page.svelte';
   import FieldLabel from '#lib/components/FieldLabel.svelte';
@@ -31,6 +32,8 @@
   import { toasts } from '#lib/client/toast.svelte.js';
   /** @type {{ sid: string }} */
   let { sid } = $props();
+  /** @type {HTMLFormElement|undefined} */
+  let formEl = $state();
   const service = $derived(poller.for(sid));
   $effect(() => service.subscribe(() => Promise.all([list.load(), summary.load()])));
   const refreshNow = () => service.trigger();
@@ -111,7 +114,7 @@
 
 <Dialog help={t('help.dialog.authCreate')} open={createOpen} title={t('auth.createUser')} onclose={() => { createOpen = false; }}>
   <p class="small muted" style="margin-bottom:12px">{t('auth.createDesc')}</p>
-  <form class="stack" onsubmit={(e) => { e.preventDefault(); create(); }}>
+  <form {@attach FormValidation.attach} bind:this={formEl} class="stack" onsubmit={(e) => { e.preventDefault(); create(); }}>
     <div class="field"><FieldLabel for="ne" help={t('help.auth.email')}>{t('common.email')}</FieldLabel><input id="ne" class="input" type="email" bind:value={nEmail} required /></div>
     <div class="field"><FieldLabel for="nn" help={t('help.auth.name')}>{t('common.name')} <span class="faint">({t('common.optional')})</span></FieldLabel><input id="nn" class="input" bind:value={nName} /></div>
     <div class="field"><FieldLabel for="np" help={t('help.auth.password')}>{t('common.password')}</FieldLabel><input id="np" class="input" type="password" autocomplete="new-password" bind:value={nPassword} required minlength="10" /></div>
@@ -119,6 +122,6 @@
   </form>
   {#snippet footer()}
     <button class="btn" onclick={() => { createOpen = false; }}>{t('common.cancel')}</button>
-    <button class="btn primary" onclick={create} disabled={busy || !nEmail || !nPassword}>{t('auth.createUser')}</button>
+    <button class="btn primary" onclick={() => formEl?.requestSubmit()} disabled={busy || !nEmail || !nPassword}>{t('auth.createUser')}</button>
   {/snippet}
 </Dialog>

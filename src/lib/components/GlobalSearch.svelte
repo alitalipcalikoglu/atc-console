@@ -1,4 +1,5 @@
 <script>
+  import { FormValidation } from '#lib/client/validation.js';
   /** Global search (Ctrl/Cmd+K): jump to any console page, open a resource by its id, or list its audit events. Rendered outside the app bar (its sticky header would trap the fixed backdrop); the app bar button binds `open`. */
   import Dialog from './Dialog.svelte';
   import Icon from './Icon.svelte';
@@ -66,7 +67,7 @@
 <svelte:window onkeydown={onkey} />
 
 <Dialog {open} title={t('links.search')} help={t('help.search.dialog')} onclose={() => { open = false; q = ''; }}>
-  <form onsubmit={submit} class="row" style="gap:4px">
+  <form {@attach FormValidation.attach} onsubmit={submit} class="row" style="gap:4px">
     <input id="global-search" class="input grow" type="search" autocomplete="off" placeholder={t('links.placeholder')} bind:value={q} aria-label={t('links.search')} />
     <HelpTip text={t('help.search.query')} for="global-search" />
   </form>

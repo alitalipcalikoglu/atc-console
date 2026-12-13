@@ -1,4 +1,5 @@
 <script>
+  import { FormValidation } from '#lib/client/validation.js';
   /** One policy: windows, hourly decisions, overrides, top consumers and a subject lookup with reset. */
   import Page from '#lib/components/Page.svelte';
   import HelpTip from '#lib/components/HelpTip.svelte';
@@ -148,7 +149,7 @@
       <div class="layout two">
         <div class="stack">
           <Panel title={t('rl.lookup')} bodyClass="stack">
-            <form class="row" style="gap:8px" onsubmit={(e) => { e.preventDefault(); lookup(); }}>
+            <form {@attach FormValidation.attach} class="row" style="gap:8px" onsubmit={(e) => { e.preventDefault(); lookup(); }}>
               <input id="rl-lookup" class="input grow mono" bind:value={lookupInput} placeholder={t('rl.subjectPlaceholder')} aria-label={t('rl.subject')} maxlength="200" /><HelpTip text={t('help.rl.lookup')} for="rl-lookup" />
               <button type="submit" class="btn" disabled={!lookupInput.trim()}><Icon name="search" size={16} /><span class="hide-m"> {t('rl.lookupBtn')}</span></button>
             </form>

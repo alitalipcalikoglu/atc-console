@@ -12,7 +12,7 @@ test('fixture safety oracle: migration fixtures contain no credentials or machin
     /console_session=[A-Za-z0-9_-]+/,
     /\b(?:[0-9a-fA-F]{64})\b/,
     /JBSWY3DPEHPK3PXP/,
-    /(?:passwordHash|apiKey|encryptionKey|privateKey)"\s*:\s*"[^\"]+/i,
+    /(?:passwordHash|apiKey|encryptionKey|privateKey)"\s*:\s*"[^"]+/i,
   ];
   for (const name of fixtures) {
     const contents = readFileSync(new URL(name, fixtureDir), 'utf8');

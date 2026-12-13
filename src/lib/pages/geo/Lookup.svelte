@@ -1,4 +1,5 @@
 <script>
+  import { FormValidation } from '#lib/client/validation.js';
   import LinkRow from '#lib/components/LinkRow.svelte';
   /** Geo service home: IP, phone and distance lookups, the IP database, place collections. */
   import Page from '#lib/components/Page.svelte';
@@ -109,7 +110,7 @@
   <div class="layout two">
     <div class="stack">
       <Panel title={t('ge.ipLookup')} bodyClass="stack">
-        <form class="row" style="gap:8px" onsubmit={(e) => { e.preventDefault(); lookupIp(); }}>
+        <form {@attach FormValidation.attach} class="row" style="gap:8px" onsubmit={(e) => { e.preventDefault(); lookupIp(); }}>
           <input id="ge-ip" class="input grow mono" bind:value={ip} placeholder="81.5.6.7, 2a02:6b8::1" aria-label={t('ge.ip')} maxlength="64" /><HelpTip text={t('help.ge.ip')} for="ge-ip" />
           <button type="submit" class="btn" disabled={!ip.trim() || ipBusy}><Icon name="search" size={16} /><span class="hide-m"> {t('ge.lookup')}</span></button>
         </form>
@@ -133,7 +134,7 @@
       </Panel>
 
       <Panel title={t('ge.phone')} bodyClass="stack">
-        <form class="row" style="gap:8px" onsubmit={(e) => { e.preventDefault(); lookupPhone(); }}>
+        <form {@attach FormValidation.attach} class="row" style="gap:8px" onsubmit={(e) => { e.preventDefault(); lookupPhone(); }}>
           <input id="ge-phone" class="input grow mono" bind:value={phone} placeholder="+90 532 123 45 67" aria-label={t('ge.phone')} maxlength="40" /><HelpTip text={t('help.ge.phone')} for="ge-phone" />
           <input id="ge-phone-country" class="input mono" style="width:72px;flex:none" bind:value={phoneCountry} placeholder="TR" aria-label={t('ge.country')} maxlength="3" /><HelpTip text={t('help.ge.phoneCountry')} for="ge-phone-country" />
           <button type="submit" class="btn" disabled={!phone.trim()}><Icon name="search" size={16} /><span class="hide-m"> {t('ge.lookup')}</span></button>
@@ -150,7 +151,7 @@
       </Panel>
 
       <Panel title={t('ge.distance')} bodyClass="stack">
-        <form class="row wrap" style="gap:8px" onsubmit={(e) => { e.preventDefault(); lookupDistance(); }}>
+        <form {@attach FormValidation.attach} class="row wrap" style="gap:8px" onsubmit={(e) => { e.preventDefault(); lookupDistance(); }}>
           <input id="ge-from" class="input grow mono" style="min-width:150px" bind:value={from} placeholder="41.0082, 28.9784" aria-label={t('ge.from')} /><HelpTip text={t('help.ge.from')} for="ge-from" />
           <input id="ge-to" class="input grow mono" style="min-width:150px" bind:value={to} placeholder="39.9334, 32.8597" aria-label={t('ge.to')} /><HelpTip text={t('help.ge.to')} for="ge-to" />
           <button type="submit" class="btn" disabled={!distValid}><Icon name="route" size={16} /><span class="hide-m"> {t('ge.compute')}</span></button>

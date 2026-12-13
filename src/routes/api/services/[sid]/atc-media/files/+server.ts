@@ -1,5 +1,5 @@
 import { MediaClient, Schemas } from '#lib/server/m4-contract.js';
-import { jsonRoute, number, record, text } from '#lib/server/m4.js';
+import { jsonRoute, number, record, text, type JsonObject } from '#lib/server/m4.js';
 import { CONSOLE_UPLOAD_LIMIT_BYTES, specialRoute, UploadStream, uploadTooLarge } from '#lib/server/m5.js';
 export const GET = jsonRoute({ auth: 'session', params: Schemas.serviceParams, query: Schemas.mediaFilesQuery, handler: ({ runtime, params, query }) => runtime.clients.get(params.sid, MediaClient).listFiles({ limit: number(query.limit), cursor: text(query.cursor), owner: text(query.owner) }) });
 
@@ -13,7 +13,7 @@ export const PUT = specialRoute({
     const upload = UploadStream.limit(context.event.request.body);
     const signal = AbortSignal.any([context.event.request.signal, upload.signal]);
     const client = context.runtime.clients.get(context.params.sid, MediaClient);
-    let output: any;
+    let output: JsonObject;
     try {
       output = await client.upload(upload.body, {
         name: text(context.query.name),
