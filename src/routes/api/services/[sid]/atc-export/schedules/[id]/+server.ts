@@ -1,0 +1,5 @@
+import { ExportClient, Schemas } from '#lib/server/m4-contract.js';
+import { jsonRoute, record } from '#lib/server/m4.js';
+export const GET = jsonRoute({ auth: 'session', params: Schemas.exportScheduleParams, handler: ({ runtime, params }) => runtime.clients.get(params.sid, ExportClient).schedule(params.id) });
+export const PATCH = jsonRoute({ auth: 'admin', params: Schemas.exportScheduleParams, body: Schemas.exportSchedulePatch, handler: async (context) => { const output = await context.runtime.clients.get(context.params.sid, ExportClient).patchSchedule(context.params.id, context.body); record(context, 'atc-export.schedule.update', context.params.id, { service: context.params.sid, fields: Object.keys(context.body) }); return output; } });
+export const DELETE = jsonRoute({ auth: 'admin', params: Schemas.exportScheduleParams, status: 204, handler: async (context) => { await context.runtime.clients.get(context.params.sid, ExportClient).deleteSchedule(context.params.id); record(context, 'atc-export.schedule.delete', context.params.id, { service: context.params.sid }); } });

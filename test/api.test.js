@@ -59,6 +59,7 @@ const fake = createServer((req, res) => {
       if (p === '/v1/templates/invoice' && req.method === 'DELETE') return res.writeHead(204).end();
       if (p === '/v1/templates/invoice/versions') return json(201, { version: { version: 3, layout: JSON.parse(body).layout } });
       if (p === '/v1/templates/invoice/versions/2') return json(200, { version: { version: 2, layout: { blocks: [] } } });
+      if (p === '/v1/templates/invoice/preview' && req.method === 'POST') return JSON.parse(body).version === 99 ? json(404, { error: { code: 'VERSION_NOT_FOUND', message: 'no such version' } }) : res.writeHead(200, { 'content-type': 'application/pdf', 'content-length': '8', 'x-render-pages': '2', 'x-render-version': '2', 'x-render-sample-data': JSON.parse(body).data ? 'false' : 'true', 'content-disposition': 'inline; filename="x.html"' }).end('%PDF-1.7');
       const RJ = 'rnd_mv8abcde0123456789abcdef';
       const job = (/** @type {object} */ extra) => ({ id: RJ, status: 'succeeded', template: 'invoice', version: 2, filename: 'inv-7', store: false, createdBy: 'atc-console', createdAt: '2026-10-16T00:00:00.000Z', startedAt: null, finishedAt: null, pages: 1, bytes: 8, error: null, result: { download: `/v1/renders/${RJ}/pdf` }, ...extra });
       if (p === '/v1/fonts') return json(200, { default: 'dejavu', items: ['dejavu', 'inter'], nextCursor: null });
@@ -193,6 +194,13 @@ const fake = createServer((req, res) => {
       if (p === '/v1/sources') return json(200, { items: [{ id: 'atc-auth', label: 'Users', formats: ['csv', 'ndjson'], columns: ['id'], filters: { email: { type: 'string' } } }] });
       if (p === '/v1/exports' && req.method === 'GET') return json(200, { items: [{ id: E, source: 'atc-auth', status: 'succeeded' }], nextCursor: null });
       if (p === '/v1/exports' && req.method === 'POST') return json(202, { export: { id: E, ...JSON.parse(body), status: 'queued' } });
+      // v1.40: schedules.
+      const SCH = 'sch_mv8abcde0123456789abcdef';
+      if (p === '/v1/schedules' && req.method === 'GET') return json(200, { items: [{ id: SCH, cron: '0 6 * * *', source: 'atc-auth', format: 'xlsx', enabled: true, nextRunAt: '2026-12-15T06:00:00.000Z', lastRunAt: null, lastJobId: null, lastError: null, runs: 0 }], nextCursor: null });
+      if (p === '/v1/schedules' && req.method === 'POST') return json(201, { schedule: { id: SCH, ...JSON.parse(body), enabled: JSON.parse(body).enabled ?? true } });
+      if (p === `/v1/schedules/${SCH}` && req.method === 'GET') return json(200, { schedule: { id: SCH, cron: '0 6 * * *' } });
+      if (p === `/v1/schedules/${SCH}` && req.method === 'PATCH') return json(200, { schedule: { id: SCH, ...JSON.parse(body) } });
+      if (p === `/v1/schedules/${SCH}` && req.method === 'DELETE') return res.writeHead(204).end();
       if (p === `/v1/exports/${E}` && req.method === 'GET') return json(200, { export: { id: E, status: 'succeeded' } });
       if (p === `/v1/exports/${E}` && req.method === 'DELETE') return res.writeHead(204).end();
       if (p === `/v1/exports/${E}/cancel`) return json(200, { export: { id: E, status: 'cancelled' } });
@@ -213,6 +221,17 @@ const fake = createServer((req, res) => {
       if (p === '/v1/namespaces/web/keys/nav.home' && req.method === 'PUT') return json(200, { created: false, mismatched: [], key: { key: 'nav.home' } });
       if (p === '/v1/namespaces/web/keys/nav.home' && req.method === 'DELETE') return res.writeHead(204).end();
       if (p === '/v1/namespaces/web/import') return json(200, { locale: 'tr', added: 2, updated: 0, unchanged: 1, invalidCount: 1, invalid: [{ key: 'x', reason: 'bad' }] });
+      // v1.40: history, comments, machine translation, assignment, review list, release diff, translation memory.
+      if (p === '/v1/namespaces/web/keys/nav.home/history') return json(200, { items: [{ id: 3, locale: 'en', value: 'Home', actor: 'ali', at: '2026-12-01T10:00:00.000Z', reason: 'edit' }], nextCursor: '2' });
+      if (p === '/v1/namespaces/web/keys/nav.home/comments' && req.method === 'GET') return json(200, { items: [{ id: 7, author: 'ali', text: 'check tone', mediaId: null, createdAt: '2026-12-01T10:00:00.000Z' }], nextCursor: null });
+      if (p === '/v1/namespaces/web/keys/nav.home/comments' && req.method === 'POST') return json(201, { comment: { id: 8, author: 'atc-console', ...JSON.parse(body), mediaId: JSON.parse(body).mediaId ?? null, createdAt: '2026-12-01T10:00:00.000Z' } });
+      if (p === '/v1/namespaces/web/keys/nav.home/comments/7' && req.method === 'DELETE') return res.writeHead(204).end();
+      if (p === '/v1/namespaces/web/keys/nav.home/comments/9' && req.method === 'DELETE') return json(403, { error: { code: 'FORBIDDEN', message: 'not the author' } });
+      if (p === '/v1/namespaces/web/keys/nav.home/mt') return JSON.parse(body).target === 'xx' ? json(503, { error: { code: 'MT_UNAVAILABLE', message: 'no MT_URL' } }) : json(201, { result: 'added', locale: JSON.parse(body).target, sourceLocale: 'en', key: { key: 'nav.home' } });
+      if (decodeURIComponent(p) === '/v1/namespaces/web/reviews/nav.home:tr' && req.method === 'PATCH') return json(200, { review: { id: 'nav.home:tr', assignee: JSON.parse(body).assignee } });
+      if (p === '/v1/reviews') return json(200, { items: [{ id: 'nav.home:tr', namespace: 'web', key: 'nav.home', locale: 'tr', state: 'pending', origin: 'mt', assignee: 'ali' }], nextCursor: null });
+      if (p === '/v1/namespaces/web/releases/1/diff/2') return json(200, { namespace: 'web', from: 1, to: 2, added: [{ key: 'a', locale: 'en', value: 'A' }], removed: [], changed: [{ key: 'nav.home', locale: 'en', from: 'Home', to: 'Start' }], truncated: false });
+      if (p === '/v1/tm') return json(200, { items: [{ namespace: 'web', key: 'nav.home', score: 0.8, source: 'Home page', target: 'Ana sayfa', targetReview: 'approved' }], nextCursor: null });
       if (p === '/v1/namespaces/web/export/tr') return json(200, { namespace: 'web', locale: 'tr', source: 'draft', release: null, strings: { 'nav.home': 'Ana sayfa' } });
       if (p === '/v1/namespaces/web/publish') return json(201, { release: { number: 4 } });
       if (p === '/v1/namespaces/web/rollback') return json(201, { release: { number: 5, rollbackOf: JSON.parse(body).release } });
@@ -271,6 +290,11 @@ const fake = createServer((req, res) => {
     if (p === '/v1/indexes/products' && req.method === 'GET') return json(200, { index: { name: 'products', documents: 150, facets: ['brand'] } });
     if (p === '/v1/indexes/products' && req.method === 'PATCH') return json(200, { index: { name: 'products', facets: ['color'] } });
     if (p === '/v1/indexes/products' && req.method === 'DELETE') return res.writeHead(204).end();
+    // v1.40: synonyms, stop-words, optimize and integrity.
+    if (p === '/v1/indexes/products/synonyms' && req.method === 'PUT') return json(200, { index: { name: 'products', synonyms: JSON.parse(body).groups } });
+    if (p === '/v1/indexes/products/stopwords' && req.method === 'PUT') return json(200, { index: { name: 'products', stopwords: JSON.parse(body).words } });
+    if (p === '/v1/indexes/products/optimize' && req.method === 'POST') return json(200, { index: 'products', terms: 120, trigrams: 900, durationMs: 41 });
+    if (p === '/v1/indexes/products/integrity' && req.method === 'GET') return json(200, { index: 'products', status: 'ok', message: null });
     if (p === '/v1/indexes/products/clear') return json(200, { removed: 150 });
     if (p === '/v1/indexes/products/search') return json(200, { total: 1, nextCursor: null, items: [{ id: 'p1', title: 'x', highlights: { title: '<mark>x</mark>' } }], facets: { brand: [] }, query: JSON.parse(body).q });
     if (p === '/v1/indexes/products/documents' && req.method === 'GET') return json(200, { items: [{ id: 'p1' }], total: 1 });
@@ -342,7 +366,7 @@ let origin = '';
 before(async () => {
   await new Promise((r) => fake.listen(0, '127.0.0.1', () => r(undefined)));
   origin = `http://127.0.0.1:${/** @type {any} */ (fake.address()).port}`;
-  t = await testConsole({ urls: { notify: origin, auth: origin, media: origin, gateway: origin, audit: origin, shortlink: origin, flags: origin, scheduler: origin, 'webhook-out': origin, search: origin, ratelimit: origin, geo: origin, content: origin, export: origin, render: origin, queue: origin, backup: origin, status: origin, payments: origin }, env: { RATE_LIMIT_MAX: '60' } });
+  t = await testConsole({ urls: { notify: origin, auth: origin, media: origin, gateway: origin, audit: origin, shortlink: origin, flags: origin, scheduler: origin, 'webhook-out': origin, search: origin, ratelimit: origin, geo: origin, content: origin, export: origin, render: origin, queue: origin, backup: origin, status: origin, payments: origin }, env: { RATE_LIMIT_MAX: '120' } });
 });
 after(async () => { await t.app.close(); fake.close(); });
 
@@ -1120,7 +1144,7 @@ test('export: sources, list, create, get, cancel, retry, download, delete (audit
   assert.deepEqual([res.json().items[0].id, seen.at(-1)?.url], [E, '/v1/exports?status=succeeded&source=atc-auth&limit=20']);
   assert.equal((await t.app.inject({ url: `${B}/exports?status=done`, headers: { cookie } })).statusCode, 400);
   assert.equal((await t.app.inject({ method: 'POST', url: `${B}/exports`, headers: { cookie: viewer.cookie, ...CSRF }, payload: { source: 'atc-auth', format: 'csv' } })).statusCode, 403);
-  assert.equal((await t.app.inject({ method: 'POST', url: `${B}/exports`, headers: { cookie, ...CSRF }, payload: { source: 'atc-auth', format: 'xlsx' } })).statusCode, 400);
+  assert.equal((await t.app.inject({ method: 'POST', url: `${B}/exports`, headers: { cookie, ...CSRF }, payload: { source: 'atc-auth', format: 'html' } })).statusCode, 400);
   res = await t.app.inject({ method: 'POST', url: `${B}/exports`, headers: { cookie, ...CSRF }, payload: { source: 'atc-auth', format: 'csv', filters: { email: 'a@b.co' }, notifyEmail: 'ops@example.com' } });
   assert.deepEqual([res.statusCode, res.json().export.id, JSON.parse(seen.at(-1)?.body ?? '{}').filters], [202, E, { email: 'a@b.co' }]);
   assert.equal((await t.app.inject({ url: `${B}/exports/${E}`, headers: { cookie } })).json().export.status, 'succeeded');
@@ -1583,4 +1607,111 @@ test('v1.39: ratelimit algorithms, blocks and bulk reset; geo reverse, CIDR, tim
   const web = gw.routes.web;
   assert.deepEqual([web.inflight, web.wsOpen, web.wsTotal, web.retries, web.retryBudgetExhausted], [2, 1, 5, { 502: 3, connect: 1 }, 4]);
   assert.deepEqual(overview.items.find((/** @type {any} */ i) => i.id === 'atc-ratelimit').summary.dryRunByPolicy, { api: 9 });
+});
+
+test('v1.40: search synonyms, stop-words, optimize and integrity; content history, comments, MT, assignment, diff and memory; export schedules; render stored-version preview', async () => {
+  const { cookie } = await signIn(t);
+  const viewer = await signIn(t, { username: 'viewer40', role: 'viewer' });
+  seen.length = 0;
+  // Audit forwarding to the fake is asynchronous: look for the request to the service, not for the last one seen.
+  const last = (/** @type {string} */ prefix) => [...seen].reverse().find((r) => String(r.url).startsWith(prefix));
+  // ---- search
+  const S = '/api/services/atc-search/atc-search/indexes/products';
+  let res = await t.app.inject({ method: 'PUT', url: `${S}/synonyms`, headers: { cookie, ...CSRF }, payload: { groups: [['tv', 'televizyon']] } });
+  assert.equal(res.statusCode, 200, res.body);
+  assert.deepEqual([res.statusCode, JSON.parse(String(last('/v1/indexes/products/synonyms')?.body))], [200, { groups: [['tv', 'televizyon']] }]);
+  assert.equal((await t.app.inject({ method: 'PUT', url: `${S}/synonyms`, headers: { cookie, ...CSRF }, payload: { groups: [['solo']] } })).statusCode, 400, 'a group needs two entries');
+  assert.equal((await t.app.inject({ method: 'PUT', url: `${S}/synonyms`, headers: { cookie: viewer.cookie, ...CSRF }, payload: { groups: [] } })).statusCode, 403);
+  res = await t.app.inject({ method: 'PUT', url: `${S}/stopwords`, headers: { cookie, ...CSRF }, payload: { words: ['ve', 'ile'] } });
+  assert.deepEqual([res.statusCode, res.json().index.stopwords], [200, ['ve', 'ile']]);
+  assert.equal((await t.app.inject({ method: 'PUT', url: `${S}/stopwords`, headers: { cookie, ...CSRF }, payload: { words: [''] } })).statusCode, 400);
+  assert.equal((await t.app.inject({ method: 'POST', url: `${S}/optimize`, headers: { cookie: viewer.cookie, ...CSRF } })).statusCode, 403);
+  assert.deepEqual((await t.app.inject({ method: 'POST', url: `${S}/optimize`, headers: { cookie, ...CSRF } })).json(), { index: 'products', terms: 120, trigrams: 900, durationMs: 41 });
+  assert.equal((await t.app.inject({ url: `${S}/integrity`, headers: { cookie: viewer.cookie } })).statusCode, 403, 'the check is admin-only');
+  assert.equal((await t.app.inject({ url: `${S}/integrity`, headers: { cookie } })).json().status, 'ok');
+  assert.equal((await t.app.inject({ method: 'PATCH', url: S, headers: { cookie, ...CSRF }, payload: { typoTolerance: true } })).statusCode, 200);
+  assert.equal((await t.app.inject({ method: 'POST', url: `${S}/search`, headers: { cookie, ...CSRF }, payload: { q: 'title:foo', filters: { price: ['gte:10'] }, typo: false } })).statusCode, 200);
+
+  // ---- content
+  const C = '/api/services/atc-content/atc-content';
+  const K = `${C}/namespaces/web/keys/nav.home`;
+  res = await t.app.inject({ url: `${K}/history?locale=en&limit=20&cursor=3`, headers: { cookie: viewer.cookie } });
+  assert.deepEqual([res.statusCode, res.json().items[0].reason, last('/v1/namespaces/web/keys/nav.home/history')?.url], [200, 'edit', '/v1/namespaces/web/keys/nav.home/history?locale=en&limit=20&cursor=3']);
+  assert.equal((await t.app.inject({ url: `${K}/history?locale=%20`, headers: { cookie } })).statusCode, 400);
+  assert.equal((await t.app.inject({ url: `${K}/comments`, headers: { cookie: viewer.cookie } })).json().items[0].author, 'ali');
+  res = await t.app.inject({ method: 'POST', url: `${K}/comments`, headers: { cookie, ...CSRF }, payload: { text: 'use informal tone', mediaId: 'med_1' } });
+  assert.deepEqual([res.statusCode, res.json().comment.id], [201, 8]);
+  assert.equal((await t.app.inject({ method: 'POST', url: `${K}/comments`, headers: { cookie, ...CSRF }, payload: { text: '' } })).statusCode, 400);
+  assert.equal((await t.app.inject({ method: 'POST', url: `${K}/comments`, headers: { cookie: viewer.cookie, ...CSRF }, payload: { text: 'x' } })).statusCode, 403);
+  assert.equal((await t.app.inject({ method: 'DELETE', url: `${K}/comments/7`, headers: { cookie, ...CSRF } })).statusCode, 204);
+  res = await t.app.inject({ method: 'DELETE', url: `${K}/comments/9`, headers: { cookie, ...CSRF } });
+  assert.deepEqual([res.statusCode, res.json().error.code], [502, 'UPSTREAM_AUTH'], 'a service 403 (not the comment\'s author) reaches the page as the console\'s upstream-auth error');
+  assert.equal((await t.app.inject({ method: 'DELETE', url: `${K}/comments/abc`, headers: { cookie, ...CSRF } })).statusCode, 400);
+  res = await t.app.inject({ method: 'POST', url: `${K}/mt`, headers: { cookie, ...CSRF }, payload: { target: 'tr' } });
+  assert.deepEqual([res.statusCode, res.json().result], [201, 'added'], 'the service status is relayed');
+  res = await t.app.inject({ method: 'POST', url: `${K}/mt`, headers: { cookie, ...CSRF }, payload: { target: 'xx' } });
+  assert.deepEqual([res.statusCode, res.json().error.code], [503, 'MT_UNAVAILABLE']);
+  assert.equal((await t.app.inject({ method: 'POST', url: `${K}/mt`, headers: { cookie: viewer.cookie, ...CSRF }, payload: { target: 'tr' } })).statusCode, 403);
+  res = await t.app.inject({ method: 'PATCH', url: `${C}/namespaces/web/reviews/${encodeURIComponent('nav.home:tr')}`, headers: { cookie, ...CSRF }, payload: { assignee: 'ayse' } });
+  assert.deepEqual([res.statusCode, res.json().review.assignee], [200, 'ayse']);
+  assert.equal((await t.app.inject({ method: 'PATCH', url: `${C}/namespaces/web/reviews/${encodeURIComponent('nav.home:tr')}`, headers: { cookie, ...CSRF }, payload: { assignee: null } })).statusCode, 200);
+  assert.equal((await t.app.inject({ method: 'PATCH', url: `${C}/namespaces/web/reviews/nav.home`, headers: { cookie, ...CSRF }, payload: { assignee: 'x' } })).statusCode, 400, 'the id is key:locale');
+  res = await t.app.inject({ url: `${C}/reviews?assignee=ali&state=pending&namespace=web&limit=50`, headers: { cookie: viewer.cookie } });
+  assert.deepEqual([res.statusCode, res.json().items[0].origin, last('/v1/reviews')?.url], [200, 'mt', '/v1/reviews?assignee=ali&state=pending&namespace=web&limit=50']);
+  assert.equal((await t.app.inject({ url: `${C}/reviews?state=open`, headers: { cookie } })).statusCode, 400);
+  res = await t.app.inject({ url: `${C}/namespaces/web/releases/1/diff/2`, headers: { cookie: viewer.cookie } });
+  assert.deepEqual([res.statusCode, res.json().changed[0].to, res.json().truncated], [200, 'Start', false]);
+  assert.equal((await t.app.inject({ url: `${C}/namespaces/web/releases/0/diff/2`, headers: { cookie } })).statusCode, 400);
+  res = await t.app.inject({ url: `${C}/tm?q=Home%20page&source=en&target=tr`, headers: { cookie: viewer.cookie } });
+  assert.deepEqual([res.statusCode, res.json().items[0].target, last('/v1/tm')?.url], [200, 'Ana sayfa', '/v1/tm?q=Home+page&source=en&target=tr']);
+  assert.equal((await t.app.inject({ url: `${C}/tm?q=x&source=en`, headers: { cookie } })).statusCode, 400, 'target is required');
+  assert.deepEqual((await t.app.inject({ url: `${C}/info`, headers: { cookie: viewer.cookie } })).json(), { capabilities: ['x'] }, 'only the capability list of /v1/info');
+  res = await t.app.inject({ method: 'POST', url: `${C}/namespaces/web/import?dryRun=true`, headers: { cookie, ...CSRF }, payload: { locale: 'tr', strings: { a: 'b' }, mode: 'replace' } });
+  assert.deepEqual([res.statusCode, last('/v1/namespaces/web/import')?.url, JSON.parse(String(last('/v1/namespaces/web/import')?.body)).mode], [200, '/v1/namespaces/web/import?dryRun=true', 'replace']);
+  assert.equal((await t.app.inject({ method: 'POST', url: `${C}/namespaces/web/import`, headers: { cookie, ...CSRF }, payload: { locale: 'tr', strings: {}, mode: 'wipe' } })).statusCode, 400);
+  assert.equal((await t.app.inject({ method: 'POST', url: `${C}/namespaces/web/import?dryRun=maybe`, headers: { cookie, ...CSRF }, payload: { locale: 'tr', strings: {} } })).statusCode, 400);
+  await t.app.inject({ url: `${C}/namespaces?limit=10&cursor=web`, headers: { cookie } });
+  assert.equal(last('/v1/namespaces?')?.url, '/v1/namespaces?limit=10&cursor=web');
+
+  // ---- export
+  const X = '/api/services/atc-export/atc-export';
+  const SCH = 'sch_mv8abcde0123456789abcdef';
+  assert.equal((await t.app.inject({ url: `${X}/schedules?enabled=true&limit=10`, headers: { cookie: viewer.cookie } })).json().items[0].format, 'xlsx');
+  assert.equal((await t.app.inject({ url: `${X}/schedules?enabled=yes`, headers: { cookie } })).statusCode, 400);
+  const sched = { name: 'daily', cron: '0 6 * * *', source: 'atc-auth', format: 'csv', columns: [{ key: 'id', header: 'ID' }], compress: 'gzip', csv: { delimiter: ';', bom: true } };
+  res = await t.app.inject({ method: 'POST', url: `${X}/schedules`, headers: { cookie, ...CSRF }, payload: sched });
+  assert.deepEqual([res.statusCode, res.json().schedule.id, JSON.parse(String(last('/v1/schedules')?.body))], [201, SCH, sched]);
+  assert.equal((await t.app.inject({ method: 'POST', url: `${X}/schedules`, headers: { cookie: viewer.cookie, ...CSRF }, payload: sched })).statusCode, 403);
+  assert.equal((await t.app.inject({ method: 'POST', url: `${X}/schedules`, headers: { cookie, ...CSRF }, payload: { ...sched, csv: { delimiter: '|' } } })).statusCode, 400);
+  assert.equal((await t.app.inject({ method: 'POST', url: `${X}/schedules`, headers: { cookie, ...CSRF }, payload: { ...sched, columns: [] } })).statusCode, 400);
+  assert.equal((await t.app.inject({ method: 'POST', url: `${X}/schedules`, headers: { cookie, ...CSRF }, payload: { source: 'atc-auth', format: 'csv' } })).statusCode, 400, 'cron is required');
+  assert.equal((await t.app.inject({ url: `${X}/schedules/${SCH}`, headers: { cookie: viewer.cookie } })).json().schedule.cron, '0 6 * * *');
+  res = await t.app.inject({ method: 'PATCH', url: `${X}/schedules/${SCH}`, headers: { cookie, ...CSRF }, payload: { enabled: false, columns: null, compress: null, name: null } });
+  assert.deepEqual([res.statusCode, JSON.parse(String(last(`/v1/schedules/${SCH}`)?.body))], [200, { enabled: false, columns: null, compress: null, name: null }]);
+  assert.equal((await t.app.inject({ method: 'PATCH', url: `${X}/schedules/${SCH}`, headers: { cookie, ...CSRF }, payload: {} })).statusCode, 400);
+  assert.equal((await t.app.inject({ method: 'DELETE', url: `${X}/schedules/${SCH}`, headers: { cookie: viewer.cookie, ...CSRF } })).statusCode, 403);
+  assert.equal((await t.app.inject({ method: 'DELETE', url: `${X}/schedules/${SCH}`, headers: { cookie, ...CSRF } })).statusCode, 204);
+  assert.equal((await t.app.inject({ url: `${X}/schedules/exp_mv8abcde0123456789abcdef`, headers: { cookie } })).statusCode, 400, 'a schedule id has the sch_ prefix');
+  res = await t.app.inject({ method: 'POST', url: `${X}/exports`, headers: { cookie, ...CSRF }, payload: { source: 'atc-auth', format: 'xlsx', columns: [{ key: 'id' }], compress: 'gzip' } });
+  assert.equal(res.statusCode, 202, res.body);
+  await t.app.inject({ url: `${X}/exports?scheduleId=${SCH}&cursor=abc_opaque.cursor`, headers: { cookie } });
+  assert.equal(last('/v1/exports?')?.url, `/v1/exports?scheduleId=${SCH}&cursor=abc_opaque.cursor`, 'an opaque cursor passes unchanged');
+
+  // ---- render
+  const R = '/api/services/atc-render/atc-render/templates/invoice/preview';
+  res = await t.app.inject({ method: 'POST', url: R, headers: { cookie, ...CSRF }, payload: {} });
+  assert.deepEqual([res.statusCode, res.headers['content-type'], res.headers['x-render-sample-data'], res.headers['x-render-pages'], res.headers['cache-control']], [200, 'application/pdf', 'true', '2', 'no-store']);
+  assert.match(String(res.headers['content-disposition']), /^attachment; filename="invoice-preview.pdf"$/);
+  assert.match(String(res.headers['content-security-policy']), /sandbox/);
+  assert.equal(res.body, '%PDF-1.7');
+  assert.equal((await t.app.inject({ method: 'POST', url: R, headers: { cookie, ...CSRF }, payload: { data: { a: 1 }, version: 2, pdfa: true } })).headers['x-render-sample-data'], 'false');
+  res = await t.app.inject({ method: 'POST', url: R, headers: { cookie, ...CSRF }, payload: { version: 99 } });
+  assert.deepEqual([res.statusCode, res.json().error.code], [404, 'VERSION_NOT_FOUND']);
+  assert.equal((await t.app.inject({ method: 'POST', url: R, headers: { cookie: viewer.cookie, ...CSRF }, payload: {} })).statusCode, 403);
+  assert.equal((await t.app.inject({ method: 'POST', url: R, headers: { cookie, ...CSRF }, payload: { version: 0 } })).statusCode, 400);
+
+  const log = (await t.app.inject({ url: '/api/audit?limit=100', headers: { cookie } })).json().items;
+  const actions = new Set(log.map((/** @type {any} */ e) => e.action));
+  for (const a of ['atc-search.index.synonyms', 'atc-search.index.stopwords', 'atc-search.index.optimize', 'atc-search.index.integrity', 'atc-content.comment.create', 'atc-content.comment.delete', 'atc-content.translation.mt', 'atc-content.review.assign', 'atc-export.schedule.create', 'atc-export.schedule.update', 'atc-export.schedule.delete', 'atc-render.template.preview']) assert.ok(actions.has(a), `audited: ${a}`);
+  assert.deepEqual(log.find((/** @type {any} */ e) => e.action === 'atc-search.index.synonyms').meta, { service: 'atc-search', groups: 1 }, 'counts only, never the words');
 });

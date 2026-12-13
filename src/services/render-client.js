@@ -58,6 +58,23 @@ export class RenderClient extends ServiceClient {
     return res;
   }
 
+  /**
+   * Render a stored template version (latest unless `version`); without `data` the service uses the
+   * version's sample data. The PDF response is returned for relaying; errors keep the service's code.
+   * @param {string} name @param {{ version?: number, data?: object, pdfa?: boolean }} body
+   * @returns {Promise<Response>}
+   */
+  async previewTemplate(name, body) {
+    const res = await this.request('POST', `/v1/templates/${RenderClient.seg(name)}/preview`, { body, timeoutMs: 60_000, headers: { accept: 'application/pdf, application/json' } });
+    if (!res.ok) {
+      const text = await res.text();
+      let data;
+      try { data = JSON.parse(text); } catch { data = null; }
+      throw new ServiceError(data?.error?.message ?? `${this.def.id} responded ${res.status}`, { statusCode: res.status, code: data?.error?.code, details: data?.error?.details, service: this.def.id });
+    }
+    return res;
+  }
+
   fonts() {
     return this.json('GET', '/v1/fonts');
   }

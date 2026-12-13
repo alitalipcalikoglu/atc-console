@@ -21,8 +21,9 @@ export class ContentClient extends ServiceClient {
     return this.json('GET', '/v1/stats');
   }
 
-  namespaces() {
-    return this.json('GET', '/v1/namespaces');
+  /** One page ordered by name (the service defaults to 200). @param {Record<string, string|number|undefined>} [q] */
+  namespaces(q = {}) {
+    return this.json('GET', `/v1/namespaces?${ContentClient.params(q, ['limit', 'cursor'])}`);
   }
 
   /** @param {object} body */
@@ -80,9 +81,54 @@ export class ContentClient extends ServiceClient {
     return this.json('DELETE', `/v1/namespaces/${ContentClient.seg(ns)}/keys/${ContentClient.seg(key)}`);
   }
 
-  /** @param {string} ns @param {{ locale: string, strings: object }} body */
-  importLocale(ns, body) {
-    return this.json('POST', `/v1/namespaces/${ContentClient.seg(ns)}/import`, { body });
+  /** `dryRun` runs the import and rolls it back. @param {string} ns @param {{ locale: string, strings: object, mode?: 'merge'|'replace' }} body @param {boolean} [dryRun] */
+  importLocale(ns, body, dryRun = false) {
+    return this.json('POST', `/v1/namespaces/${ContentClient.seg(ns)}/import${dryRun ? '?dryRun=true' : ''}`, { body });
+  }
+
+  /** @param {string} ns @param {string} key @param {Record<string, string|number|undefined>} q */
+  history(ns, key, q) {
+    return this.json('GET', `/v1/namespaces/${ContentClient.seg(ns)}/keys/${ContentClient.seg(key)}/history?${ContentClient.params(q, ['locale', 'limit', 'cursor'])}`);
+  }
+
+  /** @param {string} ns @param {string} key @param {Record<string, string|number|undefined>} q */
+  comments(ns, key, q) {
+    return this.json('GET', `/v1/namespaces/${ContentClient.seg(ns)}/keys/${ContentClient.seg(key)}/comments?${ContentClient.params(q, ['limit', 'cursor'])}`);
+  }
+
+  /** @param {string} ns @param {string} key @param {{ text: string, mediaId?: string }} body */
+  addComment(ns, key, body) {
+    return this.json('POST', `/v1/namespaces/${ContentClient.seg(ns)}/keys/${ContentClient.seg(key)}/comments`, { body });
+  }
+
+  /** @param {string} ns @param {string} key @param {string} id */
+  deleteComment(ns, key, id) {
+    return this.json('DELETE', `/v1/namespaces/${ContentClient.seg(ns)}/keys/${ContentClient.seg(key)}/comments/${ContentClient.seg(id)}`);
+  }
+
+  /** Machine translation of the default value into `target` (503 MT_UNAVAILABLE without a hook). `status` 201 = added. @param {string} ns @param {string} key @param {{ target: string, overwrite?: boolean }} body */
+  translate(ns, key, body) {
+    return this.jsonWithStatus('POST', `/v1/namespaces/${ContentClient.seg(ns)}/keys/${ContentClient.seg(key)}/mt`, { body });
+  }
+
+  /** @param {string} ns @param {string} id `<key>:<locale>` @param {{ assignee: string|null }} body */
+  assignReview(ns, id, body) {
+    return this.json('PATCH', `/v1/namespaces/${ContentClient.seg(ns)}/reviews/${ContentClient.seg(id)}`, { body });
+  }
+
+  /** @param {Record<string, string|number|undefined>} q */
+  reviews(q) {
+    return this.json('GET', `/v1/reviews?${ContentClient.params(q, ['assignee', 'state', 'namespace', 'limit', 'cursor'])}`);
+  }
+
+  /** @param {string} ns @param {number|string} a @param {number|string} b */
+  diff(ns, a, b) {
+    return this.json('GET', `/v1/namespaces/${ContentClient.seg(ns)}/releases/${a}/diff/${b}`);
+  }
+
+  /** Translation memory suggestions. @param {Record<string, string|number|undefined>} q */
+  memory(q) {
+    return this.json('GET', `/v1/tm?${ContentClient.params(q, ['q', 'source', 'target', 'limit'])}`);
   }
 
   /** @param {string} ns @param {string} locale @param {Record<string, string|undefined>} q */

@@ -15,7 +15,7 @@ export class ExportClient extends ServiceClient {
 
   /** @param {Record<string, string|number|undefined>} q */
   list(q) {
-    return this.json('GET', `/v1/exports?${ExportClient.params(q, ['status', 'source', 'limit', 'cursor'])}`);
+    return this.json('GET', `/v1/exports?${ExportClient.params(q, ['status', 'source', 'scheduleId', 'limit', 'cursor'])}`);
   }
 
   /** @param {object} body */
@@ -80,6 +80,31 @@ export class ExportClient extends ServiceClient {
     try { name = star ? decodeURIComponent(star[1]) : plain?.[1] ?? ''; } catch { name = plain?.[1] ?? ''; }
     name = name.split(/[\\/]/).pop()?.replace(/[^A-Za-z0-9._-]+/g, '_').replace(/^[._]+/, '').slice(0, 120) ?? '';
     return name || `${id}.${ext}`;
+  }
+
+  /** @param {Record<string, string|number|undefined>} q */
+  schedules(q) {
+    return this.json('GET', `/v1/schedules?${ExportClient.params(q, ['enabled', 'source', 'limit', 'cursor'])}`);
+  }
+
+  /** @param {object} body */
+  createSchedule(body) {
+    return this.json('POST', '/v1/schedules', { body });
+  }
+
+  /** @param {string} id */
+  schedule(id) {
+    return this.json('GET', `/v1/schedules/${encodeURIComponent(id)}`);
+  }
+
+  /** @param {string} id @param {object} body */
+  patchSchedule(id, body) {
+    return this.json('PATCH', `/v1/schedules/${encodeURIComponent(id)}`, { body });
+  }
+
+  /** @param {string} id */
+  deleteSchedule(id) {
+    return this.json('DELETE', `/v1/schedules/${encodeURIComponent(id)}`);
   }
 
   /** @param {string} id */

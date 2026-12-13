@@ -1,0 +1,3 @@
+import { ContentClient, Schemas } from '#lib/server/m4-contract.js';
+import { jsonRoute, record } from '#lib/server/m4.js';
+export const PATCH = jsonRoute({ auth: 'admin', params: Schemas.contentReviewItemParams, body: Schemas.contentAssign, handler: async (context) => { const output = await context.runtime.clients.get(context.params.sid, ContentClient).assignReview(context.params.id, context.params.sub, context.body); record(context, 'atc-content.review.assign', `${context.params.id}/${context.params.sub}`, { service: context.params.sid, assignee: context.body.assignee }); return output; } });

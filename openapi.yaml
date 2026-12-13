@@ -6622,6 +6622,8 @@ paths:
                 language:
                   type: string
                   enum: [none, tr]
+                typoTolerance:
+                  type: boolean
       responses:
         "201":
           description: Created; the body is search's own create response. console declares no response schema for this
@@ -6735,6 +6737,8 @@ paths:
                 language:
                   type: string
                   enum: [none, tr]
+                typoTolerance:
+                  type: boolean
       responses:
         "200":
           description: Pass-through of the search service's own `PATCH /v1/indexes/{name}` response body, relayed
@@ -6906,6 +6910,9 @@ paths:
                     - relevance
                     - newest
                     - oldest
+                typo:
+                  type: boolean
+                  description: Typo correction; omitted means the index's `typoTolerance`.
       responses:
         "200":
           description: Pass-through of the search service's own `POST /v1/indexes/{name}/search` response body, relayed
@@ -7121,6 +7128,243 @@ paths:
       responses:
         "204":
           description: Deleted. console discards search's response body.
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/ProxyNotFound"
+        "502":
+          $ref: "#/components/responses/Unreachable"
+        default:
+          $ref: "#/components/responses/DownstreamDefault"
+  /api/services/{sid}/atc-search/indexes/{id}/synonyms:
+    put:
+      operationId: atc-console.atc-search.indexes.synonyms
+      tags:
+        - atc-search
+      summary: Replace the synonym groups of an index.
+      description: >-
+        Typed pass-through to the **search** service instance named by `sid` — console relays this to its `PUT
+        /v1/indexes/{name}/synonyms`. There is no generic proxy anywhere in console: this route is hand-written,
+        individually schema-validated and individually role-gated.
+  
+  
+  
+        Requires the `admin` role (`requireAdmin`): a signed-in `viewer` gets `403 FORBIDDEN`.
+  
+  
+  
+        Replaces the whole list (`[]` removes every group). Each group holds 2-20 entries; at most 1 000 groups.
+        This route accepts bodies up to 2 MiB. The activity log keeps the group count, never the words.
+  
+  
+  
+        Recorded in console's own activity log (`GET /api/audit`).
+      parameters:
+        - $ref: "#/components/parameters/SidParam"
+        - $ref: "#/components/parameters/IdParam"
+        - $ref: "#/components/parameters/CsrfHeader"
+      x-required-role: admin
+      x-stack-visibility: operator
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - groups
+              properties:
+                groups:
+                  type: array
+                  maxItems: 1000
+                  items:
+                    type: array
+                    minItems: 2
+                    maxItems: 20
+                    items:
+                      type: string
+                      minLength: 1
+                      maxLength: 100
+      responses:
+        "200":
+          description: Pass-through of the search service's own `PUT /v1/indexes/{name}/synonyms` response body, relayed
+            unchanged. See the search service's own OpenAPI document for the authoritative body.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PassThrough"
+          x-stack-contract-confidence: low
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/ProxyNotFound"
+        "502":
+          $ref: "#/components/responses/Unreachable"
+        default:
+          $ref: "#/components/responses/DownstreamDefault"
+  /api/services/{sid}/atc-search/indexes/{id}/stopwords:
+    put:
+      operationId: atc-console.atc-search.indexes.stopwords
+      tags:
+        - atc-search
+      summary: Replace the stop-words of an index.
+      description: >-
+        Typed pass-through to the **search** service instance named by `sid` — console relays this to its `PUT
+        /v1/indexes/{name}/stopwords`. There is no generic proxy anywhere in console: this route is
+        hand-written, individually schema-validated and individually role-gated.
+  
+  
+  
+        Requires the `admin` role (`requireAdmin`): a signed-in `viewer` gets `403 FORBIDDEN`.
+  
+  
+  
+        Replaces the whole list (`[]` removes every word); at most 1 000 words. This route accepts bodies up to
+        2 MiB.
+  
+  
+  
+        Recorded in console's own activity log (`GET /api/audit`).
+      parameters:
+        - $ref: "#/components/parameters/SidParam"
+        - $ref: "#/components/parameters/IdParam"
+        - $ref: "#/components/parameters/CsrfHeader"
+      x-required-role: admin
+      x-stack-visibility: operator
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - words
+              properties:
+                words:
+                  type: array
+                  maxItems: 1000
+                  items:
+                    type: string
+                    minLength: 1
+                    maxLength: 100
+      responses:
+        "200":
+          description: Pass-through of the search service's own `PUT /v1/indexes/{name}/stopwords` response body,
+            relayed unchanged. See the search service's own OpenAPI document for the authoritative body.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PassThrough"
+          x-stack-contract-confidence: low
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/ProxyNotFound"
+        "502":
+          $ref: "#/components/responses/Unreachable"
+        default:
+          $ref: "#/components/responses/DownstreamDefault"
+  /api/services/{sid}/atc-search/indexes/{id}/optimize:
+    post:
+      operationId: atc-console.atc-search.indexes.optimize
+      tags:
+        - atc-search
+      summary: Optimize the full-text table and vacuum the index's trigram rows.
+      description: >-
+        Typed pass-through to the **search** service instance named by `sid` — console relays this to its `POST
+        /v1/indexes/{name}/optimize`. There is no generic proxy anywhere in console: this route is hand-written,
+        individually schema-validated and individually role-gated.
+  
+  
+  
+        Requires the `admin` role (`requireAdmin`): a signed-in `viewer` gets `403 FORBIDDEN`.
+  
+  
+  
+        Synchronous and blocking: the service holds its write lock for the whole run, so run it off-peak. The
+        full-text table is shared by every index.
+  
+  
+  
+        Recorded in console's own activity log (`GET /api/audit`).
+      parameters:
+        - $ref: "#/components/parameters/SidParam"
+        - $ref: "#/components/parameters/IdParam"
+        - $ref: "#/components/parameters/CsrfHeader"
+      x-required-role: admin
+      x-stack-visibility: operator
+      responses:
+        "200":
+          description: Pass-through of the search service's own `POST /v1/indexes/{name}/optimize` response body,
+            relayed unchanged. See the search service's own OpenAPI document for the authoritative body.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PassThrough"
+          x-stack-contract-confidence: low
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/ProxyNotFound"
+        "502":
+          $ref: "#/components/responses/Unreachable"
+        default:
+          $ref: "#/components/responses/DownstreamDefault"
+  /api/services/{sid}/atc-search/indexes/{id}/integrity:
+    get:
+      operationId: atc-console.atc-search.indexes.integrity
+      tags:
+        - atc-search
+      summary: Run the FTS5 integrity check.
+      description: >-
+        Typed pass-through to the **search** service instance named by `sid` — console relays this to its `GET
+        /v1/indexes/{name}/integrity`. There is no generic proxy anywhere in console: this route is
+        hand-written, individually schema-validated and individually role-gated.
+  
+  
+  
+        Requires the `admin` role (`requireAdmin`): a signed-in `viewer` gets `403 FORBIDDEN`.
+  
+  
+  
+        The answer is `ok` or `corrupted` (with SQLite's message) and covers every index: the full-text table is
+        shared.
+  
+  
+  
+        Recorded in console's own activity log (`GET /api/audit`).
+      parameters:
+        - $ref: "#/components/parameters/SidParam"
+        - $ref: "#/components/parameters/IdParam"
+      x-required-role: admin
+      x-stack-visibility: operator
+      responses:
+        "200":
+          description: Pass-through of the search service's own `GET /v1/indexes/{name}/integrity` response body,
+            relayed unchanged. See the search service's own OpenAPI document for the authoritative body.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PassThrough"
+          x-stack-contract-confidence: low
         "400":
           $ref: "#/components/responses/ValidationFailed"
         "401":
@@ -9316,6 +9560,14 @@ paths:
         Requires any signed-in session (`requireSession`); both `admin` and `viewer` may call it.
       parameters:
         - $ref: "#/components/parameters/SidParam"
+        - name: limit
+          in: query
+          required: false
+          schema: {"type":"string","pattern":"^([1-9]|[1-9][0-9]|[1-4][0-9][0-9]|500)$"}
+        - name: cursor
+          in: query
+          required: false
+          schema: {"type":"string","pattern":"^[a-z][a-z0-9-]{0,63}$"}
       x-required-role: session
       x-stack-visibility: operator
       responses:
@@ -9787,6 +10039,11 @@ paths:
       parameters:
         - $ref: "#/components/parameters/SidParam"
         - $ref: "#/components/parameters/IdParam"
+        - name: dryRun
+          in: query
+          required: false
+          description: "true runs the import and rolls it back: the report shows what would change, nothing is stored."
+          schema: {"type":"string","enum":["true","false"]}
         - $ref: "#/components/parameters/CsrfHeader"
       x-required-role: admin
       x-stack-visibility: operator
@@ -9794,7 +10051,7 @@ paths:
         required: true
         content:
           application/json:
-            schema: {"type":"object","additionalProperties":false,"required":["locale","strings"],"properties":{"locale":{"type":"string","minLength":2,"maxLength":35,"pattern":"^[A-Za-z0-9-]+$"},"strings":{"type":"object"}}}
+            schema: {"type":"object","additionalProperties":false,"required":["locale","strings"],"properties":{"locale":{"type":"string","minLength":2,"maxLength":35,"pattern":"^[A-Za-z0-9-]+$"},"strings":{"type":"object"},"mode":{"type":"string","enum":["merge","replace"]}}}
       responses:
         "200":
           description: Pass-through of the content service's own `POST /v1/namespaces/{ns}/import` response body, relayed
@@ -10143,7 +10400,12 @@ paths:
         - name: cursor
           in: query
           required: false
-          schema: {"type":"string","pattern":"^exp_[0-9a-z]{6,12}[0-9a-f]{16}$"}
+          schema: {"type":"string","minLength":1,"maxLength":512}
+        - name: scheduleId
+          in: query
+          required: false
+          description: Only jobs this schedule created.
+          schema: {"type":"string","pattern":"^sch_[0-9a-z]{6,12}[0-9a-f]{16}$"}
       x-required-role: session
       x-stack-visibility: operator
       responses:
@@ -10189,7 +10451,7 @@ paths:
         required: true
         content:
           application/json:
-            schema: {"type":"object","additionalProperties":false,"required":["source","format"],"properties":{"source":{"type":"string","pattern":"^atc-[a-z][a-z0-9-]{0,30}$"},"format":{"type":"string","enum":["csv","ndjson"]},"filters":{"type":"object","maxProperties":20,"additionalProperties":{"type":"string","maxLength":254}},"notifyEmail":{"type":"string","format":"email","maxLength":254}}}
+            schema: {"type":"object","additionalProperties":false,"required":["source","format"],"properties":{"source":{"type":"string","pattern":"^atc-[a-z][a-z0-9-]{0,30}$"},"format":{"type":"string","enum":["csv","ndjson","xlsx"]},"csv":{"type":"object","additionalProperties":false,"properties":{"delimiter":{"type":"string","enum":[",",";","\t"]},"bom":{"type":"boolean"}}},"columns":{"type":"array","minItems":1,"maxItems":64,"items":{"type":"object","additionalProperties":false,"required":["key"],"properties":{"key":{"type":"string","minLength":1,"maxLength":64},"header":{"type":"string","minLength":1,"maxLength":200}}}},"compress":{"type":"string","enum":["gzip"]},"filters":{"type":"object","maxProperties":20,"additionalProperties":{"type":"string","maxLength":254}},"notifyEmail":{"type":"string","format":"email","maxLength":254}}}
       responses:
         "202":
           description: Pass-through of the export service's own `POST /v1/exports` response body, relayed
@@ -10470,6 +10732,394 @@ paths:
           $ref: "#/components/responses/Unreachable"
         default:
           $ref: "#/components/responses/DownstreamDefault"
+  /api/services/{sid}/atc-export/schedules:
+    get:
+      operationId: atc-console.atc-export.schedules.list
+      tags:
+        - atc-export
+      summary: List recurring exports, newest first.
+      description: >-
+        Typed pass-through to the **export** service instance named by `sid` — console relays this to its `GET
+        /v1/schedules`. There is no generic proxy anywhere in console: this route is hand-written, individually
+        schema-validated and individually role-gated.
+  
+  
+  
+        Requires any signed-in session (`requireSession`); both `admin` and `viewer` may call it.
+      parameters:
+        - $ref: "#/components/parameters/SidParam"
+        - name: enabled
+          in: query
+          schema:
+            type: string
+            enum:
+              - "true"
+              - "false"
+        - name: source
+          in: query
+          schema: &a1
+            type: string
+            pattern: ^atc-[a-z][a-z0-9-]{0,30}$
+        - name: limit
+          in: query
+          schema:
+            type: string
+            pattern: ^([1-9]|[1-9][0-9]|100)$
+        - name: cursor
+          in: query
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 512
+      x-required-role: session
+      x-stack-visibility: operator
+      responses:
+        "200":
+          description: Pass-through of the export service's own `GET /v1/schedules` response body, relayed unchanged.
+            See the export service's own OpenAPI document for the authoritative body.
+          content:
+            application/json:
+              schema: &a2
+                $ref: "#/components/schemas/PassThrough"
+          x-stack-contract-confidence: low
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/ProxyNotFound"
+        "502":
+          $ref: "#/components/responses/Unreachable"
+        default:
+          $ref: "#/components/responses/DownstreamDefault"
+    post:
+      operationId: atc-console.atc-export.schedules.create
+      tags:
+        - atc-export
+      summary: Create a recurring export.
+      description: >-
+        Typed pass-through to the **export** service instance named by `sid` — console relays this to its `POST
+        /v1/schedules`. There is no generic proxy anywhere in console: this route is hand-written, individually
+        schema-validated and individually role-gated.
+  
+  
+  
+        Requires the `admin` role (`requireAdmin`): a signed-in `viewer` gets `403 FORBIDDEN`.
+  
+  
+  
+        A 5-field cron in UTC plus the body of an export; personal-data sources need an admin key at the
+        service. More schedules than the service allows: `429 QUOTA_EXCEEDED`.
+  
+  
+  
+        Recorded in console's own activity log (`GET /api/audit`).
+      parameters:
+        - $ref: "#/components/parameters/SidParam"
+        - $ref: "#/components/parameters/CsrfHeader"
+      x-required-role: admin
+      x-stack-visibility: operator
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - cron
+                - source
+                - format
+              properties:
+                name:
+                  type: string
+                  minLength: 1
+                  maxLength: 100
+                cron:
+                  type: string
+                  minLength: 1
+                  maxLength: 100
+                  description: 5 fields, UTC.
+                enabled:
+                  type: boolean
+                source: *a1
+                format:
+                  type: string
+                  enum:
+                    - csv
+                    - ndjson
+                    - xlsx
+                filters:
+                  type: object
+                  maxProperties: 20
+                  additionalProperties:
+                    type: string
+                    maxLength: 254
+                csv:
+                  type: object
+                  additionalProperties: false
+                  properties:
+                    delimiter:
+                      type: string
+                      enum:
+                        - ","
+                        - ;
+                        - "\t"
+                    bom:
+                      type: boolean
+                columns:
+                  type: array
+                  minItems: 1
+                  maxItems: 64
+                  items:
+                    type: object
+                    additionalProperties: false
+                    required:
+                      - key
+                    properties:
+                      key:
+                        type: string
+                        minLength: 1
+                        maxLength: 64
+                      header:
+                        type: string
+                        minLength: 1
+                        maxLength: 200
+                compress:
+                  type: string
+                  enum:
+                    - gzip
+                notifyEmail:
+                  type: string
+                  format: email
+                  maxLength: 254
+      responses:
+        "201":
+          description: Pass-through of the export service's own `POST /v1/schedules` response body, relayed unchanged.
+            See the export service's own OpenAPI document for the authoritative body.
+          content:
+            application/json:
+              schema: *a2
+          x-stack-contract-confidence: low
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/ProxyNotFound"
+        "502":
+          $ref: "#/components/responses/Unreachable"
+        default:
+          $ref: "#/components/responses/DownstreamDefault"
+  /api/services/{sid}/atc-export/schedules/{id}:
+    get:
+      operationId: atc-console.atc-export.schedules.get
+      tags:
+        - atc-export
+      summary: One recurring export with its next and last run.
+      description: >-
+        Typed pass-through to the **export** service instance named by `sid` — console relays this to its `GET
+        /v1/schedules/{id}`. There is no generic proxy anywhere in console: this route is hand-written,
+        individually schema-validated and individually role-gated.
+  
+  
+  
+        Requires any signed-in session (`requireSession`); both `admin` and `viewer` may call it.
+      parameters:
+        - $ref: "#/components/parameters/SidParam"
+        - $ref: "#/components/parameters/IdParam"
+      x-required-role: session
+      x-stack-visibility: operator
+      responses:
+        "200":
+          description: Pass-through of the export service's own `GET /v1/schedules/{id}` response body, relayed
+            unchanged. See the export service's own OpenAPI document for the authoritative body.
+          content:
+            application/json:
+              schema: &a1
+                $ref: "#/components/schemas/PassThrough"
+          x-stack-contract-confidence: low
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/ProxyNotFound"
+        "502":
+          $ref: "#/components/responses/Unreachable"
+        default:
+          $ref: "#/components/responses/DownstreamDefault"
+    patch:
+      operationId: atc-console.atc-export.schedules.update
+      tags:
+        - atc-export
+      summary: Change, pause or resume a recurring export.
+      description: >-
+        Typed pass-through to the **export** service instance named by `sid` — console relays this to its `PATCH
+        /v1/schedules/{id}`. There is no generic proxy anywhere in console: this route is hand-written,
+        individually schema-validated and individually role-gated.
+  
+  
+  
+        Requires the `admin` role (`requireAdmin`): a signed-in `viewer` gets `403 FORBIDDEN`.
+  
+  
+  
+        Any subset of the create fields; `null` clears `name`, `columns`, `compress` and `notifyEmail`.
+  
+  
+  
+        Recorded in console's own activity log (`GET /api/audit`).
+      parameters:
+        - $ref: "#/components/parameters/SidParam"
+        - $ref: "#/components/parameters/IdParam"
+        - $ref: "#/components/parameters/CsrfHeader"
+      x-required-role: admin
+      x-stack-visibility: operator
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              minProperties: 1
+              properties:
+                name:
+                  type: string
+                  minLength: 1
+                  maxLength: 100
+                  nullable: true
+                cron:
+                  type: string
+                  minLength: 1
+                  maxLength: 100
+                  description: 5 fields, UTC.
+                enabled:
+                  type: boolean
+                source:
+                  type: string
+                  pattern: ^atc-[a-z][a-z0-9-]{0,30}$
+                format:
+                  type: string
+                  enum:
+                    - csv
+                    - ndjson
+                    - xlsx
+                filters:
+                  type: object
+                  maxProperties: 20
+                  additionalProperties:
+                    type: string
+                    maxLength: 254
+                csv:
+                  type: object
+                  additionalProperties: false
+                  properties:
+                    delimiter:
+                      type: string
+                      enum:
+                        - ","
+                        - ;
+                        - "\t"
+                    bom:
+                      type: boolean
+                columns:
+                  anyOf:
+                    - type: array
+                      minItems: 1
+                      maxItems: 64
+                      items:
+                        type: object
+                        additionalProperties: false
+                        required:
+                          - key
+                        properties:
+                          key:
+                            type: string
+                            minLength: 1
+                            maxLength: 64
+                          header:
+                            type: string
+                            minLength: 1
+                            maxLength: 200
+                    - type: "null"
+                compress:
+                  anyOf:
+                    - type: string
+                      enum:
+                        - gzip
+                    - type: "null"
+                notifyEmail:
+                  anyOf:
+                    - type: string
+                      format: email
+                      maxLength: 254
+                    - type: "null"
+      responses:
+        "200":
+          description: Pass-through of the export service's own `PATCH /v1/schedules/{id}` response body, relayed
+            unchanged. See the export service's own OpenAPI document for the authoritative body.
+          content:
+            application/json:
+              schema: *a1
+          x-stack-contract-confidence: low
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/ProxyNotFound"
+        "502":
+          $ref: "#/components/responses/Unreachable"
+        default:
+          $ref: "#/components/responses/DownstreamDefault"
+    delete:
+      operationId: atc-console.atc-export.schedules.delete
+      tags:
+        - atc-export
+      summary: Delete a recurring export.
+      description: >-
+        Typed pass-through to the **export** service instance named by `sid` — console relays this to its
+        `DELETE /v1/schedules/{id}`. There is no generic proxy anywhere in console: this route is hand-written,
+        individually schema-validated and individually role-gated.
+  
+  
+  
+        Requires the `admin` role (`requireAdmin`): a signed-in `viewer` gets `403 FORBIDDEN`.
+  
+  
+  
+        Irreversible. Jobs it already created stay, with their `scheduleId`.
+  
+  
+  
+        Recorded in console's own activity log (`GET /api/audit`).
+      parameters:
+        - $ref: "#/components/parameters/SidParam"
+        - $ref: "#/components/parameters/IdParam"
+        - $ref: "#/components/parameters/CsrfHeader"
+      x-required-role: admin
+      x-stack-visibility: operator
+      responses:
+        "204":
+          description: Done. console discards export's response body.
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/ProxyNotFound"
+        "502":
+          $ref: "#/components/responses/Unreachable"
+        default:
+          $ref: "#/components/responses/DownstreamDefault"
   /api/services/{sid}/atc-render/stats:
     get:
       operationId: atc-console.atc-render.stats.get
@@ -10566,7 +11216,7 @@ paths:
         required: true
         content:
           application/json:
-            schema: {"type":"object","additionalProperties":false,"required":["name","layout"],"properties":{"name":{"type":"string","pattern":"^[a-z][a-z0-9-]{0,63}$"},"description":{"type":"string","maxLength":500},"layout":{"type":"object","required":["blocks"],"properties":{"blocks":{"type":"array","minItems":1,"maxItems":1000}}},"note":{"type":"string","maxLength":500}}}
+            schema: {"type":"object","additionalProperties":false,"required":["name","layout"],"properties":{"name":{"type":"string","pattern":"^[a-z][a-z0-9-]{0,63}$"},"description":{"type":"string","maxLength":500},"layout":{"type":"object","required":["blocks"],"properties":{"blocks":{"type":"array","minItems":1,"maxItems":1000}}},"note":{"type":"string","maxLength":500},"sampleData":{"type":"object"}}}
       responses:
         "201":
           description: Pass-through of the render service's own `POST /v1/templates` response body, relayed
@@ -10734,7 +11384,7 @@ paths:
         required: true
         content:
           application/json:
-            schema: {"type":"object","additionalProperties":false,"required":["layout"],"properties":{"layout":{"type":"object","required":["blocks"],"properties":{"blocks":{"type":"array","minItems":1,"maxItems":1000}}},"note":{"type":"string","maxLength":500}}}
+            schema: {"type":"object","additionalProperties":false,"required":["layout"],"properties":{"layout":{"type":"object","required":["blocks"],"properties":{"blocks":{"type":"array","minItems":1,"maxItems":1000}}},"note":{"type":"string","maxLength":500},"sampleData":{"type":"object"}}}
       responses:
         "201":
           description: Pass-through of the render service's own `POST /v1/templates/{name}/versions` response body, relayed
@@ -10821,7 +11471,7 @@ paths:
         required: true
         content:
           application/json:
-            schema: {"type":"object","additionalProperties":false,"required":["layout"],"properties":{"layout":{"type":"object","required":["blocks"],"properties":{"blocks":{"type":"array","minItems":1,"maxItems":1000}}},"data":{"type":"object"}}}
+            schema: {"type":"object","additionalProperties":false,"required":["layout"],"properties":{"layout":{"type":"object","required":["blocks"],"properties":{"blocks":{"type":"array","minItems":1,"maxItems":1000}}},"data":{"type":"object"},"pdfa":{"type":"boolean"}}}
       responses:
         "200":
           description: The PDF.
@@ -13888,6 +14538,574 @@ paths:
           $ref: "#/components/responses/Unreachable"
         default:
           $ref: "#/components/responses/DownstreamDefault"
+  /api/services/{sid}/atc-content/namespaces/{id}/keys/{sub}/history:
+    get:
+      operationId: atc-console.atc-content.keys.history
+      tags:
+        - atc-content
+      summary: A key's value history, newest first.
+      description: >-
+        Typed pass-through to the **content** service instance named by `sid` — console relays this to its `GET
+        /v1/namespaces/{ns}/keys/{key}/history`. There is no generic proxy anywhere in console: this route is
+        hand-written, individually schema-validated and individually role-gated.
+  
+  
+  
+        Requires any signed-in session (`requireSession`); both `admin` and `viewer` may call it.
+      parameters:
+        - $ref: "#/components/parameters/SidParam"
+        - $ref: "#/components/parameters/IdParam"
+        - $ref: "#/components/parameters/SubParam"
+        - name: locale
+          in: query
+          schema:
+            type: string
+            minLength: 2
+            maxLength: 35
+            pattern: ^[A-Za-z0-9-]+$
+        - name: limit
+          in: query
+          schema:
+            type: string
+            pattern: ^([1-9]|[1-9][0-9]|1[0-9][0-9]|200)$
+        - name: cursor
+          in: query
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 512
+      x-required-role: session
+      x-stack-visibility: operator
+      responses:
+        "200":
+          description: Pass-through of the content service's own `GET /v1/namespaces/{ns}/keys/{key}/history` response
+            body, relayed unchanged. See the content service's own OpenAPI document for the authoritative body.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PassThrough"
+          x-stack-contract-confidence: low
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/ProxyNotFound"
+        "502":
+          $ref: "#/components/responses/Unreachable"
+        default:
+          $ref: "#/components/responses/DownstreamDefault"
+  /api/services/{sid}/atc-content/namespaces/{id}/keys/{sub}/comments:
+    get:
+      operationId: atc-console.atc-content.comments.list
+      tags:
+        - atc-content
+      summary: A key's comments, newest first.
+      description: >-
+        Typed pass-through to the **content** service instance named by `sid` — console relays this to its `GET
+        /v1/namespaces/{ns}/keys/{key}/comments`. There is no generic proxy anywhere in console: this route is
+        hand-written, individually schema-validated and individually role-gated.
+  
+  
+  
+        Requires any signed-in session (`requireSession`); both `admin` and `viewer` may call it.
+      parameters:
+        - $ref: "#/components/parameters/SidParam"
+        - $ref: "#/components/parameters/IdParam"
+        - $ref: "#/components/parameters/SubParam"
+        - name: limit
+          in: query
+          schema:
+            type: string
+            pattern: ^([1-9]|[1-9][0-9]|1[0-9][0-9]|200)$
+        - name: cursor
+          in: query
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 512
+      x-required-role: session
+      x-stack-visibility: operator
+      responses:
+        "200":
+          description: Pass-through of the content service's own `GET /v1/namespaces/{ns}/keys/{key}/comments` response
+            body, relayed unchanged. See the content service's own OpenAPI document for the authoritative body.
+          content:
+            application/json:
+              schema: &a1
+                $ref: "#/components/schemas/PassThrough"
+          x-stack-contract-confidence: low
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/ProxyNotFound"
+        "502":
+          $ref: "#/components/responses/Unreachable"
+        default:
+          $ref: "#/components/responses/DownstreamDefault"
+    post:
+      operationId: atc-console.atc-content.comments.create
+      tags:
+        - atc-content
+      summary: Comment on a key.
+      description: >-
+        Typed pass-through to the **content** service instance named by `sid` — console relays this to its `POST
+        /v1/namespaces/{ns}/keys/{key}/comments`. There is no generic proxy anywhere in console: this route is
+        hand-written, individually schema-validated and individually role-gated.
+  
+  
+  
+        Requires the `admin` role (`requireAdmin`): a signed-in `viewer` gets `403 FORBIDDEN`.
+  
+  
+  
+        Recorded in console's own activity log (`GET /api/audit`).
+      parameters:
+        - $ref: "#/components/parameters/SidParam"
+        - $ref: "#/components/parameters/IdParam"
+        - $ref: "#/components/parameters/SubParam"
+        - $ref: "#/components/parameters/CsrfHeader"
+      x-required-role: admin
+      x-stack-visibility: operator
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - text
+              properties:
+                text:
+                  type: string
+                  minLength: 1
+                  maxLength: 2000
+                mediaId:
+                  type: string
+                  pattern: ^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$
+      responses:
+        "201":
+          description: Pass-through of the content service's own `POST /v1/namespaces/{ns}/keys/{key}/comments` response
+            body, relayed unchanged. See the content service's own OpenAPI document for the authoritative body.
+          content:
+            application/json:
+              schema: *a1
+          x-stack-contract-confidence: low
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/ProxyNotFound"
+        "502":
+          $ref: "#/components/responses/Unreachable"
+        default:
+          $ref: "#/components/responses/DownstreamDefault"
+  /api/services/{sid}/atc-content/namespaces/{id}/keys/{sub}/comments/{third}:
+    delete:
+      operationId: atc-console.atc-content.comments.delete
+      tags:
+        - atc-content
+      summary: Delete a comment.
+      description: >-
+        Typed pass-through to the **content** service instance named by `sid` — console relays this to its
+        `DELETE /v1/namespaces/{ns}/keys/{key}/comments/{id}`. There is no generic proxy anywhere in console:
+        this route is hand-written, individually schema-validated and individually role-gated.
+  
+  
+  
+        Requires the `admin` role (`requireAdmin`): a signed-in `viewer` gets `403 FORBIDDEN`.
+  
+  
+  
+        Irreversible. The service decides who may delete: the comment's author or an admin key; its `403`
+        reaches the caller unchanged.
+  
+  
+  
+        Recorded in console's own activity log (`GET /api/audit`).
+      parameters:
+        - $ref: "#/components/parameters/SidParam"
+        - $ref: "#/components/parameters/IdParam"
+        - $ref: "#/components/parameters/SubParam"
+        - $ref: "#/components/parameters/ThirdParam"
+        - $ref: "#/components/parameters/CsrfHeader"
+      x-required-role: admin
+      x-stack-visibility: operator
+      responses:
+        "204":
+          description: Done. console discards content's response body.
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/ProxyNotFound"
+        "502":
+          $ref: "#/components/responses/Unreachable"
+        default:
+          $ref: "#/components/responses/DownstreamDefault"
+  /api/services/{sid}/atc-content/namespaces/{id}/keys/{sub}/mt:
+    post:
+      operationId: atc-console.atc-content.keys.translate
+      tags:
+        - atc-content
+      summary: Machine-translate the default value into one locale.
+      description: >-
+        Typed pass-through to the **content** service instance named by `sid` — console relays this to its `POST
+        /v1/namespaces/{ns}/keys/{key}/mt`. There is no generic proxy anywhere in console: this route is
+        hand-written, individually schema-validated and individually role-gated.
+  
+  
+  
+        Requires the `admin` role (`requireAdmin`): a signed-in `viewer` gets `403 FORBIDDEN`.
+  
+  
+  
+        Outbound at the service: the key's default-locale text is sent to its machine-translation hook, and the
+        answer is stored as a pending value with origin `mt`. `201` when a value was added, `200` when it
+        changed or was already the same; `503 MT_UNAVAILABLE` without a hook, `409 TRANSLATION_EXISTS` when the
+        target has a value and `overwrite` is not set, `502 MT_FAILED` when the hook fails.
+  
+  
+  
+        Recorded in console's own activity log (`GET /api/audit`).
+      parameters:
+        - $ref: "#/components/parameters/SidParam"
+        - $ref: "#/components/parameters/IdParam"
+        - $ref: "#/components/parameters/SubParam"
+        - $ref: "#/components/parameters/CsrfHeader"
+      x-required-role: admin
+      x-stack-visibility: operator
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - target
+              properties:
+                target:
+                  type: string
+                  minLength: 2
+                  maxLength: 35
+                  pattern: ^[A-Za-z0-9-]+$
+                overwrite:
+                  type: boolean
+      responses:
+        "200":
+          description: Pass-through of the content service's own `POST /v1/namespaces/{ns}/keys/{key}/mt` response body,
+            relayed unchanged. See the content service's own OpenAPI document for the authoritative body.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PassThrough"
+          x-stack-contract-confidence: low
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/ProxyNotFound"
+        "502":
+          $ref: "#/components/responses/Unreachable"
+        default:
+          $ref: "#/components/responses/DownstreamDefault"
+  /api/services/{sid}/atc-content/namespaces/{id}/reviews/{sub}:
+    patch:
+      operationId: atc-console.atc-content.reviews.assign
+      tags:
+        - atc-content
+      summary: Assign (or unassign) the review of one value.
+      description: >-
+        Typed pass-through to the **content** service instance named by `sid` — console relays this to its
+        `PATCH /v1/namespaces/{ns}/reviews/{id}`. There is no generic proxy anywhere in console: this route is
+        hand-written, individually schema-validated and individually role-gated.
+  
+  
+  
+        Requires the `admin` role (`requireAdmin`): a signed-in `viewer` gets `403 FORBIDDEN`.
+  
+  
+  
+        The `sub` segment is `<key>:<locale>`. `assignee: null` clears the assignment.
+  
+  
+  
+        Recorded in console's own activity log (`GET /api/audit`).
+      parameters:
+        - $ref: "#/components/parameters/SidParam"
+        - $ref: "#/components/parameters/IdParam"
+        - $ref: "#/components/parameters/SubParam"
+        - $ref: "#/components/parameters/CsrfHeader"
+      x-required-role: admin
+      x-stack-visibility: operator
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - assignee
+              properties:
+                assignee:
+                  anyOf:
+                    - type: string
+                      pattern: ^[A-Za-z0-9][A-Za-z0-9._@-]{0,63}$
+                    - type: "null"
+      responses:
+        "200":
+          description: Pass-through of the content service's own `PATCH /v1/namespaces/{ns}/reviews/{id}` response body,
+            relayed unchanged. See the content service's own OpenAPI document for the authoritative body.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PassThrough"
+          x-stack-contract-confidence: low
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/ProxyNotFound"
+        "502":
+          $ref: "#/components/responses/Unreachable"
+        default:
+          $ref: "#/components/responses/DownstreamDefault"
+  /api/services/{sid}/atc-content/namespaces/{id}/releases/{sub}/diff/{third}:
+    get:
+      operationId: atc-console.atc-content.releases.diff
+      tags:
+        - atc-content
+      summary: What changed between two releases.
+      description: >-
+        Typed pass-through to the **content** service instance named by `sid` — console relays this to its `GET
+        /v1/namespaces/{ns}/releases/{a}/diff/{b}`. There is no generic proxy anywhere in console: this route is
+        hand-written, individually schema-validated and individually role-gated.
+  
+  
+  
+        Requires any signed-in session (`requireSession`); both `admin` and `viewer` may call it.
+  
+  
+  
+        `sub` is the older release, `third` the newer one. At most 10 000 entries across `added`, `removed` and
+        `changed`; `truncated` is true when more were left out.
+      parameters:
+        - $ref: "#/components/parameters/SidParam"
+        - $ref: "#/components/parameters/IdParam"
+        - $ref: "#/components/parameters/SubParam"
+        - $ref: "#/components/parameters/ThirdParam"
+      x-required-role: session
+      x-stack-visibility: operator
+      responses:
+        "200":
+          description: Pass-through of the content service's own `GET /v1/namespaces/{ns}/releases/{a}/diff/{b}`
+            response body, relayed unchanged. See the content service's own OpenAPI document for the
+            authoritative body.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PassThrough"
+          x-stack-contract-confidence: low
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/ProxyNotFound"
+        "502":
+          $ref: "#/components/responses/Unreachable"
+        default:
+          $ref: "#/components/responses/DownstreamDefault"
+  /api/services/{sid}/atc-content/reviews:
+    get:
+      operationId: atc-console.atc-content.reviews.list
+      tags:
+        - atc-content
+      summary: Review items across namespaces.
+      description: >-
+        Typed pass-through to the **content** service instance named by `sid` — console relays this to its `GET
+        /v1/reviews`. There is no generic proxy anywhere in console: this route is hand-written, individually
+        schema-validated and individually role-gated.
+  
+  
+  
+        Requires any signed-in session (`requireSession`); both `admin` and `viewer` may call it.
+      parameters:
+        - $ref: "#/components/parameters/SidParam"
+        - name: assignee
+          in: query
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9][A-Za-z0-9._@-]{0,63}$
+        - name: state
+          in: query
+          schema:
+            type: string
+            enum:
+              - pending
+              - approved
+              - rejected
+        - name: namespace
+          in: query
+          schema:
+            type: string
+            pattern: ^[a-z][a-z0-9-]{0,63}$
+        - name: limit
+          in: query
+          schema:
+            type: string
+            pattern: ^([1-9]|[1-9][0-9]|1[0-9][0-9]|200)$
+        - name: cursor
+          in: query
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 512
+      x-required-role: session
+      x-stack-visibility: operator
+      responses:
+        "200":
+          description: Pass-through of the content service's own `GET /v1/reviews` response body, relayed unchanged. See
+            the content service's own OpenAPI document for the authoritative body.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PassThrough"
+          x-stack-contract-confidence: low
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/ProxyNotFound"
+        "502":
+          $ref: "#/components/responses/Unreachable"
+        default:
+          $ref: "#/components/responses/DownstreamDefault"
+  /api/services/{sid}/atc-content/tm:
+    get:
+      operationId: atc-console.atc-content.tm.search
+      tags:
+        - atc-content
+      summary: Translation memory suggestions.
+      description: >-
+        Typed pass-through to the **content** service instance named by `sid` — console relays this to its `GET
+        /v1/tm`. There is no generic proxy anywhere in console: this route is hand-written, individually
+        schema-validated and individually role-gated.
+  
+  
+  
+        Requires any signed-in session (`requireSession`); both `admin` and `viewer` may call it.
+      parameters:
+        - $ref: "#/components/parameters/SidParam"
+        - name: q
+          in: query
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 500
+          required: true
+        - name: source
+          in: query
+          schema:
+            type: string
+            minLength: 2
+            maxLength: 35
+            pattern: ^[A-Za-z0-9-]+$
+          required: true
+        - name: target
+          in: query
+          schema:
+            type: string
+            minLength: 2
+            maxLength: 35
+            pattern: ^[A-Za-z0-9-]+$
+          required: true
+        - name: limit
+          in: query
+          schema:
+            type: string
+            pattern: ^([1-9]|10)$
+      x-required-role: session
+      x-stack-visibility: operator
+      responses:
+        "200":
+          description: Pass-through of the content service's own `GET /v1/tm` response body, relayed unchanged. See the
+            content service's own OpenAPI document for the authoritative body.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PassThrough"
+          x-stack-contract-confidence: low
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/ProxyNotFound"
+        "502":
+          $ref: "#/components/responses/Unreachable"
+        default:
+          $ref: "#/components/responses/DownstreamDefault"
+  /api/services/{sid}/atc-content/info:
+    get:
+      operationId: atc-console.atc-content.info.get
+      tags:
+        - atc-content
+      summary: Capabilities of the content service.
+      description: >-
+        Typed pass-through to the **content** service instance named by `sid` — console relays this to its `GET
+        /v1/info`. There is no generic proxy anywhere in console: this route is hand-written, individually
+        schema-validated and individually role-gated.
+  
+  
+  
+        Requires any signed-in session (`requireSession`); both `admin` and `viewer` may call it.
+  
+  
+  
+        Answers only `{ capabilities: string[] }` (empty when the service is unreachable or too old to have
+        `/v1/info`), so the pages can tell whether machine translation is wired.
+      parameters:
+        - $ref: "#/components/parameters/SidParam"
+      x-required-role: session
+      x-stack-visibility: operator
+      responses:
+        "200":
+          description: Pass-through of the content service's own `GET /v1/info` response body, relayed unchanged. See
+            the content service's own OpenAPI document for the authoritative body.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PassThrough"
+          x-stack-contract-confidence: low
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/ProxyNotFound"
+        "502":
+          $ref: "#/components/responses/Unreachable"
+        default:
+          $ref: "#/components/responses/DownstreamDefault"
   /api/services/{sid}/atc-render/fonts:
     get:
       operationId: atc-console.atc-render.fonts.list
@@ -13996,7 +15214,7 @@ paths:
         required: true
         content:
           application/json:
-            schema: {"type":"object","additionalProperties":false,"required":["template"],"properties":{"template":{"type":"string","pattern":"^[a-z][a-z0-9-]{0,63}$"},"version":{"type":"integer","minimum":1},"data":{"type":"object"},"filename":{"type":"string","minLength":1,"maxLength":120},"store":{"type":"boolean"}}}
+            schema: {"type":"object","additionalProperties":false,"required":["template"],"properties":{"template":{"type":"string","pattern":"^[a-z][a-z0-9-]{0,63}$"},"version":{"type":"integer","minimum":1},"data":{"type":"object"},"filename":{"type":"string","minLength":1,"maxLength":120},"store":{"type":"boolean"},"pdfa":{"type":"boolean"}}}
       responses:
         "202":
           description: Pass-through of the render service's own `POST /v1/renders` response body, relayed
@@ -14122,6 +15340,72 @@ paths:
       responses:
         "200":
           description: The finished PDF, streamed through the console as an attachment (never rendered inline), sandboxed and not cached. `409` from the render service while the job is not finished is relayed as is.
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/ProxyNotFound"
+        "502":
+          $ref: "#/components/responses/Unreachable"
+        default:
+          $ref: "#/components/responses/DownstreamDefault"
+  /api/services/{sid}/atc-render/templates/{id}/preview:
+    post:
+      operationId: atc-console.atc-render.templates.preview
+      tags:
+        - atc-render
+      summary: Render a stored template version and download the PDF through the console.
+      description: >-
+        Typed pass-through to the **render** service instance named by `sid` — console relays this to its `POST
+        /v1/templates/{name}/preview`. There is no generic proxy anywhere in console: this route is
+        hand-written, individually schema-validated and individually role-gated.
+  
+  
+  
+        Requires the `admin` role (`requireAdmin`): a signed-in `viewer` gets `403 FORBIDDEN`.
+  
+  
+  
+        Without `data` the service renders the version's stored sample data (`x-render-sample-data: true`).
+        Nothing is stored at the service. Service errors keep their code and details (`422 RENDER_FAILED`, `404
+        VERSION_NOT_FOUND`).
+  
+  
+  
+        Recorded in console's own activity log (`GET /api/audit`).
+      parameters:
+        - $ref: "#/components/parameters/SidParam"
+        - $ref: "#/components/parameters/IdParam"
+        - $ref: "#/components/parameters/CsrfHeader"
+      x-required-role: admin
+      x-stack-visibility: operator
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                version:
+                  type: integer
+                  minimum: 1
+                data:
+                  type: object
+                pdfa:
+                  type: boolean
+      responses:
+        "200":
+          description: "The PDF, streamed as an attachment with `content-security-policy: default-src 'none'; sandbox`
+            and `cache-control: no-store`."
           content:
             application/pdf:
               schema:
@@ -15237,6 +16521,16 @@ components:
         minLength: 1
         maxLength: 128
         pattern: ^[A-Za-z0-9_.:-]+$
+    ThirdParam:
+      name: third
+      in: path
+      required: true
+      description: Third-level downstream resource id (a comment id, or the newer release of a release diff), passed through URL-encoded.
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 16
+        pattern: ^[1-9][0-9]{0,15}$
     AdminIdParam:
       name: id
       in: path

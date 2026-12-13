@@ -36,6 +36,26 @@ export class SearchClient extends ServiceClient {
     return this.json('DELETE', `/v1/indexes/${encodeURIComponent(name)}`);
   }
 
+  /** Replace every synonym group (`[]` removes all). @param {string} name @param {string[][]} groups */
+  setSynonyms(name, groups) {
+    return this.json('PUT', `/v1/indexes/${encodeURIComponent(name)}/synonyms`, { body: { groups } });
+  }
+
+  /** Replace every stop-word (`[]` removes all). @param {string} name @param {string[]} words */
+  setStopwords(name, words) {
+    return this.json('PUT', `/v1/indexes/${encodeURIComponent(name)}/stopwords`, { body: { words } });
+  }
+
+  /** FTS5 optimize + trigram vacuum; blocks writes while it runs. @param {string} name */
+  optimize(name) {
+    return this.json('POST', `/v1/indexes/${encodeURIComponent(name)}/optimize`);
+  }
+
+  /** FTS5 integrity check: `ok` or `corrupted`. @param {string} name */
+  integrity(name) {
+    return this.json('GET', `/v1/indexes/${encodeURIComponent(name)}/integrity`);
+  }
+
   /** @param {string} name */
   clearIndex(name) {
     return this.json('POST', `/v1/indexes/${encodeURIComponent(name)}/clear`);
