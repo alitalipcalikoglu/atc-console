@@ -39,7 +39,7 @@
     ]),
     { href: '/docs', label: t('nav.docs'), icon: 'file' },
     { href: '/audit', label: t('nav.audit'), icon: 'list' },
-    ...(session.isAdmin ? [{ href: '/admins', label: t('nav.admins'), icon: 'shield' }] : []),
+    ...(session.canManageAdmins ? [{ href: '/admins', label: t('nav.admins'), icon: 'shield' }] : []),
     { href: '/about', label: t('nav.about'), icon: 'info' },
     { href: '/account', label: t('nav.account'), icon: 'user' },
   ]);

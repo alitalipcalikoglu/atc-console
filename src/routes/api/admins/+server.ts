@@ -2,8 +2,8 @@ import { Schemas } from '#lib/server/m4-contract.js';
 import { jsonRoute } from '#lib/server/m4.js';
 
 export const GET = jsonRoute({
-  auth: 'session',
-  handler: ({ runtime }) => ({ items: runtime.adminService.list(), nextCursor: null }),
+  auth: 'admin',
+  handler: ({ runtime, admin }) => ({ items: runtime.adminService.list(admin), nextCursor: null }),
 });
 
 export const POST = jsonRoute({

@@ -80,8 +80,9 @@ export async function testRuntime({ urls, env = {}, dbPath = ':memory:' } = {}) 
     options: { sessionTtlMs: config.sessionTtlMin * 60_000, sessionIdleMs: config.sessionIdleMin * 60_000, loginMaxFailures: config.loginMaxFailures, lockoutMs: config.loginLockoutMin * 60_000, totpIssuer: 'test console' },
     now: () => clock.now,
   });
-  const adminService = new AdminService({ admins, sessions, audit, hasher, now: () => clock.now });
-  const clients = new ServiceClients(testRegistry(urls), { timeoutMs: 3000 });
+  const registry = testRegistry(urls);
+  const adminService = new AdminService({ admins, sessions, audit, hasher, knownService: (id) => registry.get(id) !== undefined, now: () => clock.now });
+  const clients = new ServiceClients(registry, { timeoutMs: 3000 });
   const docs = new OpenApiDocuments(clients);
   return { config, db, admins, sessions, audit, hasher, auth, adminService, clients, docs, clock, keyring, close: () => db.close() };
 }

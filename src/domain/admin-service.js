@@ -16,13 +16,17 @@ export class AdminService {
    * @param {import('../store/session-store.js').SessionStore} deps.sessions
    * @param {import('../store/audit-store.js').AuditStore} deps.audit
    * @param {import('../crypto/password.js').PasswordHasher} deps.hasher
+   * @param {(id: string) => boolean} [deps.knownService]
+   *   Whether a service id exists in `services.json`; a scope may only name configured services. The
+   *   default accepts anything (the CLI, before any services file exists).
    * @param {() => number} [deps.now]
    */
-  constructor({ admins, sessions, audit, hasher, now = Date.now }) {
+  constructor({ admins, sessions, audit, hasher, knownService = () => true, now = Date.now }) {
     this.admins = admins;
     this.sessions = sessions;
     this.audit = audit;
     this.hasher = hasher;
+    this.knownService = knownService;
     this.now = now;
   }
 
@@ -43,7 +47,15 @@ export class AdminService {
     if (actor?.services) throw new ConsoleError('FORBIDDEN', 'an account limited to some services cannot manage accounts');
   }
 
-  list() {
+  /** Service ids in a scope must be configured services, not just well-formed ids. @param {string[]|null|undefined} ids */
+  #assertServices(ids) {
+    const unknown = (ids ?? []).filter((id) => !this.knownService(id));
+    if (unknown.length) throw new ConsoleError('INVALID_ARGUMENT', `unknown service id: ${unknown.join(', ')}`);
+  }
+
+  /** Who may see the account list: the same unscoped accounts that may manage it. @param {AdminRow|null} actor */
+  list(actor = null) {
+    AdminService.#assertUnscoped(actor);
     return this.admins.all().map(AdminService.view);
   }
 
@@ -58,6 +70,7 @@ export class AdminService {
     if (!AdminService.USERNAME.test(username)) throw new ConsoleError('INVALID_ARGUMENT', 'username must be 1-64 characters of a-z, 0-9, dot, underscore or hyphen, starting with a letter or digit');
     if (this.admins.byUsername(username)) throw new ConsoleError('USERNAME_TAKEN', 'an account with this username already exists');
     ConsoleAuth.assertPassword(input.password);
+    this.#assertServices(input.services);
     const admin = this.admins.create({ username, name: input.name?.trim() || username, passwordHash: await this.hasher.hash(input.password), role: input.role, services: input.services?.length ? [...new Set(input.services)] : null }, this.now());
     this.audit.record({ adminId: actor?.id ?? null, adminUsername: actor?.username ?? 'cli', action: 'admin.created', target: admin.username, meta: { role: admin.role, services: input.services?.length ? input.services : null }, ip: ctx.ip }, this.now());
     return AdminService.view(admin);
@@ -73,6 +86,7 @@ export class AdminService {
     AdminService.#assertUnscoped(actor);
     const target = this.#require(id);
     if (patch.services !== undefined && target.id === actor.id) throw new ConsoleError('CONFLICT', 'you cannot change your own service access');
+    this.#assertServices(patch.services);
     const demoting = (patch.role === 'viewer' && target.role === 'admin') || (patch.status === 'disabled' && target.status === 'active' && target.role === 'admin');
     if (demoting && this.admins.activeAdminCount() <= 1) throw new ConsoleError('LAST_ADMIN', 'at least one active administrator must remain');
     if (target.id === actor.id && (patch.role === 'viewer' || patch.status === 'disabled')) throw new ConsoleError('CONFLICT', 'you cannot demote or disable your own account');

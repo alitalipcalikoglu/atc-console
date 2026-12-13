@@ -76,6 +76,7 @@ export class ConsoleRuntime {
         sessions: this.sessions,
         audit: this.audit,
         hasher: this.hasher,
+        knownService: (id) => this.registry.get(id) !== undefined,
       });
       this.limiter = new RateLimiter();
       this.m4 = null;

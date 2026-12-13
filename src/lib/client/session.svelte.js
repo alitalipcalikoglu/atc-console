@@ -7,7 +7,7 @@ const SESSION_CONTEXT = Symbol('console-session');
 
 /**
  * Who is signed in. Loaded once at start; kept in sync by login/logout and by 401s.
- * @typedef {{ id: string, username: string, name: string, role: 'admin'|'viewer', totpEnabled: boolean, lastLoginAt: string|null }} Admin
+ * @typedef {{ id: string, username: string, name: string, role: 'admin'|'viewer', services: string[]|null, totpEnabled: boolean, lastLoginAt: string|null }} Admin
  */
 export class Session {
   /** @param {{ admin: Admin|null, totpPending: boolean }} initial */
@@ -27,6 +27,9 @@ export class Session {
   }
 
   get isAdmin() { return this.admin?.role === 'admin'; }
+
+  /** Accounts are managed only by administrators with access to every service. */
+  get canManageAdmins() { return this.isAdmin && !this.admin?.services; }
 
   /** @param {{ admin: Admin|null, totpPending: boolean }} next */
   sync(next) {
