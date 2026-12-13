@@ -1,4 +1,5 @@
 <script>
+  import LinkRow from '#lib/components/LinkRow.svelte';
   import Page from '#lib/components/Page.svelte';
   import FieldLabel from '#lib/components/FieldLabel.svelte';
   import HelpTip from '#lib/components/HelpTip.svelte';
@@ -93,12 +94,13 @@
           <thead><tr><th>{t('common.email')}</th><th class="hide-m">{t('common.name')}</th><th>{t('common.status')}</th><th>{t('auth.verified')}</th><th class="hide-m">{t('common.created')}</th></tr></thead>
           <tbody>
             {#each items as u (u.id)}
-              <tr class="clickable" onclick={() => goto(`/atc-auth/${sid}/users/${u.id}`)}>
-                <td class="mono small">{u.email}</td><td class="hide-m">{u.name ?? ''}</td>
+              <LinkRow href={`/atc-auth/${sid}/users/${u.id}`} primaryClass="mono small">
+                {#snippet primary()}{u.email}{/snippet}
+                <td class="hide-m">{u.name ?? ''}</td>
                 <td><StatusBadge status={u.lockedUntil ? 'locked' : u.status} label={u.lockedUntil ? t('auth.locked') : u.status} /></td>
                 <td>{#if u.emailVerified}<span class="badge ok">{t('auth.verified')}</span>{:else}<span class="badge warn">{t('auth.unverified')}</span>{/if}</td>
                 <td class="hide-m"><Time value={u.createdAt} /></td>
-              </tr>
+              </LinkRow>
             {/each}
           </tbody>
         </table></div>

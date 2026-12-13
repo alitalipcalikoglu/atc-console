@@ -1,4 +1,5 @@
 <script>
+  import LinkRow from '#lib/components/LinkRow.svelte';
   import Page from '#lib/components/Page.svelte';
   import FieldLabel from '#lib/components/FieldLabel.svelte';
   import HelpTip from '#lib/components/HelpTip.svelte';
@@ -19,7 +20,6 @@
   import { poller } from '#lib/client/poller.svelte.js';
   import { api } from '#lib/client/api.js';
   import { Resource } from '#lib/client/resource.svelte.js';
-  import { goto } from '$app/navigation';
   import { page as route } from '$app/state';
   import { Navigation } from '#lib/client/navigation.js';
   import { services } from '#lib/client/services.svelte.js';
@@ -170,15 +170,15 @@
           <thead><tr><th>{t('common.at')}</th><th>{t('ev.action')}</th><th>{t('ev.outcome')}</th><th>{t('ev.actor')}</th><th class="hide-m">{t('ev.target')}</th><th class="hide-m">{t('ev.source')}</th><th class="hide-m">{t('common.ip')}</th></tr></thead>
           <tbody>
             {#each items as e (e.id)}
-              <tr class="clickable" onclick={() => goto(`/atc-audit/${sid}/events/${e.id}`)}>
-                <td style="white-space:nowrap"><Time value={e.at} /></td>
-                <td><code class="nowrap {e.outcome !== 'success' ? 'danger-text' : ''}">{e.action}</code></td>
+              <LinkRow href={`/atc-audit/${sid}/events/${e.id}`}>
+                {#snippet lead()}<td style="white-space:nowrap"><Time value={e.at} /></td>{/snippet}
+                {#snippet primary()}<code class="nowrap {e.outcome !== 'success' ? 'danger-text' : ''}">{e.action}</code>{/snippet}
                 <td><StatusBadge status={e.outcome} label={t(`ev.${e.outcome}`)} /></td>
                 <td class="mono small truncate" style="max-width:180px" title={e.actor?.name ?? ''}>{party(e.actor)}</td>
                 <td class="mono small truncate hide-m" style="max-width:180px">{party(e.target)}</td>
                 <td class="small hide-m">{e.source}</td>
                 <td class="mono small hide-m">{e.ip ?? '–'}</td>
-              </tr>
+              </LinkRow>
             {/each}
           </tbody>
         </table></div>

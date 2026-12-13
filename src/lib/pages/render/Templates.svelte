@@ -1,4 +1,5 @@
 <script>
+  import LinkRow from '#lib/components/LinkRow.svelte';
   /** Render service home: last-24h counters and the template list. */
   import Page from '#lib/components/Page.svelte';
   import Panel from '#lib/components/Panel.svelte';
@@ -77,11 +78,11 @@
         <thead><tr><th>{t('rd.template')}</th><th>{t('rd.latest')}</th><th class="hide-m">{t('common.updated')}</th></tr></thead>
         <tbody>
           {#each items as x (x.name)}
-            <tr class="clickable" onclick={() => goto(`/atc-render/${sid}/templates/${x.name}`)}>
-              <td><code>{x.name}</code>{#if x.description}<div class="xs faint truncate desc">{x.description}</div>{/if}</td>
+            <LinkRow href={`/atc-render/${sid}/templates/${x.name}`}>
+              {#snippet primary()}<code>{x.name}</code>{#if x.description}<div class="xs faint truncate desc">{x.description}</div>{/if}{/snippet}
               <td class="mono">v{x.latestVersion}</td>
               <td class="hide-m small"><Time value={x.updatedAt} /></td>
-            </tr>
+            </LinkRow>
           {/each}
         </tbody>
       </table></div>

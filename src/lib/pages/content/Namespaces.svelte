@@ -1,4 +1,5 @@
 <script>
+  import LinkRow from '#lib/components/LinkRow.svelte';
   /** Content service home: totals and the namespace list. */
   import Page from '#lib/components/Page.svelte';
   import Panel from '#lib/components/Panel.svelte';
@@ -71,14 +72,14 @@
         <thead><tr><th>{t('ct.namespace')}</th><th>{t('ct.locales')}</th><th class="hide-m">{t('ct.keys')}</th><th class="hide-m">{t('ct.missing')}</th><th>{t('ct.release')}</th><th class="hide-m">{t('ct.lastPublish')}</th></tr></thead>
         <tbody>
           {#each items as n (n.name)}
-            <tr class="clickable" onclick={() => goto(`/atc-content/${sid}/namespaces/${n.name}`)}>
-              <td><code>{n.name}</code>{#if n.description}<div class="xs faint truncate" style="max-width:260px">{n.description}</div>{/if}</td>
+            <LinkRow href={`/atc-content/${sid}/namespaces/${n.name}`}>
+              {#snippet primary()}<code>{n.name}</code>{#if n.description}<div class="xs faint truncate" style="max-width:260px">{n.description}</div>{/if}{/snippet}
               <td><span class="row wrap" style="gap:4px">{#each n.locales as l (l.locale)}<span class="badge plain">{l.locale}</span>{/each}</span></td>
               <td class="hide-m">{fmt.int(n.keys)}</td>
               <td class="hide-m">{fmt.int(missingOf(n))}</td>
               <td>{#if n.release}<span class="row" style="gap:6px"><span class="mono small">#{n.release.number}</span>{#if n.unpublishedChanges}<StatusBadge status="draft" label={t('ct.unpublished')} />{/if}</span>{:else}<StatusBadge status="draft" label={t('ct.notPublished')} />{/if}</td>
               <td class="hide-m small">{#if n.release}<Time value={n.release.createdAt} />{:else}–{/if}</td>
-            </tr>
+            </LinkRow>
           {/each}
         </tbody>
       </table></div>

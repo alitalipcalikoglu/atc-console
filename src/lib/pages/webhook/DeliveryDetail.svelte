@@ -7,6 +7,7 @@
   import Time from '#lib/components/Time.svelte';
   import Confirm from '#lib/components/Confirm.svelte';
   import StatusBadge from '#lib/components/StatusBadge.svelte';
+  import CopyButton from '#lib/components/CopyButton.svelte';
   import { api } from '#lib/client/api.js';
   import { Resource } from '#lib/client/resource.svelte.js';
   import { goto } from '$app/navigation';
@@ -36,7 +37,7 @@
   }
 </script>
 
-<Page help={t('help.page.webhookDelivery')} docs={sid} title="{t('wh.delivery')} #{id}" back="/atc-webhook-out/{sid}/subscriptions/{r?.subscriptionId ?? ''}">
+<Page help={t('help.page.webhookDelivery')} docs={sid} title={t('wh.delivery')} back="/atc-webhook-out/{sid}/subscriptions/{r?.subscriptionId ?? ''}">
   {#snippet actions()}
     {#if session.isAdmin && redeliverable}<button class="btn primary" onclick={() => { confirm = 'redeliver'; }} disabled={busy}><Icon name="refresh" size={16} /><span class="hide-m"> {t('wh.redeliver')}</span></button>{/if}
     {#if session.isAdmin && cancellable}<button class="btn danger" onclick={() => { confirm = 'cancel'; }} disabled={busy}><Icon name="x" size={16} /><span class="hide-m"> {t('wh.cancel')}</span></button>{/if}
@@ -48,6 +49,7 @@
     <div class="stack">
       <div class="card"><div class="card-body">
         <div class="row wrap" style="margin-bottom:12px">
+          <code class="small">{id}</code><CopyButton text={id} />
           <StatusBadge status={r.status} label={t(`wh.dstatus.${r.status}`)} />
           <span class="badge plain">{t('wh.attempt')} {r.attempt}/{r.maxAttempts}</span>
         </div>

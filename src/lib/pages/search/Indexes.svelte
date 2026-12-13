@@ -1,4 +1,5 @@
 <script>
+  import LinkRow from '#lib/components/LinkRow.svelte';
   import Page from '#lib/components/Page.svelte';
   import Panel from '#lib/components/Panel.svelte';
   import Icon from '#lib/components/Icon.svelte';
@@ -68,13 +69,13 @@
         <thead><tr><th>{t('se.name')}</th><th>{t('se.documents')}</th><th class="hide-m">{t('se.facetKeys')}</th><th>{t('se.lastIndexed')}</th><th class="hide-m">{t('se.searches')}</th></tr></thead>
         <tbody>
           {#each items as x (x.name)}
-            <tr class="clickable" onclick={() => goto(`/atc-search/${sid}/indexes/${x.name}`)}>
-              <td><code>{x.name}</code>{#if x.description}<div class="xs faint truncate" style="max-width:280px">{x.description}</div>{/if}</td>
+            <LinkRow href={`/atc-search/${sid}/indexes/${x.name}`}>
+              {#snippet primary()}<code>{x.name}</code>{#if x.description}<div class="xs faint truncate" style="max-width:280px">{x.description}</div>{/if}{/snippet}
               <td>{fmt.int(x.documents)}</td>
               <td class="hide-m"><span class="row wrap" style="gap:4px">{#each x.facets as f (f)}<span class="badge plain mono">{f}</span>{/each}</span></td>
               <td style="white-space:nowrap">{#if x.lastIndexedAt}<Time value={x.lastIndexedAt} />{:else}<span class="faint">{t('se.never')}</span>{/if}</td>
               <td class="hide-m">{fmt.int(x.searchesSinceStart)}</td>
-            </tr>
+            </LinkRow>
           {/each}
         </tbody>
       </table></div>

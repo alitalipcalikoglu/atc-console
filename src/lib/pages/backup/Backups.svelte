@@ -1,4 +1,5 @@
 <script>
+  import LinkRow from '#lib/components/LinkRow.svelte';
   /** Backup service home: totals, sources with their newest backup and "back up now", and the backup history. */
   import Page from '#lib/components/Page.svelte';
   import Panel from '#lib/components/Panel.svelte';
@@ -17,7 +18,6 @@
   import { poller } from '#lib/client/poller.svelte.js';
   import { api } from '#lib/client/api.js';
   import { Resource } from '#lib/client/resource.svelte.js';
-  import { goto } from '$app/navigation';
   import { page as route } from '$app/state';
   import { Navigation } from '#lib/client/navigation.js';
   import { useSession } from '#lib/client/session.svelte.js';
@@ -121,13 +121,13 @@
           <thead><tr><th>{t('bk.source')}</th><th>{t('bk.status')}</th><th class="hide-m">{t('bk.trigger')}</th><th class="hide-m">{t('bk.size')}</th><th>{t('bk.started')}</th></tr></thead>
           <tbody>
             {#each items as b (b.id)}
-              <tr class="clickable" onclick={() => goto(`/atc-backup/${sid}/backups/${b.id}`)}>
-                <td><code>{b.source}</code><div class="xs faint mono">{b.id}</div></td>
+              <LinkRow href={`/atc-backup/${sid}/backups/${b.id}`}>
+                {#snippet primary()}<code>{b.source}</code><div class="xs faint mono">{b.id}</div>{/snippet}
                 <td><StatusBadge status={b.status} label={t(`bk.s.${b.status}`)} />{#if b.status === 'failed'}<div class="xs faint truncate err">{b.error}</div>{/if}</td>
                 <td class="hide-m small">{t(`bk.t.${b.trigger}`)}</td>
                 <td class="hide-m small">{fmt.bytes(b.size)}{#if b.encrypted} · {t('bk.encrypted')}{/if}</td>
                 <td class="small nowrap"><Time value={b.startedAt} /></td>
-              </tr>
+              </LinkRow>
             {/each}
           </tbody>
         </table></div>

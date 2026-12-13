@@ -1,4 +1,5 @@
 <script>
+  import LinkRow from '#lib/components/LinkRow.svelte';
   import Page from '#lib/components/Page.svelte';
   import HelpTip from '#lib/components/HelpTip.svelte';
   import Panel from '#lib/components/Panel.svelte';
@@ -118,15 +119,16 @@
           <thead><tr><th>{t('sl.slug')}</th><th>{t('sl.url')}</th><th>{t('sl.status')}</th><th class="num">{t('sl.clicks')}</th><th class="hide-m">{t('sl.tags')}</th><th class="hide-m">{t('sl.lastClick')}</th><th class="hide-m">{t('common.created')}</th></tr></thead>
           <tbody>
             {#each items as l (l.code)}
-              <tr class="clickable" onclick={() => goto(`/atc-shortlink/${sid}/links/${l.code}`)}>
-                <td><span class="row" style="gap:4px"><code>{l.code}</code><span onclick={(e) => e.stopPropagation()} role="presentation"><CopyButton text={l.shortUrl} /></span></span></td>
+              <LinkRow href={`/atc-shortlink/${sid}/links/${l.code}`}>
+                {#snippet primary()}<code>{l.code}</code>{/snippet}
+                {#snippet aside()}<CopyButton text={l.shortUrl} />{/snippet}
                 <td class="truncate small" style="max-width:260px" title={l.url}>{l.url.replace(/^https?:\/\//, '')}</td>
                 <td><StatusBadge status={l.status} label={t(`sl.${l.status}`)} /></td>
                 <td class="num">{fmt.int(l.clicks)}{#if l.maxClicks != null}<span class="faint xs"> / {fmt.int(l.maxClicks)}</span>{/if}</td>
                 <td class="hide-m"><span class="row wrap" style="gap:4px">{#each l.tags as tg (tg)}<span class="badge plain">{tg}</span>{/each}</span></td>
                 <td class="hide-m small">{#if l.lastClickAt}<Time value={l.lastClickAt} />{:else}<span class="faint">{t('sl.never')}</span>{/if}</td>
                 <td class="hide-m small"><Time value={l.createdAt} /></td>
-              </tr>
+              </LinkRow>
             {/each}
           </tbody>
         </table></div>

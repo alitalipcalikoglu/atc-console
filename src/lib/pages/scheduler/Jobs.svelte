@@ -1,4 +1,5 @@
 <script>
+  import LinkRow from '#lib/components/LinkRow.svelte';
   import Page from '#lib/components/Page.svelte';
   import HelpTip from '#lib/components/HelpTip.svelte';
   import Panel from '#lib/components/Panel.svelte';
@@ -124,8 +125,8 @@
     <Panel title={t('sc.jobs')} flush>
       {#snippet aside()}
         <div class="seg"><button aria-pressed={enabled === ''} onclick={() => { enabled = ''; }}>{t('common.all')}</button><button aria-pressed={enabled === 'true'} onclick={() => { enabled = 'true'; }}>{t('sc.enabled')}</button><button aria-pressed={enabled === 'false'} onclick={() => { enabled = 'false'; }}>{t('sc.paused')}</button></div>
-        <input id="sc-search" class="input" style="width:min(220px,100%)" type="search" placeholder={t('sc.search')} bind:value={q} /><HelpTip text={t('help.sc.search')} for="sc-search" />
-        <input id="sc-tag" class="input" style="width:min(130px,100%)" type="search" placeholder={t('sl.tag')} bind:value={tag} /><HelpTip text={t('help.sc.tagFilter')} for="sc-tag" />
+        <input id="sc-search" class="input" style="width:min(220px,100%)" type="search" placeholder={t('sc.search')} bind:value={q} data-help-group="sc-filters" aria-label={t('sc.search')} />
+        <input id="sc-tag" class="input" style="width:min(130px,100%)" type="search" placeholder={t('sl.tag')} bind:value={tag} data-help-group="sc-filters" aria-label={t('sl.tag')} /><HelpTip text={t('help.sc.filters')} for="sc-filters" />
       {/snippet}
       {#if list.error}<ErrorBox error={list.error} onretry={() => list.load()} />
       {:else if (list.loading || !list.loaded) && !items.length}<Skeleton rows={6} />
@@ -135,14 +136,14 @@
           <thead><tr><th>{t('sc.name')}</th><th>{t('sc.schedule')}</th><th>{t('sc.nextRun')}</th><th>{t('sc.lastRun')}</th><th class="hide-m">{t('sl.tags')}</th><th>{t('sc.enabled')}</th></tr></thead>
           <tbody>
             {#each items as j (j.name)}
-              <tr class="clickable" onclick={() => goto(`/atc-scheduler/${sid}/jobs/${j.name}`)}>
-                <td><code>{j.name}</code>{#if j.description}<div class="xs faint truncate" style="max-width:280px">{j.description}</div>{/if}</td>
+              <LinkRow href={`/atc-scheduler/${sid}/jobs/${j.name}`}>
+                {#snippet primary()}<code>{j.name}</code>{#if j.description}<div class="xs faint truncate" style="max-width:280px">{j.description}</div>{/if}{/snippet}
                 <td style="white-space:nowrap">{#if j.schedule.cron}<span class="mono small">{j.schedule.cron}</span><div class="xs faint">{j.schedule.timezone}</div>{:else}<span class="badge plain">{t('sc.oneShot')}</span><div class="xs faint">{fmt.dateTime(j.schedule.at)}</div>{/if}</td>
                 <td style="white-space:nowrap">{#if j.nextRunAt}<Time value={j.nextRunAt} />{:else}<span class="faint">–</span>{/if}</td>
                 <td style="white-space:nowrap">{#if j.lastStatus}<StatusBadge status={j.lastStatus} label={t(`sc.status.${j.lastStatus}`)} /> <span class="xs faint"><Time value={j.lastRunAt} /></span>{:else}<span class="faint">{t('sc.never')}</span>{/if}</td>
                 <td class="hide-m"><span class="row wrap" style="gap:4px">{#each j.tags as tg (tg)}<span class="badge plain">{tg}</span>{/each}</span></td>
                 <td><span role="presentation" onclick={(ev) => ev.stopPropagation()}><Switch size="sm" checked={j.enabled} disabled={!session.isAdmin} busy={busy[j.name]} label="{j.name} {t('sc.enabled')}" onchange={(next) => toggle(j, next)} /></span></td>
-              </tr>
+              </LinkRow>
             {/each}
           </tbody>
         </table></div>
@@ -162,15 +163,15 @@
           <thead><tr><th>#</th><th>{t('sc.job')}</th><th>{t('common.status')}</th><th>{t('sc.scheduledFor')}</th><th class="hide-m">{t('sc.trigger')}</th><th class="hide-m">{t('sc.duration')}</th><th class="hide-m">HTTP</th></tr></thead>
           <tbody>
             {#each runItems as r (r.id)}
-              <tr class="clickable" onclick={() => goto(`/atc-scheduler/${sid}/runs/${r.id}`)}>
-                <td class="mono small">{r.id}</td>
+              <LinkRow href={`/atc-scheduler/${sid}/runs/${r.id}`} primaryClass="mono small">
+                {#snippet primary()}{r.id}{/snippet}
                 <td><code>{r.job}</code></td>
                 <td><StatusBadge status={r.status} label={t(`sc.status.${r.status}`)} />{#if r.attempt > 1 || r.status === 'retrying'} <span class="xs faint">{r.attempt}/{r.maxAttempts}</span>{/if}</td>
                 <td style="white-space:nowrap"><Time value={r.scheduledFor} /></td>
                 <td class="hide-m small">{t(`sc.trigger.${r.trigger}`)}</td>
                 <td class="hide-m small">{fmt.ms(r.durationMs)}</td>
                 <td class="hide-m mono small">{r.httpStatus ?? '–'}</td>
-              </tr>
+              </LinkRow>
             {/each}
           </tbody>
         </table></div>

@@ -1,4 +1,5 @@
 <script>
+  import LinkRow from '#lib/components/LinkRow.svelte';
   /** Queue service home: totals and the queue list with depth by state. */
   import Page from '#lib/components/Page.svelte';
   import Panel from '#lib/components/Panel.svelte';
@@ -70,14 +71,14 @@
         <thead><tr><th>{t('qu.queue')}</th><th>{t('qu.ready')}</th><th class="hide-m">{t('qu.delayed')}</th><th>{t('qu.leased')}</th><th>{t('qu.dead')}</th><th class="hide-m">{t('qu.oldest')}</th></tr></thead>
         <tbody>
           {#each items as q (q.name)}
-            <tr class="clickable" onclick={() => goto(`/atc-queue/${sid}/queues/${q.name}`)}>
-              <td><span class="row wrap tight"><code>{q.name}</code>{#if q.paused}<StatusBadge status="paused" label={t('qu.paused')} />{/if}</span>{#if q.description}<div class="xs faint truncate desc">{q.description}</div>{/if}</td>
+            <LinkRow href={`/atc-queue/${sid}/queues/${q.name}`}>
+              {#snippet primary()}<span class="row wrap tight"><code>{q.name}</code>{#if q.paused}<StatusBadge status="paused" label={t('qu.paused')} />{/if}</span>{#if q.description}<div class="xs faint truncate desc">{q.description}</div>{/if}{/snippet}
               <td>{fmt.int(q.ready)}</td>
               <td class="hide-m">{fmt.int(q.delayed)}</td>
               <td>{fmt.int(q.leased)}</td>
               <td>{#if q.dead}<StatusBadge status="dead" label={fmt.int(q.dead)} />{:else}0{/if}</td>
               <td class="hide-m small">{q.oldestReadySec === null ? '–' : fmt.duration(q.oldestReadySec)}</td>
-            </tr>
+            </LinkRow>
           {/each}
         </tbody>
       </table></div>

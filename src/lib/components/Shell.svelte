@@ -14,9 +14,13 @@
   import { pwa } from '#lib/client/pwa.svelte.js';
   import { page } from '#lib/client/page.svelte.js';
   import { t } from '#lib/client/i18n.svelte.js';
+  import RowMenu from './RowMenu.svelte';
+  import { MediaQuery } from 'svelte/reactivity';
   /** @type {{ children: import('svelte').Snippet }} */
   let { children } = $props();
   const ICONS = Services.ICONS;
+  // On narrow screens the page actions collapse into one menu so the app bar stays on a single line.
+  const narrow = new MediaQuery('(max-width: 900px)');
   const current = $derived(route.url.pathname);
   /** @param {string} href */
   const active = (href) => (href === '/' ? current === '/' : current === href || current.startsWith(`${href}/`));
@@ -24,6 +28,13 @@
   let searchOpen = $state(false);
   // Query-string updates are shallow navigations and must not close the drawer.
   afterNavigate(({ shallow }) => { if (!shallow) menuOpen = false; });
+  // The page behind the open drawer does not scroll.
+  $effect(() => {
+    if (!menuOpen) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => { document.body.style.overflow = prev; };
+  });
 </script>
 
 <svelte:window onkeydown={(e) => { if (e.key === 'Escape') menuOpen = false; }} />
@@ -35,7 +46,8 @@
     <a href="/" aria-current={active('/') ? 'page' : undefined}><Icon name="home" /> {t('nav.overview')}</a>
     <div class="section">{t('nav.services')}</div>
     {#each services.items as s (s.id)}
-      <a href="/{s.type}/{s.id}" aria-current={active(`/${s.type}/${s.id}`) ? 'page' : undefined}><Icon name={ICONS[s.type]} /> <span class="truncate">{s.label}</span><span class="dot {services.health(s.id)}" title={services.health(s.id)}></span></a>
+      {@const health = services.health(s.id)}
+      <a href="/{s.type}/{s.id}" aria-current={active(`/${s.type}/${s.id}`) ? 'page' : undefined}><Icon name={ICONS[s.type]} /> <span class="truncate">{s.label}</span><span class="dot {health}" role="img" aria-label={t(`health.${health}`)} title={t(`health.${health}`)}></span></a>
     {/each}
     <div class="section">{t('nav.console')}</div>
     <a href="/docs" aria-current={active('/docs') ? 'page' : undefined}><Icon name="file" /> {t('nav.docs')}</a>
@@ -47,6 +59,7 @@
     {#if pwa.canInstall}<button class="btn sm" onclick={() => pwa.install()}><Icon name="download" size={14} /> {t('common.install')}</button>{/if}
     <div class="nav-user">
       <span class="xs faint truncate">{session.admin?.username}</span>
+      <button class="btn ghost icon sm hide-desktop" onclick={() => theme.toggle()} aria-label={t('account.theme')} title={t('account.theme')}><Icon name={theme.mode === 'dark' ? 'sun' : 'moon'} /></button>
       <button class="btn ghost icon sm" onclick={() => session.requestLogout()} aria-label={t('account.logout')} title={t('account.logout')}><Icon name="logout" /></button>
     </div>
   </nav>
@@ -62,7 +75,10 @@
       <button class="btn ghost icon sm" onclick={() => { searchOpen = true; }} aria-label={t('links.search')} title={`${t('links.search')} (Ctrl+K)`}><Icon name="search" /></button>
       {#if !pwa.online}<span class="badge warn"><Icon name="wifiOff" size={12} /> {t('common.offline')}</span>{/if}
       {#if session.admin?.role === 'viewer'}<span class="badge plain hide-mobile" title={t('common.viewerNote')}>{t('admins.viewer')}</span>{/if}
-      {#if page.actions}<div class="page-actions many">{@render page.actions()}</div>{/if}
+      {#if page.actions}
+        {#if narrow.current}<RowMenu label={t('common.actions')}>{@render page.actions()}</RowMenu>
+        {:else}<div class="page-actions">{@render page.actions()}</div>{/if}
+      {/if}
       <span class="divider hide-mobile"></span>
       <button class="btn ghost icon hide-mobile" onclick={() => theme.toggle()} aria-label={t('account.theme')} title={t('account.theme')}><Icon name={theme.mode === 'dark' ? 'sun' : 'moon'} /></button>
     </header>
@@ -87,7 +103,5 @@
   @media (min-width: 901px) { .hide-desktop { display: none; } }
   @media (max-width: 900px) {
     .hide-mobile { display: none; } .page-desc { display: none; }
-    .page-actions { max-width: none; overflow: visible; flex-wrap: wrap; justify-content: flex-end; }
-    .page-actions.many { flex: 1 1 100%; }
   }
 </style>

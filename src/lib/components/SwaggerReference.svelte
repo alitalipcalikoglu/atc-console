@@ -15,7 +15,10 @@
       import('swagger-ui-dist/swagger-ui-es-bundle.js'),
       import('swagger-ui-dist/swagger-ui.css'),
     ]).then(([{ default: SwaggerUI }]) => {
-      if (active) {
+      if (active && host) {
+        // The page already has its h1 (the app bar title); the renderer's title becomes an h2.
+        observer = new MutationObserver(() => demoteHeadings(/** @type {HTMLDivElement} */ (host)));
+        observer.observe(host, { childList: true, subtree: true });
         SwaggerUI(swaggerOptions(document, host));
         ready = true;
       }
@@ -24,9 +27,21 @@
     });
     return () => {
       active = false;
+      observer?.disconnect();
       host?.replaceChildren();
     };
   });
+  /** @type {MutationObserver|undefined} */
+  let observer;
+  /** @param {HTMLElement} root */
+  function demoteHeadings(root) {
+    for (const h1 of root.querySelectorAll('h1')) {
+      const h2 = window.document.createElement('h2');
+      for (const { name, value } of h1.attributes) h2.setAttribute(name, value);
+      h2.append(...h1.childNodes);
+      h1.replaceWith(h2);
+    }
+  }
 </script>
 
 {#if failed}<p class="reference-error" role="alert">Documentation renderer could not be loaded.</p>{/if}

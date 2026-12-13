@@ -1,5 +1,5 @@
 <script>
-  /** Request timing of one service's poller: last ten durations, average, effective interval, queue state. */
+  /** Request timing of one service's poller: last ten durations, average, effective interval, queue state. On narrow screens only the effective interval, the last duration, errors and the state are shown. */
   import Bars from './Bars.svelte';
   import Icon from './Icon.svelte';
   import { poller } from '#lib/client/poller.svelte.js';
@@ -18,13 +18,13 @@
   <div class="card stats">
     <div class="row wrap" style="gap:14px">
       <span class="row small"><Icon name="clock" size={14} /><strong>{t('poll.label')}</strong></span>
-      <span class="small muted">{t('poll.configured')}: <strong>{cfg.intervalSec} s</strong></span>
+      <span class="small muted hide-m">{t('poll.configured')}: <strong>{cfg.intervalSec} s</strong></span>
       <span class="small muted">{t('poll.effective')}: <strong class="{p.effectiveSec > cfg.intervalSec ? 'warn-text' : ''}">{p.effectiveSec} s</strong></span>
-      <span class="small muted">{t('poll.avg')}: <strong>{fmt.ms(p.stats.avgMs)}</strong></span>
+      <span class="small muted hide-m">{t('poll.avg')}: <strong>{fmt.ms(p.stats.avgMs)}</strong></span>
       <span class="small muted">{t('poll.last')}: <strong>{fmt.ms(p.stats.lastMs)}</strong></span>
-      <span class="small muted">{t('poll.runs')}: <strong>{p.stats.runs}</strong></span>
+      <span class="small muted hide-m">{t('poll.runs')}: <strong>{p.stats.runs}</strong></span>
       {#if p.stats.errors}<span class="small danger-text">{t('poll.errors')}: <strong>{p.stats.errors}</strong></span>{/if}
-      {#if p.stats.coalesced}<span class="small muted">{t('poll.coalesced')}: <strong>{p.stats.coalesced}</strong></span>{/if}
+      {#if p.stats.coalesced}<span class="small muted hide-m">{t('poll.coalesced')}: <strong>{p.stats.coalesced}</strong></span>{/if}
       <span class="grow"></span>
       <span class="small muted">{#if p.inFlight}<span class="badge info">{t('poll.inFlight')}</span>{:else if p.running}{t('poll.next', { s: p.countdown })}{:else}{t('poll.paused')}{/if}</span>
     </div>

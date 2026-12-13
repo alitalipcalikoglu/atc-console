@@ -1,4 +1,5 @@
 <script>
+  import LinkRow from '#lib/components/LinkRow.svelte';
   /** Export service home: queue and 24 h counters, the job list, and New export. */
   import { untrack } from 'svelte';
   import HelpTip from '#lib/components/HelpTip.svelte';
@@ -99,14 +100,14 @@
         <thead><tr><th>{t('ex.source')}</th><th>{t('ex.status')}</th><th>{t('ex.progress')}</th><th class="hide-m">{t('ex.format')}</th><th class="hide-m">{t('ex.created')}</th><th class="hide-m">{t('ex.finished')}</th></tr></thead>
         <tbody>
           {#each items as x (x.id)}
-            <tr class="clickable" onclick={() => goto(`/atc-export/${sid}/exports/${x.id}`)}>
-              <td>{labelOf(x.source)}<div class="xs faint mono">{x.id.slice(-12)}</div></td>
+            <LinkRow href={`/atc-export/${sid}/exports/${x.id}`}>
+              {#snippet primary()}{labelOf(x.source)}<div class="xs faint mono">{x.id.slice(-12)}</div>{/snippet}
               <td><span class="row wrap tight"><StatusBadge status={x.status} label={t(`ex.status.${x.status}`)} />{#if x.cancelRequested}<span class="xs faint">{t('ex.cancelRequested')}</span>{/if}</span></td>
               <td class="small nowrap">{fmt.int(x.progress.rows)} {t('ex.rows').toLowerCase()} · {fmt.bytes(x.progress.bytes)}</td>
               <td class="hide-m"><span class="badge plain">{x.format}</span></td>
               <td class="hide-m small"><Time value={x.createdAt} /></td>
               <td class="hide-m small">{#if x.finishedAt}<Time value={x.finishedAt} />{:else}–{/if}</td>
-            </tr>
+            </LinkRow>
           {/each}
         </tbody>
       </table></div>

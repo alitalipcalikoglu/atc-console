@@ -81,6 +81,10 @@ kbd { font-family: var(--mono); font-size: .75rem; border: 1px solid var(--borde
 .btn.ghost:hover { background: var(--surface-2); }
 .btn.sm { min-height: 30px; padding: 0 10px; font-size: .875rem; }
 .btn.icon { padding: 0; width: 36px; } .btn.icon.sm { width: 30px; }
+/* Small controls keep their visual size; the pseudo element extends the tap target to 36 px. */
+.btn.sm, .seg button { position: relative; }
+.btn.sm::before, .seg button::before { content: ""; position: absolute; inset: -3px; }
+.seg button::before { inset: -4px 0; }
 .btn svg { width: 18px; height: 18px; flex: none; }
 
 /* Forms */
@@ -158,7 +162,7 @@ table.table { width: 100%; border-collapse: collapse; font-size: .9rem; }
 .nav-backdrop { display: none; }
 .main { min-width: 0; display: flex; flex-direction: column; }
 .header { position: sticky; top: 0; z-index: 5; min-height: var(--header-h); display: flex; align-items: center; gap: 10px; padding: 6px 20px; flex-wrap: wrap; background: color-mix(in srgb, var(--bg) 85%, transparent); backdrop-filter: blur(10px); border-bottom: 1px solid var(--border); }
-@media (max-width: 900px) { .header { padding: 6px 12px; } }
+@media (max-width: 900px) { .header { padding: 6px 12px; flex-wrap: nowrap; gap: 6px; } }
 .content { padding: 20px; max-width: 1280px; width: 100%; margin: 0 auto; }
 @media (max-width: 900px) {
   .shell { grid-template-columns: 1fr; }

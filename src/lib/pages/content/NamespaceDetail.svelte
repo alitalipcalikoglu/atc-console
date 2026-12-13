@@ -1,4 +1,5 @@
 <script>
+  import LinkRow from '#lib/components/LinkRow.svelte';
   /** One namespace: locales and chains, the key table with a missing filter, the key editor, import/export, publish and releases. */
   import { untrack } from 'svelte';
   import HelpTip from '#lib/components/HelpTip.svelte';
@@ -251,12 +252,12 @@
             <tbody>
               {#each keys as k (k.key)}
                 {@const s = keyStatus(k)}
-                <tr class="clickable" onclick={() => { keyEntry = k; keyOpen = true; }}>
-                  <td><code>{k.key}</code>{#if k.description}<div class="xs faint truncate" style="max-width:240px">{k.description}</div>{/if}</td>
+                <LinkRow onopen={() => { keyEntry = k; keyOpen = true; }}>
+                  {#snippet primary()}<code>{k.key}</code>{#if k.description}<div class="xs faint truncate" style="max-width:240px">{k.description}</div>{/if}{/snippet}
                   <td class="hide-m small truncate" style="max-width:320px">{k.values[ns.defaultLocale] ?? '–'}</td>
                   <td><StatusBadge status={s.status} label={s.label} /></td>
                   <td class="hide-m small"><Time value={k.updatedAt} /></td>
-                </tr>
+                </LinkRow>
               {/each}
             </tbody>
           </table></div>

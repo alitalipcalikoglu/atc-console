@@ -1,4 +1,5 @@
 <script>
+  import LinkRow from '#lib/components/LinkRow.svelte';
   import Page from '#lib/components/Page.svelte';
   import FieldLabel from '#lib/components/FieldLabel.svelte';
   import Panel from '#lib/components/Panel.svelte';
@@ -17,7 +18,6 @@
   import { poller } from '#lib/client/poller.svelte.js';
   import { api } from '#lib/client/api.js';
   import { Resource } from '#lib/client/resource.svelte.js';
-  import { goto } from '$app/navigation';
   import { page as route } from '$app/state';
   import { Navigation } from '#lib/client/navigation.js';
   import { useSession } from '#lib/client/session.svelte.js';
@@ -129,16 +129,16 @@
           <thead><tr><th>{t('common.status')}</th><th>{t('notify.template')}</th><th class="hide-m">{t('notify.sender')}</th><th>{t('notify.to')}</th><th class="num">{t('notify.attempts')}</th><th class="hide-m">{t('common.created')}</th><th class="hide-m">{t('notify.lastError')}</th><th></th></tr></thead>
           <tbody>
             {#each items as msg (msg.id)}
-              <tr class="clickable" onclick={() => goto(`/atc-notify/${sid}/messages/${msg.id}`)}>
-                <td><StatusBadge status={msg.status} label={t(`notify.${msg.status}`)} /></td>
-                <td><code>{msg.template}</code></td>
+              <LinkRow href={`/atc-notify/${sid}/messages/${msg.id}`}>
+                {#snippet lead()}<td><StatusBadge status={msg.status} label={t(`notify.${msg.status}`)} /></td>{/snippet}
+                {#snippet primary()}<code>{msg.template}</code>{/snippet}
                 <td class="hide-m small"><code>{msg.keyId}</code></td>
                 <td class="truncate" style="max-width:220px">{msg.to.join(', ')}</td>
                 <td class="num">{msg.attempts}/{msg.maxAttempts}</td>
                 <td class="hide-m"><Time value={msg.createdAt} /></td>
                 <td class="truncate small muted hide-m" style="max-width:260px" title={msg.lastError ?? ''}>{msg.lastError ?? ''}</td>
                 <td>{#if msg.status === 'failed' && session.isAdmin}<button class="btn sm" onclick={(e) => { e.stopPropagation(); retry(msg); }}><Icon name="refresh" size={14} /> {t('notify.retry')}</button>{/if}</td>
-              </tr>
+              </LinkRow>
             {/each}
           </tbody>
         </table></div>

@@ -1,4 +1,5 @@
 <script>
+  import LinkRow from '#lib/components/LinkRow.svelte';
   /** One queue: depth, settings, messages by state, dead letters with redrive, send, purge, delete. */
   import Page from '#lib/components/Page.svelte';
   import AuditLink from '#lib/components/AuditLink.svelte';
@@ -147,8 +148,8 @@
             <thead><tr><th>{t('qu.body')}</th><th>{t('qu.attempts')}</th><th class="hide-m">{state === 'dead' ? t('qu.lastError') : t('qu.available')}</th><th class="hide-m">{t('qu.enqueued')}</th>{#if session.isAdmin}<th></th>{/if}</tr></thead>
             <tbody>
               {#each items as m (m.id)}
-                <tr class="clickable" onclick={() => { shown = m; }}>
-                  <td><code class="truncate body">{JSON.stringify(m.body)}</code><div class="xs faint mono">{m.id}</div></td>
+                <LinkRow onopen={() => { shown = m; }}>
+                  {#snippet primary()}<code class="truncate body">{JSON.stringify(m.body)}</code><div class="xs faint mono">{m.id}</div>{/snippet}
                   <td>{m.attempts}{#if m.priority} <span class="xs faint">· p{m.priority}</span>{/if}</td>
                   <td class="hide-m small">{#if state === 'dead'}<span class="truncate err">{m.lastError ?? '–'}</span>{:else}<Time value={m.availableAt} />{/if}</td>
                   <td class="hide-m small"><Time value={m.enqueuedAt} /></td>
@@ -156,7 +157,7 @@
                     ...(m.state === 'dead' ? [{ label: t('qu.redrive'), icon: 'history', run: () => { target = m; confirm = 'redrive'; } }] : []),
                     { label: t('qu.deleteMessage'), icon: 'trash', danger: true, run: () => { target = m; confirm = 'deleteMessage'; } },
                   ]} />{/if}</span></td>{/if}
-                </tr>
+                </LinkRow>
               {/each}
             </tbody>
           </table></div>

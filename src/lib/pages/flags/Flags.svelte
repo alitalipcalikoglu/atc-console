@@ -1,4 +1,5 @@
 <script>
+  import LinkRow from '#lib/components/LinkRow.svelte';
   import Page from '#lib/components/Page.svelte';
   import HelpTip from '#lib/components/HelpTip.svelte';
   import Panel from '#lib/components/Panel.svelte';
@@ -110,8 +111,8 @@
         <thead><tr><th>{t('fl.key')}</th><th class="hide-m">{t('fl.kind')}</th>{#each envs as e (e.env)}<th>{e.env}</th>{/each}<th class="hide-m">{t('sl.tags')}</th><th class="hide-m">{t('common.updated')}</th></tr></thead>
         <tbody>
           {#each items as f (f.key)}
-            <tr class="clickable" onclick={() => goto(`/atc-flags/${sid}/flags/${f.key}`)}>
-              <td><code>{f.key}</code>{#if f.description}<div class="xs faint truncate" style="max-width:280px">{f.description}</div>{/if}</td>
+            <LinkRow href={`/atc-flags/${sid}/flags/${f.key}`}>
+              {#snippet primary()}<code>{f.key}</code>{#if f.description}<div class="xs faint truncate" style="max-width:280px">{f.description}</div>{/if}{/snippet}
               <td class="hide-m"><span class="badge plain">{f.kind}</span></td>
               {#each envs as e (e.env)}
                 <td>
@@ -122,7 +123,7 @@
               {/each}
               <td class="hide-m"><span class="row wrap" style="gap:4px">{#each f.tags as tg (tg)}<span class="badge plain">{tg}</span>{/each}</span></td>
               <td class="hide-m small"><Time value={f.updatedAt} /></td>
-            </tr>
+            </LinkRow>
           {/each}
         </tbody>
       </table></div>

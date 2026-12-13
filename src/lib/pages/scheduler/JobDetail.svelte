@@ -1,4 +1,5 @@
 <script>
+  import LinkRow from '#lib/components/LinkRow.svelte';
   import Page from '#lib/components/Page.svelte';
   import Panel from '#lib/components/Panel.svelte';
   import Icon from '#lib/components/Icon.svelte';
@@ -114,8 +115,8 @@
             <thead><tr><th>#</th><th>{t('common.status')}</th><th>{t('sc.scheduledFor')}</th><th class="hide-m">{t('sc.started')}</th><th class="hide-m">{t('sc.trigger')}</th><th>{t('sc.duration')}</th><th class="hide-m">HTTP</th><th class="hide-m">{t('sc.error')}</th></tr></thead>
             <tbody>
               {#each allRuns as r (r.id)}
-                <tr class="clickable" onclick={() => goto(`/atc-scheduler/${sid}/runs/${r.id}`)}>
-                  <td class="mono small">{r.id}</td>
+                <LinkRow href={`/atc-scheduler/${sid}/runs/${r.id}`} primaryClass="mono small">
+                  {#snippet primary()}{r.id}{/snippet}
                   <td><StatusBadge status={r.status} label={t(`sc.status.${r.status}`)} />{#if r.attempt > 1 || r.status === 'retrying'} <span class="xs faint">{r.attempt}/{r.maxAttempts}</span>{/if}</td>
                   <td style="white-space:nowrap"><Time value={r.scheduledFor} /></td>
                   <td class="hide-m" style="white-space:nowrap">{#if r.startedAt}<Time value={r.startedAt} />{:else}–{/if}</td>
@@ -123,7 +124,7 @@
                   <td class="small">{fmt.ms(r.durationMs)}</td>
                   <td class="hide-m mono small">{r.httpStatus ?? '–'}</td>
                   <td class="hide-m xs faint truncate" style="max-width:240px" title={r.error ?? ''}>{r.error ?? ''}</td>
-                </tr>
+                </LinkRow>
               {/each}
             </tbody>
           </table></div>

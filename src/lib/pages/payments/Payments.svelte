@@ -1,4 +1,5 @@
 <script>
+  import LinkRow from '#lib/components/LinkRow.svelte';
   /** Payments service home: provider state, totals, ledger balance, payments by status and recent webhook events. */
   import Page from '#lib/components/Page.svelte';
   import FieldLabel from '#lib/components/FieldLabel.svelte';
@@ -20,7 +21,6 @@
   import { poller } from '#lib/client/poller.svelte.js';
   import { api } from '#lib/client/api.js';
   import { Resource } from '#lib/client/resource.svelte.js';
-  import { goto } from '$app/navigation';
   import { page as route } from '$app/state';
   import { Navigation } from '#lib/client/navigation.js';
   import { services } from '#lib/client/services.svelte.js';
@@ -124,13 +124,13 @@
           <thead><tr><th>{t('pm.payment')}</th><th>{t('pm.amount')}</th><th>{t('pm.status')}</th><th class="hide-m">{t('pm.customer')}</th><th>{t('pm.created')}</th></tr></thead>
           <tbody>
             {#each items as p (p.id)}
-              <tr class="clickable" onclick={() => goto(`/atc-payments/${sid}/payments/${p.id}`)}>
-                <td>{p.description || '–'}<div class="xs faint mono">{p.id}</div></td>
+              <LinkRow href={`/atc-payments/${sid}/payments/${p.id}`}>
+                {#snippet primary()}{p.description || '–'}<div class="xs faint mono">{p.id}</div>{/snippet}
                 <td class="nowrap">{fmt.money(p.amount, p.currency)}{#if p.amountRefunded}<div class="xs faint">{t('pm.refundedShort', { amount: fmt.money(p.amountRefunded, p.currency) })}</div>{/if}</td>
                 <td><StatusBadge status={p.status} label={t(`pm.s.${p.status}`)} /></td>
                 <td class="hide-m small">{p.customerEmail ?? '–'}</td>
                 <td class="small nowrap"><Time value={p.createdAt} /></td>
-              </tr>
+              </LinkRow>
             {/each}
           </tbody>
         </table></div>
@@ -179,7 +179,11 @@
       {:else}
         <div class="table-wrap"><table class="table">
           <thead><tr><th>{t('pm.payment')}</th><th>{t('pm.local')}</th><th>{t('pm.stripe')}</th></tr></thead>
-          <tbody>{#each rcResult.mismatches as m (m.id)}<tr class="clickable" onclick={() => goto(`/atc-payments/${sid}/payments/${m.id}`)}><td class="mono xs">{m.id}</td><td class="small">{t(`pm.s.${m.local.status}`)}</td><td class="small">{t(`pm.s.${m.provider.status}`)}</td></tr>{/each}</tbody>
+          <tbody>{#each rcResult.mismatches as m (m.id)}
+            <LinkRow href={`/atc-payments/${sid}/payments/${m.id}`} primaryClass="mono xs">
+              {#snippet primary()}{m.id}{/snippet}
+              <td class="small">{t(`pm.s.${m.local.status}`)}</td><td class="small">{t(`pm.s.${m.provider.status}`)}</td>
+            </LinkRow>{/each}</tbody>
         </table></div>
       {/if}
     {/if}

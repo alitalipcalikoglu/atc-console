@@ -1,4 +1,5 @@
 <script>
+  import LinkRow from '#lib/components/LinkRow.svelte';
   import Page from '#lib/components/Page.svelte';
   import HelpTip from '#lib/components/HelpTip.svelte';
   import Panel from '#lib/components/Panel.svelte';
@@ -137,13 +138,13 @@
           <thead><tr><th>{t('wh.name')}</th><th>{t('common.status')}</th><th>{t('wh.eventPatterns')}</th><th>{t('wh.lastDelivery')}</th><th class="hide-m">{t('wh.url')}</th></tr></thead>
           <tbody>
             {#each items as s (s.id)}
-              <tr class="clickable" onclick={() => goto(`/atc-webhook-out/${sid}/subscriptions/${s.id}`)}>
-                <td><code>{s.name}</code>{#if s.description}<div class="xs faint truncate" style="max-width:260px">{s.description}</div>{/if}</td>
+              <LinkRow href={`/atc-webhook-out/${sid}/subscriptions/${s.id}`}>
+                {#snippet primary()}<code>{s.name}</code>{#if s.description}<div class="xs faint truncate" style="max-width:260px">{s.description}</div>{/if}{/snippet}
                 <td><StatusBadge status={s.status} label={t(`wh.status.${s.status}`)} />{#if s.consecutiveFailures}<span class="xs danger-text"> {s.consecutiveFailures}✕</span>{/if}</td>
                 <td><span class="row wrap" style="gap:4px">{#each s.events.slice(0, 3) as p (p)}<span class="badge plain mono">{p}</span>{/each}{#if s.events.length > 3}<span class="xs faint">+{s.events.length - 3}</span>{/if}</span></td>
                 <td style="white-space:nowrap">{#if s.lastStatus}<StatusBadge status={s.lastStatus} label={t(`wh.dstatus.${s.lastStatus}`)} /> <span class="xs faint"><Time value={s.lastDeliveryAt} /></span>{:else}<span class="faint">{t('wh.never')}</span>{/if}</td>
                 <td class="hide-m mono xs truncate" style="max-width:260px" title={s.url}>{s.url}</td>
-              </tr>
+              </LinkRow>
             {/each}
           </tbody>
         </table></div>
@@ -176,13 +177,13 @@
           <thead><tr><th>{t('common.id')}</th><th>{t('wh.type')}</th><th>{t('common.created')}</th><th class="hide-m">{t('wh.source')}</th><th class="hide-m">{t('wh.idempotencyKey')}</th></tr></thead>
           <tbody>
             {#each eItems as e (e.id)}
-              <tr class="clickable" onclick={() => goto(`/atc-webhook-out/${sid}/events/${e.id}`)}>
-                <td class="mono small">{e.id}</td>
+              <LinkRow href={`/atc-webhook-out/${sid}/events/${e.id}`} primaryClass="mono small">
+                {#snippet primary()}{e.id}{/snippet}
                 <td><code>{e.type}</code></td>
                 <td style="white-space:nowrap"><Time value={e.createdAt} /></td>
                 <td class="hide-m mono small">{e.source}</td>
                 <td class="hide-m mono xs faint truncate" style="max-width:200px">{e.idempotencyKey ?? '–'}</td>
-              </tr>
+              </LinkRow>
             {/each}
           </tbody>
         </table></div>

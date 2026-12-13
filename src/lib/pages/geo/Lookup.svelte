@@ -1,4 +1,5 @@
 <script>
+  import LinkRow from '#lib/components/LinkRow.svelte';
   /** Geo service home: IP, phone and distance lookups, the IP database, place collections. */
   import Page from '#lib/components/Page.svelte';
   import HelpTip from '#lib/components/HelpTip.svelte';
@@ -188,11 +189,11 @@
             <thead><tr><th>{t('ge.name')}</th><th>{t('ge.places')}</th><th class="hide-m">{t('common.updated')}</th></tr></thead>
             <tbody>
               {#each items as c (c.name)}
-                <tr class="clickable" onclick={() => goto(`/atc-geo/${sid}/collections/${c.name}`)}>
-                  <td><code>{c.name}</code>{#if c.description}<div class="xs faint truncate" style="max-width:240px">{c.description}</div>{/if}</td>
+                <LinkRow href={`/atc-geo/${sid}/collections/${c.name}`}>
+                  {#snippet primary()}<code>{c.name}</code>{#if c.description}<div class="xs faint truncate" style="max-width:240px">{c.description}</div>{/if}{/snippet}
                   <td>{fmt.int(c.places)}</td>
                   <td class="hide-m" style="white-space:nowrap"><Time value={c.updatedAt} /></td>
-                </tr>
+                </LinkRow>
               {/each}
             </tbody>
           </table></div>

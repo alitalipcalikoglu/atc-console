@@ -1,4 +1,5 @@
 <script>
+  import LinkRow from '#lib/components/LinkRow.svelte';
   import Page from '#lib/components/Page.svelte';
   import HelpTip from '#lib/components/HelpTip.svelte';
   import Icon from '#lib/components/Icon.svelte';
@@ -77,7 +78,7 @@
   {#snippet actions()}
     <AutoRefresh {sid} />
     <a class="btn" href="/atc-media/{sid}/quarantine" aria-label={t('media.quarantine')} title={t('media.quarantine')}><Icon name="shield" size={16} /><span class="hide-m"> {t('media.quarantine')}</span></a>
-    <div class="seg"><button aria-pressed={view === 'grid'} onclick={() => { view = 'grid'; }} title={t('media.grid')}><Icon name="grid" size={14} /></button><button aria-pressed={view === 'list'} onclick={() => { view = 'list'; }} title={t('media.list')}><Icon name="list" size={14} /></button></div>
+    <div class="seg" role="group" aria-label={t('media.view')}><button aria-pressed={view === 'grid'} onclick={() => { view = 'grid'; }} aria-label={t('media.grid')} title={t('media.grid')}><Icon name="grid" size={14} /></button><button aria-pressed={view === 'list'} onclick={() => { view = 'list'; }} aria-label={t('media.list')} title={t('media.list')}><Icon name="list" size={14} /></button></div>
     <button class="btn icon" onclick={refreshNow} disabled={service.inFlight} aria-label={t('common.refresh')}><Icon name="refresh" size={16} /></button>
   {/snippet}
   <ServiceTabs type="atc-media" {sid} />
@@ -125,11 +126,13 @@
   {:else}
     <div class="card flush"><div class="card-body"><div class="table-wrap"><table class="table">
       <thead><tr><th></th><th>{t('common.name')}</th><th class="hide-m">{t('common.type')}</th><th class="num">{t('common.size')}</th><th class="hide-m">{t('media.dimensions')}</th><th>{t('media.visibility')}</th><th class="hide-m">{t('media.owner')}</th><th class="hide-m">{t('common.created')}</th></tr></thead>
-      <tbody>{#each items as f (f.id)}<tr class="clickable" onclick={() => goto(`/atc-media/${sid}/files/${f.id}`)}>
-        <td style="width:44px">{#if isImage(f)}<img src="/api/services/{sid}/atc-media/files/{f.id}/bytes/thumb" alt="" width="36" height="36" style="border-radius:6px;object-fit:cover;display:block" loading="lazy" />{:else}<Icon name="file" />{/if}</td>
-        <td class="truncate" style="max-width:280px">{f.name}</td><td class="mono small hide-m">{f.mime}</td><td class="num">{fmt.bytes(f.size)}</td>
-        <td class="small muted hide-m">{f.width ? `${f.width}×${f.height}` : '–'}</td><td><StatusBadge status={f.visibility} label={t(`media.${f.visibility}`)} /></td><td class="mono xs hide-m">{f.owner ?? '–'}</td><td class="hide-m"><Time value={f.createdAt} /></td>
-      </tr>{/each}</tbody></table></div></div></div>
+      <tbody>{#each items as f (f.id)}
+        <LinkRow href={`/atc-media/${sid}/files/${f.id}`} primaryClass="truncate" primaryStyle="max-width:280px">
+          {#snippet lead()}<td style="width:44px">{#if isImage(f)}<img src="/api/services/{sid}/atc-media/files/{f.id}/bytes/thumb" alt="" width="36" height="36" style="border-radius:6px;object-fit:cover;display:block" loading="lazy" />{:else}<Icon name="file" />{/if}</td>{/snippet}
+          {#snippet primary()}{f.name}{/snippet}
+          <td class="mono small hide-m">{f.mime}</td><td class="num">{fmt.bytes(f.size)}</td>
+          <td class="small muted hide-m">{f.width ? `${f.width}×${f.height}` : '–'}</td><td><StatusBadge status={f.visibility} label={t(`media.${f.visibility}`)} /></td><td class="mono xs hide-m">{f.owner ?? '–'}</td><td class="hide-m"><Time value={f.createdAt} /></td>
+        </LinkRow>{/each}</tbody></table></div></div></div>
   {/if}
   <LoadMore {cursor} busy={more} onmore={loadMore} />
 </Page>

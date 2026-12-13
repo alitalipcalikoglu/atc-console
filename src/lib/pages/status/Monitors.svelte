@@ -1,4 +1,5 @@
 <script>
+  import LinkRow from '#lib/components/LinkRow.svelte';
   /** Status service home: monitors by state, open incidents and the monitor list with uptime and latency. */
   import Page from '#lib/components/Page.svelte';
   import Panel from '#lib/components/Panel.svelte';
@@ -111,12 +112,12 @@
           <thead><tr><th>{t('stx.monitor')}</th><th>{t('stx.since')}</th><th class="hide-m">{t('stx.cause')}</th><th>{t('stx.failures')}</th></tr></thead>
           <tbody>
             {#each incidents as i (i.id)}
-              <tr class="clickable" onclick={() => goto(`/atc-status/${sid}/monitors/${i.monitor}`)}>
-                <td>{names.get(i.monitor) ?? i.monitor}<div class="xs faint mono">{i.monitor}</div></td>
+              <LinkRow href={`/atc-status/${sid}/monitors/${i.monitor}`}>
+                {#snippet primary()}{names.get(i.monitor) ?? i.monitor}<div class="xs faint mono">{i.monitor}</div>{/snippet}
                 <td class="small nowrap"><Time value={i.openedAt} /></td>
                 <td class="hide-m small"><span class="truncate cause">{i.lastError ?? i.cause}</span></td>
                 <td>{fmt.int(i.failures)}</td>
-              </tr>
+              </LinkRow>
             {/each}
           </tbody>
         </table></div>
@@ -132,13 +133,13 @@
           <thead><tr><th>{t('stx.monitor')}</th><th>{t('stx.state')}</th><th class="hide-m">{t('stx.uptime24h')}</th><th class="hide-m">{t('stx.latency')}</th><th class="hide-m">{t('stx.lastCheck')}</th></tr></thead>
           <tbody>
             {#each items as m (m.id)}
-              <tr class="clickable" onclick={() => goto(`/atc-status/${sid}/monitors/${m.id}`)}>
-                <td><span class="row wrap tight">{m.name}{#if m.public}<StatusBadge status="public" label={t('stx.public')} />{/if}</span><div class="xs faint mono truncate url">{m.kind === 'heartbeat' ? t('stx.k.heartbeat') : m.kind === 'http' ? m.url : `${t(`stx.k.${m.kind}`)} · ${m.url}`}</div></td>
+              <LinkRow href={`/atc-status/${sid}/monitors/${m.id}`}>
+                {#snippet primary()}<span class="row wrap tight">{m.name}{#if m.public}<StatusBadge status="public" label={t('stx.public')} />{/if}</span><div class="xs faint mono truncate url">{m.kind === 'heartbeat' ? t('stx.k.heartbeat') : m.kind === 'http' ? m.url : `${t(`stx.k.${m.kind}`)} · ${m.url}`}</div>{/snippet}
                 <td><StatusBadge status={m.state} label={t(`stx.s.${m.state}`)} /></td>
                 <td class="hide-m small">{pct(m.uptime24h)}</td>
                 <td class="hide-m small">{m.lastCheck?.ok ? `${fmt.int(m.lastCheck.latencyMs)} ms` : '–'}</td>
                 <td class="hide-m small nowrap">{#if m.lastCheck}<Time value={m.lastCheck.at} />{:else}–{/if}</td>
-              </tr>
+              </LinkRow>
             {/each}
           </tbody>
         </table></div>

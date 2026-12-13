@@ -14,6 +14,19 @@
   let error = $state(null);
   $effect(() => { document.title = `${t('login.title')} · Console`; document.getElementById(session.totpPending ? 'code' : 'username')?.focus(); });
 
+  /**
+   * The message shown under the form: every known code has its own translation; a failed fetch (no
+   * status) is a connection problem; anything else is the generic error. The API's English text is
+   * never shown as is.
+   * @param {unknown} err
+   */
+  function describe(err) {
+    const x = /** @type {{ code?: string, status?: number, details?: { retryAfterSec?: number } }} */ (err ?? {});
+    if (x.code === 'ACCOUNT_LOCKED') return t('login.locked', { s: x.details?.retryAfterSec ?? 900 });
+    if (x.code && i18n.has(`login.err.${x.code}`)) return t(`login.err.${x.code}`);
+    if (x.status === undefined) return t('login.err.NETWORK');
+    return t('common.error');
+  }
   /** @param {SubmitEvent} e */
   async function submit(e) {
     e.preventDefault();
@@ -22,8 +35,7 @@
       const r = await session.login(username.trim(), password);
       if (!r.totpRequired) goto('/', { replace: true, refreshAll: true });
     } catch (err) {
-      const x = /** @type {{ code?: string, message?: string, details?: { retryAfterSec?: number } }} */ (err);
-      error = x.code === 'ACCOUNT_LOCKED' ? t('login.locked', { s: x.details?.retryAfterSec ?? 900 }) : (x.message ?? t('common.error'));
+      error = describe(err);
     } finally { busy = false; }
   }
   /** @param {SubmitEvent} e */
@@ -31,7 +43,7 @@
     e.preventDefault();
     busy = true; error = null;
     try { await session.completeTotp(code.trim()); goto('/', { replace: true, refreshAll: true }); }
-    catch (err) { error = /** @type {{ message?: string }} */ (err).message ?? t('common.error'); code = ''; }
+    catch (err) { error = describe(err); code = ''; }
     finally { busy = false; }
   }
 </script>

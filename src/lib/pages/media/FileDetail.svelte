@@ -42,7 +42,7 @@
   async function sign() { try { signed = /** @type {any} */ (await api.post(`${base}/urls?ttl=${Number(ttl) || 900}`)).urls; } catch (e) { toasts.error(e); } }
 </script>
 
-<Page help={t('help.page.mediaFile')} docs={sid} title={f?.name ?? t('media.files')} back="/atc-media/{sid}">
+<Page help={t('help.page.mediaFile')} docs={sid} title={f?.name ?? t('media.file')} back="/atc-media/{sid}">
   {#snippet actions()}
     <AuditLink targetId={id} />
     {#if f && session.isAdmin}

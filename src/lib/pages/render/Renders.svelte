@@ -1,4 +1,5 @@
 <script>
+  import LinkRow from '#lib/components/LinkRow.svelte';
   /** Render jobs of the console's key: status filter, newest first, load more; a row opens the job. */
   import { untrack } from 'svelte';
   import Page from '#lib/components/Page.svelte';
@@ -13,7 +14,6 @@
   import HelpTip from '#lib/components/HelpTip.svelte';
   import { api } from '#lib/client/api.js';
   import { Resource } from '#lib/client/resource.svelte.js';
-  import { goto } from '$app/navigation';
   import { page as route } from '$app/state';
   import { Navigation } from '#lib/client/navigation.js';
   import { Fmt } from '#lib/client/format.js';
@@ -59,13 +59,13 @@
         <thead><tr><th>{t('rd.template')}</th><th>{t('common.status')}</th><th class="hide-m">{t('rd.filename')}</th><th class="num hide-m">{t('rd.pages')}</th><th>{t('common.created')}</th></tr></thead>
         <tbody>
           {#each items as j (j.id)}
-            <tr class="clickable" onclick={() => goto(`/atc-render/${sid}/renders/${j.id}`)}>
-              <td><code>{j.template}</code> <span class="xs faint">v{j.version}</span><div class="xs faint mono">{j.id}</div></td>
+            <LinkRow href={`/atc-render/${sid}/renders/${j.id}`}>
+              {#snippet primary()}<code>{j.template}</code> <span class="xs faint">v{j.version}</span><div class="xs faint mono">{j.id}</div>{/snippet}
               <td><StatusBadge status={j.status} label={t(`rd.status.${j.status}`)} /></td>
               <td class="hide-m small truncate" style="max-width:220px">{j.filename}{#if j.store} <span class="badge plain">media</span>{/if}</td>
               <td class="num hide-m">{j.pages === null ? '–' : fmt.int(j.pages)}</td>
               <td style="white-space:nowrap"><Time value={j.createdAt} /></td>
-            </tr>
+            </LinkRow>
           {/each}
         </tbody>
       </table></div>

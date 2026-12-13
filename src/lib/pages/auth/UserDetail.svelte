@@ -47,7 +47,7 @@
   const base = $derived(`/services/${sid}/atc-auth/users/${id}`);
 </script>
 
-<Page help={t('help.page.authUser')} docs={sid} title={u?.email ?? t('auth.users')} back="/atc-auth/{sid}">
+<Page help={t('help.page.authUser')} docs={sid} title={u?.email ?? t('auth.user')} back="/atc-auth/{sid}">
   {#snippet actions()}
     <AuditLink targetId={id} />
     {#if u && session.isAdmin}

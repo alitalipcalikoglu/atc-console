@@ -62,9 +62,11 @@
 <style>
   .helptip { display: inline-flex; vertical-align: middle; margin-left: 4px; }
   .helptip-btn {
-    width: 16px; height: 16px; flex: none; padding: 0; border-radius: 50%; border: 1px solid var(--border-strong, var(--border));
+    position: relative; width: 16px; height: 16px; flex: none; padding: 0; border-radius: 50%; border: 1px solid var(--border-strong, var(--border));
     background: var(--surface); color: var(--text-3); font: 600 10px/1 system-ui, sans-serif; cursor: help; display: inline-grid; place-items: center;
   }
+  /* The visible mark stays 16 px; the tap target is 36 px. */
+  .helptip-btn::before { content: ''; position: absolute; inset: -10px; }
   .helptip-btn:hover, .helptip-btn:focus-visible, .helptip-btn[aria-expanded='true'] { color: var(--text); border-color: var(--text-3); }
   .helptip-pop {
     position: fixed; z-index: 70; width: max-content; max-width: min(300px, calc(100vw - 16px)); padding: 8px 10px; border-radius: var(--radius);
