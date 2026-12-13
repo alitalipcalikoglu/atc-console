@@ -17,6 +17,11 @@
   import AutoRefresh from '#lib/components/AutoRefresh.svelte';
   import PollStats from '#lib/components/PollStats.svelte';
   import CollectionForm from './CollectionForm.svelte';
+  import CoordinateTools from './CoordinateTools.svelte';
+  import CidrLookup from './CidrLookup.svelte';
+  import PlaceSearch from './PlaceSearch.svelte';
+  import DatabaseFiles from './DatabaseFiles.svelte';
+  import IpFlags from '#lib/components/IpFlags.svelte';
   import { poller } from '#lib/client/poller.svelte.js';
   import { api } from '#lib/client/api.js';
   import { Resource } from '#lib/client/resource.svelte.js';
@@ -117,6 +122,7 @@
         {#if ipError}<ErrorBox error={ipError} onretry={lookupIp} />
         {:else if ipResult}
           <div class="row wrap" style="gap:6px"><span class="mono">{ipResult.ip}</span><StatusBadge status={ipResult.kind} label={t(`ge.kind.${ipResult.kind}`)} />{#if ipResult.kind === 'public'}<StatusBadge status={ipResult.found ? 'found' : 'missing'} label={ipResult.found ? t('ge.found') : t('ge.notFound')} />{/if}</div>
+          {#if ipResult.flags?.length && !(ipResult.found || ipResult.asn)}<div class="row wrap" style="gap:4px"><IpFlags flags={ipResult.flags} /></div>{/if}
           {#if ipResult.found || ipResult.asn}
             <dl class="kv">
               {#if ipResult.country}<dt>{t('ge.country')}</dt><dd>{flagName(ipResult.country)}{#if ipResult.country.eu} <span class="badge plain xs">EU</span>{/if}</dd>{/if}
@@ -126,12 +132,15 @@
               {#if ipResult.location}<dt>{t('ge.location')}</dt><dd class="row" style="min-width:0"><span class="mono">{ipResult.location.lat}, {ipResult.location.lng}</span><CopyButton text={`${ipResult.location.lat},${ipResult.location.lng}`} />{#if ipResult.location.accuracyKm}<span class="xs faint">±{fmt.int(ipResult.location.accuracyKm)} km</span>{/if}</dd>{/if}
               {#if ipResult.timezone}<dt>{t('ge.timezone')}</dt><dd class="mono">{ipResult.timezone}</dd>{/if}
               {#if ipResult.asn}<dt>ASN</dt><dd>AS{ipResult.asn.number}{#if ipResult.asn.organization} · {ipResult.asn.organization}{/if}</dd>{/if}
+              {#if ipResult.flags?.length}<dt>{t('ge.flags')}</dt><dd class="row wrap" style="gap:4px"><IpFlags flags={ipResult.flags} /></dd>{/if}
               {#if ipResult.network}<dt>{t('ge.network')}</dt><dd class="mono">{ipResult.network}</dd>{/if}
               {#if ipResult.source}<dt>{t('ge.source')}</dt><dd class="small">{ipResult.source}</dd>{/if}
             </dl>
           {:else}<p class="small faint" style="margin:0">{ipResult.kind === 'public' ? t('ge.notFoundDesc') : t('ge.specialDesc')}</p>{/if}
         {:else}<p class="small faint" style="margin:0">{t('ge.ipHint')}</p>{/if}
       </Panel>
+
+      <CidrLookup {sid} />
 
       <Panel title={t('ge.phone')} bodyClass="stack">
         <form {@attach FormValidation.attach} class="row" style="gap:8px" onsubmit={(e) => { e.preventDefault(); lookupPhone(); }}>
@@ -163,6 +172,9 @@
     </div>
 
     <div class="stack">
+      <CoordinateTools {sid} />
+      <PlaceSearch {sid} />
+
       <Panel title={t('ge.ipDatabase')} bodyClass="stack">
         {#snippet aside()}{#if session.isAdmin && db?.configured}<button class="btn sm" onclick={reload} disabled={reloading}><Icon name="refresh" size={14} /> {t('ge.reload')}</button>{/if}{/snippet}
         {#if stats.error}<ErrorBox error={stats.error} onretry={() => stats.load()} />
@@ -179,6 +191,7 @@
             <dt>{t('ge.loadedAt')}</dt><dd><Time value={db.loadedAt} /></dd>
           </dl>
         {/if}
+        {#if db}<DatabaseFiles {db} />{/if}
       </Panel>
 
       <Panel title={t('ge.collections')} flush>

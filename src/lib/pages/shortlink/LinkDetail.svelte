@@ -12,6 +12,8 @@
   import CopyButton from '#lib/components/CopyButton.svelte';
   import Confirm from '#lib/components/Confirm.svelte';
   import LinkForm from './LinkForm.svelte';
+  import ExportForm from './ExportForm.svelte';
+  import { LinkTargets } from '#lib/client/link-targets.js';
   import { api } from '#lib/client/api.js';
   import { Resource } from '#lib/client/resource.svelte.js';
   import { goto } from '$app/navigation';
@@ -32,18 +34,23 @@
   const st = $derived(d?.stats);
   let busy = $state(false);
   let editOpen = $state(false);
+  let exportOpen = $state(false);
   /** @type {'disable'|'delete'|null} */ let confirm = $state(null);
   /** @param {() => Promise<unknown>} fn @param {string} ok */
   async function run(fn, ok, reload = true) {
     busy = true;
     try { await fn(); toasts.ok(ok); if (reload) await res.load(); } catch (e) { toasts.error(e); } finally { busy = false; confirm = null; editOpen = false; }
   }
+  /** Non-bot clicks per serving target; key null is the link's own URL. */
+  const split = $derived(new Map(/** @type {{ targetIndex: number|null, clicks: number }[]} */ (st?.byTarget ?? []).map((x) => [x.targetIndex, x.clicks])));
+  const splitTotal = $derived([...split.values()].reduce((a, n) => a + n, 0));
   const qrSrc = $derived(`/api${base}/qr.png?scale=6&margin=2`);
 </script>
 
 <Page help={t('help.page.shortlinkLink')} docs={sid} title={l ? l.code : t('sl.link')} back="/atc-shortlink/{sid}">
   {#snippet actions()}
     {#if l && session.isAdmin}
+      <button class="btn" onclick={() => { exportOpen = true; }} aria-label={t('sl.export')} title={t('sl.export')}><Icon name="download" size={16} /><span class="hide-m"> {t('sl.export')}</span></button>
       <button class="btn" onclick={() => { editOpen = true; }} disabled={busy}><Icon name="settings" size={16} /><span class="hide-m"> {t('sl.edit')}</span></button>
       {#if l.enabled}<button class="btn danger" onclick={() => { confirm = 'disable'; }} disabled={busy}><Icon name="lock" size={16} /><span class="hide-m"> {t('sl.disable')}</span></button>
       {:else}<button class="btn primary" onclick={() => run(() => api.patch(base, { enabled: true }), t('sl.updated'))} disabled={busy}><Icon name="unlock" size={16} /><span class="hide-m"> {t('sl.enable')}</span></button>{/if}
@@ -65,9 +72,16 @@
           <div class="row" style="margin-bottom:12px;min-width:0"><a class="mono truncate" href={l.shortUrl} target="_blank" rel="noreferrer" style="font-size:1.05rem;font-weight:600">{l.shortUrl}</a><CopyButton text={l.shortUrl} /></div>
           <dl class="kv">
             <dt>{t('sl.url')}</dt><dd class="row" style="min-width:0"><a class="truncate" href={l.url} target="_blank" rel="noreferrer" title={l.url}>{l.url}</a><CopyButton text={l.url} /></dd>
+            {#if l.domain}<dt>{t('sl.domain')}</dt><dd class="mono small">{l.domain}</dd>{/if}
             <dt>{t('sl.clicks')}</dt><dd><strong>{fmt.int(l.clicks)}</strong>{#if l.maxClicks != null} / {fmt.int(l.maxClicks)} <span class="faint small">({t('sl.remaining', { n: fmt.int(l.remainingClicks) })})</span>{/if}</dd>
             <dt>{t('sl.lastClick')}</dt><dd>{#if l.lastClickAt}<Time value={l.lastClickAt} />{:else}<span class="faint">{t('sl.never')}</span>{/if}</dd>
             <dt>{t('sl.expiresAt')}</dt><dd>{#if l.expiresAt}<Time value={l.expiresAt} mode="absolute" /> <span class="faint small">(<Time value={l.expiresAt} />)</span>{:else}<span class="faint">{t('sl.never')}</span>{/if}</dd>
+            <dt>{t('sl.utm')}</dt><dd>{t(`sl.utm.${l.utm ?? 'passthrough'}`)}{#if l.utm === 'fixed' && l.utmParams}<div class="row wrap" style="gap:4px;margin-top:4px">{#each Object.entries(l.utmParams) as [k, v] (k)}<span class="badge plain mono" title={k}>{k.replace('utm_', '')}={v}</span>{/each}</div>{/if}</dd>
+            <dt>{t('sl.access')}</dt><dd class="row wrap" style="gap:6px">
+              <StatusBadge status={l.passwordProtected ? 'ok' : 'plain'} label={l.passwordProtected ? t('sl.passwordSet') : t('sl.passwordNone')} />
+              {#if l.interstitial}<span class="badge info">{t('sl.interstitial')}</span>{/if}
+              {#if l.webhookUrl}<span class="badge plain mono small truncate" style="max-width:100%" title={l.webhookUrl}>{t('sl.webhook')}: {l.webhookUrl.replace(/^https:\/\//, '')}</span>{/if}
+            </dd>
             {#if l.note}<dt>{t('sl.note')}</dt><dd>{l.note}</dd>{/if}
             <dt>{t('sl.createdBy')}</dt><dd><span class="mono small">{l.createdBy}</span> · <Time value={l.createdAt} mode="absolute" /></dd>
             <dt>{t('sl.preview')}</dt><dd><a class="mono small" href={l.previewUrl} target="_blank" rel="noreferrer">{l.previewUrl} <Icon name="external" size={12} /></a></dd>
@@ -87,6 +101,27 @@
         <Stat label={t('sl.byDevice')} value={st?.byDevice?.mobile != null || st?.byDevice?.desktop != null ? `${fmt.int(st.byDevice.mobile ?? 0)} / ${fmt.int(st.byDevice.desktop ?? 0)}` : '–'} sub="mobile / desktop" />
       </div>
 
+      {#if l.targets?.length}
+        <Panel title={t('sl.targets')} flush>
+          {#snippet aside()}<span class="xs faint">{t('sl.clicksWindow', { d: DAYS })}</span>{/snippet}
+          <div class="table-wrap"><table class="table">
+            <thead><tr><th>{t('sl.targetUrl')}</th><th>{t('sl.targetMatch')}</th><th class="num">{t('sl.targetWeight')}</th><th class="num">{t('sl.clicks')}</th><th class="num hide-m">{t('sl.share')}</th></tr></thead>
+            <tbody>
+              {#each [{ url: l.url, match: null, weight: null, index: null }, ...l.targets.map((/** @type {any} */ x, /** @type {number} */ i) => ({ ...x, index: i }))] as r (r.index ?? -1)}
+                {@const n = split.get(r.index) ?? 0}
+                <tr>
+                  <td class="truncate small" style="max-width:260px" title={r.url}>{r.url.replace(/^https?:\/\//, '')}</td>
+                  <td class="small">{r.index === null ? t('sl.targetDefault') : LinkTargets.describe(r) || t('sl.targetEveryone')}</td>
+                  <td class="num">{r.weight ?? '–'}</td>
+                  <td class="num">{fmt.int(n)}</td>
+                  <td class="num hide-m">{splitTotal ? `${Math.round((n / splitTotal) * 100)}%` : '–'}</td>
+                </tr>
+              {/each}
+            </tbody>
+          </table></div>
+        </Panel>
+      {/if}
+
       {#if st && st.clicks > 0}
         <Panel title={t('sl.byDay')}>
           {#snippet aside()}<span class="xs faint">{t('sl.clicksWindow', { d: DAYS })}</span>{/snippet}
@@ -97,6 +132,11 @@
           <Panel title={t('sl.byReferrer')}>
             <RankedList items={st.byReferrer.map((/** @type {any} */ r) => ({ id: r.referrer ?? '', label: r.referrer ?? t('sl.direct'), mono: Boolean(r.referrer), value: fmt.int(r.clicks) }))} />
           </Panel>
+          {#if st.byCountry?.length}
+            <Panel title={t('sl.byCountry')}>
+              <RankedList items={st.byCountry.slice(0, 10).map((/** @type {any} */ c) => ({ id: c.country ?? '', label: c.country ?? t('sl.unknown'), mono: Boolean(c.country), value: fmt.int(c.clicks) }))} />
+            </Panel>
+          {/if}
           <Panel title={t('sl.recent')} flush>
             <div class="table-wrap"><table class="table">
               <thead><tr><th>{t('common.at')}</th><th>{t('sl.device')}</th><th>{t('sl.referrer')}</th><th class="hide-m">{t('sl.visitor')}</th></tr></thead>
@@ -111,7 +151,8 @@
   {/if}
 </Page>
 
-<LinkForm open={editOpen} title={t('sl.edit')} submitLabel={t('common.save')} initial={l} {busy} onsubmit={(body) => run(() => api.patch(base, body), t('sl.updated'))} onclose={() => { editOpen = false; }} />
+<LinkForm {sid} open={editOpen} title={t('sl.edit')} submitLabel={t('common.save')} initial={l} {busy} onsubmit={(body) => run(() => api.patch(base, body), t('sl.updated'))} onclose={() => { editOpen = false; }} />
+<ExportForm open={exportOpen} {sid} code={l?.code ?? ''} onclose={() => { exportOpen = false; }} />
 <Confirm open={confirm === 'disable'} title={t('sl.disable')} message={t('sl.disableDesc')} confirmLabel={t('sl.disable')} {busy} onconfirm={() => run(() => api.patch(base, { enabled: false }), t('sl.updated'))} oncancel={() => { confirm = null; }} />
 <Confirm open={confirm === 'delete'} title={t('sl.delete')} message={t('sl.deleteDesc')} danger typeWord={l?.code} confirmLabel={t('common.delete')} {busy} onconfirm={() => run(async () => { await api.delete(base); goto(`/atc-shortlink/${sid}`); }, t('sl.deleted'), false)} oncancel={() => { confirm = null; }} />
 

@@ -42,10 +42,11 @@
   let status = $state(route.url.searchParams.get('status') ?? '');
   let q = $state(route.url.searchParams.get('q') ?? '');
   let tag = $state(route.url.searchParams.get('tag') ?? '');
+  let domain = $state(route.url.searchParams.get('domain') ?? '');
   /** @type {any[]} */ let items = $state([]);
   /** @type {string|null} */ let cursor = $state(null);
   let more = $state(false);
-  const qs = (/** @type {string|null} */ c) => { const p = new URLSearchParams({ limit: '50' }); if (status) p.set('status', status); if (q.trim()) p.set('q', q.trim()); if (tag.trim()) p.set('tag', tag.trim().toLowerCase()); if (c) p.set('cursor', c); return p.toString(); };
+  const qs = (/** @type {string|null} */ c) => { const p = new URLSearchParams({ limit: '50' }); if (status) p.set('status', status); if (q.trim()) p.set('q', q.trim()); if (tag.trim()) p.set('tag', tag.trim().toLowerCase()); if (domain) p.set('domain', domain); if (c) p.set('cursor', c); return p.toString(); };
   const summary = new Resource(() => api.get(`/services/${sid}/status`));
   const overview = new Resource(() => api.get(`/services/${sid}/atc-shortlink/stats?days=${DAYS}`));
   const list = new Resource(async () => {
@@ -53,7 +54,7 @@
     items = r.items; cursor = r.nextCursor; return r;
   });
   const timer = new FilterTimer();
-  $effect(() => { status; q; tag; timer.schedule(() => { Navigation.replaceQuery(route.url, { status, q, tag }); list.load(); }); return () => timer.cancel(); });
+  $effect(() => { status; q; tag; domain; timer.schedule(() => { Navigation.replaceQuery(route.url, { status, q, tag, domain }); list.load(); }); return () => timer.cancel(); });
   $effect(() => { summary.load(); overview.load(); });
   async function loadMore() {
     more = true;
@@ -72,12 +73,19 @@
   /** @param {any} body */
   async function create(body) {
     busy = true;
-    try { const r = /** @type {any} */ (await api.post(`/services/${sid}/atc-shortlink/links`, body)); toasts.ok(t('sl.created', { code: r.link.code })); createOpen = false; goto(`/atc-shortlink/${sid}/links/${r.link.code}`); }
+    try {
+      const r = /** @type {any} */ (await api.post(`/services/${sid}/atc-shortlink/links`, body));
+      // With dedupe the service may hand back the link that already points at this URL instead of making a new one.
+      toasts.ok(t(r.deduplicated ? 'sl.deduplicated' : 'sl.created', { code: r.link.code }));
+      createOpen = false; goto(`/atc-shortlink/${sid}/links/${r.link.code}`);
+    }
     catch (e) { toasts.error(e); } finally { busy = false; }
   }
   const svc = $derived(services.get(sid));
   const m = $derived(summary.data?.summary);
   const o = $derived(/** @type {any} */ (overview.data));
+  /** Hosts that serve links, from the stats window; the filter also keeps a host the URL asked for. */
+  const domains = $derived([...new Set([...(o?.byDomain ?? []).map((/** @type {any} */ d) => d.domain), ...(domain ? [domain] : [])])]);
   /** @param {string} u */
   const host = (u) => { try { return new URL(u).hostname; } catch { return u; } };
 </script>
@@ -105,10 +113,18 @@
     </div></div>
   {/if}
 
+  {#if o?.byDomain?.length > 1}
+    <Panel title={t('sl.byDomain')}>
+      {#snippet aside()}<span class="xs faint">{t('sl.clicksWindow', { d: DAYS })}</span>{/snippet}
+      <RankedList items={o.byDomain.map((/** @type {any} */ d) => ({ id: d.domain, label: d.domain, mono: true, sub: t('sl.linksCount', { n: fmt.int(d.links) }), value: fmt.int(d.clicks), active: domain === d.domain, onclick: () => { domain = domain === d.domain ? '' : d.domain; } }))} />
+    </Panel>
+  {/if}
+
   <Panel title={t('sl.links')} flush>
     {#snippet aside()}
       <div class="seg">{#each STATUSES as s (s)}<button aria-pressed={status === s} onclick={() => { status = s; }}>{s ? t(`sl.${s}`) : t('common.all')}</button>{/each}</div>
       <input id="sl-search" class="input" style="width:min(240px,100%)" type="search" placeholder={t('sl.search')} bind:value={q} /><HelpTip text={t('help.sl.search')} for="sl-search" />
+      {#if domains.length}<select id="sl-domain" class="select" style="width:min(200px,100%)" bind:value={domain} aria-label={t('sl.domain')}><option value="">{t('sl.allDomains')}</option>{#each domains as d (d)}<option value={d}>{d}</option>{/each}</select><HelpTip text={t('help.sl.domainFilter')} for="sl-domain" />{/if}
       <input id="sl-tag" class="input" style="width:min(140px,100%)" type="search" placeholder={t('sl.tag')} bind:value={tag} /><HelpTip text={t('help.sl.tagFilter')} for="sl-tag" />
     {/snippet}
       {#if list.error}<ErrorBox error={list.error} onretry={() => list.load()} />
@@ -137,5 +153,5 @@
   </Panel>
 </Page>
 
-<LinkForm open={createOpen} title={t('sl.create')} submitLabel={t('sl.create')} {busy} onsubmit={create} onclose={() => { createOpen = false; }} />
+<LinkForm {sid} open={createOpen} title={t('sl.create')} submitLabel={t('sl.create')} {busy} onsubmit={create} onclose={() => { createOpen = false; }} />
 <BatchForm open={batchOpen} {sid} {busy} onsubmit={createBatch} onclose={() => { batchOpen = false; }} />

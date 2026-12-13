@@ -41,14 +41,12 @@
   let minIntervalSec = $state(0);
   let jitterSec = $state(0);
   /** Empty on create = the server's DEFAULT_DISABLE_AFTER_FAILURES. @type {number|''} */ let disableAfterFailures = $state('');
-  /** ISO → value for <input type="datetime-local"> in local time. @param {string|null|undefined} iso */
-  const toLocal = (iso) => { if (!iso) return ''; const d = new Date(iso); const p = (/** @type {number} */ n) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`; };
   $effect(() => {
     if (!open) return;
     const j = initial;
     name = j?.name ?? ''; description = j?.description ?? ''; tags = (j?.tags ?? []).join(', '); enabled = j?.enabled ?? true;
     mode = j?.schedule?.at ? 'at' : 'cron'; cron = j?.schedule?.cron ?? '0 9 * * *';
-    timezone = j?.schedule?.timezone ?? (timezones.includes(browserTz) ? browserTz : 'UTC'); at = toLocal(j?.schedule?.at);
+    timezone = j?.schedule?.timezone ?? (timezones.includes(browserTz) ? browserTz : 'UTC'); at = Fmt.localInput(j?.schedule?.at);
     url = j?.target?.url ?? ''; method = j?.target?.method ?? 'POST';
     headers = Object.entries(j?.target?.headers ?? {}).map(([k, v]) => `${k}: ${v}`).join('\n');
     body = j?.target?.body === undefined ? '' : JSON.stringify(j.target.body, null, 2);
@@ -96,7 +94,7 @@
   });
 
   function build() {
-    const atIso = mode === 'at' ? (at === toLocal(initial?.schedule?.at) ? initial.schedule.at : new Date(at).toISOString()) : null;
+    const atIso = mode === 'at' ? (at === Fmt.localInput(initial?.schedule?.at) ? initial.schedule.at : new Date(at).toISOString()) : null;
     const schedule = mode === 'cron' ? { cron: cron.trim(), timezone } : { at: atIso };
     const target = { url: url.trim(), method, headers: parsedHeaders.value ?? {}, ...(parsedBody.value === undefined ? {} : { body: parsedBody.value }) };
     const full = { description: description.trim(), tags: tags.split(',').map((s) => s.trim()).filter(Boolean), enabled, schedule, target, targetKey: targetKey || null, timeoutMs: Number(timeoutMs), retry: { max: Number(retryMax), backoffSec: Number(backoffSec) }, misfire, overlap, maxConcurrency: Number(maxConcurrency), minIntervalSec: Number(minIntervalSec), jitterSec: Number(jitterSec), ...(disableAfterFailures === '' ? {} : { disableAfterFailures: Number(disableAfterFailures) }) };

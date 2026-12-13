@@ -18,6 +18,9 @@
   import StatusBadge from '#lib/components/StatusBadge.svelte';
   import PolicyForm from './PolicyForm.svelte';
   import OverrideForm from './OverrideForm.svelte';
+  import BlockForm from './BlockForm.svelte';
+  import ResetForm from './ResetForm.svelte';
+  import PolicyLimits from '#lib/components/PolicyLimits.svelte';
   import { api } from '#lib/client/api.js';
   import { Resource } from '#lib/client/resource.svelte.js';
   import { goto } from '$app/navigation';
@@ -36,8 +39,11 @@
   const base = $derived(`/services/${sid}/atc-ratelimit/policies/${encodeURIComponent(id)}`);
   const res = new Resource(() => api.get(base));
   const x = $derived(/** @type {any} */ (res.data)?.policy);
-  /** @param {{ window: number, limit: number }} l */
-  const label = (l) => { const s = LimitRows.split(l.window); return `${fmt.int(l.limit)} / ${s.n} ${t(`rl.unit.${s.unit}`)}`; };
+  /** One window of a subject's usage; a bucket reports its single state with window 0. @param {{ window: number, limit: number }} l */
+  const label = (l) => { if (!l.window) return `${fmt.int(l.limit)} ${t('rl.capacityShort')}`; const s = LimitRows.split(l.window); return `${fmt.int(l.limit)} / ${s.n} ${t(`rl.unit.${s.unit}`)}`; };
+  // Would-be denials of a dry-run policy are a metric of the service (since its start), not part of the policy record.
+  const summary = new Resource(() => api.get(`/services/${sid}/status`));
+  const dryRunDenials = $derived(/** @type {Record<string, number>} */ (/** @type {any} */ (summary.data)?.summary?.dryRunByPolicy ?? {})[id] ?? 0);
   const total = $derived(x ? x.last24h.allowed + x.last24h.denied : 0);
   const denyRate = $derived(total > 0 ? Math.round((x.last24h.denied / total) * 1000) / 10 : null);
 
@@ -60,6 +66,19 @@
     catch (e) { ovError = e; } finally { ovLoading = false; }
   }
 
+  // ---- blocks
+  /** @type {any[]} */ let blocks = $state([]);
+  let blTotal = $state(0);
+  let blLoading = $state(false);
+  /** @type {unknown} */ let blError = $state(null);
+  /** @type {string|null} */ let blNext = $state(null);
+  /** @param {string|null} [cursor] */
+  async function loadBlocks(cursor = null) {
+    blLoading = true;
+    try { const r = /** @type {any} */ (await api.get(`${base}/blocks?limit=${PAGE}${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`)); blocks = cursor ? [...blocks, ...r.items] : r.items; blTotal = r.total; blNext = r.nextCursor; blError = null; }
+    catch (e) { blError = e; } finally { blLoading = false; }
+  }
+
   // ---- top subjects
   /** @type {number|null} */ let topWindow = $state(null);
   const top = new Resource(() => api.get(`${base}/top?limit=10${topWindow ? `&window=${topWindow}` : ''}`));
@@ -74,26 +93,32 @@
   /** @param {string} s */
   function pick(s) { lookupInput = s; lookup(); }
 
-  $effect(() => { res.load(); loadOverrides(); top.load(); });
+  $effect(() => { res.load(); loadOverrides(); loadBlocks(); top.load(); summary.load(); });
   $effect(() => { hours; Navigation.replaceQuery(route.url, { h: hours === 24 ? null : String(hours) }); stats.load(); });
   $effect(() => { if (subject) usage.load(); });
-  const reloadAll = () => { res.load(); stats.load(); loadOverrides(); top.load(); if (subject) usage.load(); };
+  const reloadAll = () => { res.load(); stats.load(); loadOverrides(); loadBlocks(); top.load(); summary.load(); if (subject) usage.load(); };
 
   // ---- actions
-  /** @type {'delete'|'deleteOverride'|'reset'|null} */ let confirm = $state(null);
+  /** @type {'delete'|'deleteOverride'|'reset'|'deleteBlock'|'resetMany'|'algorithm'|null} */ let confirm = $state(null);
   /** @type {any} */ let target = $state(null);
   let busy = $state(false);
-  /** @param {() => Promise<unknown>} fn @param {string|null} ok */
+  /** Runs one action; true when it succeeded, so a form stays open (with its input) when the service refuses. @param {() => Promise<unknown>} fn @param {string|null} ok */
   async function run(fn, ok) {
     busy = true;
-    try { await fn(); if (ok) toasts.ok(ok); confirm = null; target = null; } catch (err) { toasts.error(err); } finally { busy = false; }
+    try { await fn(); if (ok) toasts.ok(ok); confirm = null; target = null; return true; } catch (err) { toasts.error(err); return false; } finally { busy = false; }
   }
   let editOpen = $state(false);
   /** @param {Record<string, unknown>} patch */
   async function save(patch) {
     if (!Object.keys(patch).length) { toasts.info(t('rl.noChanges')); editOpen = false; return; }
-    await run(async () => { await api.patch(base, patch); await res.load(); }, t('rl.updated'));
-    editOpen = false;
+    // Another algorithm forgets the policy's counters and overrides: ask first, then send.
+    if ('algorithm' in patch) { pending = patch; confirm = 'algorithm'; return; }
+    await send(patch);
+  }
+  /** @type {Record<string, unknown>|null} */ let pending = $state(null);
+  /** @param {Record<string, unknown>} patch */
+  async function send(patch) {
+    if (await run(async () => { await api.patch(base, patch); await Promise.all([res.load(), loadOverrides(), top.load()]); if (subject) usage.load(); }, t('rl.updated'))) { editOpen = false; pending = null; }
   }
   let ovOpen = $state(false);
   /** @type {any} */ let ovInitial = $state(null);
@@ -104,6 +129,17 @@
     ovOpen = false;
   }
   const deleteOverride = () => run(async () => { await api.delete(`${base}/overrides/${encodeURIComponent(target.subject)}`); await Promise.all([res.load(), loadOverrides()]); if (subject === target.subject) usage.load(); }, t('rl.overrideDeleted'));
+  let blOpen = $state(false);
+  /** @type {any} */ let blInitial = $state(null);
+  let blSubject = $state('');
+  /** @param {{ subject: string, reason: string, expiresAt: string|null }} body */
+  async function saveBlock(body) {
+    if (await run(async () => { await api.post(`${base}/blocks`, body); await Promise.all([res.load(), loadBlocks()]); if (subject === body.subject) usage.load(); }, t('rl.blockSaved'))) blOpen = false;
+  }
+  const deleteBlock = () => run(async () => { await api.delete(`${base}/blocks/${encodeURIComponent(target.subject)}`); await Promise.all([res.load(), loadBlocks()]); if (subject === target.subject) usage.load(); }, t('rl.blockLifted'));
+  let resetOpen = $state(false);
+  /** @type {{ subjects: string[] } | { all: true } | null} */ let resetBody = $state(null);
+  const resetMany = () => run(async () => { const r = /** @type {any} */ (await api.post(`${base}/subjects/reset`, resetBody)); toasts.ok(t('rl.resetManyDone', { n: fmt.int(r.removed) })); await Promise.all([res.load(), top.load()]); if (subject) usage.load(); }, null);
   const resetSubject = () => run(async () => { const r = /** @type {any} */ (await api.delete(`${base}/subjects/${encodeURIComponent(subject)}/usage`)); toasts.ok(t('rl.resetDone', { n: r.removed })); await Promise.all([usage.load(), top.load(), res.load()]); }, null);
 </script>
 
@@ -112,7 +148,8 @@
     {#if x && session.isAdmin}
       <button class="btn" onclick={() => { editOpen = true; }} disabled={busy}><Icon name="settings" size={16} /><span class="hide-m"> {t('rl.edit')}</span></button>
       <button class="btn" onclick={() => { ovInitial = null; ovSubject = subject; ovOpen = true; }} disabled={busy}><Icon name="plus" size={16} /><span class="hide-m"> {t('rl.addOverride')}</span></button>
-      <RowMenu label={t('common.actions')} items={[{ label: t('rl.delete'), icon: 'trash', danger: true, run: () => { confirm = 'delete'; } }]} />
+      <button class="btn danger" onclick={() => { blInitial = null; blSubject = subject; blOpen = true; }} disabled={busy}><Icon name="lock" size={16} /><span class="hide-m"> {t('rl.addBlock')}</span></button>
+      <RowMenu label={t('common.actions')} items={[{ label: t('rl.resetMany'), icon: 'history', danger: true, run: () => { resetOpen = true; } }, { label: t('rl.delete'), icon: 'trash', danger: true, run: () => { confirm = 'delete'; } }]} />
     {/if}
     <button class="btn icon" onclick={reloadAll} aria-label={t('common.refresh')}><Icon name="refresh" size={16} /></button>
   {/snippet}
@@ -122,7 +159,8 @@
     <div class="stack">
       <div class="card"><div class="card-body">
         {#if x.description}<p style="margin-bottom:10px">{x.description}</p>{/if}
-        <div class="row wrap" style="gap:6px;margin-bottom:8px">{#each x.limits as l (l.window)}<span class="badge plain mono">{label(l)}</span>{/each}</div>
+        <div class="row wrap" style="gap:6px;margin-bottom:8px"><span class="badge plain">{t(`rl.algorithm.${x.algorithm}`)}</span><PolicyLimits rule={x} />{#if x.dryRun}<StatusBadge status="dry_run" />{/if}</div>
+        {#if x.dryRun}<p class="small muted" style="margin:0 0 8px">{t('rl.dryRunNote')}</p>{/if}
         <p class="xs faint" style="margin:0">{t('rl.createdBy')} <span class="mono">{x.createdBy}</span> · <Time value={x.createdAt} mode="absolute" /> · {t('common.updated').toLowerCase()} <Time value={x.updatedAt} /></p>
       </div></div>
 
@@ -131,6 +169,8 @@
         <Stat label={t('rl.denied24h')} value={fmt.int(x.last24h.denied)} tone={x.last24h.denied ? 'warn' : ''} sub={denyRate === null ? undefined : t('rl.denyRate', { p: denyRate })} />
         <Stat label={t('rl.activeSubjects')} value={fmt.int(x.activeSubjects)} />
         <Stat label={t('rl.overrides')} value={fmt.int(x.overrides)} />
+        <Stat label={t('rl.blocks')} value={fmt.int(x.blocks)} tone={x.blocks ? 'danger' : ''} />
+        {#if x.dryRun || dryRunDenials}<Stat label={t('rl.dryRunDenials')} value={fmt.int(dryRunDenials)} tone={dryRunDenials ? 'warn' : ''} sub={t('rl.dryRunDenialsSub')} />{/if}
       </div>
 
       <Panel title={t('rl.decisions')}>
@@ -160,13 +200,16 @@
                 <div class="row wrap" style="gap:6px"><span class="mono truncate" style="max-width:100%">{u.usage.subject}</span>{#if u.usage.blocked}<StatusBadge status="blocked" label={t('rl.blocked')} />{:else if u.usage.source === 'override'}<StatusBadge status="override" label={t('rl.overrideBadge')} />{/if}</div>
                 <ul class="usage">
                   {#each u.usage.limits as l (l.window)}
-                    <li><span class="mono">{label(l)}</span><span class="grow"></span><span class="num {l.remaining === 0 ? 'warn-text' : ''}">{fmt.int(l.remaining)}</span><span class="xs faint" style="flex-basis:100%">{t('rl.used').toLowerCase()} {fmt.int(Math.round(l.used))} · {t('rl.resets').toLowerCase()} <Time value={l.resetAt} /></span></li>
+                    <li><span class="mono">{label(l)}</span>{#if u.usage.wouldDeny && x.dryRun}<StatusBadge status="dry_run" label={t('rl.wouldDeny')} />{/if}<span class="grow"></span><span class="num {l.remaining === 0 ? 'warn-text' : ''}">{fmt.int(l.remaining)}</span><span class="xs faint" style="flex-basis:100%">{t('rl.used').toLowerCase()} {fmt.int(Math.round(l.used))} · {t('rl.resets').toLowerCase()} <Time value={l.resetAt} /></span></li>
                   {/each}
                 </ul>
+                {#if u.block}<p class="xs faint" style="margin:0"><StatusBadge status="blocked" label={t('rl.blocked')} /> {u.block.reason || t('rl.noReason')}{#if u.block.expiresAt} · {t('rl.expiresAt').toLowerCase()} <Time value={u.block.expiresAt} />{/if}</p>{/if}
                 {#if u.override}<p class="xs faint" style="margin:0">{t('rl.hasOverride')}{#if u.override.note}: {u.override.note}{/if}{#if u.override.expired} · {t('rl.expired')}{/if}</p>{/if}
                 {#if session.isAdmin}
                   <div class="row wrap" style="gap:8px">
                     <button class="btn sm" onclick={() => { ovInitial = u.override; ovSubject = subject; ovOpen = true; }} disabled={busy}><Icon name={u.override ? 'settings' : 'plus'} size={14} /> {u.override ? t('rl.editOverride') : t('rl.addOverride')}</button>
+                    {#if u.block}<button class="btn sm" onclick={() => { target = u.block; confirm = 'deleteBlock'; }} disabled={busy}><Icon name="unlock" size={14} /> {t('rl.liftBlock')}</button>
+                    {:else}<button class="btn sm danger" onclick={() => { blInitial = null; blSubject = subject; blOpen = true; }} disabled={busy}><Icon name="lock" size={14} /> {t('rl.addBlock')}</button>{/if}
                     <button class="btn sm danger" onclick={() => { confirm = 'reset'; }} disabled={busy}><Icon name="history" size={14} /> {t('rl.reset')}</button>
                   </div>
                 {/if}
@@ -193,7 +236,7 @@
                 {#each overrides as o (o.subject)}
                   <tr>
                     <td><button class="linkish mono truncate" style="max-width:180px" onclick={() => pick(o.subject)} title={o.subject}>{o.subject}</button>{#if o.note}<div class="xs faint truncate" style="max-width:180px">{o.note}</div>{/if}</td>
-                    <td>{#if o.blocked}<StatusBadge status="blocked" label={t('rl.blocked')} />{:else}<span class="row wrap" style="gap:4px">{#each o.limits as l (l.window)}<span class="badge plain mono">{label(l)}</span>{/each}</span>{/if}</td>
+                    <td>{#if o.blocked}<StatusBadge status="blocked" label={t('rl.blocked')} />{:else}<span class="row wrap" style="gap:4px"><PolicyLimits rule={o} algorithm={x.algorithm} /></span>{/if}</td>
                     <td class="hide-m" style="white-space:nowrap">{#if o.expiresAt}<Time value={o.expiresAt} />{#if o.expired} <span class="xs warn-text">{t('rl.expired')}</span>{/if}{:else}<span class="faint">–</span>{/if}</td>
                     {#if session.isAdmin}<td style="text-align:right"><RowMenu label={t('common.actions')} items={[
                       { label: t('rl.editOverride'), icon: 'settings', run: () => { ovInitial = o; ovSubject = o.subject; ovOpen = true; } },
@@ -207,12 +250,42 @@
           {/if}
         </Panel>
       </div>
+
+      <Panel title={blTotal ? t('rl.blockCount', { n: fmt.int(blTotal) }) : t('rl.blocks')} flush>
+        {#if blError}<ErrorBox error={blError} onretry={() => loadBlocks()} />
+        {:else if blLoading && !blocks.length}<Skeleton rows={2} />
+        {:else if !blocks.length}<Empty icon="lock" title={t('rl.noBlocks')} desc={t('rl.noBlocksDesc')} />
+        {:else}
+          <div class="table-wrap"><table class="table">
+            <thead><tr><th>{t('rl.subject')}</th><th>{t('rl.blockReason')}</th><th class="hide-m">{t('rl.expiresAt')}</th>{#if session.isAdmin}<th></th>{/if}</tr></thead>
+            <tbody>
+              {#each blocks as b (b.subject)}
+                <tr>
+                  <td><button class="linkish mono truncate" style="max-width:180px" onclick={() => pick(b.subject)} title={b.subject}>{b.subject}</button></td>
+                  <td class="small"><div class="truncate" style="max-width:260px" title={b.reason}>{b.reason || '–'}</div></td>
+                  <td class="hide-m" style="white-space:nowrap">{#if b.expiresAt}<Time value={b.expiresAt} />{#if b.expired} <span class="xs warn-text">{t('rl.expired')}</span>{/if}{:else}<span class="faint">{t('rl.untilLifted')}</span>{/if}</td>
+                  {#if session.isAdmin}<td style="text-align:right"><RowMenu label={t('common.actions')} items={[
+                    { label: t('rl.editBlock'), icon: 'settings', run: () => { blInitial = b; blSubject = b.subject; blOpen = true; } },
+                    { label: t('rl.liftBlock'), icon: 'unlock', danger: true, run: () => { target = b; confirm = 'deleteBlock'; } },
+                  ]} /></td>{/if}
+                </tr>
+              {/each}
+            </tbody>
+          </table></div>
+          <LoadMore cursor={blNext} busy={blLoading} onmore={() => loadBlocks(blNext)} />
+        {/if}
+      </Panel>
     </div>
   {/if}
 </Page>
 
 <PolicyForm open={editOpen} initial={x} busy={busy} onsubmit={save} onclose={() => { editOpen = false; }} />
-<OverrideForm open={ovOpen} subject={ovSubject} initial={ovInitial} policyLimits={x?.limits ?? []} busy={busy} onsubmit={saveOverride} onclose={() => { ovOpen = false; }} />
+<BlockForm open={blOpen} subject={blSubject} initial={blInitial} {busy} onsubmit={saveBlock} onclose={() => { blOpen = false; }} />
+<ResetForm open={resetOpen} onsubmit={(body) => { resetBody = body; resetOpen = false; confirm = 'resetMany'; }} onclose={() => { resetOpen = false; }} />
+<OverrideForm open={ovOpen} subject={ovSubject} initial={ovInitial} policy={x} busy={busy} onsubmit={saveOverride} onclose={() => { ovOpen = false; }} />
+<Confirm open={confirm === 'algorithm'} title={t('rl.algorithmChange')} message={t('rl.algorithmChangeDesc')} danger typeWord={x?.name} confirmLabel={t('rl.algorithmChangeBtn')} busy={busy} onconfirm={() => pending && send(pending)} oncancel={() => { confirm = null; pending = null; }} />
+<Confirm open={confirm === 'deleteBlock'} title={t('rl.liftBlock')} message={t('rl.liftBlockDesc', { s: target?.subject ?? '' })} danger irreversible={false} confirmLabel={t('rl.liftBlock')} busy={busy} onconfirm={deleteBlock} oncancel={() => { confirm = null; target = null; }} />
+<Confirm open={confirm === 'resetMany'} title={t('rl.resetMany')} message={resetBody && 'all' in resetBody ? t('rl.resetAllConfirm', { p: x?.name ?? '' }) : t('rl.resetManyConfirm', { n: resetBody && 'subjects' in resetBody ? fmt.int(resetBody.subjects.length) : 0 })} danger typeWord={resetBody && 'all' in resetBody ? x?.name : undefined} confirmLabel={t('rl.resetMany')} busy={busy} onconfirm={resetMany} oncancel={() => { confirm = null; resetBody = null; }} />
 <Confirm open={confirm === 'reset'} title={t('rl.reset')} message={t('rl.resetDesc', { s: subject })} danger irreversible={false} confirmLabel={t('rl.reset')} busy={busy} onconfirm={resetSubject} oncancel={() => { confirm = null; }} />
 <Confirm open={confirm === 'deleteOverride'} title={t('rl.deleteOverride')} message={t('rl.deleteOverrideDesc', { s: target?.subject ?? '' })} danger confirmLabel={t('common.delete')} busy={busy} onconfirm={deleteOverride} oncancel={() => { confirm = null; target = null; }} />
 <Confirm open={confirm === 'delete'} title={t('rl.delete')} message={t('rl.deleteDesc')} danger typeWord={x?.name} confirmLabel={t('common.delete')} busy={busy} onconfirm={() => run(async () => { await api.delete(base); goto(`/atc-ratelimit/${sid}`); }, t('rl.deleted'))} oncancel={() => { confirm = null; }} />

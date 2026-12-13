@@ -84,6 +84,14 @@ export class Fmt {
     return this.dateTime(iso);
   }
 
+  /** An ISO instant as the value of an `<input type="datetime-local">`, in local time; empty for none. @param {string|null|undefined} iso */
+  static localInput(iso) {
+    if (!iso) return '';
+    const d = new Date(iso);
+    const p = (/** @type {number} */ n) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
+  }
+
   /** @param {string} s @param {number} n */
   static short(s, n = 8) {
     return s.length > n ? `${s.slice(0, n)}…` : s;

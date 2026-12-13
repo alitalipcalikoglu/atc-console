@@ -3,6 +3,8 @@
   import Panel from '#lib/components/Panel.svelte';
   import Icon from '#lib/components/Icon.svelte';
   import Stat from '#lib/components/Stat.svelte';
+  import StatusBadge from '#lib/components/StatusBadge.svelte';
+  import Empty from '#lib/components/Empty.svelte';
   import Skeleton from '#lib/components/Skeleton.svelte';
   import ErrorBox from '#lib/components/ErrorBox.svelte';
   import ServiceTabs from '#lib/components/ServiceTabs.svelte';
@@ -27,6 +29,14 @@
   const routes = $derived(Object.entries(/** @type {Record<string, any>} */ (m?.routes ?? {})).sort((a, b) => total(b[1]) - total(a[1])));
   /** @param {any} r */
   function total(r) { return Object.values(r.requests ?? {}).reduce((a, b) => a + Number(b), 0); }
+  const breakers = $derived(/** @type {{ route: string, upstream: string, state: string, failures: number, transitions: number }[]} */ (m?.breakers ?? []));
+  const openBreakers = $derived(breakers.filter((b) => b.state !== 'closed').length);
+  /** @param {any} r */
+  const retries = (r) => Object.values(r.retries ?? {}).reduce((a, n) => a + Number(n), 0);
+  /** Routes that carry a runtime signal worth a row: traffic held, tunnels, retries or an exhausted budget. @param {any} r */
+  const busy = (r) => r.inflight || r.wsTotal || retries(r) || r.retryBudgetExhausted;
+  const runtime = $derived(routes.filter(([, r]) => busy(r)));
+  const inflight = $derived(routes.reduce((a, [, r]) => a + (r.inflight ?? 0), 0));
   const upstreams = $derived(/** @type {Record<string, string>} */ (d?.readyDetail?.upstreams ?? {}));
   const svc = $derived(services.get(sid));
 </script>
@@ -45,6 +55,8 @@
       <Stat label={t('gateway.unauthorized')} value={fmt.int(m?.rejected?.unauthorized ?? 0)} />
       <Stat label={t('gateway.noRoute')} value={fmt.int(m?.rejected?.no_route ?? 0)} />
       <Stat label={t('gateway.policyDenied')} value={fmt.int(m?.rejected?.policy ?? 0)} tone={m?.rejected?.policy ? 'warn' : ''} sub={m?.rejected?.policy_unavailable ? t('gateway.policyUnavailable', { n: fmt.int(m.rejected.policy_unavailable) }) : undefined} subTone={m?.rejected?.policy_unavailable ? 'danger' : ''} />
+      {#if m}<Stat label={t('gateway.inflight')} value={fmt.int(inflight)} />
+      <Stat label={t('gateway.breakersOpen')} value={fmt.int(openBreakers)} tone={openBreakers ? 'danger' : ''} sub={t('gateway.breakersOf', { n: fmt.int(breakers.length) })} />{/if}
       {#if m?.uptimeSec != null}<Stat label={t('overview.uptime')} value={fmt.duration(m.uptimeSec)} />{/if}
     </div>
     <div class="stack">
@@ -54,6 +66,28 @@
           {@const [ok, all] = ratio.split('/').map(Number)}
           <span class="badge {ok === 0 ? 'danger' : ok < all ? 'warn' : 'ok'}">{route} {ratio}</span>
         {/each}</div>{/if}
+      </Panel>
+      <Panel title={t('gateway.breakers')} flush>
+        {#snippet aside()}<span class="xs faint">{t('gateway.breakersPersisted')}</span>{/snippet}
+        {#if !m}<p class="small muted" style="padding:8px">{t('gateway.noMetrics')}</p>
+        {:else if !breakers.length}<Empty icon="route" title={t('gateway.noBreakers')} />
+        {:else}<div class="table-wrap"><table class="table">
+          <thead><tr><th>{t('gateway.route')}</th><th>{t('gateway.upstream')}</th><th>{t('common.status')}</th><th class="num">{t('gateway.failures')}</th><th class="num hide-m">{t('gateway.transitions')}</th></tr></thead>
+          <tbody>{#each breakers as b (`${b.route} ${b.upstream}`)}<tr>
+            <td><code>{b.route}</code></td><td class="mono small truncate" style="max-width:260px" title={b.upstream}>{b.upstream}</td>
+            <td><StatusBadge status={b.state === 'closed' ? 'ok' : b.state} label={t(`gateway.breaker.${b.state}`)} /></td>
+            <td class="num {b.failures ? 'warn-text' : ''}">{fmt.int(b.failures)}</td><td class="num hide-m">{fmt.int(b.transitions)}</td>
+          </tr>{/each}</tbody></table></div>{/if}
+      </Panel>
+      <Panel title={t('gateway.runtime')} flush>
+        {#if !m}<p class="small muted" style="padding:8px">{t('gateway.noMetrics')}</p>
+        {:else if !runtime.length}<Empty icon="route" title={t('gateway.noRuntime')} desc={t('gateway.noRuntimeDesc')} />
+        {:else}<div class="table-wrap"><table class="table">
+          <thead><tr><th>{t('gateway.route')}</th><th class="num">{t('gateway.inflight')}</th><th class="num">{t('gateway.ws')}</th><th class="num">{t('gateway.retries')}</th><th class="num">{t('gateway.budgetExhausted')}</th></tr></thead>
+          <tbody>{#each runtime as [id, r] (id)}<tr>
+            <td><code>{id}</code></td><td class="num">{fmt.int(r.inflight)}</td><td class="num">{fmt.int(r.wsOpen)} <span class="xs faint">/ {fmt.int(r.wsTotal)}</span></td>
+            <td class="num" title={Object.entries(r.retries).map(([k, n]) => `${k}: ${n}`).join(', ')}>{fmt.int(retries(r))}</td><td class="num {r.retryBudgetExhausted ? 'warn-text' : ''}">{fmt.int(r.retryBudgetExhausted)}</td>
+          </tr>{/each}</tbody></table></div>{/if}
       </Panel>
       <Panel title={t('gateway.routes')} flush>
         {#if !m}<p class="small muted" style="padding:8px">{t('gateway.noMetrics')}</p>

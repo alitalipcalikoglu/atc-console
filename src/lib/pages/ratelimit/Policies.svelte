@@ -11,6 +11,8 @@
   import AutoRefresh from '#lib/components/AutoRefresh.svelte';
   import PollStats from '#lib/components/PollStats.svelte';
   import PolicyForm from './PolicyForm.svelte';
+  import PolicyLimits from '#lib/components/PolicyLimits.svelte';
+  import StatusBadge from '#lib/components/StatusBadge.svelte';
   import { poller } from '#lib/client/poller.svelte.js';
   import { api } from '#lib/client/api.js';
   import { Resource } from '#lib/client/resource.svelte.js';
@@ -19,24 +21,26 @@
   const session = useSession();
   import { services } from '#lib/client/services.svelte.js';
   import { Fmt } from '#lib/client/format.js';
-  import { LimitRows } from '#lib/client/limits.js';
   import { t, i18n } from '#lib/client/i18n.svelte.js';
   import { toasts } from '#lib/client/toast.svelte.js';
   /** @type {{ sid: string }} */
   let { sid } = $props();
   const service = $derived(poller.for(sid));
-  $effect(() => service.subscribe(() => Promise.all([list.load(), stats.load()])));
+  $effect(() => service.subscribe(() => Promise.all([list.load(), stats.load(), summary.load()])));
   const refreshNow = () => service.trigger();
   const fmt = $derived(new Fmt(i18n.lang));
   const base = $derived(`/services/${sid}/atc-ratelimit`);
   const stats = new Resource(() => api.get(`${base}/stats`));
   const list = new Resource(() => api.get(`${base}/policies`));
-  $effect(() => { list.load(); stats.load(); });
+  // The would-be denials of dry-run policies are a metric of the service (since its start), not part of /v1/stats.
+  const summary = new Resource(() => api.get(`/services/${sid}/status`));
+  $effect(() => { list.load(); stats.load(); summary.load(); });
   const st = $derived(/** @type {any} */ (stats.data));
   const items = $derived(/** @type {any[]} */ (list.data?.items ?? []));
   const denyRate = $derived(st && st.last24h.allowed + st.last24h.denied > 0 ? Math.round((st.last24h.denied / (st.last24h.allowed + st.last24h.denied)) * 1000) / 10 : null);
-  /** @param {{ window: number, limit: number }} l */
-  const label = (l) => { const s = LimitRows.split(l.window); return `${fmt.int(l.limit)}/${s.n}${t(`rl.unit.${s.unit}`)}`; };
+  const dryRun = $derived(/** @type {Record<string, number>} */ (/** @type {any} */ (summary.data)?.summary?.dryRunByPolicy ?? {}));
+  const dryRunTotal = $derived(Object.values(dryRun).reduce((a, n) => a + n, 0));
+  const anyDryRun = $derived(items.some((p) => p.dryRun));
   let createOpen = $state(false);
   let creating = $state(false);
   /** @param {any} body */
@@ -61,6 +65,7 @@
     <Stat label={t('rl.allowed24h')} value={fmt.int(st?.last24h?.allowed)} />
     <Stat label={t('rl.denied24h')} value={fmt.int(st?.last24h?.denied)} tone={st?.last24h?.denied ? 'warn' : ''} sub={denyRate === null ? undefined : t('rl.denyRate', { p: denyRate })} />
     <Stat label={t('rl.counters')} value={fmt.int(st?.counters)} sub={st ? fmt.bytes(st.dbBytes) : undefined} />
+    {#if anyDryRun || dryRunTotal}<Stat label={t('rl.dryRunDenials')} value={fmt.int(dryRunTotal)} tone={dryRunTotal ? 'warn' : ''} sub={t('rl.dryRunDenialsSub')} />{/if}
     <Stat label={t('rl.backend')} value={st?.backend ?? '–'} sub={st?.backend ? t(`rl.backend.${st.backend}`) : undefined} tone={st?.backend === 'memory' ? 'warn' : ''} />
   </div>
   <p class="xs faint" style="margin:-12px 0 20px">{t('help.rl.backend')}</p>
@@ -71,13 +76,13 @@
     {:else if !items.length}<Empty icon="gauge" title={t('rl.emptyTitle')} desc={t('rl.emptyDesc')} />
     {:else}
       <div class="table-wrap"><table class="table">
-        <thead><tr><th>{t('rl.name')}</th><th>{t('rl.limits')}</th><th class="hide-m">{t('rl.overrides')}</th><th class="hide-m">{t('rl.activeSubjects')}</th><th>{t('rl.allowed24h')}</th><th>{t('rl.denied24h')}</th></tr></thead>
+        <thead><tr><th>{t('rl.name')}</th><th>{t('rl.rule')}</th><th class="hide-m">{t('rl.overrides')}</th><th class="hide-m">{t('rl.activeSubjects')}</th><th>{t('rl.allowed24h')}</th><th>{t('rl.denied24h')}</th></tr></thead>
         <tbody>
           {#each items as x (x.name)}
             <LinkRow href={`/atc-ratelimit/${sid}/policies/${x.name}`}>
               {#snippet primary()}<code>{x.name}</code>{#if x.description}<div class="xs faint truncate" style="max-width:280px">{x.description}</div>{/if}{/snippet}
-              <td><span class="row wrap" style="gap:4px">{#each x.limits as l (l.window)}<span class="badge plain mono">{label(l)}</span>{/each}</span></td>
-              <td class="hide-m">{fmt.int(x.overrides)}</td>
+              <td><span class="row wrap" style="gap:4px"><span class="badge plain">{t(`rl.algorithm.${x.algorithm}`)}</span><PolicyLimits rule={x} />{#if x.dryRun}<StatusBadge status="dry_run" />{/if}</span></td>
+              <td class="hide-m">{fmt.int(x.overrides)}{#if x.blocks} <span class="xs faint">· {t('rl.blocksCount', { n: fmt.int(x.blocks) })}</span>{/if}</td>
               <td class="hide-m">{fmt.int(x.activeSubjects)}</td>
               <td>{fmt.int(x.last24h.allowed)}</td>
               <td class={x.last24h.denied ? 'warn-text' : ''}>{fmt.int(x.last24h.denied)}</td>
