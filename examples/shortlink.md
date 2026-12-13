@@ -54,3 +54,16 @@ Actions in the app bar (admins): **Edit** (destination, expiry, limit, tags, not
 | `GET /api/services/:id/atc-shortlink/stats?days=7` | overview |
 
 The console never relays SVG from the service; QR codes are shown as PNG only.
+
+## Options, targeting, export and dedupe (v1.39)
+
+The link form adds, beyond the destination:
+
+- **UTM**: pass through, strip, or fixed (up to six `utm_*` values).
+- **Targeting**: rows of destination, country, device, language and weight. Visitors matching several rows are split by weight; the link's own URL serves everyone else. The detail page shows clicks per target and the country ranking.
+- **Host**: empty means the main host. The console cannot list the service's allowed hosts (no endpoint exposes `PUBLIC_HOSTS`), so the field suggests hosts already in use and the service answers `DOMAIN_NOT_ALLOWED` for others. The list page gets a host filter and a per-host panel once more than one host serves links.
+- **Password** (write-only; on edit choose keep, change or remove), **interstitial page**, **click webhook URL** (HTTPS; the service answers `WEBHOOKS_DISABLED` when it has no secret).
+- **Reuse an existing link** (create only): when a link with the same URL and options exists the service answers 200 with `deduplicated: true` and the console opens that link instead.
+- **Export clicks** (detail page): CSV or NDJSON, optional from/until, streamed through `GET .../links/:code/clicks/export?format=&from=&to=`.
+
+Recorded: `atc-shortlink.link.create` or `.dedupe` (with the list of options and `passwordSet`, never the password), `atc-shortlink.clicks.export`; an update that sets a password logs `"[set]"`.

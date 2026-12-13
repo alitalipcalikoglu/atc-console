@@ -23,3 +23,15 @@ Actions in the app bar: **Edit** (description and windows; only changed fields a
 ## Recorded in the console log
 
 `atc-ratelimit.policy.create`, `atc-ratelimit.policy.update` (the patch), `atc-ratelimit.policy.delete`, `atc-ratelimit.override.set` (policy and body), `atc-ratelimit.override.delete`, `atc-ratelimit.subject.reset`, `atc-ratelimit.check` (a consuming check run through the console API).
+
+## Algorithms, dry run, blocks and bulk reset (v1.39)
+
+**Algorithm.** The policy form offers sliding windows, token bucket (capacity and refill per second) and leaky bucket (capacity and drain per second). Changing the algorithm of an existing policy forgets its counters and overrides, so it asks for the policy name to be typed. A bucket override sets its own capacity and optional rate; capacity 0 blocks.
+
+**Dry run.** A dry-run policy counts checks and reports `wouldDeny` but never denies. The list shows a "Dry run" badge and a stat of dry-run denials.
+
+**Blocks.** On a policy page, **Block subject** refuses a subject (reason and expiry optional) without counting its checks. Blocking an already blocked subject replaces its reason and expiry. Lifting asks for confirmation. `POST /api/services/:id/atc-ratelimit/policies/:p/blocks` answers 201 for a new block and 200 for a replaced one.
+
+**Bulk reset.** Under ⋯, **Reset counters in bulk** takes up to 500 subjects (one per line) or every subject, then asks for confirmation. Overrides and blocks stay.
+
+Recorded: `atc-ratelimit.block.create` (with `replaced`), `atc-ratelimit.block.delete`, `atc-ratelimit.subject.reset_bulk` (counts only, never the subject list).

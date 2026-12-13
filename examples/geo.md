@@ -27,3 +27,13 @@ Actions in the app bar: **Upload places** (a JSON array of `{ id, name, lat, lng
 ## Recorded in the console log
 
 `atc-geo.database.reload`, `atc-geo.collection.create`, `atc-geo.collection.update` (the patch), `atc-geo.collection.clear` (removed count), `atc-geo.collection.delete`, `atc-geo.places.upsert` (count), `atc-geo.place.delete` (collection in meta).
+
+## Coordinates, CIDR, place search and refresh state (v1.39)
+
+- **Coordinates** panel: `GET .../atc-geo/reverse?lat&lon&collection&limit` lists the nearest places with distance and bearing; `GET .../atc-geo/timezone?lat&lon` gives the IANA zone, offset and local time. Without `TZ_FILE` the service answers 503 `TIMEZONE_UNAVAILABLE` and the panel says so.
+- **Network (CIDR) lookup**: up to 100 networks, one per line, `POST .../atc-geo/ip/cidr`. Each row shows the matching database record (a "wider" badge when the range is bigger than it), the location and flags; a bad line fails alone.
+- **Place search**: `GET .../atc-geo/places/search?q&collection&cursor`, prefix match on the name, accents and case ignored, Load more by cursor.
+- **Flags**: IP lookups show `vpn`, `hosting`, `tor` and `proxy` badges when `IP_FLAGS_FILE` lists the address.
+- **IP database** panel also shows the MMDB auto-refresh (interval, last attempt and result, next run, counters), the flags file and the time zone file.
+
+Recorded: none of these lookups write to the console log (read-only).

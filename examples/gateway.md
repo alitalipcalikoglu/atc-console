@@ -29,3 +29,11 @@ Rejections by the gateway itself (rate limited, unauthorized, no route) are the 
 ## Behind the scenes
 
 `GET /api/services/:id/status` returns `{ health, ready, readyDetail, latencyMs, summary }` where `summary.routes[id]` holds the parsed numbers. The console does not modify the gateway: routes live in its `routes.json`.
+
+## Circuit breakers, in-flight requests and retries (v1.39)
+
+The page lists one row per upstream with its breaker state (closed, half-open, open), failure count and transitions. The gateway persists this state, so it survives a restart or a routes reload. Below it, routes that hold requests, WebSocket tunnels, retries or a spent retry budget get a row; an idle gateway shows "Nothing in flight".
+
+Everything comes from the gateway's `/metrics`, parsed into `summary.breakers[]` and per-route `inflight`, `wsOpen`, `wsTotal`, `retries{reason}` and `retryBudgetExhausted` in `GET /api/services/:id/status`.
+
+Pitfall: header rewrites, retry budget, concurrency cap and upstream TLS are route configuration in `routes.json`. The gateway has no endpoint that exposes them, so the console cannot show them; read the file on the gateway host.
