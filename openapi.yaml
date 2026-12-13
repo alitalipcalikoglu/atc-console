@@ -1468,8 +1468,9 @@ paths:
         schema-validated and individually role-gated.
 
 
-        Of the accepted query parameters only `email`, `limit`, `cursor` are forwarded downstream; the rest
-        belong to the shared query schema this route reuses and are ignored here.
+        Of the accepted query parameters only `email`, `q`, `limit`, `cursor` are forwarded downstream; the rest
+        belong to the shared query schema this route reuses and are ignored here. `q` (3+ characters) searches
+        names and e-mails; `email` looks one address up exactly.
 
 
         Query validation uses console's shared `paging` schema — the one query schema in the service with
@@ -1485,6 +1486,11 @@ paths:
         - $ref: "#/components/parameters/Paging_status"
         - $ref: "#/components/parameters/Paging_email"
         - $ref: "#/components/parameters/Paging_action"
+        - name: q
+          in: query
+          required: false
+          description: Name or e-mail search term, 3 to 120 characters.
+          schema: {"type":"string","minLength":3,"maxLength":120}
       x-required-role: session
       x-stack-visibility: operator
       responses:
@@ -1611,7 +1617,7 @@ paths:
       operationId: atc-console.atc-auth.users.update
       tags:
         - atc-auth
-      summary: Update a user's name or status.
+      summary: Update a user's name, e-mail or status, or require a password change.
       description: >-
         Typed pass-through to the **auth** service instance named by `sid` — console relays this to its `PATCH
         /v1/users/{id}`. There is no generic proxy anywhere in console: this route is hand-written,
@@ -1652,6 +1658,11 @@ paths:
                   enum:
                     - active
                     - disabled
+                mustChangePassword:
+                  type: boolean
+                  enum:
+                    - true
+                  description: Signs the user out everywhere and forces a new password at the next sign-in; the console can only set it.
       responses:
         "200":
           description: Pass-through of the auth service's own `PATCH /v1/users/{id}` response body, relayed unchanged.
@@ -10624,7 +10635,11 @@ paths:
         - name: status
           in: query
           required: false
-          schema: {"type":"string","enum":["pending","processing","succeeded","canceled","partially_refunded","refunded"]}
+          schema: {"type":"string","enum":["pending","processing","requires_capture","succeeded","canceled","partially_refunded","refunded"]}
+        - name: customer
+          in: query
+          required: false
+          schema: {"type":"string","pattern":"^cst_[0-9a-z]{6,12}[0-9a-f]{16}$"}
         - name: limit
           in: query
           required: false
@@ -12291,6 +12306,422 @@ paths:
           $ref: "#/components/responses/Unauthenticated"
         "403":
           $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/ProxyNotFound"
+        "502":
+          $ref: "#/components/responses/Unreachable"
+        default:
+          $ref: "#/components/responses/DownstreamDefault"
+  /api/services/{sid}/atc-auth/users/{id}/unlock:
+    post:
+      operationId: atc-console.atc-auth.users.unlock
+      tags:
+        - atc-auth
+      summary: "Lift a user's lockout (account and address locks) now."
+      description: >-
+        Typed pass-through to the **auth** service instance named by `sid` — console relays this to its
+        `POST /v1/users/{id}/unlock`. There is no generic proxy anywhere in console: this route is
+        hand-written, individually schema-validated and individually role-gated.
+
+
+        **Requires the `admin` role** (`requireAdmin`): a signed-in `viewer` gets `403 FORBIDDEN`.
+
+
+        Recorded in console's own activity log (`GET /api/audit`).
+      parameters:
+        - $ref: "#/components/parameters/SidParam"
+        - $ref: "#/components/parameters/IdParam"
+        - $ref: "#/components/parameters/CsrfHeader"
+      x-required-role: admin
+      x-stack-visibility: operator
+      responses:
+        "200":
+          description: Pass-through of the auth service's own `POST /v1/users/{id}/unlock` response body, relayed
+            unchanged. See the auth service's own OpenAPI document for the authoritative body.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PassThrough"
+          x-stack-contract-confidence: low
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/ProxyNotFound"
+        "502":
+          $ref: "#/components/responses/Unreachable"
+        default:
+          $ref: "#/components/responses/DownstreamDefault"
+  /api/services/{sid}/atc-auth/users/{id}/devices:
+    delete:
+      operationId: atc-console.atc-auth.users.forgetDevices
+      tags:
+        - atc-auth
+      summary: "Forget every remembered device of a user (answers { forgotten })."
+      description: >-
+        Typed pass-through to the **auth** service instance named by `sid` — console relays this to its
+        `DELETE /v1/users/{id}/devices`. There is no generic proxy anywhere in console: this route is
+        hand-written, individually schema-validated and individually role-gated.
+
+
+        **Requires the `admin` role** (`requireAdmin`): a signed-in `viewer` gets `403 FORBIDDEN`.
+
+
+        Recorded in console's own activity log (`GET /api/audit`).
+      parameters:
+        - $ref: "#/components/parameters/SidParam"
+        - $ref: "#/components/parameters/IdParam"
+        - $ref: "#/components/parameters/CsrfHeader"
+      x-required-role: admin
+      x-stack-visibility: operator
+      responses:
+        "200":
+          description: Pass-through of the auth service's own `DELETE /v1/users/{id}/devices` response body, relayed
+            unchanged. See the auth service's own OpenAPI document for the authoritative body.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PassThrough"
+          x-stack-contract-confidence: low
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/ProxyNotFound"
+        "502":
+          $ref: "#/components/responses/Unreachable"
+        default:
+          $ref: "#/components/responses/DownstreamDefault"
+  /api/services/{sid}/atc-auth/users/{id}/devices/{sub}:
+    delete:
+      operationId: atc-console.atc-auth.users.forgetDevice
+      tags:
+        - atc-auth
+      summary: "Forget one remembered device of a user."
+      description: >-
+        Typed pass-through to the **auth** service instance named by `sid` — console relays this to its
+        `DELETE /v1/users/{id}/devices/{deviceId}`. There is no generic proxy anywhere in console: this route is
+        hand-written, individually schema-validated and individually role-gated.
+
+
+        **Requires the `admin` role** (`requireAdmin`): a signed-in `viewer` gets `403 FORBIDDEN`.
+
+
+        Recorded in console's own activity log (`GET /api/audit`).
+      parameters:
+        - $ref: "#/components/parameters/SidParam"
+        - $ref: "#/components/parameters/IdParam"
+        - $ref: "#/components/parameters/SubParam"
+        - $ref: "#/components/parameters/CsrfHeader"
+      x-required-role: admin
+      x-stack-visibility: operator
+      responses:
+        "204":
+          description: Done. console discards auth's response body.
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/ProxyNotFound"
+        "502":
+          $ref: "#/components/responses/Unreachable"
+        default:
+          $ref: "#/components/responses/DownstreamDefault"
+  /api/services/{sid}/atc-auth/users/{id}/passkeys/{sub}:
+    delete:
+      operationId: atc-console.atc-auth.users.removePasskey
+      tags:
+        - atc-auth
+      summary: "Remove one passkey of a user; the user is mailed."
+      description: >-
+        Typed pass-through to the **auth** service instance named by `sid` — console relays this to its
+        `DELETE /v1/users/{id}/passkeys/{passkeyId}`. There is no generic proxy anywhere in console: this route is
+        hand-written, individually schema-validated and individually role-gated.
+
+
+        **Requires the `admin` role** (`requireAdmin`): a signed-in `viewer` gets `403 FORBIDDEN`.
+
+
+        Recorded in console's own activity log (`GET /api/audit`).
+      parameters:
+        - $ref: "#/components/parameters/SidParam"
+        - $ref: "#/components/parameters/IdParam"
+        - $ref: "#/components/parameters/SubParam"
+        - $ref: "#/components/parameters/CsrfHeader"
+      x-required-role: admin
+      x-stack-visibility: operator
+      responses:
+        "204":
+          description: Done. console discards auth's response body.
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/ProxyNotFound"
+        "502":
+          $ref: "#/components/responses/Unreachable"
+        default:
+          $ref: "#/components/responses/DownstreamDefault"
+  /api/services/{sid}/atc-payments/payments/{id}/capture:
+    post:
+      operationId: atc-console.atc-payments.payments.capture
+      tags:
+        - atc-payments
+      summary: "Capture an authorised payment, all or part (idempotencyKey in the body becomes the Idempotency-Key header)."
+      description: >-
+        Typed pass-through to the **payments** service instance named by `sid` — console relays this to its
+        `POST /v1/payments/{id}/capture`. There is no generic proxy anywhere in console: this route is
+        hand-written, individually schema-validated and individually role-gated.
+
+
+        **Requires the `admin` role** (`requireAdmin`): a signed-in `viewer` gets `403 FORBIDDEN`.
+
+
+        Recorded in console's own activity log (`GET /api/audit`).
+      parameters:
+        - $ref: "#/components/parameters/SidParam"
+        - $ref: "#/components/parameters/IdParam"
+        - $ref: "#/components/parameters/CsrfHeader"
+      x-required-role: admin
+      x-stack-visibility: operator
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {"type":"object","additionalProperties":false,"required":["idempotencyKey"],"properties":{"amount":{"type":"integer","minimum":1,"maximum":99999999},"idempotencyKey":{"type":"string","pattern":"^[A-Za-z0-9._:-]{8,255}$"}}}
+      responses:
+        "200":
+          description: Pass-through of the payments service's own `POST /v1/payments/{id}/capture` response body, relayed
+            unchanged. See the payments service's own OpenAPI document for the authoritative body.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PassThrough"
+          x-stack-contract-confidence: low
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/ProxyNotFound"
+        "502":
+          $ref: "#/components/responses/Unreachable"
+        default:
+          $ref: "#/components/responses/DownstreamDefault"
+  /api/services/{sid}/atc-payments/customers:
+    get:
+      operationId: atc-console.atc-payments.customers.list
+      tags:
+        - atc-payments
+      summary: "Saved customers, newest first; `email` looks one address up."
+      description: >-
+        Typed pass-through to the **payments** service instance named by `sid` — console relays this to its
+        `GET /v1/customers`. There is no generic proxy anywhere in console: this route is
+        hand-written, individually schema-validated and individually role-gated.
+
+
+        Requires any signed-in session (`requireSession`); both `admin` and `viewer` may call it.
+      parameters:
+        - $ref: "#/components/parameters/SidParam"
+        - name: email
+          in: query
+          required: false
+          schema: {"type":"string","maxLength":254}
+        - name: limit
+          in: query
+          required: false
+          schema: {"type":"string","pattern":"^([1-9]|[1-9][0-9]|100)$"}
+        - name: cursor
+          in: query
+          required: false
+          schema: {"type":"string","pattern":"^[0-9]{1,15}~cst_[0-9a-z]{6,12}[0-9a-f]{16}$"}
+      x-required-role: session
+      x-stack-visibility: operator
+      responses:
+        "200":
+          description: Pass-through of the payments service's own `GET /v1/customers` response body, relayed
+            unchanged. See the payments service's own OpenAPI document for the authoritative body.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PassThrough"
+          x-stack-contract-confidence: low
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/ProxyNotFound"
+        "502":
+          $ref: "#/components/responses/Unreachable"
+        default:
+          $ref: "#/components/responses/DownstreamDefault"
+  /api/services/{sid}/atc-payments/customers/{id}:
+    get:
+      operationId: atc-console.atc-payments.customers.get
+      tags:
+        - atc-payments
+      summary: "One saved customer with its payment methods read live from the provider."
+      description: >-
+        Typed pass-through to the **payments** service instance named by `sid` — console relays this to its
+        `GET /v1/customers/{id}`. There is no generic proxy anywhere in console: this route is
+        hand-written, individually schema-validated and individually role-gated.
+
+
+        console combines two downstream calls into one answer: the customer record and `GET /v1/customers/{id}/payment-methods` as `methods`.
+
+
+        Requires any signed-in session (`requireSession`); both `admin` and `viewer` may call it.
+      parameters:
+        - $ref: "#/components/parameters/SidParam"
+        - $ref: "#/components/parameters/IdParam"
+      x-required-role: session
+      x-stack-visibility: operator
+      responses:
+        "200":
+          description: Pass-through of the payments service's own `GET /v1/customers/{id}` response body, relayed
+            unchanged. See the payments service's own OpenAPI document for the authoritative body.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PassThrough"
+          x-stack-contract-confidence: low
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/ProxyNotFound"
+        "502":
+          $ref: "#/components/responses/Unreachable"
+        default:
+          $ref: "#/components/responses/DownstreamDefault"
+  /api/services/{sid}/atc-payments/customers/{id}/payment-methods/{sub}:
+    delete:
+      operationId: atc-console.atc-payments.customers.detachMethod
+      tags:
+        - atc-payments
+      summary: "Detach a saved payment method from a customer."
+      description: >-
+        Typed pass-through to the **payments** service instance named by `sid` — console relays this to its
+        `DELETE /v1/customers/{id}/payment-methods/{pmId}`. There is no generic proxy anywhere in console: this route is
+        hand-written, individually schema-validated and individually role-gated.
+
+
+        **Requires the `admin` role** (`requireAdmin`): a signed-in `viewer` gets `403 FORBIDDEN`.
+
+
+        Recorded in console's own activity log (`GET /api/audit`).
+      parameters:
+        - $ref: "#/components/parameters/SidParam"
+        - $ref: "#/components/parameters/IdParam"
+        - $ref: "#/components/parameters/SubParam"
+        - $ref: "#/components/parameters/CsrfHeader"
+      x-required-role: admin
+      x-stack-visibility: operator
+      responses:
+        "204":
+          description: Done. console discards payments's response body.
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/ProxyNotFound"
+        "502":
+          $ref: "#/components/responses/Unreachable"
+        default:
+          $ref: "#/components/responses/DownstreamDefault"
+  /api/services/{sid}/atc-payments/payouts:
+    get:
+      operationId: atc-console.atc-payments.payouts.list
+      tags:
+        - atc-payments
+      summary: "Mirrored provider payouts, newest first, with the time of the last sync."
+      description: >-
+        Typed pass-through to the **payments** service instance named by `sid` — console relays this to its
+        `GET /v1/payouts`. There is no generic proxy anywhere in console: this route is
+        hand-written, individually schema-validated and individually role-gated.
+
+
+        Requires any signed-in session (`requireSession`); both `admin` and `viewer` may call it.
+      parameters:
+        - $ref: "#/components/parameters/SidParam"
+        - name: limit
+          in: query
+          required: false
+          schema: {"type":"string","pattern":"^([1-9]|[1-9][0-9]|100)$"}
+        - name: cursor
+          in: query
+          required: false
+          schema: {"type":"string","pattern":"^[0-9]{1,15}~po_[A-Za-z0-9]{6,64}$"}
+      x-required-role: session
+      x-stack-visibility: operator
+      responses:
+        "200":
+          description: Pass-through of the payments service's own `GET /v1/payouts` response body, relayed
+            unchanged. See the payments service's own OpenAPI document for the authoritative body.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PassThrough"
+          x-stack-contract-confidence: low
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/ProxyNotFound"
+        "502":
+          $ref: "#/components/responses/Unreachable"
+        default:
+          $ref: "#/components/responses/DownstreamDefault"
+  /api/services/{sid}/atc-payments/balance:
+    get:
+      operationId: atc-console.atc-payments.balance.get
+      tags:
+        - atc-payments
+      summary: "Provider balance against the ledger net per currency (one live provider call)."
+      description: >-
+        Typed pass-through to the **payments** service instance named by `sid` — console relays this to its
+        `GET /v1/balance`. There is no generic proxy anywhere in console: this route is
+        hand-written, individually schema-validated and individually role-gated.
+
+
+        Requires any signed-in session (`requireSession`); both `admin` and `viewer` may call it.
+      parameters:
+        - $ref: "#/components/parameters/SidParam"
+      x-required-role: session
+      x-stack-visibility: operator
+      responses:
+        "200":
+          description: Pass-through of the payments service's own `GET /v1/balance` response body, relayed
+            unchanged. See the payments service's own OpenAPI document for the authoritative body.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PassThrough"
+          x-stack-contract-confidence: low
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
         "404":
           $ref: "#/components/responses/ProxyNotFound"
         "502":

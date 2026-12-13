@@ -50,7 +50,9 @@
   const st = $derived(/** @type {any} */ (stats.data));
   const evItems = $derived(/** @type {any[]} */ ([...(/** @type {any} */ (events.data)?.items ?? []), ...moreEvents]));
   const count = (/** @type {string[]} */ ks) => (st ? ks.reduce((a, k) => a + Number(st.byStatus[k] ?? 0), 0) : 0);
-  const STATUSES = /** @type {const} */ (['', 'pending', 'processing', 'succeeded', 'partially_refunded', 'refunded', 'canceled']);
+  const STATUSES = /** @type {const} */ (['', 'pending', 'processing', 'requires_capture', 'succeeded', 'partially_refunded', 'refunded', 'canceled']);
+  /** A customer's payments only (`?customer=cst_…`, from the customer page). */
+  const customer = $derived(route.url.searchParams.get('customer') ?? '');
   /** @type {string} */ let status = $state(STATUSES.includes(/** @type {any} */ (route.url.searchParams.get('status') ?? '')) ? route.url.searchParams.get('status') ?? '' : '');
   /** Search box: an address with @ matches the customer e-mail, anything else the "order" metadata value. */
   let search = $state(route.url.searchParams.get('q') ?? '');
@@ -64,14 +66,14 @@
     if (c) more = true; else loading = true;
     try {
       const term = search.trim();
-      const q = new URLSearchParams({ limit: '50', ...(status ? { status } : {}), ...(term ? (term.includes('@') ? { email: term } : { metaKey: 'order', metaValue: term }) : {}), ...(c ? { cursor: c } : {}) });
+      const q = new URLSearchParams({ limit: '50', ...(status ? { status } : {}), ...(customer ? { customer } : {}), ...(term ? (term.includes('@') ? { email: term } : { metaKey: 'order', metaValue: term }) : {}), ...(c ? { cursor: c } : {}) });
       const r = /** @type {any} */ (await api.get(`${base}/payments?${q}`));
       items = c ? [...items, ...r.items] : r.items; cursor = r.nextCursor; listError = null;
     } catch (e) { listError = e; } finally { loading = false; more = false; }
   }
   $effect(() => service.subscribe(() => { stats.load(); events.load(); loadPayments(null); }));
   $effect(() => { stats.load(); events.load(); });
-  $effect(() => { const s = status; const term = search; untrack(() => { Navigation.replaceQuery(route.url, { status: s || null, q: term.trim() || null }); loadPayments(null); }); });
+  $effect(() => { const s = status; const term = search; customer; untrack(() => { Navigation.replaceQuery(route.url, { status: s || null, q: term.trim() || null }); loadPayments(null); }); });
   const refreshNow = () => service.trigger();
 
   // ---- reconciliation with Stripe: a period, optionally repairing what differs
@@ -97,16 +99,18 @@
 <Page help={t('help.page.payments')} docs={sid} title={svc?.label ?? t('pm.title')} desc={t('pm.desc')}>
   {#snippet actions()}
     <AutoRefresh {sid} />
-    <a class="btn" href="/atc-payments/{sid}/disputes" aria-label={t('pm.disputes')} title={t('pm.disputes')}><Icon name="alert" size={16} /><span class="hide-m"> {t('pm.disputes')}</span></a>
+    <a class="btn icon" href="/atc-payments/{sid}/customers" aria-label={t('pm.customers')} title={t('pm.customers')}><Icon name="users" size={16} /></a>
+    <a class="btn icon" href="/atc-payments/{sid}/payouts" aria-label={t('pm.payouts')} title={t('pm.payouts')}><Icon name="download" size={16} /></a>
+    <a class="btn" href="/atc-payments/{sid}/disputes" aria-label={t('pm.disputes')} title={t('pm.disputes')}><Icon name="alert" size={16} /><span class="hide-m"> {t('pm.disputes')}</span>{#if st?.alerts?.disputesDueSoon}<span class="badge warn">{st.alerts.disputesDueSoon}</span>{/if}</a>
     {#if session.isAdmin}<button class="btn" onclick={() => { rcResult = null; rcOpen = true; }} aria-label={t('pm.reconcile')} title={t('pm.reconcile')}><Icon name="check" size={16} /><span class="hide-m"> {t('pm.reconcile')}</span></button>{/if}
     <button class="btn icon" onclick={refreshNow} disabled={service.inFlight} aria-label={t('common.refresh')}><Icon name="refresh" size={16} /></button>
   {/snippet}
   <ServiceTabs type="atc-payments" {sid} />
   <PollStats {sid} />
   <div class="grid stat-row">
-    <Stat label={t('pm.provider')} value={st ? (st.provider === 'stripe' ? 'Stripe' : t('pm.disabled')) : undefined} tone={st && st.provider !== 'stripe' ? 'warn' : ''} sub={st ? `${t('pm.webhooks')}: ${st.webhooks === 'enabled' ? t('pm.on') : t('pm.off')}` : undefined} />
+    <Stat label={t('pm.provider')} value={st ? (st.provider === 'stripe' ? 'Stripe' : t('pm.disabled')) : undefined} tone={st && st.provider !== 'stripe' ? 'warn' : ''} sub={st ? `${t('pm.webhooks')}: ${st.webhooks === 'enabled' ? t('pm.on') : t('pm.off')}${st.alerts?.webhookLastReceivedAt ? ` · ${t('pm.lastWebhook', { ago: fmt.relative(st.alerts.webhookLastReceivedAt) })}` : ''}` : undefined} />
     <Stat label={t('pm.paid')} value={st ? fmt.int(count(['succeeded', 'partially_refunded', 'refunded'])) : undefined} sub={volume ? `24 h: ${volume}` : undefined} />
-    <Stat label={t('pm.open')} value={st ? fmt.int(count(['pending', 'processing'])) : undefined} />
+    <Stat label={t('pm.open')} value={st ? fmt.int(count(['pending', 'processing', 'requires_capture'])) : undefined} sub={st && count(['requires_capture']) ? t('pm.toCapture', { n: count(['requires_capture']) }) : undefined} subTone={st && count(['requires_capture']) ? 'warn' : ''} />
     <Stat label={t('pm.outbox')} value={st ? fmt.int(st.outbox.pending) : undefined} tone={st?.outbox.dead ? 'danger' : ''} sub={st?.outbox.dead ? t('pm.outboxDead', { n: st.outbox.dead }) : st ? (st.webhookOut === 'enabled' ? t('pm.outboxOn') : t('pm.outboxOff')) : undefined} />
   </div>
 
@@ -116,6 +120,7 @@
         <input id="pm-search" class="input search" type="search" bind:value={search} placeholder={t('pm.search')} aria-label={t('pm.search')} title={t('pm.searchHint')} maxlength="254" /><HelpTip text={t('help.pm.search')} for="pm-search" />
         <div class="seg">{#each STATUSES as s (s)}<button aria-pressed={status === s} onclick={() => { status = s; }}>{s ? t(`pm.s.${s}`) : t('pm.all')}</button>{/each}</div>
       {/snippet}
+      {#if customer}<p class="small muted chip">{t('pm.customer')}: <a class="mono" href="/atc-payments/{sid}/customers/{customer}">{customer}</a> · <a href="/atc-payments/{sid}">{t('pm.allCustomers')}</a></p>{/if}
       {#if listError}<ErrorBox error={listError} onretry={() => loadPayments(null)} />
       {:else if loading && !items.length}<Skeleton rows={5} />
       {:else if !items.length}<Empty icon="card" title={t('pm.empty')} desc={st && st.provider !== 'stripe' ? t('pm.emptyDisabled') : undefined} />
@@ -198,4 +203,5 @@
   .stat-row { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); margin-bottom: 20px; }
   .two-cols { grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
   .detail { display: block; max-width: 220px; }
+  .chip { margin: 0; padding: 10px 16px 0; }
 </style>

@@ -1,0 +1,4 @@
+import { PaymentsClient, Schemas } from '#lib/server/m4-contract.js';
+import { jsonRoute, record, type JsonObject } from '#lib/server/m4.js';
+// The browser sends one idempotency key per capture dialog, so a retried submit never captures twice.
+export const POST = jsonRoute({ auth: 'admin', params: Schemas.paymentParams, body: Schemas.paymentCapture, handler: async (context) => { const { idempotencyKey, ...body } = context.body as { idempotencyKey: string, amount?: number }; const output = await context.runtime.clients.get(context.params.sid, PaymentsClient).capture(context.params.id, body, idempotencyKey) as JsonObject; record(context, 'atc-payments.payment.capture', context.params.id, { service: context.params.sid, amount: (output.payment as JsonObject | undefined)?.amountCaptured ?? body.amount ?? null }); return output; } });

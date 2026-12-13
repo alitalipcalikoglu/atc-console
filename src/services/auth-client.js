@@ -2,10 +2,11 @@ import { PrometheusText, ServiceClient } from './client.js';
 
 /** Typed wrapper over the auth API. */
 export class AuthClient extends ServiceClient {
-  /** @param {{ limit?: number, cursor?: string, email?: string }} q */
+  /** @param {{ limit?: number, cursor?: string, email?: string, q?: string }} q */
   listUsers(q) {
     const p = new URLSearchParams();
     if (q.email) p.set('email', q.email);
+    if (q.q) p.set('q', q.q);
     if (q.limit) p.set('limit', String(q.limit));
     if (q.cursor) p.set('cursor', q.cursor);
     return this.json('GET', `/v1/users?${p}`);
@@ -21,7 +22,7 @@ export class AuthClient extends ServiceClient {
     return this.json('POST', '/v1/users', { body });
   }
 
-  /** @param {string} id @param {{ name?: string|null, email?: string, status?: 'active'|'disabled' }} patch */
+  /** @param {string} id @param {{ name?: string|null, email?: string, status?: 'active'|'disabled', mustChangePassword?: boolean }} patch */
   patchUser(id, patch) {
     return this.json('PATCH', `/v1/users/${encodeURIComponent(id)}`, { body: patch });
   }
@@ -29,6 +30,36 @@ export class AuthClient extends ServiceClient {
   /** @param {string} id */
   exportUser(id) {
     return this.json('GET', `/v1/users/${encodeURIComponent(id)}/export`);
+  }
+
+  /** Lift an account lockout and every address lock now (admin key). @param {string} id */
+  unlock(id) {
+    return this.json('POST', `/v1/users/${encodeURIComponent(id)}/unlock`);
+  }
+
+  /** Remembered devices (browsers that may skip the second factor). @param {string} id */
+  devices(id) {
+    return this.json('GET', `/v1/users/${encodeURIComponent(id)}/devices`);
+  }
+
+  /** @param {string} id @param {string} did */
+  forgetDevice(id, did) {
+    return this.json('DELETE', `/v1/users/${encodeURIComponent(id)}/devices/${encodeURIComponent(did)}`);
+  }
+
+  /** @param {string} id */
+  forgetAllDevices(id) {
+    return this.json('DELETE', `/v1/users/${encodeURIComponent(id)}/devices`);
+  }
+
+  /** @param {string} id */
+  passkeys(id) {
+    return this.json('GET', `/v1/users/${encodeURIComponent(id)}/passkeys`);
+  }
+
+  /** @param {string} id @param {string} pkid */
+  removePasskey(id, pkid) {
+    return this.json('DELETE', `/v1/users/${encodeURIComponent(id)}/passkeys/${encodeURIComponent(pkid)}`);
   }
 
   /** Remove a user's MFA (lost device). @param {string} id */

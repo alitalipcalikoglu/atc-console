@@ -33,7 +33,7 @@
   const metadata = $derived(p ? Object.entries(p.metadata ?? {}) : []);
 
   let busy = $state(false);
-  /** @type {'cancel'|'refund'|'anonymize'|null} */ let confirm = $state(null);
+  /** @type {'cancel'|'refund'|'capture'|'anonymize'|null} */ let confirm = $state(null);
   async function sync() {
     busy = true;
     try { const r = /** @type {any} */ (await api.post(`${base}/sync`, {})); toasts.ok(r.changed ? t('pm.synced', { status: t(`pm.s.${r.payment.status}`) }) : t('pm.syncedSame')); await res.load(); }
@@ -46,6 +46,24 @@
   async function cancel() {
     busy = true;
     try { await api.post(`${base}/cancel`, {}); toasts.ok(t('pm.canceled')); confirm = null; await res.load(); } catch (e) { toasts.error(e); confirm = null; } finally { busy = false; }
+  }
+
+  // ---- capture of an authorised payment: all of it, or a part (the rest is released); one idempotency key per dialog
+  let captureOpen = $state(false);
+  let captureAmount = $state('');
+  let captureKey = $state('');
+  const captureMinor = $derived(p && captureAmount.trim() ? fmt.minor(captureAmount, p.currency) : null);
+  const captureOk = $derived(!captureAmount.trim() || (captureMinor !== null && captureMinor > 0 && captureMinor <= (p?.amount ?? 0)));
+  const captureLabel = $derived(p ? fmt.money(captureAmount.trim() ? (captureMinor ?? 0) : p.amount, p.currency) : '');
+  function openCapture() { captureAmount = ''; captureKey = `console-capture-${crypto.randomUUID()}`; captureOpen = true; }
+  async function capture() {
+    busy = true;
+    try {
+      const r = /** @type {any} */ (await api.post(`${base}/capture`, { idempotencyKey: captureKey, ...(captureMinor ? { amount: captureMinor } : {}) }));
+      toasts.ok(t('pm.capturedOk', { amount: fmt.money(r.payment.amountCaptured ?? r.payment.amount, p.currency) }));
+      captureOpen = false; confirm = null;
+      await res.load();
+    } catch (e) { toasts.error(e); confirm = null; } finally { busy = false; }
   }
 
   // ---- refund: one idempotency key per opened dialog, so a retried submit cannot refund twice
@@ -72,11 +90,12 @@
   {#snippet actions()}
     <AuditLink targetId={id} />
     {#if p && session.isAdmin}
+      {#if p.status === 'requires_capture'}<button class="btn primary" onclick={openCapture} disabled={busy} aria-label={t('pm.capture')} title={t('pm.capture')}><Icon name="check" size={16} /><span class="hide-m"> {t('pm.capture')}</span></button>{/if}
       {#if d.refundable > 0}<button class="btn primary" onclick={openRefund} disabled={busy} aria-label={t('pm.refund')} title={t('pm.refund')}><Icon name="undo" size={16} /><span class="hide-m"> {t('pm.refund')}</span></button>{/if}
       <RowMenu label={t('common.actions')} items={[
         { label: t('pm.sync'), icon: 'refresh', run: sync },
         ...(p.customerEmail || metadata.length ? [{ label: t('pm.anonymize'), icon: 'shield', danger: true, run: () => { confirm = 'anonymize'; } }] : []),
-        ...(['pending', 'processing'].includes(p.status) ? [{ label: t('pm.cancel'), icon: 'x', danger: true, run: () => { confirm = 'cancel'; } }] : []),
+        ...(['pending', 'processing', 'requires_capture'].includes(p.status) ? [{ label: t('pm.cancel'), icon: 'x', danger: true, run: () => { confirm = 'cancel'; } }] : []),
       ]} />
     {/if}
     <button class="btn icon" onclick={() => res.load()} aria-label={t('common.refresh')}><Icon name="refresh" size={16} /></button>
@@ -87,7 +106,7 @@
     <div class="stack">
       <div class="grid stat-row">
         <Stat label={t('pm.status')} value={t(`pm.s.${p.status}`)} tone={p.lastError ? 'danger' : ''} sub={p.lastError ?? undefined} />
-        <Stat label={t('pm.amount')} value={fmt.money(p.amount, p.currency)} />
+        <Stat label={t('pm.amount')} value={fmt.money(p.amount, p.currency)} sub={p.captureMethod === 'manual' ? (p.amountCaptured !== null && p.amountCaptured !== undefined ? t('pm.capturedShort', { amount: fmt.money(p.amountCaptured, p.currency) }) : t('pm.uncaptured')) : undefined} subTone={p.status === 'requires_capture' ? 'warn' : ''} />
         <Stat label={t('pm.refunded')} value={fmt.money(p.amountRefunded, p.currency)} />
         <Stat label={t('pm.refundable')} value={fmt.money(d.refundable, p.currency)} />
       </div>
@@ -96,7 +115,8 @@
         <dl class="kv">
           <dt>{t('pm.id')}</dt><dd class="row ref"><span class="mono small truncate">{p.id}</span><CopyButton text={p.id} /></dd>
           <dt>{t('pm.description')}</dt><dd>{p.description || '–'}</dd>
-          <dt>{t('pm.customer')}</dt><dd class="small">{p.customerEmail ?? '–'}</dd>
+          <dt>{t('pm.customer')}</dt><dd class="small">{p.customerEmail ?? '–'}{#if p.customerId}<div><a class="mono xs" href="/atc-payments/{sid}/customers/{p.customerId}">{p.customerId}</a>{#if p.paymentMethodId}<span class="xs faint mono"> · {p.paymentMethodId}</span>{/if}</div>{/if}</dd>
+          <dt>{t('pm.captureMethod')}</dt><dd class="small">{t(`pm.cm.${p.captureMethod ?? 'automatic'}`)}</dd>
           <dt>Stripe</dt><dd class="row ref"><span class="mono small truncate" title={p.provider.id}>{p.provider.id}</span><CopyButton text={p.provider.id} /></dd>
           <dt>{t('pm.providerStatus')}</dt><dd class="mono small">{p.provider.status ?? '–'}</dd>
           <dt>{t('pm.createdBy')}</dt><dd class="mono small">{p.createdBy}</dd>
@@ -134,6 +154,18 @@
     </div>
   {/if}
 </Page>
+
+<Dialog help={t('help.dialog.pmCapture')} open={captureOpen} title={t('pm.capture')} onclose={() => { captureOpen = false; }}>
+  <div class="stack">
+    <p class="small muted no-margin">{t('pm.captureHint', { amount: p ? fmt.money(p.amount, p.currency) : '' })}</p>
+    <div class="field"><FieldLabel for="pm-capture" help={t('help.pm.captureAmount')}>{t('pm.refundAmount', { currency: p?.currency.toUpperCase() ?? '' })}</FieldLabel><input id="pm-capture" class="input" inputmode="decimal" bind:value={captureAmount} placeholder={t('pm.allAuthorised')} aria-invalid={!captureOk ? 'true' : undefined} />{#if !captureOk}<span class="error">{t('pm.captureInvalid')}</span>{/if}</div>
+  </div>
+  {#snippet footer()}
+    <button class="btn" onclick={() => { captureOpen = false; }} disabled={busy}>{t('common.cancel')}</button>
+    <button class="btn primary" onclick={() => { confirm = 'capture'; }} disabled={busy || !captureOk}>{t('pm.captureAction', { amount: captureLabel })}</button>
+  {/snippet}
+</Dialog>
+<Confirm open={confirm === 'capture'} title={t('pm.captureTitle')} message={t('pm.captureDesc', { amount: captureLabel, total: p ? fmt.money(p.amount, p.currency) : '' })} danger confirmLabel={t('pm.captureAction', { amount: captureLabel })} {busy} onconfirm={capture} oncancel={() => { confirm = null; }} />
 
 <Dialog help={t('help.dialog.pmRefund')} open={refundOpen} title={t('pm.refund')} onclose={() => { refundOpen = false; }}>
   <div class="stack">

@@ -26,8 +26,12 @@
   $effect(() => { res.load(); });
   const d = $derived(/** @type {any} */ (res.data));
   const u = $derived(d?.user);
-  /** @type {null|'disable'|'delete'|'revokeAll'|'anonymize'|'resetMfa'} */
+  /** @type {null|'disable'|'delete'|'revokeAll'|'anonymize'|'resetMfa'|'unlock'|'forceChange'|'forgetAll'} */
   let confirm = $state(null);
+  /** Remembered device id awaiting its forget confirmation. @type {string|null} */
+  let forgetting = $state(null);
+  /** Passkey awaiting its removal confirmation. @type {any} */
+  let removingKey = $state(null);
   let emailOpen = $state(false);
   let newEmail = $state('');
   const emailOk = $derived(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(newEmail.trim()));
@@ -42,7 +46,7 @@
   /** @param {() => Promise<unknown>} fn @param {string} ok */
   async function run(fn, ok, reload = true) {
     busy = true;
-    try { await fn(); toasts.ok(ok); if (reload) await res.load(); } catch (e) { toasts.error(e); } finally { busy = false; confirm = null; revoking = null; }
+    try { await fn(); toasts.ok(ok); if (reload) await res.load(); } catch (e) { toasts.error(e); } finally { busy = false; confirm = null; revoking = null; forgetting = null; removingKey = null; }
   }
   const base = $derived(`/services/${sid}/atc-auth/users/${id}`);
 </script>
@@ -51,6 +55,7 @@
   {#snippet actions()}
     <AuditLink targetId={id} />
     {#if u && session.isAdmin}
+      {#if u.lockedUntil}<button class="btn" onclick={() => { confirm = 'unlock'; }} disabled={busy}><Icon name="unlock" size={16} /> {t('auth.unlock')}</button>{/if}
       {#if u.status === 'active'}<button class="btn danger" onclick={() => { confirm = 'disable'; }} disabled={busy}><Icon name="lock" size={16} /> {t('auth.disable')}</button>
       {:else}<button class="btn" onclick={() => run(() => api.patch(base, { status: 'active' }), t('auth.updated'))} disabled={busy}><Icon name="unlock" size={16} /> {t('auth.enable')}</button>{/if}
       <button class="btn danger" onclick={() => { confirm = 'delete'; }} disabled={busy}><Icon name="trash" size={16} /> {t('common.delete')}</button>
@@ -59,6 +64,7 @@
         { label: t('auth.resetEmail'), icon: 'key', run: () => run(() => api.post(`${base}/password-reset-email`, { email: u.email }), t('auth.sent'), false) },
         { label: t('auth.changeEmail'), icon: 'mail', run: () => { newEmail = ''; emailOpen = true; } },
         { label: t('auth.export'), icon: 'download', run: downloadExport },
+        ...(u.mustChangePassword ? [] : [{ label: t('auth.forceChange'), icon: 'key', danger: true, run: () => { confirm = 'forceChange'; } }]),
         ...(u.mfaEnabled ? [{ label: t('auth.resetMfa'), icon: 'shield', danger: true, run: () => { confirm = 'resetMfa'; } }] : []),
         { label: t('auth.anonymize'), icon: 'shield', danger: true, run: () => { confirm = 'anonymize'; } },
       ]} />
@@ -75,6 +81,8 @@
           <StatusBadge status={u.lockedUntil ? 'locked' : u.status} label={u.lockedUntil ? t('auth.locked') : u.status} />
           {#if u.emailVerified}<span class="badge ok">{t('auth.verified')}</span>{:else}<span class="badge warn">{t('auth.unverified')}</span>{/if}
           {#if u.mfaEnabled}<span class="badge ok">{t('auth.mfaOn')}</span>{/if}
+          {#if u.passkeys}<span class="badge info">{t('auth.passkeysN', { n: u.passkeys })}</span>{/if}
+          {#if u.mustChangePassword}<span class="badge warn">{t('auth.mustChange')}</span>{/if}
           <span class="mono xs muted">{u.id}</span><CopyButton text={u.id} />
         </div>
         <dl class="kv">
@@ -100,6 +108,36 @@
             </tr>{/each}</tbody></table></div>{/if}
       </Panel>
 
+      {#if d.devices}
+        <Panel flush>
+          {#snippet head()}<h2 class="grow">{t('auth.devices')} <span class="badge plain">{d.devices.length}</span></h2>
+            {#if d.devices.length && session.isAdmin}<button class="btn sm danger" onclick={() => { confirm = 'forgetAll'; }}>{t('auth.forgetAll')}</button>{/if}{/snippet}
+          {#if !d.devices.length}<p class="small muted" style="text-align:center;padding:12px">{t('auth.noDevices')}</p>
+          {:else}<div class="table-wrap"><table class="table">
+            <thead><tr><th>{t('auth.device')}</th><th class="hide-m">{t('common.ip')}</th><th>{t('auth.lastSeen')}</th><th class="hide-m">{t('auth.expires')}</th><th></th></tr></thead>
+            <tbody>{#each d.devices as x (x.id)}<tr>
+              <td class="truncate small" style="max-width:320px" title={x.userAgent ?? ''}>{x.userAgent ?? '–'}</td><td class="mono small hide-m">{x.ip ?? '–'}</td>
+              <td><Time value={x.lastUsedAt} /></td><td class="hide-m"><Time value={x.expiresAt} /></td>
+              <td>{#if session.isAdmin}<button class="btn sm danger" onclick={() => { forgetting = x.id; }} disabled={busy}>{t('auth.forget')}</button>{/if}</td>
+            </tr>{/each}</tbody></table></div>{/if}
+        </Panel>
+      {/if}
+
+      {#if d.passkeys}
+        <Panel flush>
+          {#snippet head()}<h2 class="grow">{t('auth.passkeys')} <span class="badge plain">{d.passkeys.length}</span></h2>{/snippet}
+          {#if !d.passkeys.length}<p class="small muted" style="text-align:center;padding:12px">{t('auth.noPasskeys')}</p>
+          {:else}<div class="table-wrap"><table class="table">
+            <thead><tr><th>{t('common.name')}</th><th class="hide-m">{t('auth.pkKind')}</th><th>{t('auth.lastSeen')}</th><th class="hide-m">{t('common.created')}</th><th></th></tr></thead>
+            <tbody>{#each d.passkeys as k (k.id)}<tr>
+              <td class="small">{k.name ?? '–'}<div class="xs faint mono">{k.id}</div></td>
+              <td class="small hide-m">{k.alg}{#if k.backedUp}&nbsp;· {t('auth.pkSynced')}{/if}{#if k.transports?.length}&nbsp;· {k.transports.join(', ')}{/if}</td>
+              <td><Time value={k.lastUsedAt} /></td><td class="hide-m"><Time value={k.createdAt} /></td>
+              <td>{#if session.isAdmin}<button class="btn sm danger" onclick={() => { removingKey = k; }} disabled={busy}>{t('common.delete')}</button>{/if}</td>
+            </tr>{/each}</tbody></table></div>{/if}
+        </Panel>
+      {/if}
+
       <Panel title={t('auth.events')} flush>
           {#if !d.events.length}<Empty icon="list" title={t('audit.emptyTitle')} />
           {:else}<div class="table-wrap"><table class="table">
@@ -123,6 +161,11 @@
   <div class="field"><FieldLabel for="ne" help={t('help.auth.newEmail')}>{t('auth.newEmail')}</FieldLabel><input id="ne" class="input" type="email" autocomplete="off" bind:value={newEmail} aria-invalid={newEmail && !emailOk ? 'true' : undefined} /></div>
   {#snippet footer()}<button class="btn" onclick={() => { emailOpen = false; }}>{t('common.cancel')}</button><button class="btn primary" disabled={busy || !emailOk} onclick={async () => { await run(() => api.patch(base, { email: newEmail.trim() }), t('auth.emailChanged')); emailOpen = false; }}>{t('common.save')}</button>{/snippet}
 </Dialog>
+<Confirm open={confirm === 'unlock'} title={t('auth.unlock')} message={t('auth.unlockDesc')} irreversible={false} confirmLabel={t('auth.unlock')} {busy} onconfirm={() => run(() => api.post(`${base}/unlock`, {}), t('auth.unlocked'))} oncancel={() => { confirm = null; }} />
+<Confirm open={confirm === 'forceChange'} title={t('auth.forceChange')} message={t('auth.forceChangeDesc')} danger irreversible={false} confirmLabel={t('auth.forceChange')} {busy} onconfirm={() => run(() => api.patch(base, { mustChangePassword: true }), t('auth.forceChanged'))} oncancel={() => { confirm = null; }} />
+<Confirm open={forgetting !== null} title={t('auth.forget')} message={t('auth.forgetDesc')} danger confirmLabel={t('auth.forget')} {busy} onconfirm={() => run(() => api.delete(`${base}/devices/${forgetting}`), t('auth.forgotten'))} oncancel={() => { forgetting = null; }} />
+<Confirm open={confirm === 'forgetAll'} title={t('auth.forgetAll')} message={t('auth.forgetAllDesc')} danger confirmLabel={t('auth.forgetAll')} {busy} onconfirm={() => run(async () => { const r = /** @type {any} */ (await api.delete(`${base}/devices`)); toasts.info(t('auth.forgottenAll', { n: r.forgotten })); }, t('auth.updated'))} oncancel={() => { confirm = null; }} />
+<Confirm open={removingKey !== null} title={t('auth.removePasskey')} message={t('auth.removePasskeyDesc', { name: removingKey?.name ?? removingKey?.id ?? '' })} danger confirmLabel={t('common.delete')} {busy} onconfirm={() => run(() => api.delete(`${base}/passkeys/${removingKey.id}`), t('auth.passkeyRemoved'))} oncancel={() => { removingKey = null; }} />
 <Confirm open={confirm === 'resetMfa'} title={t('auth.resetMfa')} message={t('auth.resetMfaDesc')} danger irreversible={false} confirmLabel={t('auth.resetMfa')} {busy} onconfirm={() => run(() => api.delete(`${base}/mfa`), t('auth.mfaWasReset'))} oncancel={() => { confirm = null; }} />
 <Confirm open={confirm === 'anonymize'} title={t('auth.anonymizeTitle')} message={t('auth.anonymizeDesc')} danger typeWord={u?.email ?? ''} confirmLabel={t('auth.anonymize')} {busy} onconfirm={() => run(() => api.post(`${base}/anonymize`, {}), t('auth.anonymized'))} oncancel={() => { confirm = null; }} />
 <Confirm open={confirm === 'delete'} title={t('auth.deleteUser')} message={t('auth.deleteDesc')} danger typeWord={u?.email ?? ''} confirmLabel={t('common.delete')} {busy} onconfirm={() => run(async () => { await api.delete(base); goto(`/atc-auth/${sid}`); }, t('auth.userDeleted'), false)} oncancel={() => { confirm = null; }} />

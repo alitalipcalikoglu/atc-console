@@ -13,7 +13,7 @@ export class PaymentsClient extends ServiceClient {
   /** @param {Record<string, string|number|undefined>} q */
   payments(q) {
     const p = new URLSearchParams();
-    for (const k of ['status', 'email', 'currency', 'minAmount', 'maxAmount', 'from', 'to', 'metaKey', 'metaValue', 'limit', 'cursor']) if (q[k] !== undefined && q[k] !== '') p.set(k, String(q[k]));
+    for (const k of ['status', 'customer', 'email', 'currency', 'minAmount', 'maxAmount', 'from', 'to', 'metaKey', 'metaValue', 'limit', 'cursor']) if (q[k] !== undefined && q[k] !== '') p.set(k, String(q[k]));
     return this.json('GET', `/v1/payments?${p}`);
   }
   /** @param {string} id */
@@ -28,6 +28,28 @@ export class PaymentsClient extends ServiceClient {
   sync(id) { return this.json('POST', `/v1/payments/${PaymentsClient.seg(id)}/sync`, { timeoutMs: PaymentsClient.PROVIDER_MS }); }
   /** @param {string} id @param {{ amount?: number, reason?: string }} body @param {string} idempotencyKey */
   refund(id, body, idempotencyKey) { return this.json('POST', `/v1/payments/${PaymentsClient.seg(id)}/refunds`, { body, headers: { 'idempotency-key': idempotencyKey }, timeoutMs: PaymentsClient.PROVIDER_MS }); }
+  /** Take all or part of an authorised (`requires_capture`) payment. @param {string} id @param {{ amount?: number }} body @param {string} idempotencyKey */
+  capture(id, body, idempotencyKey) { return this.json('POST', `/v1/payments/${PaymentsClient.seg(id)}/capture`, { body, headers: { 'idempotency-key': idempotencyKey }, timeoutMs: PaymentsClient.PROVIDER_MS }); }
+  /** @param {Record<string, string|number|undefined>} q */
+  customers(q) {
+    const p = new URLSearchParams();
+    for (const k of ['email', 'limit', 'cursor']) if (q[k] !== undefined && q[k] !== '') p.set(k, String(q[k]));
+    return this.json('GET', `/v1/customers?${p}`);
+  }
+  /** @param {string} id */
+  customer(id) { return this.json('GET', `/v1/customers/${PaymentsClient.seg(id)}`); }
+  /** Saved methods, read live from the provider. @param {string} id */
+  paymentMethods(id) { return this.json('GET', `/v1/customers/${PaymentsClient.seg(id)}/payment-methods`, { timeoutMs: PaymentsClient.PROVIDER_MS }); }
+  /** @param {string} id @param {string} pmId */
+  detachPaymentMethod(id, pmId) { return this.json('DELETE', `/v1/customers/${PaymentsClient.seg(id)}/payment-methods/${PaymentsClient.seg(pmId)}`, { timeoutMs: PaymentsClient.PROVIDER_MS }); }
+  /** Mirrored provider payouts, newest first. @param {Record<string, string|number|undefined>} q */
+  payouts(q) {
+    const p = new URLSearchParams();
+    for (const k of ['limit', 'cursor']) if (q[k] !== undefined && q[k] !== '') p.set(k, String(q[k]));
+    return this.json('GET', `/v1/payouts?${p}`);
+  }
+  /** Provider balance against the ledger net, one provider call. */
+  balance() { return this.json('GET', '/v1/balance', { timeoutMs: PaymentsClient.PROVIDER_MS }); }
   /** @param {{ limit?: number, cursor?: string }} q */
   events(q) {
     const p = new URLSearchParams();

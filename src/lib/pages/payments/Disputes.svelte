@@ -88,7 +88,7 @@
           <td class="nowrap">{fmt.money(d.amount, d.currency)}<div class="xs faint mono">{d.id}</div></td>
           <td><StatusBadge status={d.status} label={t(`pm.ds.${d.status}`)} /></td>
           <td class="small hide-m">{d.reason}</td>
-          <td class="small nowrap">{#if d.evidenceDueBy}<Time value={d.evidenceDueBy} mode="absolute" />{:else}–{/if}</td>
+          <td class="small nowrap">{#if d.evidenceDueBy}<Time value={d.evidenceDueBy} mode="absolute" />{#if d.dueSoon}<div><span class="badge warn">{t('pm.dueSoon')}</span></div>{/if}{:else}–{/if}</td>
           <td class="hide-m"><a class="mono xs" href="/atc-payments/{sid}/payments/{d.paymentId}">{d.paymentId}</a></td>
           <td class="nowrap">{#if session.isAdmin && RESPONDABLE.includes(d.status)}
             <button class="btn sm primary" disabled={busy} onclick={() => edit(d)}>{t('pm.evidence')}</button>

@@ -73,6 +73,16 @@ const fake = createServer((req, res) => {
       if (p === `/v1/payments/${P}/cancel`) return json(409, { error: { code: 'INVALID_STATE', message: 'a succeeded payment cannot be canceled' } });
       if (p === `/v1/payments/${P}/refunds`) return json(201, { refund: { id: 'rf_1', amount: JSON.parse(body).amount ?? 2500, status: 'succeeded', key: req.headers['idempotency-key'] }, payment: { ...PAY, status: 'partially_refunded' } });
       if (p === '/v1/provider-events') return json(200, { items: [{ id: 'evt_1', type: 'payment_intent.succeeded', outcome: 'applied' }] });
+      // v1.37: manual capture, saved customers, payouts and balance.
+      const C = 'cst_mv8abcde0123456789abcdef';
+      const CST = { id: C, email: 'ada@example.com', name: 'Ada', metadata: {}, provider: { name: 'stripe', id: 'cus_1' } };
+      if (p === `/v1/payments/${P}/capture`) return json(200, { payment: { ...PAY, status: 'succeeded', captureMethod: 'manual', amountCaptured: JSON.parse(body).amount ?? 2500 }, key: req.headers['idempotency-key'] });
+      if (p === '/v1/customers') return json(200, { items: [CST], nextCursor: null });
+      if (p === `/v1/customers/${C}`) return json(200, { customer: CST });
+      if (p === `/v1/customers/${C}/payment-methods` && req.method === 'GET') return json(200, { items: [{ id: 'pm_1Abcdef', type: 'card', brand: 'visa', last4: '4242' }] });
+      if (p === `/v1/customers/${C}/payment-methods/pm_1Abcdef` && req.method === 'DELETE') return res.writeHead(204).end();
+      if (p === '/v1/payouts') return json(200, { items: [{ id: 'po_1Abcdef', amount: 100, currency: 'eur', status: 'paid' }], syncedAt: null, nextCursor: null });
+      if (p === '/v1/balance') return json(200, { checkedAt: '2026-10-14T10:05:00.000Z', items: [{ currency: 'eur', provider: { available: 70, pending: 20, total: 90 }, ledgerNet: 100, delta: -10 }] });
     }
     if (String(req.headers.authorization).endsWith('t'.repeat(40))) {
       const MON = { id: 'shop', name: 'Shop', url: 'https://shop.example.com/health', state: 'up', origin: 'api', expectStatus: [200], lastCheck: { ok: true, latencyMs: 12 } };
@@ -129,6 +139,13 @@ const fake = createServer((req, res) => {
     if (p === '/v1/users/u1' && req.method === 'PATCH') return json(200, { user: { id: 'u1', status: 'disabled' } });
     if (p === '/v1/users/u1' && req.method === 'DELETE') return res.writeHead(204).end();
     if (p === '/v1/users/u1/sessions' && req.method === 'DELETE') return json(200, { revoked: 2 });
+    // v1.37: unlock, remembered devices and passkeys.
+    if (p === '/v1/users/u1/unlock' && req.method === 'POST') return json(200, { user: { id: 'u1', email: 'ali@example.com', lockedUntil: null }, wasLocked: true });
+    if (p === '/v1/users/u1/devices' && req.method === 'GET') return json(200, { items: [{ id: 'dev_1', ip: '10.0.0.1' }], nextCursor: null });
+    if (p === '/v1/users/u1/devices' && req.method === 'DELETE') return json(200, { forgotten: 1 });
+    if (p === '/v1/users/u1/devices/dev_1' && req.method === 'DELETE') return res.writeHead(204).end();
+    if (p === '/v1/users/u1/passkeys' && req.method === 'GET') return json(200, { items: [{ id: 'pk_1', name: 'Phone', alg: 'ES256' }], nextCursor: null });
+    if (p === '/v1/users/u1/passkeys/pk_1' && req.method === 'DELETE') return res.writeHead(204).end();
     if (p === '/v1/auth/verify-email/resend') return json(202, { accepted: true });
     if (p === '/v1/files' && req.method === 'GET') return json(200, { items: [{ id: 'f1', name: 'a.png' }], nextCursor: null });
     if (p === '/v1/files' && req.method === 'PUT') return json(201, { file: { id: 'f2', name: 'up.png', size: body.length } });
@@ -417,6 +434,7 @@ test('service endpoints pass through with the service key and map upstream error
   assert.equal(res.json().user.email, 'ali@example.com');
   assert.equal(res.json().sessions.length, 1);
   assert.equal(res.json().events[0].type, 'login.succeeded');
+  assert.deepEqual([res.json().devices[0].id, res.json().passkeys[0].name], ['dev_1', 'Phone'], 'remembered devices and passkeys ride along');
 
   res = await t.app.inject({ method: 'POST', url: '/api/services/atc-auth/atc-auth/users', headers: { cookie, ...CSRF }, payload: { email: 'x@example.com', password: 'whatever long pw' } });
   assert.equal(res.statusCode, 409, 'upstream status relayed');
@@ -427,6 +445,21 @@ test('service endpoints pass through with the service key and map upstream error
   assert.equal(res.json().user.status, 'disabled');
   assert.equal((await t.app.inject({ method: 'DELETE', url: '/api/services/atc-auth/atc-auth/users/u1/sessions', headers: { cookie, ...CSRF } })).json().revoked, 2);
   assert.equal((await t.app.inject({ method: 'DELETE', url: '/api/services/atc-auth/atc-auth/users/u1', headers: { cookie, ...CSRF } })).statusCode, 204);
+  // v1.37: name search, unlock, forced password change, devices and passkeys (admin only, audited).
+  const viewer37 = await signIn(t, { username: 'viewer37', role: 'viewer' });
+  assert.equal((await t.app.inject({ url: '/api/services/atc-auth/atc-auth/users?q=ali', headers: { cookie } })).statusCode, 200);
+  assert.equal(seen.at(-1)?.url, '/v1/users?q=ali', 'a term that is not an address searches');
+  assert.equal((await t.app.inject({ method: 'POST', url: '/api/services/atc-auth/atc-auth/users/u1/unlock', headers: { cookie: viewer37.cookie, ...CSRF } })).statusCode, 403);
+  assert.equal((await t.app.inject({ method: 'POST', url: '/api/services/atc-auth/atc-auth/users/u1/unlock', headers: { cookie, ...CSRF } })).json().wasLocked, true);
+  assert.equal((await t.app.inject({ method: 'PATCH', url: '/api/services/atc-auth/atc-auth/users/u1', headers: { cookie, ...CSRF }, payload: { mustChangePassword: false } })).statusCode, 400, 'the flag can only be set, never cleared from the console');
+  assert.equal((await t.app.inject({ method: 'PATCH', url: '/api/services/atc-auth/atc-auth/users/u1', headers: { cookie, ...CSRF }, payload: { mustChangePassword: true } })).statusCode, 200);
+  assert.deepEqual(JSON.parse(String(seen.at(-1)?.body)), { mustChangePassword: true });
+  assert.equal((await t.app.inject({ method: 'DELETE', url: '/api/services/atc-auth/atc-auth/users/u1/devices/dev_1', headers: { cookie: viewer37.cookie, ...CSRF } })).statusCode, 403);
+  assert.equal((await t.app.inject({ method: 'DELETE', url: '/api/services/atc-auth/atc-auth/users/u1/devices/dev_1', headers: { cookie, ...CSRF } })).statusCode, 204);
+  assert.equal((await t.app.inject({ method: 'DELETE', url: '/api/services/atc-auth/atc-auth/users/u1/devices', headers: { cookie, ...CSRF } })).json().forgotten, 1);
+  assert.equal((await t.app.inject({ method: 'DELETE', url: '/api/services/atc-auth/atc-auth/users/u1/passkeys/pk_1', headers: { cookie, ...CSRF } })).statusCode, 204);
+  const log37 = await t.app.inject({ url: '/api/audit?action=atc-auth.user.&limit=4', headers: { cookie } });
+  assert.deepEqual(log37.json().items.map((/** @type {any} */ e) => e.action), ['atc-auth.user.passkey.remove', 'atc-auth.user.devices.forget_all', 'atc-auth.user.device.forget', 'atc-auth.user.update']);
 
   assert.equal((await t.app.inject({ url: '/api/services/atc-media/atc-notify/messages', headers: { cookie } })).statusCode, 404, 'wrong service type');
   assert.equal((await t.app.inject({ url: '/api/services/nope/atc-notify/messages', headers: { cookie } })).statusCode, 404);
@@ -1202,6 +1235,30 @@ test('payments: list, detail, sync, cancel, refund with an idempotency key heade
   assert.deepEqual([res.statusCode, res.json().error.code], [409, 'INVALID_STATE']);
   const log = await t.app.inject({ url: '/api/audit?action=atc-payments.', headers: { cookie } });
   assert.deepEqual(log.json().items.map((/** @type {any} */ e) => e.action), ['atc-payments.payment.sync', 'atc-payments.refund.create']);
+
+  // v1.37: manual capture with its own idempotency key, saved customers and methods, payouts and balance.
+  const C = 'cst_mv8abcde0123456789abcdef';
+  const CK = 'console-capture-11111111-2222-3333-4444-555555555555';
+  assert.equal((await t.app.inject({ method: 'POST', url: `${B}/payments/${P}/capture`, headers: { cookie: viewer.cookie, ...CSRF }, payload: { idempotencyKey: CK } })).statusCode, 403);
+  assert.equal((await t.app.inject({ method: 'POST', url: `${B}/payments/${P}/capture`, headers: { cookie, ...CSRF }, payload: { amount: 1000 } })).statusCode, 400, 'idempotency key required');
+  res = await t.app.inject({ method: 'POST', url: `${B}/payments/${P}/capture`, headers: { cookie, ...CSRF }, payload: { idempotencyKey: CK, amount: 1000 } });
+  assert.deepEqual([res.statusCode, res.json().payment.amountCaptured, res.json().key], [200, 1000, CK], 'the key travels as the Idempotency-Key header');
+  assert.deepEqual(JSON.parse(String(seen.at(-1)?.body)), { amount: 1000 });
+  assert.equal((await t.app.inject({ url: `${B}/payments?status=requires_capture&customer=${C}`, headers: { cookie } })).statusCode, 200);
+  assert.equal(seen.at(-1)?.url, `/v1/payments?status=requires_capture&customer=${C}`);
+  assert.equal((await t.app.inject({ url: `${B}/customers?email=ada@example.com`, headers: { cookie: viewer.cookie } })).json().items[0].id, C);
+  assert.equal(seen.at(-1)?.url, '/v1/customers?email=ada%40example.com');
+  assert.equal((await t.app.inject({ url: `${B}/customers?cursor=nope`, headers: { cookie } })).statusCode, 400);
+  res = await t.app.inject({ url: `${B}/customers/${C}`, headers: { cookie: viewer.cookie } });
+  assert.deepEqual([res.json().customer.email, res.json().methods[0].last4], ['ada@example.com', '4242'], 'the customer and its live methods in one answer');
+  assert.equal((await t.app.inject({ url: `${B}/customers/cus_1`, headers: { cookie } })).statusCode, 400, 'only this platform\'s customer ids');
+  assert.equal((await t.app.inject({ method: 'DELETE', url: `${B}/customers/${C}/payment-methods/pm_1Abcdef`, headers: { cookie: viewer.cookie, ...CSRF } })).statusCode, 403);
+  assert.equal((await t.app.inject({ method: 'DELETE', url: `${B}/customers/${C}/payment-methods/pm_1Abcdef`, headers: { cookie, ...CSRF } })).statusCode, 204);
+  assert.equal((await t.app.inject({ method: 'DELETE', url: `${B}/customers/${C}/payment-methods/card_1`, headers: { cookie, ...CSRF } })).statusCode, 400);
+  assert.equal((await t.app.inject({ url: `${B}/payouts?limit=50`, headers: { cookie: viewer.cookie } })).json().items[0].status, 'paid');
+  assert.equal((await t.app.inject({ url: `${B}/balance`, headers: { cookie: viewer.cookie } })).json().items[0].delta, -10);
+  const log37 = await t.app.inject({ url: '/api/audit?action=atc-payments.&limit=2', headers: { cookie } });
+  assert.deepEqual(log37.json().items.map((/** @type {any} */ e) => e.action), ['atc-payments.paymentMethod.detach', 'atc-payments.payment.capture']);
 });
 
 test('v1.29 routes: approvals, quarantine, disputes, maintenance, subscribers, incident updates, review (audited, admin only)', async () => {

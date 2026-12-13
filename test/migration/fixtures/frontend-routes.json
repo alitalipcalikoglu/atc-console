@@ -53,5 +53,8 @@
   "/atc-flags/:sid/changes",
   "/atc-status/:sid/maintenance",
   "/atc-media/:sid/quarantine",
-  "/atc-payments/:sid/disputes"
+  "/atc-payments/:sid/disputes",
+  "/atc-payments/:sid/customers",
+  "/atc-payments/:sid/customers/:id",
+  "/atc-payments/:sid/payouts"
 ]
