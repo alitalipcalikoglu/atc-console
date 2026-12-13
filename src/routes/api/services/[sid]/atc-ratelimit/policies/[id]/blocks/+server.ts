@@ -1,0 +1,5 @@
+import { RateLimitClient, Schemas } from '#lib/server/m4-contract.js';
+import { jsonRoute, number, record, text } from '#lib/server/m4.js';
+export const GET = jsonRoute({ auth: 'session', params: Schemas.serviceIdParams, query: Schemas.searchQuery, handler: ({ runtime, params, query }) => runtime.clients.get(params.sid, RateLimitClient).blocks(params.id, { limit: number(query.limit), cursor: text(query.cursor) }) });
+// 201 for a new block, 200 when it replaced one in force: the service's status is relayed.
+export const POST = jsonRoute({ auth: 'admin', params: Schemas.serviceIdParams, body: Schemas.rlBlock, handler: async (context) => { const { status, data } = await context.runtime.clients.get(context.params.sid, RateLimitClient).setBlock(context.params.id, context.body); record(context, 'atc-ratelimit.block.create', context.body.subject, { service: context.params.sid, policy: context.params.id, reason: context.body.reason ?? null, expiresAt: context.body.expiresAt ?? null, replaced: status === 200 }); return Response.json(data, { status }); } });

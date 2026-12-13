@@ -14,7 +14,7 @@ export class ShortlinkClient extends ServiceClient {
 
   /** @param {Record<string, string|number|undefined>} q */
   listLinks(q) {
-    return this.json('GET', `/v1/links?${ShortlinkClient.params(q, ['q', 'tag', 'status', 'createdBy', 'limit', 'cursor'])}`);
+    return this.json('GET', `/v1/links?${ShortlinkClient.params(q, ['q', 'tag', 'status', 'createdBy', 'domain', 'limit', 'cursor'])}`);
   }
 
   /** @param {{ links: object[] }} body */
@@ -27,9 +27,9 @@ export class ShortlinkClient extends ServiceClient {
     return this.json('GET', `/v1/links/${encodeURIComponent(code)}`);
   }
 
-  /** @param {object} body */
+  /** 201 for a new link, 200 with `deduplicated: true` for an existing one. @param {object} body */
   createLink(body) {
-    return this.json('POST', '/v1/links', { body });
+    return this.jsonWithStatus('POST', '/v1/links', { body });
   }
 
   /** @param {string} code @param {object} patch */
@@ -56,6 +56,16 @@ export class ShortlinkClient extends ServiceClient {
     const p = ShortlinkClient.params({ format: 'png', scale: o.scale, margin: o.margin }, ['format', 'scale', 'margin']);
     return this.request('GET', `/v1/links/${encodeURIComponent(code)}/qr?${p}`);
   }
+
+  /**
+   * Streaming click export (CSV or NDJSON); the caller pipes the body through.
+   * @param {string} code @param {{ format: 'csv'|'ndjson', from?: string, to?: string }} q
+   */
+  exportClicks(code, q) {
+    return this.request('GET', `/v1/links/${encodeURIComponent(code)}/clicks/export?${ShortlinkClient.params(q, ['format', 'from', 'to'])}`, { timeoutMs: ShortlinkClient.EXPORT_TIMEOUT_MS });
+  }
+
+  static EXPORT_TIMEOUT_MS = 120_000;
 
   /** @param {number} [days] */
   stats(days) {

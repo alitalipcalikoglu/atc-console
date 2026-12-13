@@ -84,7 +84,7 @@ export class Schemas {
     type: 'object', additionalProperties: false,
     properties: {
       q: { type: 'string', maxLength: 200 }, tag: { type: 'string', maxLength: 40 }, status: { type: 'string', enum: ['active', 'disabled', 'expired', 'exhausted'] },
-      createdBy: { type: 'string', maxLength: 64 }, limit: { type: 'string', pattern: '^([1-9]|[1-9][0-9]|1[0-9][0-9]|200)$' }, cursor: { type: 'string', maxLength: 200 },
+      createdBy: { type: 'string', maxLength: 64 }, domain: { type: 'string', minLength: 1, maxLength: 253 }, limit: { type: 'string', pattern: '^([1-9]|[1-9][0-9]|1[0-9][0-9]|200)$' }, cursor: { type: 'string', maxLength: 200 },
       days: { type: 'string', pattern: '^[0-9]{1,3}$' }, scale: { type: 'string', pattern: '^[0-9]{1,2}$' }, margin: { type: 'string', pattern: '^[0-8]$' },
     },
   };
@@ -93,6 +93,20 @@ export class Schemas {
     expiresAt: { type: 'string', maxLength: 40, nullable: true }, maxClicks: { type: 'integer', minimum: 1, maximum: 1000000000, nullable: true },
     tags: { type: 'array', maxItems: 20, items: { type: 'string', minLength: 1, maxLength: 40 } }, note: { type: 'string', maxLength: 500, nullable: true },
   };
+  static shortlinkMatchList = (/** @type {object} */ item) => ({ oneOf: [item, { type: 'array', minItems: 1, maxItems: 50, items: item }] });
+  /** Targeting, UTM, domain, password, interstitial and click webhook, shared by create and patch. `password: null` removes it; the service hashes it and never returns it. */
+  static shortlinkOptions = {
+    utm: { type: 'string', enum: ['passthrough', 'strip', 'fixed'] },
+    utmParams: { anyOf: [{ type: 'null' }, { type: 'object', additionalProperties: false, properties: Object.fromEntries(['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content', 'utm_id'].map((k) => [k, { type: 'string', minLength: 1, maxLength: 200 }])) }] },
+    targets: { anyOf: [{ type: 'null' }, { type: 'array', maxItems: 20, items: { type: 'object', additionalProperties: false, required: ['url'], properties: { url: { type: 'string', minLength: 8, maxLength: 8192 }, weight: { type: 'integer', minimum: 1, maximum: 100 }, match: { type: 'object', additionalProperties: false, properties: { country: Schemas.shortlinkMatchList({ type: 'string', pattern: '^[A-Za-z]{2}$' }), device: Schemas.shortlinkMatchList({ type: 'string', enum: ['bot', 'mobile', 'desktop', 'other'] }), lang: Schemas.shortlinkMatchList({ type: 'string', pattern: '^[A-Za-z]{2,3}$' }) } } } } }] },
+    domain: { type: ['string', 'null'], maxLength: 253 },
+    password: { type: ['string', 'null'], minLength: 4, maxLength: 200 },
+    interstitial: { type: 'boolean' },
+    webhookUrl: { type: ['string', 'null'], maxLength: 2048 },
+  };
+  static shortlinkCreate = Schemas.body(['url'], { url: Schemas.shortlinkBody.url, slug: Schemas.shortlinkBody.slug, permanent: Schemas.shortlinkBody.permanent, expiresAt: Schemas.shortlinkBody.expiresAt, maxClicks: Schemas.shortlinkBody.maxClicks, tags: Schemas.shortlinkBody.tags, note: Schemas.shortlinkBody.note, ...Schemas.shortlinkOptions, dedupe: { type: 'boolean' } });
+  static shortlinkPatch = { type: 'object', additionalProperties: false, minProperties: 1, properties: { url: Schemas.shortlinkBody.url, permanent: Schemas.shortlinkBody.permanent, enabled: Schemas.shortlinkBody.enabled, expiresAt: Schemas.shortlinkBody.expiresAt, maxClicks: Schemas.shortlinkBody.maxClicks, tags: Schemas.shortlinkBody.tags, note: Schemas.shortlinkBody.note, ...Schemas.shortlinkOptions } };
+  static shortlinkExportQuery = { type: 'object', additionalProperties: false, properties: { format: { type: 'string', enum: ['csv', 'ndjson'] }, from: { type: 'string', maxLength: 40 }, to: { type: 'string', maxLength: 40 } } };
   /** One batch: up to 500 links, each the same shape as a single create. */
   static shortlinkBatch = Schemas.body(['links'], { links: { type: 'array', minItems: 1, maxItems: 500, items: Schemas.body(['url'], { url: Schemas.shortlinkBody.url, slug: Schemas.shortlinkBody.slug, permanent: Schemas.shortlinkBody.permanent, expiresAt: Schemas.shortlinkBody.expiresAt, maxClicks: Schemas.shortlinkBody.maxClicks, tags: Schemas.shortlinkBody.tags, note: Schemas.shortlinkBody.note }) } });
   static schedulerQuery = {
@@ -149,9 +163,18 @@ export class Schemas {
   static rlName = { type: 'string', pattern: '^[a-z0-9]+([.\\-_][a-z0-9]+)*$', maxLength: 80 };
   static rlSubject = { type: 'string', minLength: 1, maxLength: 200, pattern: '^[^\\u0000-\\u001f\\u007f]+$' };
   static rlLimits = { type: 'array', minItems: 1, maxItems: 20, items: { type: 'object', additionalProperties: false, required: ['window', 'limit'], properties: { window: { type: 'integer', minimum: 1 }, limit: { type: 'integer', minimum: 0 } } } };
-  static rlPolicyCreate = Schemas.body(['name', 'limits'], { name: Schemas.rlName, description: { type: 'string', maxLength: 500 }, limits: Schemas.rlLimits });
-  static rlPolicyPatch = { type: 'object', additionalProperties: false, minProperties: 1, properties: { description: { type: 'string', maxLength: 500 }, limits: Schemas.rlLimits } };
-  static rlOverride = Schemas.body(['limits'], { limits: Schemas.rlLimits, note: { type: 'string', maxLength: 500 }, expiresAt: { type: ['string', 'null'], maxLength: 40 } });
+  static rlAlgorithm = { type: 'string', enum: ['sliding', 'token_bucket', 'leaky_bucket'] };
+  static rlCapacity = { type: 'integer', minimum: 0, maximum: 1000000000 };
+  static rlRate = { type: 'number', exclusiveMinimum: 0, maximum: 1000000 };
+  /** Policy fields by algorithm: sliding takes `limits`, token_bucket `capacity` + `refillPerSec`, leaky_bucket `capacity` + `drainPerSec`; the service refuses mixtures. */
+  static rlPolicyFields = { description: { type: 'string', maxLength: 500 }, algorithm: Schemas.rlAlgorithm, limits: Schemas.rlLimits, capacity: Schemas.rlCapacity, refillPerSec: Schemas.rlRate, drainPerSec: Schemas.rlRate, dryRun: { type: 'boolean' } };
+  static rlPolicyCreate = Schemas.body(['name'], { name: Schemas.rlName, ...Schemas.rlPolicyFields });
+  static rlPolicyPatch = { type: 'object', additionalProperties: false, minProperties: 1, properties: Schemas.rlPolicyFields };
+  static rlOverride = { type: 'object', additionalProperties: false, minProperties: 1, properties: { limits: Schemas.rlLimits, capacity: Schemas.rlCapacity, refillPerSec: Schemas.rlRate, drainPerSec: Schemas.rlRate, note: { type: 'string', maxLength: 500 }, expiresAt: { type: ['string', 'null'], maxLength: 40 } } };
+  static rlBlock = Schemas.body(['subject'], { subject: Schemas.rlSubject, reason: { type: 'string', maxLength: 500 }, expiresAt: { type: ['string', 'null'], maxLength: 40 } });
+  /** Exactly one of `subjects` (at most 500) or `all: true` (admin key at the service). */
+  static rlResetMany = { type: 'object', additionalProperties: false, properties: { subjects: { type: 'array', minItems: 1, maxItems: 500, items: Schemas.rlSubject }, all: { const: true } }, oneOf: [{ required: ['subjects'] }, { required: ['all'] }] };
+  static rlSubjectParams = { type: 'object', properties: { sid: Schemas.sid, id: Schemas.id, sub: Schemas.rlSubject }, required: ['sid', 'id', 'sub'] };
   static rlCheck = Schemas.body(['policy', 'subject'], { policy: Schemas.rlName, subject: Schemas.rlSubject, cost: { type: 'integer', minimum: 0, maximum: 1000000 }, peek: { type: 'boolean' } });
   static rlStatsQuery = { type: 'object', additionalProperties: false, properties: { hours: { type: 'string', pattern: '^([1-9]|[1-9][0-9]|[1-6][0-9][0-9]|7[0-1][0-9]|720)$' } } };
   static rlTopQuery = { type: 'object', additionalProperties: false, properties: { window: { type: 'string', pattern: '^[1-9][0-9]{0,7}$' }, limit: { type: 'string', pattern: '^([1-9]|[1-9][0-9]|100)$' } } };
@@ -163,6 +186,11 @@ export class Schemas {
   static geoPhoneQuery = { type: 'object', additionalProperties: false, required: ['number'], properties: { number: { type: 'string', minLength: 1, maxLength: 40 }, country: { type: 'string', minLength: 2, maxLength: 3 } } };
   static geoPair = { type: 'string', pattern: '^\\s*-?\\d{1,3}(\\.\\d+)?\\s*,\\s*-?\\d{1,3}(\\.\\d+)?\\s*$' };
   static geoDistanceQuery = { type: 'object', additionalProperties: false, required: ['from', 'to'], properties: { from: Schemas.geoPair, to: Schemas.geoPair } };
+  static geoCoord = { type: 'string', pattern: '^-?\\d{1,3}(\\.\\d+)?$' };
+  static geoReverseQuery = { type: 'object', additionalProperties: false, required: ['lat', 'lon'], properties: { lat: Schemas.geoCoord, lon: Schemas.geoCoord, collection: Schemas.rlName, limit: { type: 'string', pattern: '^([1-9]|10)$' } } };
+  static geoTimezoneLocateQuery = { type: 'object', additionalProperties: false, required: ['lat', 'lon'], properties: { lat: Schemas.geoCoord, lon: Schemas.geoCoord, lang: Schemas.geoLang } };
+  static geoCidrBatch = Schemas.body(['cidrs'], { cidrs: { type: 'array', minItems: 1, maxItems: 100, items: { type: 'string', minLength: 2, maxLength: 64 } }, lang: Schemas.geoLang });
+  static geoPlacesSearchQuery = { type: 'object', additionalProperties: false, required: ['q'], properties: { q: { type: 'string', minLength: 1, maxLength: 100 }, collection: Schemas.rlName, limit: { type: 'string', pattern: '^([1-9]|[1-9][0-9]|100)$' }, cursor: { type: 'string', minLength: 1, maxLength: 1200 } } };
   static geoCollectionCreate = Schemas.body(['name'], { name: Schemas.rlName, description: { type: 'string', maxLength: 500 } });
   static geoCollectionPatch = { type: 'object', additionalProperties: false, minProperties: 1, properties: { description: { type: 'string', maxLength: 500 } } };
   static geoPlaces = Schemas.body(['places'], { places: { type: 'array', minItems: 1, maxItems: 5000, items: { type: 'object', additionalProperties: false, required: ['id', 'name', 'lat', 'lng'], properties: { id: { type: 'string', minLength: 1, maxLength: 200 }, name: { type: 'string', maxLength: 200 }, lat: { type: 'number' }, lng: { type: 'number' }, attrs: { type: 'object', maxProperties: 50 } } } } });

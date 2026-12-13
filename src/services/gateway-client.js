@@ -2,16 +2,23 @@ import { ServiceClient } from './client.js';
 
 /** Typed wrapper over the gateway's probes and metrics. */
 export class GatewayClient extends ServiceClient {
+  /** `gateway_upstream_breaker_state` values. */
+  static BREAKER_STATES = ['closed', 'half-open', 'open'];
+
   /**
    * Per-route request counts, error counts and latency from the Prometheus endpoint.
-   * @returns {Promise<{ routes: Record<string, { requests: Record<string, number>, upstreamErrors: number, p50Ms: number|null, p95Ms: number|null, bytesIn: number, bytesOut: number }>, rejected: Record<string, number>, uptimeSec: number|null }|null>}
+   * Breakers are the persisted per-upstream states (the gateway restores them from `DATA_DIR/breakers.json` after a restart or reload).
+   * @returns {Promise<{ routes: Record<string, { requests: Record<string, number>, upstreamErrors: number, p50Ms: number|null, p95Ms: number|null, bytesIn: number, bytesOut: number, inflight: number, wsOpen: number, wsTotal: number, retries: Record<string, number>, retryBudgetExhausted: number }>, breakers: { route: string, upstream: string, state: string, failures: number, transitions: number }[], rejected: Record<string, number>, uptimeSec: number|null }|null>}
    */
   async summary() {
     const s = await this.metricsSamples();
     if (!s) return null;
     /** @type {Record<string, any>} */
     const routes = {};
-    const route = (/** @type {string} */ id) => (routes[id] ??= { requests: {}, upstreamErrors: 0, buckets: [], count: 0, bytesIn: 0, bytesOut: 0 });
+    const route = (/** @type {string} */ id) => (routes[id] ??= { requests: {}, upstreamErrors: 0, buckets: [], count: 0, bytesIn: 0, bytesOut: 0, inflight: 0, wsOpen: 0, wsTotal: 0, retries: {}, retryBudgetExhausted: 0 });
+    /** @type {Map<string, { route: string, upstream: string, state: string, failures: number, transitions: number }>} */
+    const breakers = new Map();
+    const breaker = (/** @type {Record<string, string>} */ l) => { const key = `${l.route}\0${l.upstream}`; let b = breakers.get(key); if (!b) { b = { route: l.route, upstream: l.upstream, state: 'closed', failures: 0, transitions: 0 }; breakers.set(key, b); } return b; };
     /** @type {Record<string, number>} */
     const rejected = {};
     let uptimeSec = null;
@@ -22,6 +29,14 @@ export class GatewayClient extends ServiceClient {
         case 'gateway_request_duration_ms_bucket': route(x.labels.route).buckets.push({ le: x.labels.le === '+Inf' ? Infinity : Number(x.labels.le), n: x.value }); break;
         case 'gateway_request_duration_ms_count': route(x.labels.route).count = x.value; break;
         case 'gateway_bytes_total': route(x.labels.route)[x.labels.direction === 'in' ? 'bytesIn' : 'bytesOut'] = x.value; break;
+        case 'gateway_route_inflight': route(x.labels.route).inflight = x.value; break;
+        case 'gateway_ws_connections': route(x.labels.route).wsOpen = x.value; break;
+        case 'gateway_ws_connections_total': route(x.labels.route).wsTotal = x.value; break;
+        case 'gateway_retries_total': route(x.labels.route).retries[x.labels.reason] = x.value; break;
+        case 'gateway_retry_budget_exhausted_total': route(x.labels.route).retryBudgetExhausted = x.value; break;
+        case 'gateway_upstream_breaker_state': breaker(x.labels).state = GatewayClient.BREAKER_STATES[x.value] ?? 'closed'; break;
+        case 'gateway_upstream_breaker_failures': breaker(x.labels).failures = x.value; break;
+        case 'gateway_breaker_transitions_total': breaker(x.labels).transitions += x.value; break;
         case 'gateway_rejected_total': rejected[x.labels.reason] = x.value; break;
         case 'gateway_process_uptime_seconds': uptimeSec = x.value; break;
         default: break;
@@ -33,7 +48,7 @@ export class GatewayClient extends ServiceClient {
       delete r.buckets;
       delete r.count;
     }
-    return { routes, rejected, uptimeSec };
+    return { routes, breakers: [...breakers.values()].sort((a, b) => a.route.localeCompare(b.route) || a.upstream.localeCompare(b.upstream)), rejected, uptimeSec };
   }
 
   /**

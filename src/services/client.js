@@ -136,8 +136,21 @@ export class ServiceClient {
    * @returns {Promise<T>}
    */
   async json(method, path, o) {
+    return (await this.jsonWithStatus(method, path, o)).data;
+  }
+
+  /**
+   * Like `json`, but also tells the success status, for the few answers where it carries meaning
+   * (201 created against 200 replaced or deduplicated).
+   * @template T
+   * @param {string} method
+   * @param {string} path
+   * @param {Parameters<ServiceClient['request']>[2]} [o]
+   * @returns {Promise<{ status: number, data: T }>}
+   */
+  async jsonWithStatus(method, path, o) {
     const res = await this.request(method, path, o);
-    if (res.status === 204) return /** @type {T} */ (null);
+    if (res.status === 204) return { status: 204, data: /** @type {T} */ (null) };
     const text = await res.text();
     /** @type {any} */
     let data;
@@ -151,7 +164,7 @@ export class ServiceClient {
       const message = data?.error?.message ?? `${this.def.id} responded ${res.status}`;
       throw new ServiceError(message, { statusCode: res.status, code, details: data?.error?.details, service: this.def.id });
     }
-    return data;
+    return { status: res.status, data };
   }
 
   /** @returns {Promise<{ health: boolean, ready: boolean, readyDetail: unknown, latencyMs: number }>} */

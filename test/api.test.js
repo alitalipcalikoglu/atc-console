@@ -138,7 +138,7 @@ const fake = createServer((req, res) => {
       if (p === `/v1/queues/emails/messages/${M}` && req.method === 'GET') return json(200, { message: { id: M } });
       if (p === `/v1/queues/emails/messages/${M}` && req.method === 'DELETE') return res.writeHead(204).end();
     }
-    if (p === '/metrics') return res.writeHead(200, { 'content-type': 'text/plain' }).end('notify_messages{status="queued"} 3\nnotify_messages{status="failed"} 1\nnotify_oldest_queued_age_seconds 4.5\nauth_users{status="active"} 12\nmedia_files 7\ngateway_requests_total{route="web",status="2xx"} 10\ngateway_request_duration_ms_bucket{route="web",le="50"} 8\ngateway_request_duration_ms_bucket{route="web",le="+Inf"} 10\ngateway_request_duration_ms_count{route="web"} 10\ngateway_rejected_total{reason="rate_limited"} 2\naudit_events_total 42\naudit_events_by_source{source="atc-auth"} 40\naudit_events_received_last_hour 5\naudit_chain_head_seq 42\naudit_db_bytes 8192\nshortlink_links{state="active"} 9\nshortlink_links{state="inactive"} 1\nshortlink_clicks_total 120\nshortlink_clicks_last_hour 4\nflags_total{state="active"} 3\nflags_total{state="archived"} 1\nflags_enabled{env="prod"} 2\nflags_evaluations_total{env="prod"} 77\nscheduler_jobs{state="enabled"} 5\nscheduler_jobs{state="disabled"} 1\nscheduler_runs{status="succeeded"} 40\nscheduler_runs{status="failed"} 2\nscheduler_runs_finished_total{status="failed"} 1\nscheduler_in_flight 0\nscheduler_next_due_seconds 120\nwebhook_subscriptions{status="active"} 4\nwebhook_subscriptions{status="disabled"} 1\nwebhook_events_total 90\nwebhook_deliveries{status="succeeded"} 80\nwebhook_deliveries{status="failed"} 3\nwebhook_backlog 2\nwebhook_oldest_queued_age_seconds 30\nwebhook_deliveries_finished_total{status="failed"} 1\nsearch_indexes 2\nsearch_documents_total 150\nsearch_queries_total{index="products"} 30\nsearch_db_bytes 4096\nratelimit_policies 3\nratelimit_decisions_total{policy="api",decision="allowed"} 500\nratelimit_decisions_total{policy="api",decision="denied"} 7\nratelimit_decisions_total{policy="login",decision="denied"} 3\nratelimit_counters 12\nratelimit_db_bytes 2048\ngeo_ip_lookups_total{result="hit"} 40\ngeo_ip_lookups_total{result="miss"} 2\ngeo_database_loaded 1\ngeo_database_build_epoch 1758067200\ngeo_collections 1\ngeo_places_total 3\ngeo_db_bytes 4096\n');
+    if (p === '/metrics') return res.writeHead(200, { 'content-type': 'text/plain' }).end('notify_messages{status="queued"} 3\nnotify_messages{status="failed"} 1\nnotify_oldest_queued_age_seconds 4.5\nauth_users{status="active"} 12\nmedia_files 7\ngateway_requests_total{route="web",status="2xx"} 10\ngateway_request_duration_ms_bucket{route="web",le="50"} 8\ngateway_request_duration_ms_bucket{route="web",le="+Inf"} 10\ngateway_request_duration_ms_count{route="web"} 10\ngateway_rejected_total{reason="rate_limited"} 2\naudit_events_total 42\naudit_events_by_source{source="atc-auth"} 40\naudit_events_received_last_hour 5\naudit_chain_head_seq 42\naudit_db_bytes 8192\nshortlink_links{state="active"} 9\nshortlink_links{state="inactive"} 1\nshortlink_clicks_total 120\nshortlink_clicks_last_hour 4\nflags_total{state="active"} 3\nflags_total{state="archived"} 1\nflags_enabled{env="prod"} 2\nflags_evaluations_total{env="prod"} 77\nscheduler_jobs{state="enabled"} 5\nscheduler_jobs{state="disabled"} 1\nscheduler_runs{status="succeeded"} 40\nscheduler_runs{status="failed"} 2\nscheduler_runs_finished_total{status="failed"} 1\nscheduler_in_flight 0\nscheduler_next_due_seconds 120\nwebhook_subscriptions{status="active"} 4\nwebhook_subscriptions{status="disabled"} 1\nwebhook_events_total 90\nwebhook_deliveries{status="succeeded"} 80\nwebhook_deliveries{status="failed"} 3\nwebhook_backlog 2\nwebhook_oldest_queued_age_seconds 30\nwebhook_deliveries_finished_total{status="failed"} 1\nsearch_indexes 2\nsearch_documents_total 150\nsearch_queries_total{index="products"} 30\nsearch_db_bytes 4096\nratelimit_policies 3\nratelimit_decisions_total{policy="api",decision="allowed"} 500\nratelimit_decisions_total{policy="api",decision="denied"} 7\nratelimit_decisions_total{policy="login",decision="denied"} 3\nratelimit_counters 12\nratelimit_db_bytes 2048\ngeo_ip_lookups_total{result="hit"} 40\ngeo_ip_lookups_total{result="miss"} 2\ngeo_database_loaded 1\ngeo_database_build_epoch 1758067200\ngeo_collections 1\ngeo_places_total 3\ngeo_db_bytes 4096\ngateway_route_inflight{route="web"} 2\ngateway_ws_connections{route="web"} 1\ngateway_ws_connections_total{route="web"} 5\ngateway_retries_total{route="web",reason="502"} 3\ngateway_retries_total{route="web",reason="connect"} 1\ngateway_retry_budget_exhausted_total{route="web"} 4\ngateway_upstream_breaker_state{route="web",upstream="http://10.0.0.3:3003"} 2\ngateway_upstream_breaker_state{route="web",upstream="http://10.0.0.4:3003"} 0\ngateway_upstream_breaker_failures{route="web",upstream="http://10.0.0.4:3003"} 1\ngateway_breaker_transitions_total{route="web",upstream="http://10.0.0.3:3003",from="closed",to="open"} 2\nratelimit_dry_run_denials_total{policy="api"} 9\n');
     if (p === '/v1/messages' && req.method === 'GET') return json(200, { items: [{ id: 'm1', status: 'failed' }], nextCursor: null });
     if (p === '/v1/messages/m1/retry') return json(200, { id: 'm1', status: 'queued' });
     if (p === '/v1/messages' && req.method === 'POST') return json(202, { id: 'm2', status: 'queued' });
@@ -254,6 +254,17 @@ const fake = createServer((req, res) => {
     if (p === '/v1/policies/api/overrides/partner' && req.method === 'DELETE') return res.writeHead(204).end();
     if (p === '/v1/policies/api/subjects/k1' && req.method === 'GET') return json(200, { usage: { subject: 'k1', remaining: 60, limits: [] }, override: null });
     if (p === '/v1/policies/api/subjects/k1/usage' && req.method === 'DELETE') return json(200, { removed: 2 });
+    // v1.39 operations (ratelimit blocks and bulk reset, geo reverse/CIDR/timezone/place search, shortlink options and export).
+    if (p === '/v1/policies/api/blocks' && req.method === 'GET') return json(200, { items: [{ policy: 'api', subject: 'abuser', reason: 'scraping', expiresAt: null, expired: false }], total: 1, nextCursor: null });
+    if (p === '/v1/policies/api/blocks' && req.method === 'POST') return json(JSON.parse(body).subject === 'again' ? 200 : 201, { block: { policy: 'api', subject: JSON.parse(body).subject, reason: JSON.parse(body).reason ?? '', expiresAt: JSON.parse(body).expiresAt ?? null, expired: false } });
+    if (p === '/v1/policies/api/blocks/abuser' && req.method === 'DELETE') return res.writeHead(204).end();
+    if (p === '/v1/policies/api/blocks/ghost' && req.method === 'DELETE') return json(404, { error: { code: 'BLOCK_NOT_FOUND', message: 'ghost is not blocked' } });
+    if (p === '/v1/policies/api/subjects/reset' && req.method === 'POST') return JSON.parse(body).all ? json(200, { removed: 40, subjects: null }) : json(200, { removed: 3, subjects: JSON.parse(body).subjects.length });
+    if (p === '/v1/reverse') return json(200, { from: { lat: 41, lng: 29 }, searchedKm: 5, items: [{ collection: 'stores', id: 's1', name: 'Kadikoy', lat: 40.99, lng: 29.02, attrs: {}, distanceKm: 1.2, bearing: 190 }] });
+    if (p === '/v1/timezone') return String(req.url).includes('lat=0&') ? json(503, { error: { code: 'TIMEZONE_UNAVAILABLE', message: 'no time zone polygons loaded' } }) : json(200, { lat: 41, lon: 29, zone: 'Europe/Istanbul', source: 'polygon', timezone: { name: 'Europe/Istanbul', offset: '+03:00' } });
+    if (p === '/v1/places/search') return json(200, { q: 'kadikoy', items: [{ collection: 'stores', id: 's1', name: 'Kadikoy', lat: 40.99, lng: 29.02, attrs: {}, updatedAt: '2026-09-18T10:00:00.000Z' }], nextCursor: String(req.url).includes('cursor=') ? null : 'c2' });
+    if (p === '/v1/ip/cidr') return json(200, { items: JSON.parse(body).cidrs.map((/** @type {string} */ c) => c === 'bad' ? { cidr: c, ok: false, error: { code: 'INVALID_CIDR', message: 'not a network' } } : { cidr: c, ok: true, result: { network: c, address: '81.5.0.0', prefixLength: 16, matchedNetwork: '81.5.0.0/16', spansMultiple: false, lookup: { ip: '81.5.0.0', flags: ['vpn'], found: true } } }) });
+    if (p === '/v1/links/abc1234/clicks/export') return String(req.url).includes('from=bad') ? json(400, { error: { code: 'INVALID_RANGE', message: 'from is not a timestamp' } }) : res.writeHead(200, { 'content-type': 'text/html', 'content-disposition': 'attachment; filename="../abc1234 clicks.csv"' }).end('at,visitor,referrer,device,country,target_index\n2026-09-18T10:00:00.000Z,v1,,mobile,TR,0\n');
     if (p === '/v1/check') return json(200, { policy: 'api', subject: JSON.parse(body).subject, allowed: true, remaining: 99, limit: 100 });
     if (p === '/v1/indexes' && req.method === 'GET') return json(200, { items: [{ name: 'products', documents: 150 }] });
     if (p === '/v1/indexes' && req.method === 'POST') return json(201, { index: { name: JSON.parse(body).name, documents: 0 } });
@@ -301,7 +312,7 @@ const fake = createServer((req, res) => {
     if (p === '/v1/chain/head') return json(200, { seq: 42, hash: 'ab'.repeat(32) });
     if (p === '/v1/chain/verify') return json(200, { ok: true, checked: 42, fromSeq: 1, toSeq: 42, firstBroken: null, head: { seq: 42, hash: 'ab'.repeat(32) } });
     if (p === '/v1/links' && req.method === 'GET') return json(200, { items: [{ code: 'abc1234', url: 'https://example.com', status: 'active' }], nextCursor: null });
-    if (p === '/v1/links' && req.method === 'POST') return json(201, { link: { code: 'new1234', url: JSON.parse(body).url, status: 'active' } });
+    if (p === '/v1/links' && req.method === 'POST') return JSON.parse(body).dedupe ? json(200, { link: { code: 'abc1234', url: JSON.parse(body).url, status: 'active' }, deduplicated: true }) : json(201, { link: { code: 'new1234', url: JSON.parse(body).url, status: 'active' } });
     if (p === '/v1/links/batch' && req.method === 'POST') { const links = JSON.parse(body).links; return json(200, { created: links.length - 1, failed: 1, results: links.map((/** @type {any} */ l, /** @type {number} */ i) => (i === 0 ? { index: 0, error: { code: 'SLUG_TAKEN', message: 'taken' } } : { index: i, link: { code: `b${i}`, url: l.url, status: 'active' } })) }); }
     if (p === '/v1/links/abc1234' && req.method === 'GET') return json(200, { link: { code: 'abc1234', url: 'https://example.com', clicks: 3 } });
     if (p === '/v1/links/abc1234/stats') return json(200, { code: 'abc1234', total: 3, clicks: 3, visitors: 2, bots: 0, byDay: [], byReferrer: [], byDevice: {}, recent: [] });
@@ -1473,4 +1484,103 @@ test('v1.38: flags segments, scheduler pause-all and webhook bulk redelivery are
   const update = log.find((/** @type {any} */ e) => e.action === 'atc-webhook-out.subscription.update');
   assert.deepEqual(update.meta.patch.auth, { type: 'bearer' }, 'the credential never reaches the console log');
   assert.deepEqual(log.map((/** @type {any} */ e) => e.action).filter((/** @type {string} */ a) => a.includes('segment') || a.includes('pause') || a.includes('redeliver')), ['atc-webhook-out.subscription.redeliver', 'atc-scheduler.pause.clear', 'atc-scheduler.pause.set', 'atc-flags.segment.delete', 'atc-flags.segment.update', 'atc-flags.segment.create']);
+});
+
+test('v1.39: ratelimit algorithms, blocks and bulk reset; geo reverse, CIDR, time zone and place search; shortlink options, dedupe and click export; gateway runtime state', async () => {
+  const { cookie } = await signIn(t);
+  const viewer = await signIn(t, { username: 'viewer39', role: 'viewer' });
+  seen.length = 0;
+  const R = '/api/services/atc-ratelimit/atc-ratelimit';
+  // Policies take an algorithm and a dry-run flag; the service refuses mixtures, the console only checks shapes.
+  let res = await t.app.inject({ method: 'POST', url: `${R}/policies`, headers: { cookie, ...CSRF }, payload: { name: 'bucket', algorithm: 'token_bucket', capacity: 50, refillPerSec: 2.5, dryRun: true } });
+  assert.equal(res.statusCode, 201, res.body);
+  assert.deepEqual(JSON.parse(String(seen.at(-1)?.body)), { name: 'bucket', algorithm: 'token_bucket', capacity: 50, refillPerSec: 2.5, dryRun: true });
+  assert.equal((await t.app.inject({ method: 'POST', url: `${R}/policies`, headers: { cookie, ...CSRF }, payload: { name: 'x', algorithm: 'fixed' } })).statusCode, 400);
+  assert.equal((await t.app.inject({ method: 'POST', url: `${R}/policies`, headers: { cookie, ...CSRF }, payload: { name: 'x', refillPerSec: 0 } })).statusCode, 400);
+  assert.equal((await t.app.inject({ method: 'PATCH', url: `${R}/policies/api`, headers: { cookie, ...CSRF }, payload: { dryRun: false } })).statusCode, 200);
+  assert.equal((await t.app.inject({ method: 'PUT', url: `${R}/policies/api/overrides/partner`, headers: { cookie, ...CSRF }, payload: { capacity: 0, note: 'blocked bucket' } })).statusCode, 200, 'a bucket override has no limits');
+  // Blocks: list for everyone, write for admins, the service status (201 new, 200 replaced) is relayed.
+  assert.equal((await t.app.inject({ url: `${R}/policies/api/blocks?limit=20`, headers: { cookie: viewer.cookie } })).json().items[0].subject, 'abuser');
+  assert.equal(seen.at(-1)?.url, '/v1/policies/api/blocks?limit=20');
+  assert.equal((await t.app.inject({ method: 'POST', url: `${R}/policies/api/blocks`, headers: { cookie: viewer.cookie, ...CSRF }, payload: { subject: 'abuser' } })).statusCode, 403);
+  res = await t.app.inject({ method: 'POST', url: `${R}/policies/api/blocks`, headers: { cookie, ...CSRF }, payload: { subject: 'abuser', reason: 'scraping', expiresAt: '2030-01-01T00:00:00.000Z' } });
+  assert.deepEqual([res.statusCode, res.json().block.reason], [201, 'scraping']);
+  assert.equal((await t.app.inject({ method: 'POST', url: `${R}/policies/api/blocks`, headers: { cookie, ...CSRF }, payload: { subject: 'again' } })).statusCode, 200, 'a replaced block answers 200');
+  assert.equal((await t.app.inject({ method: 'POST', url: `${R}/policies/api/blocks`, headers: { cookie, ...CSRF }, payload: { reason: 'no subject' } })).statusCode, 400);
+  assert.equal((await t.app.inject({ method: 'DELETE', url: `${R}/policies/api/blocks/abuser`, headers: { cookie: viewer.cookie, ...CSRF } })).statusCode, 403);
+  assert.equal((await t.app.inject({ method: 'DELETE', url: `${R}/policies/api/blocks/abuser`, headers: { cookie, ...CSRF } })).statusCode, 204);
+  res = await t.app.inject({ method: 'DELETE', url: `${R}/policies/api/blocks/ghost`, headers: { cookie, ...CSRF } });
+  assert.deepEqual([res.statusCode, res.json().error.code], [404, 'BLOCK_NOT_FOUND'], 'the service refusal keeps its code');
+  assert.equal((await t.app.inject({ method: 'DELETE', url: `${R}/policies/api/blocks/user%40example.com`, headers: { cookie, ...CSRF } })).statusCode, 404, 'an e-mail subject passes the console schema and reaches the service');
+  // Bulk reset: exactly one of subjects (1..500) or all.
+  assert.equal((await t.app.inject({ method: 'POST', url: `${R}/policies/api/subjects/reset`, headers: { cookie: viewer.cookie, ...CSRF }, payload: { all: true } })).statusCode, 403);
+  assert.deepEqual((await t.app.inject({ method: 'POST', url: `${R}/policies/api/subjects/reset`, headers: { cookie, ...CSRF }, payload: { subjects: ['a', 'b', 'c'] } })).json(), { removed: 3, subjects: 3 });
+  assert.deepEqual((await t.app.inject({ method: 'POST', url: `${R}/policies/api/subjects/reset`, headers: { cookie, ...CSRF }, payload: { all: true } })).json(), { removed: 40, subjects: null });
+  for (const payload of [{}, { subjects: [] }, { all: false }, { all: true, subjects: ['a'] }, { subjects: Array.from({ length: 501 }, (_, i) => `s${i}`) }]) {
+    assert.equal((await t.app.inject({ method: 'POST', url: `${R}/policies/api/subjects/reset`, headers: { cookie, ...CSRF }, payload })).statusCode, 400, JSON.stringify(payload).slice(0, 40));
+  }
+
+  const G = '/api/services/atc-geo/atc-geo';
+  res = await t.app.inject({ url: `${G}/reverse?lat=41.0&lon=29&collection=stores&limit=3`, headers: { cookie: viewer.cookie } });
+  assert.deepEqual([res.statusCode, res.json().items[0].collection, seen.at(-1)?.url], [200, 'stores', '/v1/reverse?lat=41.0&lon=29&collection=stores&limit=3']);
+  assert.equal((await t.app.inject({ url: `${G}/reverse?lat=north&lon=29`, headers: { cookie } })).statusCode, 400);
+  assert.equal((await t.app.inject({ url: `${G}/reverse?lat=41&lon=29&limit=11`, headers: { cookie } })).statusCode, 400);
+  res = await t.app.inject({ url: `${G}/timezone?lat=41&lon=29&lang=tr`, headers: { cookie } });
+  assert.deepEqual([res.statusCode, res.json().zone, seen.at(-1)?.url], [200, 'Europe/Istanbul', '/v1/timezone?lat=41&lon=29&lang=tr']);
+  res = await t.app.inject({ url: `${G}/timezone?lat=0&lon=0`, headers: { cookie } });
+  assert.deepEqual([res.statusCode, res.json().error.code], [503, 'TIMEZONE_UNAVAILABLE']);
+  res = await t.app.inject({ method: 'POST', url: `${G}/ip/cidr`, headers: { cookie: viewer.cookie, ...CSRF }, payload: { cidrs: ['81.5.0.0/16', 'bad'], lang: 'en' } });
+  assert.deepEqual([res.statusCode, res.json().items[0].result.lookup.flags, res.json().items[1].error.code], [200, ['vpn'], 'INVALID_CIDR'], 'per-item errors travel inside the 200');
+  assert.equal((await t.app.inject({ method: 'POST', url: `${G}/ip/cidr`, headers: { cookie, ...CSRF }, payload: { cidrs: [] } })).statusCode, 400);
+  assert.equal((await t.app.inject({ method: 'POST', url: `${G}/ip/cidr`, headers: { cookie, ...CSRF }, payload: { cidrs: Array.from({ length: 101 }, () => '10.0.0.0/8') } })).statusCode, 400);
+  res = await t.app.inject({ url: `${G}/places/search?q=kad%C4%B1k&collection=stores&limit=20`, headers: { cookie } });
+  assert.deepEqual([res.statusCode, res.json().nextCursor, seen.at(-1)?.url], [200, 'c2', '/v1/places/search?q=kad%C4%B1k&collection=stores&limit=20']);
+  assert.equal((await t.app.inject({ url: `${G}/places/search?q=kadikoy&cursor=c2`, headers: { cookie } })).json().nextCursor, null);
+  assert.equal((await t.app.inject({ url: `${G}/places/search`, headers: { cookie } })).statusCode, 400, 'q is required');
+
+  const S = '/api/services/atc-shortlink/atc-shortlink';
+  const options = { utm: 'fixed', utmParams: { utm_source: 'poster' }, targets: [{ url: 'https://tr.example.com/', weight: 50, match: { country: ['TR'], device: 'mobile', lang: 'tr' } }], domain: 'go.example.com', password: 's3cret-pass', interstitial: true, webhookUrl: 'https://hooks.example.com/click' };
+  res = await t.app.inject({ method: 'POST', url: `${S}/links`, headers: { cookie, ...CSRF }, payload: { url: 'https://example.com/landing', ...options } });
+  assert.deepEqual([res.statusCode, res.json().link.code], [201, 'new1234']);
+  assert.equal(JSON.parse(String(seen.at(-1)?.body)).password, 's3cret-pass', 'the service gets the password');
+  res = await t.app.inject({ method: 'POST', url: `${S}/links`, headers: { cookie, ...CSRF }, payload: { url: 'https://example.com/landing', dedupe: true } });
+  assert.deepEqual([res.statusCode, res.json().deduplicated, res.json().link.code], [200, true, 'abc1234'], 'a dedupe match answers 200 with the existing link');
+  for (const bad of [{ utm: 'keep' }, { utmParams: { utm_source: '' } }, { targets: [{ url: 'https://x.example.com/', match: { device: 'tablet' } }] }, { targets: Array.from({ length: 21 }, () => ({ url: 'https://x.example.com/' })) }, { password: 'abc' }, { interstitial: 'yes' }]) {
+    assert.equal((await t.app.inject({ method: 'POST', url: `${S}/links`, headers: { cookie, ...CSRF }, payload: { url: 'https://example.com/landing', ...bad } })).statusCode, 400, JSON.stringify(bad).slice(0, 50));
+  }
+  assert.equal((await t.app.inject({ method: 'PATCH', url: `${S}/links/abc1234`, headers: { cookie, ...CSRF }, payload: { password: null, targets: null, utmParams: null, domain: null, webhookUrl: null } })).statusCode, 200);
+  assert.equal((await t.app.inject({ method: 'PATCH', url: `${S}/links/abc1234`, headers: { cookie, ...CSRF }, payload: { password: 'new-secret' } })).statusCode, 200);
+  assert.equal((await t.app.inject({ url: `${S}/links?domain=go.example.com&status=active`, headers: { cookie } })).statusCode, 200);
+  assert.equal(seen.at(-1)?.url, '/v1/links?status=active&domain=go.example.com');
+  // Click export streams through as an attachment with a safe name; a service refusal keeps its code.
+  res = await t.app.inject({ url: `${S}/links/abc1234/clicks/export?format=csv&from=2026-09-01T00:00:00.000Z`, headers: { cookie: viewer.cookie } });
+  assert.deepEqual([res.statusCode, res.headers['content-type'], res.headers['content-disposition'], res.headers['cache-control']], [200, 'text/csv; charset=utf-8', 'attachment; filename="abc1234_clicks.csv"', 'no-store']);
+  assert.match(res.body, /^at,visitor,referrer,device,country,target_index\n2026-09-18/);
+  assert.equal(seen.at(-1)?.url, '/v1/links/abc1234/clicks/export?format=csv&from=2026-09-01T00%3A00%3A00.000Z');
+  res = await t.app.inject({ url: `${S}/links/abc1234/clicks/export?format=ndjson`, headers: { cookie } });
+  assert.equal(res.headers['content-type'], 'application/x-ndjson; charset=utf-8');
+  res = await t.app.inject({ url: `${S}/links/abc1234/clicks/export?from=bad`, headers: { cookie } });
+  assert.deepEqual([res.statusCode, res.json().error.code], [400, 'INVALID_RANGE']);
+  assert.equal((await t.app.inject({ url: `${S}/links/abc1234/clicks/export?format=xml`, headers: { cookie } })).statusCode, 400);
+
+  // The audit log names what happened and never carries the password.
+  const log = (await t.app.inject({ url: '/api/audit?limit=60', headers: { cookie } })).json().items;
+  const actions = log.map((/** @type {any} */ e) => e.action);
+  for (const a of ['atc-ratelimit.block.create', 'atc-ratelimit.block.delete', 'atc-ratelimit.subject.reset_bulk', 'atc-shortlink.link.create', 'atc-shortlink.link.dedupe', 'atc-shortlink.clicks.export']) assert.ok(actions.includes(a), a);
+  const patches = log.filter((/** @type {any} */ e) => e.action === 'atc-shortlink.link.update').map((/** @type {any} */ e) => e.meta.patch.password);
+  assert.deepEqual(patches, ['[set]', null], 'newest first: set is "[set]", removal is null');
+  assert.ok(!JSON.stringify(log).includes('s3cret-pass') && !JSON.stringify(log).includes('new-secret'), 'no password in the console log');
+  assert.deepEqual(log.find((/** @type {any} */ e) => e.action === 'atc-shortlink.link.create').meta, { service: 'atc-shortlink', url: 'https://example.com/landing', options: ['utm', 'utmParams', 'targets', 'domain', 'interstitial', 'webhookUrl'], passwordSet: true });
+  assert.equal(log.find((/** @type {any} */ e) => e.action === 'atc-ratelimit.block.create').meta.replaced, true, 'newest block call was the replacement');
+
+  // Gateway runtime state from /metrics: breakers, retries, budget, concurrency, websockets.
+  const overview = (await t.app.inject({ url: '/api/services/overview', headers: { cookie } })).json();
+  const gw = overview.items.find((/** @type {any} */ i) => i.id === 'atc-gateway').summary;
+  assert.deepEqual(gw.breakers, [
+    { route: 'web', upstream: 'http://10.0.0.3:3003', state: 'open', failures: 0, transitions: 2 },
+    { route: 'web', upstream: 'http://10.0.0.4:3003', state: 'closed', failures: 1, transitions: 0 },
+  ]);
+  const web = gw.routes.web;
+  assert.deepEqual([web.inflight, web.wsOpen, web.wsTotal, web.retries, web.retryBudgetExhausted], [2, 1, 5, { 502: 3, connect: 1 }, 4]);
+  assert.deepEqual(overview.items.find((/** @type {any} */ i) => i.id === 'atc-ratelimit').summary.dryRunByPolicy, { api: 9 });
 });

@@ -27,6 +27,26 @@ export class GeoClient extends ServiceClient {
     return this.json('POST', '/v1/ip/batch', { body: { ips, ...(lang ? { lang } : {}) } });
   }
 
+  /** Up to 100 networks; per-item errors come back inside the 200. @param {string[]} cidrs @param {string} [lang] */
+  ipCidr(cidrs, lang) {
+    return this.json('POST', '/v1/ip/cidr', { body: { cidrs, ...(lang ? { lang } : {}) } });
+  }
+
+  /** @param {{ lat: string, lon: string, collection?: string, limit?: string }} q */
+  reverse(q) {
+    return this.json('GET', `/v1/reverse?${GeoClient.params(q, ['lat', 'lon', 'collection', 'limit'])}`);
+  }
+
+  /** @param {{ lat: string, lon: string, lang?: string }} q */
+  locateTimezone(q) {
+    return this.json('GET', `/v1/timezone?${GeoClient.params(q, ['lat', 'lon', 'lang'])}`);
+  }
+
+  /** @param {{ q: string, collection?: string, limit?: string, cursor?: string }} q */
+  searchPlaces(q) {
+    return this.json('GET', `/v1/places/search?${GeoClient.params(q, ['q', 'collection', 'limit', 'cursor'])}`);
+  }
+
   database() {
     return this.json('GET', '/v1/database');
   }

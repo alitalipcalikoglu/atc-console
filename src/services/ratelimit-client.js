@@ -66,6 +66,26 @@ export class RateLimitClient extends ServiceClient {
     return this.json('DELETE', `${RateLimitClient.#p(name)}/overrides/${encodeURIComponent(subject)}`);
   }
 
+  /** @param {string} name @param {{ limit?: number, cursor?: string }} q */
+  blocks(name, q) {
+    return this.json('GET', `${RateLimitClient.#p(name)}/blocks?${RateLimitClient.params(q, ['limit', 'cursor'])}`);
+  }
+
+  /** 201 for a new block, 200 when it replaces one in force; the caller relays the status. @param {string} name @param {object} body */
+  setBlock(name, body) {
+    return this.jsonWithStatus('POST', `${RateLimitClient.#p(name)}/blocks`, { body });
+  }
+
+  /** @param {string} name @param {string} subject */
+  deleteBlock(name, subject) {
+    return this.json('DELETE', `${RateLimitClient.#p(name)}/blocks/${encodeURIComponent(subject)}`);
+  }
+
+  /** Forget the counters of several subjects, or of all (admin key). @param {string} name @param {{ subjects: string[] }|{ all: true }} body */
+  resetSubjects(name, body) {
+    return this.json('POST', `${RateLimitClient.#p(name)}/subjects/reset`, { body });
+  }
+
   /** @param {string} name @param {string} subject */
   subject(name, subject) {
     return this.json('GET', `${RateLimitClient.#p(name)}/subjects/${encodeURIComponent(subject)}`);
@@ -94,6 +114,7 @@ export class RateLimitClient extends ServiceClient {
       allowed: sum('allowed'),
       denied: sum('denied'),
       counters: PrometheusText.value(s, 'ratelimit_counters'),
+      dryRunByPolicy: Object.fromEntries(s.filter((x) => x.name === 'ratelimit_dry_run_denials_total').map((x) => [x.labels.policy, x.value])),
       dbBytes: PrometheusText.value(s, 'ratelimit_db_bytes'),
       uptimeSec: PrometheusText.value(s, 'ratelimit_process_uptime_seconds'),
     };

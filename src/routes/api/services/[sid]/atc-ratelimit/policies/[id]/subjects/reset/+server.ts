@@ -1,0 +1,4 @@
+import { RateLimitClient, Schemas } from '#lib/server/m4-contract.js';
+import { jsonRoute, record, type JsonObject } from '#lib/server/m4.js';
+// `all: true` needs the admin key at the service; the console is admin-only here too. The log keeps the count, not the subject list.
+export const POST = jsonRoute({ auth: 'admin', params: Schemas.serviceIdParams, body: Schemas.rlResetMany, handler: async (context) => { const output: JsonObject = await context.runtime.clients.get(context.params.sid, RateLimitClient).resetSubjects(context.params.id, context.body); record(context, 'atc-ratelimit.subject.reset_bulk', context.params.id, { service: context.params.sid, all: context.body.all === true, subjects: context.body.subjects?.length ?? null, removed: output?.removed ?? null }); return output; } });
