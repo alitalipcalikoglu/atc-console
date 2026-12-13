@@ -101,13 +101,13 @@ try {
   assert.equal(response.status, 200);
   let html = await response.text();
   assert.match(html, /Sign in to Console/);
-  assert.doesNotMatch(html, /aria-label="main"/);
+  assert.doesNotMatch(html, /<nav[^>]*aria-label="(Main menu|Ana menü)"/);
 
   for (const pattern of routes.filter((pattern) => pattern !== '/login')) {
     response = await fetch(`${origin}${materialize(pattern)}`, { redirect: 'manual' });
     assert.equal(response.status, 303, `anonymous ${pattern}`);
     assert.equal(response.headers.get('location'), '/login', pattern);
-    assert.doesNotMatch(await response.text(), /aria-label="main"/, pattern);
+    assert.doesNotMatch(await response.text(), /<nav[^>]*aria-label="(Main menu|Ana menü)"/, pattern);
   }
 
   const login = async (username) => {
@@ -128,7 +128,7 @@ try {
     assert.equal(response.status, 200, `viewer ${pattern}`);
     assert.match(response.headers.get('content-type') ?? '', /^text\/html/);
     html = await response.text();
-    assert.match(html, /aria-label="main"/, pattern);
+    assert.match(html, /<nav[^>]*aria-label="(Main menu|Ana menü)"/, pattern);
     assert.doesNotMatch(html, /<div id="app"><\/div>|data-m1-foundation/, pattern);
     assert.doesNotMatch(html, new RegExp(SERVICE_KEY), pattern);
     assert.doesNotMatch(html, new RegExp(viewer.split('=', 2)[1]), pattern);
@@ -139,7 +139,7 @@ try {
   assert.doesNotMatch(await response.text(), /Yöneticiler|Admins<\/h1>/);
   response = await fetch(`${origin}/admins`, { headers: { cookie: admin }, redirect: 'manual' });
   assert.equal(response.status, 200);
-  assert.match(await response.text(), /aria-label="main"/);
+  assert.match(await response.text(), /<nav[^>]*aria-label="(Main menu|Ana menü)"/);
 
   response = await fetch(`${origin}/unknown/browser/route`, { headers: { cookie: admin }, redirect: 'manual' });
   assert.equal(response.status, 404);

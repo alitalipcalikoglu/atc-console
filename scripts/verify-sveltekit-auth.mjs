@@ -180,7 +180,10 @@ try {
     assert.equal(response.status, 403);
     assert.deepEqual(await body(response), { error: { code: 'FORBIDDEN', message: 'missing x-console-request header' } });
     response = await fetch(`${app.origin}/api/me/password`, json('POST', {}, { cookie: signedIn.cookie }));
-    assert.equal(response.status, 400, 'schema validation remains ahead of the authenticated route gate');
+    assert.equal(response.status, 403, 'v1.36: the session and CSRF gates run before the body is read');
+    assert.equal((await body(response)).error.code, 'FORBIDDEN');
+    response = await fetch(`${app.origin}/api/me/password`, json('POST', {}, { cookie: signedIn.cookie, 'x-console-request': '1' }));
+    assert.equal(response.status, 400, 'schema validation runs once the caller is allowed in');
     assert.equal((await body(response)).error.code, 'VALIDATION_FAILED');
     response = await fetch(`${app.origin}/api/me/sessions/logout-others`, { method: 'POST', headers: { cookie: signedIn.cookie, 'x-console-request': 'no' } });
     assert.equal(response.status, 403);

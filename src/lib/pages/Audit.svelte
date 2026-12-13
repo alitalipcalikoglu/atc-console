@@ -32,7 +32,7 @@
   <Panel flush>
     {#snippet head()}
       <div class="seg">{#each QUICK as q (q)}<button aria-pressed={action === q} onclick={() => { action = q; }}>{#if q}<span class="mono">{q}</span>{:else}{t('common.all')}{/if}</button>{/each}</div>
-      <input id="audit-filter" class="input" style="width:min(280px,100%)" type="search" placeholder={t('audit.filter')} bind:value={action} /><HelpTip text={t('help.consoleLog.filter')} for="audit-filter" />
+      <span class="row tight" style="flex:1 1 200px;max-width:300px"><input id="audit-filter" class="input" type="search" placeholder={t('audit.filter')} bind:value={action} /><HelpTip text={t('help.consoleLog.filter')} for="audit-filter" /></span>
     {/snippet}
       {#if list.error}<ErrorBox error={list.error} onretry={() => list.load()} />
       {:else if list.loading && !items.length}<Skeleton rows={8} />

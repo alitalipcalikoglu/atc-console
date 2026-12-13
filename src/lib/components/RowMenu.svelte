@@ -66,9 +66,11 @@
   .item:hover, .item:focus-visible { background: var(--surface-2); }
   .item.danger { color: var(--danger); }
   .item:disabled { opacity: .5; cursor: not-allowed; }
-  /* The app bar's own controls, stacked: every action keeps its label on one line. */
-  .pop.controls { display: flex; flex-direction: column; gap: 4px; }
-  .pop.controls :global(.btn) { width: 100%; justify-content: flex-start; }
+  /* The app bar's own controls, stacked: every action keeps its label on one line; a control and its help tip share a line. */
+  .pop.controls { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+  .pop.controls :global(.btn) { flex: 1 1 100%; justify-content: flex-start; }
   .pop.controls :global(.btn.icon) { width: 100%; padding: 0 10px; }
+  .pop.controls :global(.poll) { flex: 1 1 auto; }
+  .pop.controls :global(.helptip) { flex: none; }
   .pop.controls :global(.hide-m) { display: inline !important; }
 </style>

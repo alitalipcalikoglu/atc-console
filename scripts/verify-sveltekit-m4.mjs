@@ -138,7 +138,9 @@ try {
   response = await fetch(`${origin}/api/services/atc-notify/atc-notify/messages`, json('POST', { channel: 'email' }, { cookie: admin }));
   assert.equal(response.status, 403);
   response = await fetch(`${origin}/api/services/atc-notify/atc-notify/messages`, json('POST', '{', { cookie: admin }));
-  assert.equal(response.status, 400, 'JSON validation remains ahead of CSRF/auth gates');
+  assert.equal(response.status, 403, 'v1.36: the CSRF gate runs before the body is read');
+  response = await fetch(`${origin}/api/services/atc-notify/atc-notify/messages`, json('POST', '{', { cookie: admin, ...CSRF }));
+  assert.equal(response.status, 400, 'malformed JSON is rejected once the caller is allowed in');
   response = await fetch(`${origin}/api/services/atc-notify/atc-notify/messages`, { method: 'POST', headers: { cookie: admin, ...CSRF, origin, 'content-type': 'text/plain' }, body: '{}' });
   assert.equal(response.status, 400, await response.clone().text());
   assert.equal((await readBody(response)).error.message, 'body must be object');
@@ -170,6 +172,8 @@ try {
   assert.equal((await readBody(response)).error.code, 'UPSTREAM_UNREACHABLE');
 
   response = await fetch(`${origin}/api/admins`, { headers: { cookie: viewer } });
+  assert.equal(response.status, 403, 'v1.36: the account list is for unscoped administrators only');
+  response = await fetch(`${origin}/api/admins`, { headers: { cookie: admin } });
   assert.equal(response.status, 200);
   response = await fetch(`${origin}/api/admins`, json('POST', { username: 'new', password: PASSWORD, role: 'viewer', extra: true }, { cookie: admin, ...CSRF }));
   assert.equal(response.status, 400);

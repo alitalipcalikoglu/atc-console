@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { execFileSync, fork, spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { Agent, request as httpsRequest } from 'node:https';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
@@ -13,6 +13,9 @@ const canonical = readFileSync(new URL('../openapi.yaml', import.meta.url), 'utf
 const packageVersion = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version;
 const SERVICE_CORE_VERSION = JSON.parse(readFileSync(new URL('../node_modules/@atc-web/atc-service-core/package.json', import.meta.url), 'utf8')).version;
 const scratch = mkdtempSync(join(tmpdir(), 'console-m2-runtime-'));
+// Readiness loads the service registry and its keys (v1.36), so the runtime under test gets a registry of its own.
+const servicesFile = join(scratch, 'services.json');
+writeFileSync(servicesFile, JSON.stringify({ services: [{ id: 'atc-gateway', type: 'atc-gateway', label: 'Gateway', url: 'http://127.0.0.1:9', apiKeyEnv: 'SMOKE_GATEWAY_KEY' }] }));
 
 function freePort() {
   return new Promise((resolvePort, reject) => {
@@ -48,6 +51,8 @@ async function startRuntime(name, extraEnv = {}) {
       LOG_LEVEL: 'silent',
       COOKIE_SECURE: 'false',
       DB_PATH: dbPath,
+      SERVICES_FILE: servicesFile,
+      SMOKE_GATEWAY_KEY: 'k'.repeat(40),
       ...extraEnv,
     },
     execArgv: ['--disable-warning=ExperimentalWarning'],
@@ -135,7 +140,7 @@ try {
     response = await fetch(`http://127.0.0.1:${http.port}/`, { redirect: 'manual' });
     assert.equal(response.status, 303);
     assert.equal(response.headers.get('location'), '/login');
-    assert.doesNotMatch(await response.text(), /aria-label="main"/);
+    assert.doesNotMatch(await response.text(), /<nav[^>]*aria-label="(Main menu|Ana menü)"/);
     response = await fetch(`http://127.0.0.1:${http.port}/login`);
     assert.equal(response.status, 200);
     assert.match(await response.text(), /Sign in to Console/);

@@ -119,7 +119,9 @@
   .service { display: flex; flex-direction: column; min-width: 0; }
   .head { display: flex; align-items: center; gap: 12px; padding: 14px 16px 0; min-width: 0; }
   .title { min-width: 0; }
-  .name { display: block; font-weight: 650; color: inherit; }
+  .name { display: block; position: relative; font-weight: 650; color: inherit; }
+  /* The name is one text line; the pseudo element gives it a 36 px tap target. */
+  .name::before { content: ''; position: absolute; inset: -7px 0; }
   .service a:hover { text-decoration: none; }
   .icon-wrap { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; background: var(--accent-soft); color: var(--accent); flex: none; }
   .body { flex: 1; padding: 14px 16px; }

@@ -1,0 +1,72 @@
+import assert from 'node:assert/strict';
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+
+/**
+ * Static contracts of the console UI that a reviewer would otherwise re-check by hand on every
+ * change: rows open through a real link, every form validates inline, every status word the badge
+ * colours is translated, and no control carries a hard-coded label.
+ */
+const ROOT = fileURLToPath(new URL('..', import.meta.url));
+const LIB = join(ROOT, 'src/lib');
+
+/** @param {string} dir @returns {string[]} */
+function svelteFiles(dir) {
+  return readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? svelteFiles(join(dir, e.name)) : e.name.endsWith('.svelte') ? [join(dir, e.name)] : []));
+}
+
+/** The markup of a component without its script, style and comments. @param {string} file */
+function markup(file) {
+  return readFileSync(file, 'utf8').replace(/<script[\s\S]*?<\/script>/g, '').replace(/<style[\s\S]*?<\/style>/g, '').replace(/<!--[\s\S]*?-->/g, '');
+}
+
+const files = svelteFiles(LIB);
+const rel = (/** @type {string} */ f) => f.slice(ROOT.length);
+
+test('ui contracts: no click-only table rows; every row that opens something is a LinkRow', () => {
+  const offenders = files.filter((f) => f.endsWith('LinkRow.svelte') === false && /<tr[^>]*\bonclick=/.test(markup(f))).map(rel);
+  assert.deepEqual(offenders, []);
+  const linkRow = readFileSync(join(LIB, 'components/LinkRow.svelte'), 'utf8');
+  assert.match(linkRow, /<a class="row-link" \{href\}>/, 'the primary cell is a real link when an href is given');
+  assert.match(linkRow, /<button type="button" class="row-link"/, 'and a button when the row opens a dialog');
+  assert.ok(files.filter((f) => markup(f).includes('<LinkRow ')).length >= 20, 'the list pages use LinkRow');
+});
+
+test('ui contracts: every form carries the shared inline validation and no native bubbles', () => {
+  const missing = [];
+  for (const f of files) {
+    for (const tag of markup(f).match(/<form\b[^>]*>/g) ?? []) if (!tag.includes('{@attach FormValidation.attach}')) missing.push(`${rel(f)}: ${tag.slice(0, 80)}`);
+  }
+  assert.deepEqual(missing, []);
+  const validation = readFileSync(join(LIB, 'client/validation.js'), 'utf8');
+  assert.match(validation, /form\.noValidate = true/);
+  assert.match(validation, /t\('form\.required'\)/);
+});
+
+test('ui contracts: every status word StatusBadge colours has a translation in both languages', async () => {
+  const badge = readFileSync(join(LIB, 'components/StatusBadge.svelte'), 'utf8');
+  const tone = /const TONE = \{([\s\S]*?)\};/.exec(badge);
+  assert.ok(tone);
+  const words = [...tone[1].matchAll(/(?:'([^']+)'|([a-z_]+)):\s*'/g)].map((m) => m[1] ?? m[2]);
+  assert.ok(words.length > 60);
+  const dict = readFileSync(join(LIB, 'client/i18n.svelte.js'), 'utf8');
+  const tr = dict.slice(dict.indexOf('tr: {'), dict.indexOf('en: {'));
+  const en = dict.slice(dict.indexOf('en: {'));
+  const missing = words.filter((w) => !tr.includes(`'status.${w}'`) || !en.includes(`'status.${w}'`));
+  assert.deepEqual(missing, []);
+  assert.match(badge, /\?\? 'plain'/, 'an unknown word gets the plain tone');
+});
+
+test('ui contracts: labels come from the dictionary, not from literals in the markup', () => {
+  const offenders = [];
+  for (const f of files) {
+    for (const m of markup(f).matchAll(/\b(aria-label|placeholder|title)="([A-Za-z][^"]*)"/g)) {
+      // A placeholder that shows an example value (a URL, a code, a list, a word or two) documents the format; a sentence is a label.
+      if (m[1] === 'placeholder' && (m[2].trim().split(/\s+/).length < 3 || /[,:/.\d@_-]/.test(m[2]))) continue;
+      offenders.push(`${rel(f)}: ${m[0].slice(0, 60)}`);
+    }
+  }
+  assert.deepEqual(offenders, []);
+});

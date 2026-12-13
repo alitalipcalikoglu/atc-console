@@ -126,7 +126,7 @@
       {#snippet aside()}
         <div class="seg"><button aria-pressed={enabled === ''} onclick={() => { enabled = ''; }}>{t('common.all')}</button><button aria-pressed={enabled === 'true'} onclick={() => { enabled = 'true'; }}>{t('sc.enabled')}</button><button aria-pressed={enabled === 'false'} onclick={() => { enabled = 'false'; }}>{t('sc.paused')}</button></div>
         <input id="sc-search" class="input" style="width:min(220px,100%)" type="search" placeholder={t('sc.search')} bind:value={q} data-help-group="sc-filters" aria-label={t('sc.search')} />
-        <input id="sc-tag" class="input" style="width:min(130px,100%)" type="search" placeholder={t('sl.tag')} bind:value={tag} data-help-group="sc-filters" aria-label={t('sl.tag')} /><HelpTip text={t('help.sc.filters')} for="sc-filters" />
+        <span class="row tight" style="flex:1 1 120px;max-width:160px"><input id="sc-tag" class="input" type="search" placeholder={t('sl.tag')} bind:value={tag} data-help-group="sc-filters" aria-label={t('sl.tag')} /><HelpTip text={t('help.sc.filters')} for="sc-filters" /></span>
       {/snippet}
       {#if list.error}<ErrorBox error={list.error} onretry={() => list.load()} />
       {:else if (list.loading || !list.loaded) && !items.length}<Skeleton rows={6} />

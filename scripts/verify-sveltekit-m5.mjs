@@ -282,7 +282,9 @@ try {
   }), 5_000, 'declared oversized upload');
   assert.equal(oversized.status, 413);
   assert.deepEqual(JSON.parse(oversized.body), { error: { code: 'FST_ERR_CTP_BODY_TOO_LARGE', message: 'Request body is too large' } });
-  assert.match(readFileSync(new URL('../src/services/media-client.js', import.meta.url), 'utf8'), /timeoutMs:\s*300_000/);
+  const mediaClientSource = readFileSync(new URL('../src/services/media-client.js', import.meta.url), 'utf8');
+  assert.match(mediaClientSource, /static UPLOAD_MS = 300_000/);
+  assert.match(mediaClientSource, /timeoutMs:\s*MediaClient\.UPLOAD_MS/);
   assert.equal(AuditClient.EXPORT_TIMEOUT_MS, 600_000);
 
   response = await fetch(`${origin}/api/services/atc-media/atc-media/files?name=downstream-error.bin`, {

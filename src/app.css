@@ -86,6 +86,8 @@ kbd { font-family: var(--mono); font-size: .75rem; border: 1px solid var(--borde
 /* Inline separator between short facts: "latency · uptime · refreshed". */
 .sep::before { content: " · "; white-space: pre; }
 .btn.sm::before, .seg button::before { content: ""; position: absolute; inset: -3px; }
+/* A native select cannot grow through a pseudo element, so the small variant keeps the full tap height. */
+.select.sm { min-height: 36px; }
 .seg button::before { inset: -4px 0; }
 .btn svg { width: 18px; height: 18px; flex: none; }
 
