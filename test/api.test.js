@@ -82,7 +82,7 @@ const fake = createServer((req, res) => {
       if (p === `/v1/customers/${C}/payment-methods` && req.method === 'GET') return json(200, { items: [{ id: 'pm_1Abcdef', type: 'card', brand: 'visa', last4: '4242' }] });
       if (p === `/v1/customers/${C}/payment-methods/pm_1Abcdef` && req.method === 'DELETE') return res.writeHead(204).end();
       if (p === '/v1/payouts') return json(200, { items: [{ id: 'po_1Abcdef', amount: 100, currency: 'eur', status: 'paid' }], syncedAt: null, nextCursor: null });
-      if (p === '/v1/balance') return json(200, { checkedAt: '2026-10-14T10:05:00.000Z', items: [{ currency: 'eur', provider: { available: 70, pending: 20, total: 90 }, ledgerNet: 100, delta: -10 }] });
+      if (p === '/v1/balance') return json(200, { checkedAt: '2026-10-14T10:05:00.000Z', currencies: [{ currency: 'eur', provider: { available: 70, pending: 20, total: 90 }, ledgerNet: 100, delta: -10 }] });
     }
     if (String(req.headers.authorization).endsWith('t'.repeat(40))) {
       const MON = { id: 'shop', name: 'Shop', url: 'https://shop.example.com/health', state: 'up', origin: 'api', expectStatus: [200], lastCheck: { ok: true, latencyMs: 12 } };
@@ -1256,7 +1256,7 @@ test('payments: list, detail, sync, cancel, refund with an idempotency key heade
   assert.equal((await t.app.inject({ method: 'DELETE', url: `${B}/customers/${C}/payment-methods/pm_1Abcdef`, headers: { cookie, ...CSRF } })).statusCode, 204);
   assert.equal((await t.app.inject({ method: 'DELETE', url: `${B}/customers/${C}/payment-methods/card_1`, headers: { cookie, ...CSRF } })).statusCode, 400);
   assert.equal((await t.app.inject({ url: `${B}/payouts?limit=50`, headers: { cookie: viewer.cookie } })).json().items[0].status, 'paid');
-  assert.equal((await t.app.inject({ url: `${B}/balance`, headers: { cookie: viewer.cookie } })).json().items[0].delta, -10);
+  assert.equal((await t.app.inject({ url: `${B}/balance`, headers: { cookie: viewer.cookie } })).json().currencies[0].delta, -10);
   const log37 = await t.app.inject({ url: '/api/audit?action=atc-payments.&limit=2', headers: { cookie } });
   assert.deepEqual(log37.json().items.map((/** @type {any} */ e) => e.action), ['atc-payments.paymentMethod.detach', 'atc-payments.payment.capture']);
 });

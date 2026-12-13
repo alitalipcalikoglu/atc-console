@@ -44,11 +44,11 @@
       {#snippet aside()}{#if bal}<span class="small muted">{t('pm.checkedAt')} <Time value={bal.checkedAt} /></span>{/if}{/snippet}
       {#if balance.error}<ErrorBox error={balance.error} onretry={() => balance.load()} />
       {:else if !bal}<Skeleton rows={2} />
-      {:else if !bal.items.length}<Empty icon="card" title={t('pm.noLedger')} />
+      {:else if !bal.currencies.length}<Empty icon="card" title={t('pm.noLedger')} />
       {:else}
         <div class="table-wrap"><table class="table">
           <thead><tr><th>{t('pm.currency')}</th><th>{t('pm.available')}</th><th class="hide-m">{t('pm.pendingBalance')}</th><th>{t('pm.ledgerNet')}</th><th>{t('pm.delta')}</th></tr></thead>
-          <tbody>{#each bal.items as b (b.currency)}<tr>
+          <tbody>{#each bal.currencies as b (b.currency)}<tr>
             <td class="mono small">{b.currency.toUpperCase()}</td>
             <td class="small nowrap">{fmt.money(b.provider.available, b.currency)}</td>
             <td class="small nowrap hide-m">{fmt.money(b.provider.pending, b.currency)}</td>
