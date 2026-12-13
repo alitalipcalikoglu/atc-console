@@ -10,7 +10,6 @@
   "DB_PATH": { "class": ["storage", "path", "defaulted"], "default": "./data/console.db" },
   "DB_BACKUP_DIR": { "class": ["storage", "path", "optional"] },
   "SERVICES_FILE": { "class": ["configuration", "path", "defaulted"], "default": "./services.json" },
-  "PUBLIC_DIR": { "class": ["static", "path", "defaulted"], "default": "./public" },
   "AUDIT_RETENTION_DAYS": { "class": ["maintenance", "defaulted"], "default": "365" },
   "CONSOLE_SESSION_TTL_MIN": { "class": ["session", "defaulted"], "default": "720" },
   "CONSOLE_SESSION_IDLE_MIN": { "class": ["session", "defaulted"], "default": "60" },

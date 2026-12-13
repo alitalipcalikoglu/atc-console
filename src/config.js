@@ -14,7 +14,6 @@ export class Config {
     this.dbPath = v.dbPath;
     this.dbBackupDir = v.dbBackupDir;
     this.servicesFile = v.servicesFile;
-    this.publicDir = v.publicDir;
     this.cookieSecure = v.cookieSecure;
     this.sessionTtlMin = v.sessionTtlMin;
     this.sessionIdleMin = v.sessionIdleMin;
@@ -72,7 +71,6 @@ export class Config {
       dbPath: r.optional('DB_PATH') || './data/console.db',
       dbBackupDir: r.optional('DB_BACKUP_DIR') || undefined,
       servicesFile: r.optional('SERVICES_FILE') || './services.json',
-      publicDir: r.optional('PUBLIC_DIR') || './public',
       cookieSecure: r.boolean('COOKIE_SECURE', true),
       sessionTtlMin,
       sessionIdleMin,

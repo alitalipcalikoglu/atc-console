@@ -137,7 +137,7 @@ try {
       ...process.env, PORT: String(port), HOST: '127.0.0.1', ORIGIN: origin,
       DB_PATH: dbPath, SERVICES_FILE: servicesFile, M7_SERVICE_KEY: SERVICE_KEY,
       LOG_LEVEL: 'silent', COOKIE_SECURE: 'false', SCRYPT_LOG_N: '14', SECRETS_KEY,
-      SERVICE_TIMEOUT_MS: '1000', PUBLIC_DIR: join(scratch, 'missing-public'),
+      SERVICE_TIMEOUT_MS: '1000',
     },
     execArgv: ['--disable-warning=ExperimentalWarning'],
     stdio: ['ignore', 'pipe', 'pipe', 'ipc'],

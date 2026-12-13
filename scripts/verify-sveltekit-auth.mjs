@@ -70,7 +70,6 @@ async function start(name, extraEnv = {}) {
       COOKIE_SECURE: 'false',
       SCRYPT_LOG_N: '14',
       SECRETS_KEY: KEY,
-      PUBLIC_DIR: join(scratch, 'missing-public'),
       ...extraEnv,
     },
     execArgv: ['--disable-warning=ExperimentalWarning'],

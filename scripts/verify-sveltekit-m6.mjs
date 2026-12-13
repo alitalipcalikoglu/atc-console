@@ -82,7 +82,6 @@ try {
       SCRYPT_LOG_N: '14',
       SECRETS_KEY,
       SERVICE_TIMEOUT_MS: '500',
-      PUBLIC_DIR: join(scratch, 'missing-public'),
     },
     execArgv: ['--disable-warning=ExperimentalWarning'],
     stdio: ['ignore', 'pipe', 'pipe', 'ipc'],

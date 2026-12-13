@@ -212,7 +212,7 @@ try {
     DB_PATH: dbPath, SERVICES_FILE: servicesFile, M5_API_KEY: API_KEY,
     PORT: String(port), HOST: '127.0.0.1', LOG_LEVEL: 'silent', COOKIE_SECURE: 'false',
     ORIGIN: `http://127.0.0.1:${port}`, SCRYPT_LOG_N: '14', SECRETS_KEY: KEY,
-    SERVICE_TIMEOUT_MS: '500', PUBLIC_DIR: join(scratch, 'missing-public'),
+    SERVICE_TIMEOUT_MS: '500',
   });
   child = fork(resolve('server.mjs'), [], {
     cwd: resolve('.'), env: childEnv, execArgv: ['--disable-warning=ExperimentalWarning'], stdio: ['ignore', 'pipe', 'pipe', 'ipc'],

@@ -65,7 +65,7 @@ test('environment oracle: every documented variable is classified and defaults r
   assert.deepEqual({
     PORT: String(config.port), HOST: config.host, LOG_LEVEL: config.logLevel,
     TRUST_PROXY: String(config.trustProxy), COOKIE_SECURE: String(config.cookieSecure),
-    DB_PATH: config.dbPath, SERVICES_FILE: config.servicesFile, PUBLIC_DIR: config.publicDir,
+    DB_PATH: config.dbPath, SERVICES_FILE: config.servicesFile,
     AUDIT_RETENTION_DAYS: String(config.auditRetentionDays), CONSOLE_SESSION_TTL_MIN: String(config.sessionTtlMin),
     CONSOLE_SESSION_IDLE_MIN: String(config.sessionIdleMin), CONSOLE_LOGIN_MAX_FAILURES: String(config.loginMaxFailures),
     CONSOLE_LOGIN_LOCKOUT_MIN: String(config.loginLockoutMin), SCRYPT_LOG_N: String(config.scryptLogN),

@@ -10,7 +10,6 @@
  * @property {string} dbPath
  * @property {string} [dbBackupDir]
  * @property {string} servicesFile
- * @property {string} publicDir
  * @property {boolean} cookieSecure
  * @property {number} sessionTtlMin        Absolute session lifetime.
  * @property {number} sessionIdleMin       Sliding inactivity timeout.

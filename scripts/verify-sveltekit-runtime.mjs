@@ -48,7 +48,6 @@ async function startRuntime(name, extraEnv = {}) {
       LOG_LEVEL: 'silent',
       COOKIE_SECURE: 'false',
       DB_PATH: dbPath,
-      PUBLIC_DIR: join(scratch, 'missing-public'),
       ...extraEnv,
     },
     execArgv: ['--disable-warning=ExperimentalWarning'],
