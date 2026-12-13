@@ -87,6 +87,23 @@ export class ApiRequest {
 }
 
 export class ApiResponse {
+  /** Generic authorization codes a service answers with when the console's key or actor is refused. */
+  static UPSTREAM_AUTH_CODES = new Set(['UNAUTHORIZED', 'UNAUTHENTICATED', 'FORBIDDEN', 'INVALID_API_KEY']);
+
+  static isServiceError(error: unknown): error is ServiceError {
+    return error instanceof ServiceError || (
+      error instanceof Error
+      && error.name === 'ServiceError'
+      && 'statusCode' in error
+      && 'code' in error
+    );
+  }
+
+  static isUpstreamAuthFailure(error: ServiceError) {
+    if (error.statusCode === 401) return true;
+    return error.statusCode === 403 && (ApiResponse.UPSTREAM_AUTH_CODES.has(error.code) || error.code === 'UPSTREAM_REJECTED');
+  }
+
   static error(error: unknown, log: { error: (...args: unknown[]) => void }) {
     const consoleError = error instanceof ConsoleError || (
       error instanceof Error
@@ -109,17 +126,13 @@ export class ApiResponse {
         { status: error.statusCode },
       );
     }
-    if (error instanceof ServiceError || (
-      error instanceof Error
-      && error.name === 'ServiceError'
-      && 'statusCode' in error
-      && 'code' in error
-    )) {
-      const serviceError = error as ServiceError;
+    if (ApiResponse.isServiceError(error)) {
+      const serviceError = error;
       // A service that rejects the console's own key or actor is a misconfiguration between the two
-      // hosts, not the admin's session: it is reported as a bad upstream, never relayed as a 401/403 that
-      // would make the browser sign the admin out.
-      if (serviceError.statusCode === 401 || serviceError.statusCode === 403) {
+      // hosts, not the admin's session: it is reported as a bad upstream, never relayed as a 401 that
+      // would make the browser sign the admin out. A 403 with a domain code of its own (a disabled live
+      // restore, a protected environment) is the service's decision and is relayed as it is.
+      if (ApiResponse.isUpstreamAuthFailure(serviceError)) {
         return Response.json({
           error: {
             code: 'UPSTREAM_AUTH',

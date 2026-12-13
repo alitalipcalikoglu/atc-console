@@ -9,6 +9,7 @@ const fake = createServer((req, res) => {
   const p = (req.url ?? '').split('?')[0];
   if (p === '/health' || p === '/ready') return res.writeHead(200).end('{"status":"ok"}');
   if (p === '/v1/flags') return res.writeHead(401, { 'content-type': 'application/json' }).end(JSON.stringify({ error: { code: 'UNAUTHORIZED', message: 'invalid api key' } }));
+  if (p === '/v1/stats') return res.writeHead(403, { 'content-type': 'application/json' }).end(JSON.stringify({ error: { code: 'PROTECTED_ENV', message: 'prod is protected' } }));
   return res.writeHead(403, { 'content-type': 'application/json' }).end(JSON.stringify({ error: { code: 'FORBIDDEN', message: 'actor not allowed' } }));
 });
 
@@ -34,6 +35,10 @@ test('a service rejecting the console key is reported as 502 UPSTREAM_AUTH and t
   const r403 = await t.app.inject({ url: '/api/services/atc-flags/atc-flags/environments', headers: { cookie } });
   assert.equal(r403.statusCode, 502, r403.body);
   assert.equal(r403.json().error.upstreamCode, 'FORBIDDEN');
+
+  const domain = await t.app.inject({ url: '/api/services/atc-flags/atc-flags/stats', headers: { cookie } });
+  assert.equal(domain.statusCode, 403, 'a 403 carrying the service\'s own domain code is the service\'s decision and is relayed');
+  assert.equal(domain.json().error.code, 'PROTECTED_ENV');
 
   const me = await t.app.inject({ url: '/api/session', headers: { cookie } });
   assert.equal(me.statusCode, 200);
