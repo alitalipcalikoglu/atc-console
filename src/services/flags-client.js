@@ -1,7 +1,24 @@
+import { createHmac } from 'node:crypto';
 import { PrometheusText, ServiceClient } from './client.js';
 
 /** Typed wrapper over the flags API. */
 export class FlagsClient extends ServiceClient {
+  /**
+   * `X-Actor-Signature` for the flags service: HMAC-SHA256 of `actor\nkeyId\ntimestamp` under the
+   * `ACTOR_SIGNING_KEY` shared with it (`FLAGS_ACTOR_SIGNING_KEY` here), `t=<ms>,v1=<hex>`. Flags
+   * accepts the name in `X-Actor` only with this proof, so the console key alone cannot act as anyone.
+   * @param {string} secret @param {{ actor: string, keyId: string, at: number }} o
+   */
+  static signActor(secret, { actor, keyId, at }) {
+    return `t=${at},v1=${createHmac('sha256', secret).update(`${actor}\n${keyId}\n${at}`).digest('hex')}`;
+  }
+
+  /** @param {Record<string, string>} headers @param {string} actor */
+  signActor(headers, actor) {
+    if (!this.def.actorSigningKey) return;
+    headers['x-actor-signature'] = FlagsClient.signActor(this.def.actorSigningKey, { actor, keyId: this.def.actorKeyId, at: Date.now() });
+  }
+
   /**
    * @param {Record<string, string|number|undefined>} q
    * @param {readonly string[]} keys

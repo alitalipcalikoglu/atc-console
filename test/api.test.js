@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { createHmac } from 'node:crypto';
 import { createServer } from 'node:http';
 import { after, before, test } from 'node:test';
-import { ADMIN_PASSWORD, CSRF, signIn, testConsole } from './helpers.js';
+import { ADMIN_PASSWORD, CSRF, servicesEnv, signIn, testConsole } from './helpers.js';
 
 const PACKAGE_VERSION = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version;
 
@@ -1049,6 +1050,13 @@ test('acting admin: X-Actor carries the signed-in username to content, export, r
   assert.equal(seen.at(-1)?.headers['x-actor'], 'ayse.k');
   await t.app.inject({ url: '/api/services/atc-flags/atc-flags/stats', headers: { cookie } });
   assert.equal(seen.at(-1)?.headers['x-actor'], 'ayse.k', 'flags approvals are four-eyes per person');
+  const signature = String(seen.at(-1)?.headers['x-actor-signature']);
+  const sig = /^t=(\d+),v1=([0-9a-f]{64})$/.exec(signature);
+  assert.ok(sig, `flags gets a signed actor: ${signature}`);
+  assert.ok(Math.abs(Date.now() - Number(sig[1])) < 60_000);
+  assert.equal(sig[2], createHmac('sha256', servicesEnv.FLAGS_ACTOR_SIGNING_KEY).update(`ayse.k\natc-console\n${sig[1]}`).digest('hex'), 'HMAC over actor, key id and timestamp under FLAGS_ACTOR_SIGNING_KEY');
+  await t.app.inject({ url: '/api/services/atc-content/atc-content/namespaces', headers: { cookie } });
+  assert.equal(seen.at(-1)?.headers['x-actor-signature'], undefined, 'only flags verifies a signature');
   await t.app.inject({ url: '/api/services/atc-queue/atc-queue/stats', headers: { cookie } });
   assert.equal(seen.at(-1)?.headers['x-actor'], undefined, 'other services never receive it');
   const big = { locale: 'tr', strings: Object.fromEntries(Array.from({ length: 4000 }, (_, i) => [`k${i}`, 'x'.repeat(40)])) };

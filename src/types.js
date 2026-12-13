@@ -83,6 +83,8 @@
  * @property {string} url             Internal origin, no trailing slash.
  * @property {string|null} apiKey     Resolved secret (null for gateway).
  * @property {string|null} metricsToken
+ * @property {string|null} actorSigningKey  Shared secret `X-Actor` is signed with for a service that verifies it (flags' `ACTOR_SIGNING_KEY`).
+ * @property {string} actorKeyId          The id this console's key has on that service (the signature is bound to it).
  * @property {string|null} publicUrl  Browser-facing origin, if different.
  * @property {string} label
  * @property {{ enabled: boolean, intervalSec: number }} polling  Auto-refresh of the service's own page in the UI.

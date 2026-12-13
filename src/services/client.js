@@ -77,6 +77,14 @@ export class ServiceClient {
   }
 
   /**
+   * Hook for a service that verifies the actor name rather than trusting it (flags): add the proof
+   * next to `X-Actor`. The base client sends the name alone.
+   * @param {Record<string, string>} headers @param {string} actor
+   */
+  // eslint-disable-next-line no-unused-vars
+  signActor(headers, actor) {}
+
+  /**
    * @param {string} method
    * @param {string} path
    * @param {{ body?: unknown, raw?: BodyInit|null, headers?: Record<string, string>, auth?: 'apiKey'|'metrics'|'none', timeoutMs?: number, distinguishTimeout?: boolean, signal?: AbortSignal }} [o]
@@ -87,7 +95,10 @@ export class ServiceClient {
     const headers = { accept: 'application/json, text/plain;q=0.9, */*;q=0.1', ...RequestContext.get()?.propagationHeaders() };
     // Services that attribute records to a person get the signed-in admin's username.
     const actor = ActingAdmin.get();
-    if (actor && ServiceClient.ACTOR_TYPES.has(this.def.type)) headers['x-actor'] = actor;
+    if (actor && ServiceClient.ACTOR_TYPES.has(this.def.type)) {
+      headers['x-actor'] = actor;
+      this.signActor(headers, actor);
+    }
     Object.assign(headers, o.headers);
     const auth = o.auth ?? 'apiKey';
     if (auth === 'apiKey' && this.def.apiKey) headers.authorization = `Bearer ${this.def.apiKey}`;

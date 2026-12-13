@@ -29,6 +29,7 @@
   "AUDIT_API_KEY": { "class": ["downstream", "secret", "configuration-dependent"] },
   "SHORTLINK_API_KEY": { "class": ["downstream", "secret", "configuration-dependent"] },
   "FLAGS_API_KEY": { "class": ["downstream", "secret", "configuration-dependent"] },
+  "FLAGS_ACTOR_SIGNING_KEY": { "class": ["downstream", "secret", "configuration-dependent"] },
   "SCHEDULER_API_KEY": { "class": ["downstream", "secret", "configuration-dependent"] },
   "WEBHOOK_OUT_API_KEY": { "class": ["downstream", "secret", "configuration-dependent"] },
   "SEARCH_API_KEY": { "class": ["downstream", "secret", "configuration-dependent"] },

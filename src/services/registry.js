@@ -78,13 +78,16 @@ export class ServiceRegistry {
     const label = o.label === undefined ? id : ServiceRegistry.#string(o.label, `${where}.label`, 1, 60);
     let apiKey = null;
     let metricsToken = null;
+    const actorSigningKey = o.actorSigningKeyEnv === undefined || o.actorSigningKeyEnv === null ? null : ServiceRegistry.#secret(o.actorSigningKeyEnv, `${where}.actorSigningKeyEnv`, env);
+    const actorKeyId = o.actorKeyId === undefined ? 'atc-console' : ServiceRegistry.#string(o.actorKeyId, `${where}.actorKeyId`, 1, 64);
+    if (!/^[A-Za-z0-9_-]{1,64}$/.test(actorKeyId)) throw new ConfigError(`${where}.actorKeyId must match [A-Za-z0-9_-]{1,64}`);
     if (type === 'atc-gateway') {
       if (o.metricsTokenEnv !== undefined && o.metricsTokenEnv !== null) metricsToken = ServiceRegistry.#secret(o.metricsTokenEnv, `${where}.metricsTokenEnv`, env);
     } else {
       if (o.apiKeyEnv === undefined) throw new ConfigError(`${where}.apiKeyEnv is required for type "${type}"`);
       apiKey = ServiceRegistry.#secret(o.apiKeyEnv, `${where}.apiKeyEnv`, env);
     }
-    return { id, type: /** @type {ServiceType} */ (type), url, apiKey, metricsToken, publicUrl, label, polling: ServiceRegistry.parsePolling(o.polling, `${where}.polling`) };
+    return { id, type: /** @type {ServiceType} */ (type), url, apiKey, metricsToken, actorSigningKey, actorKeyId, publicUrl, label, polling: ServiceRegistry.parsePolling(o.polling, `${where}.polling`) };
   }
 
   /**

@@ -28,7 +28,7 @@ export function servicesDoc(urls = {}) {
     { id: 'atc-gateway', type: 'atc-gateway', url: urls.gateway ?? 'http://127.0.0.1:1', metricsTokenEnv: 'GATEWAY_METRICS_TOKEN' },
     { id: 'atc-audit', type: 'atc-audit', url: urls.audit ?? 'http://127.0.0.1:1', apiKeyEnv: 'AUDIT_API_KEY' },
     { id: 'atc-shortlink', type: 'atc-shortlink', url: urls.shortlink ?? 'http://127.0.0.1:1', apiKeyEnv: 'SHORTLINK_API_KEY' },
-    { id: 'atc-flags', type: 'atc-flags', url: urls.flags ?? 'http://127.0.0.1:1', apiKeyEnv: 'FLAGS_API_KEY' },
+    { id: 'atc-flags', type: 'atc-flags', url: urls.flags ?? 'http://127.0.0.1:1', apiKeyEnv: 'FLAGS_API_KEY', actorSigningKeyEnv: 'FLAGS_ACTOR_SIGNING_KEY' },
     { id: 'atc-scheduler', type: 'atc-scheduler', url: urls.scheduler ?? 'http://127.0.0.1:1', apiKeyEnv: 'SCHEDULER_API_KEY' },
     { id: 'webhooks', type: 'atc-webhook-out', url: urls['webhook-out'] ?? 'http://127.0.0.1:1', apiKeyEnv: 'WEBHOOK_OUT_API_KEY' },
     { id: 'atc-search', type: 'atc-search', url: urls.search ?? 'http://127.0.0.1:1', apiKeyEnv: 'SEARCH_API_KEY' },
@@ -44,7 +44,7 @@ export function servicesDoc(urls = {}) {
   ] };
 }
 
-export const servicesEnv = { NOTIFY_API_KEY: SECRET, AUTH_API_KEY: 'a'.repeat(40), MEDIA_API_KEY: 'm'.repeat(40), GATEWAY_METRICS_TOKEN: 'g'.repeat(40), AUDIT_API_KEY: 'd'.repeat(40), SHORTLINK_API_KEY: 's'.repeat(40), FLAGS_API_KEY: 'f'.repeat(40), SCHEDULER_API_KEY: 'j'.repeat(40), WEBHOOK_OUT_API_KEY: 'h'.repeat(40), SEARCH_API_KEY: 'q'.repeat(40), RATELIMIT_API_KEY: 'l'.repeat(40), GEO_API_KEY: 'e'.repeat(40), CONTENT_API_KEY: 'c'.repeat(40), EXPORT_API_KEY: 'x'.repeat(40), RENDER_API_KEY: 'p'.repeat(40), QUEUE_API_KEY: 'u'.repeat(40), BACKUP_API_KEY: 'b'.repeat(40), STATUS_API_KEY: 't'.repeat(40), PAYMENTS_API_KEY: 'y'.repeat(40) };
+export const servicesEnv = { NOTIFY_API_KEY: SECRET, AUTH_API_KEY: 'a'.repeat(40), MEDIA_API_KEY: 'm'.repeat(40), GATEWAY_METRICS_TOKEN: 'g'.repeat(40), AUDIT_API_KEY: 'd'.repeat(40), SHORTLINK_API_KEY: 's'.repeat(40), FLAGS_API_KEY: 'f'.repeat(40), FLAGS_ACTOR_SIGNING_KEY: 'z'.repeat(64), SCHEDULER_API_KEY: 'j'.repeat(40), WEBHOOK_OUT_API_KEY: 'h'.repeat(40), SEARCH_API_KEY: 'q'.repeat(40), RATELIMIT_API_KEY: 'l'.repeat(40), GEO_API_KEY: 'e'.repeat(40), CONTENT_API_KEY: 'c'.repeat(40), EXPORT_API_KEY: 'x'.repeat(40), RENDER_API_KEY: 'p'.repeat(40), QUEUE_API_KEY: 'u'.repeat(40), BACKUP_API_KEY: 'b'.repeat(40), STATUS_API_KEY: 't'.repeat(40), PAYMENTS_API_KEY: 'y'.repeat(40) };
 
 /** @param {Parameters<typeof servicesDoc>[0]} [urls] */
 export function testRegistry(urls) { return ServiceRegistry.parse(servicesDoc(urls), servicesEnv); }
