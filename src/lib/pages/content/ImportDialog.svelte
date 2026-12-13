@@ -3,14 +3,20 @@
   import Dialog from '#lib/components/Dialog.svelte';
   import HelpTip from '#lib/components/HelpTip.svelte';
   import Stat from '#lib/components/Stat.svelte';
+  import Confirm from '#lib/components/Confirm.svelte';
+  import Notice from '#lib/components/Notice.svelte';
   import { Fmt } from '#lib/client/format.js';
   import { t, i18n } from '#lib/client/i18n.svelte.js';
-  /** @type {{ open: boolean, ns: any, busy?: boolean, report?: any, onsubmit: (locale: string, strings: object) => void, onclose: () => void }} */
+  /** @type {{ open: boolean, ns: any, busy?: boolean, report?: any, onsubmit: (locale: string, strings: object, mode: 'merge'|'replace', dryRun: boolean) => void, onclose: () => void }} */
   let { open, ns, busy = false, report = null, onsubmit, onclose } = $props();
   const fmt = $derived(new Fmt(i18n.lang));
   let locale = $state('');
   let text = $state('');
-  $effect(() => { if (!open) return; locale = ns?.defaultLocale ?? ''; text = ''; });
+  /** @type {'merge'|'replace'} */ let mode = $state('merge');
+  let confirm = $state(false);
+  $effect(() => { if (!open) return; locale = ns?.defaultLocale ?? ''; text = ''; mode = 'merge'; confirm = false; });
+  // A report belongs to the mode and file it was made for.
+  const stale = $derived(report && (report.mode !== mode || report.locale !== locale));
   const parsed = $derived.by(() => { try { const v = JSON.parse(text); return v && typeof v === 'object' && !Array.isArray(v) ? v : null; } catch { return null; } });
   /** @param {Event} e */
   async function pick(e) {
@@ -28,13 +34,23 @@
     </div>
     <textarea id="ct-import" class="textarea mono" rows="12" bind:value={text} placeholder={'{\n  "nav": { "home": "Home" },\n  "cart.items": "{count} items"\n}'} aria-label={t('ct.import')}></textarea><HelpTip text={t('help.ct.importText')} for="ct-import" />
     {#if text.trim() && !parsed}<span class="small danger-text">{t('ct.importInvalid')}</span>{:else if parsed}<span class="small faint">{t('ct.importReady', { n: fmt.int(Object.keys(parsed).length) })}</span>{/if}
+    <div class="field"><span class="small" style="font-weight:550;color:var(--text-2)">{t('ct.importMode')}<HelpTip text={t('help.ct.importMode')} /></span>
+      <div class="seg" role="group" aria-label={t('ct.importMode')}><button type="button" aria-pressed={mode === 'merge'} onclick={() => { mode = 'merge'; }}>{t('ct.mode.merge')}</button><button type="button" aria-pressed={mode === 'replace'} onclick={() => { mode = 'replace'; }}>{t('ct.mode.replace')}</button></div>
+      <span class="hint">{t(mode === 'merge' ? 'ct.mode.mergeHint' : 'ct.mode.replaceHint')}</span></div>
     {#if report}
+      {#if report.dryRun}<Notice icon="info">{t('ct.dryRunNote')}</Notice>{/if}
+      {#if stale}<p class="xs faint" style="margin:0">{t('ct.reportStale')}</p>{/if}
       <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(110px,1fr))">
+        {#if report.mode === 'replace'}<Stat label={t('ct.removedKeys')} value={fmt.int(report.removed)} tone={report.removed ? 'warn' : ''} />{/if}
         <Stat label={t('ct.added')} value={fmt.int(report.added)} />
         <Stat label={t('common.updated')} value={fmt.int(report.updated)} />
         <Stat label={t('ct.unchanged')} value={fmt.int(report.unchanged)} />
         <Stat label={t('ct.invalid')} value={fmt.int(report.invalidCount)} tone={report.invalidCount ? 'warn' : ''} />
       </div>
+      {#if report.removedKeys?.length}
+        <div class="field"><span class="small" style="font-weight:550;color:var(--text-2)">{t('ct.removedKeysList', { n: report.removedKeys.length, m: fmt.int(report.removed) })}</span>
+          <div class="removed mono xs">{#each report.removedKeys as k (k)}<span class="badge plain">{k}</span>{/each}</div></div>
+      {/if}
       {#if report.invalid.length}
         <div class="table-wrap"><table class="table">
           <thead><tr><th>{t('ct.key')}</th><th>{t('common.details')}</th></tr></thead>
@@ -45,6 +61,13 @@
   </div>
   {#snippet footer()}
     <button class="btn" onclick={onclose} disabled={busy}>{t('common.close')}</button>
-    <button class="btn primary" onclick={() => parsed && onsubmit(locale, parsed)} disabled={busy || !parsed || !locale}>{t('ct.import')}</button>
+    <button class="btn" onclick={() => parsed && onsubmit(locale, parsed, mode, true)} disabled={busy || !parsed || !locale}>{t('ct.preview')}</button>
+    <button class="btn primary" onclick={() => { if (!parsed) return; if (mode === 'replace') confirm = true; else onsubmit(locale, parsed, mode, false); }} disabled={busy || !parsed || !locale}>{t('ct.import')}</button>
   {/snippet}
 </Dialog>
+
+<Confirm open={confirm} title={t('ct.importReplace')} message={t('ct.importReplaceDesc', { l: locale, n: report && !stale && report.dryRun ? report.removed : '?' })} danger typeWord={ns?.name} confirmLabel={t('ct.import')} {busy} onconfirm={() => { confirm = false; if (parsed) onsubmit(locale, parsed, 'replace', false); }} oncancel={() => { confirm = false; }} />
+
+<style>
+  .removed { display: flex; flex-wrap: wrap; gap: 4px; max-height: 120px; overflow: auto; }
+</style>

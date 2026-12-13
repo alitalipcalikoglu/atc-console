@@ -3,6 +3,8 @@
   /** Create or edit an index. Editing sends only the fields that changed. */
   import Dialog from '#lib/components/Dialog.svelte';
   import FieldLabel from '#lib/components/FieldLabel.svelte';
+  import HelpTip from '#lib/components/HelpTip.svelte';
+  import Switch from '#lib/components/Switch.svelte';
   import { t } from '#lib/client/i18n.svelte.js';
   /** @type {{ open: boolean, initial?: any, busy?: boolean, onsubmit: (body: any) => void, onclose: () => void }} */
   let { open, initial = null, busy = false, onsubmit, onclose } = $props();
@@ -15,14 +17,15 @@
   let wBody = $state(1);
   let wTags = $state(3);
   let language = $state('none');
+  let typoTolerance = $state(false);
   $effect(() => {
     if (!open) return;
     name = initial?.name ?? ''; description = initial?.description ?? ''; facets = (initial?.facets ?? []).join(', ');
-    wTitle = initial?.weights?.title ?? 5; wBody = initial?.weights?.body ?? 1; wTags = initial?.weights?.tags ?? 3; language = initial?.language ?? 'none';
+    wTitle = initial?.weights?.title ?? 5; wBody = initial?.weights?.body ?? 1; wTags = initial?.weights?.tags ?? 3; language = initial?.language ?? 'none'; typoTolerance = initial?.typoTolerance === true;
   });
   const valid = $derived(Boolean(initial || name.trim()) && [wTitle, wBody, wTags].every((w) => Number.isFinite(Number(w)) && Number(w) >= 0 && Number(w) <= 100));
   function build() {
-    const full = { description: description.trim(), weights: { title: Number(wTitle), body: Number(wBody), tags: Number(wTags) }, facets: [...new Set(facets.split(',').map((s) => s.trim()).filter(Boolean))], language };
+    const full = { description: description.trim(), weights: { title: Number(wTitle), body: Number(wBody), tags: Number(wTags) }, facets: [...new Set(facets.split(',').map((s) => s.trim()).filter(Boolean))], language, typoTolerance };
     if (!initial) return { name: name.trim(), ...full };
     /** @type {Record<string, unknown>} */ const patch = {};
     for (const k of /** @type {(keyof typeof full)[]} */ (Object.keys(full))) if (JSON.stringify(full[k]) !== JSON.stringify(initial[k])) patch[k] = full[k];
@@ -43,6 +46,7 @@
       </div><span class="hint">{t('se.weightsHint')}</span></div>
     <div class="field"><FieldLabel for="if-facets" help={t('help.se.facets')}>{t('se.facetKeys')} <span class="faint">({t('common.optional')})</span></FieldLabel><input id="if-facets" class="input mono" bind:value={facets} placeholder="brand, color, tags" /><span class="hint">{t('se.facetKeysHint')}</span></div>
     <div class="field"><FieldLabel for="if-lang" help={t('help.se.language')}>{t('se.language')}</FieldLabel><select id="if-lang" class="select" bind:value={language}><option value="none">{t('se.language.none')}</option><option value="tr">{t('se.language.tr')}</option></select><span class="hint">{t('se.languageHint')}</span></div>
+    <div class="field"><span class="small" style="font-weight:550;color:var(--text-2)">{t('se.typoTolerance')}<HelpTip text={t('help.se.typoTolerance')} /></span><Switch checked={typoTolerance} label={t('se.typoTolerance')} onchange={(next) => { typoTolerance = next; }} /><span class="hint">{t('se.typoToleranceHint')}</span></div>
     <button type="submit" class="sr-only">ok</button>
   </form>
   {#snippet footer()}

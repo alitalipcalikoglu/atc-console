@@ -97,6 +97,7 @@
     {:else}
       <div class="row wrap tight">{#each families as f (f)}<span class="badge {f === fontList.default ? 'info' : 'plain'}"><span class="mono">{f}</span>{#if f === fontList.default} · {t('rd.defaultFont')}{/if}</span>{/each}</div>
       <p class="xs faint" style="margin:8px 0 0">{t('rd.fontsHint')}</p>
+      <p class="xs faint" style="margin:4px 0 0">{t('rd.fontsFallbackHint')}</p>
     {/if}
   </Panel>
 </Page>

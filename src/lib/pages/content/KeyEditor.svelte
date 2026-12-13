@@ -4,18 +4,23 @@
   import Dialog from '#lib/components/Dialog.svelte';
   import FieldLabel from '#lib/components/FieldLabel.svelte';
   import StatusBadge from '#lib/components/StatusBadge.svelte';
+  import HelpTip from '#lib/components/HelpTip.svelte';
+  import KeyActivity from './KeyActivity.svelte';
+  import MemorySuggestions from './MemorySuggestions.svelte';
   import { t } from '#lib/client/i18n.svelte.js';
-  /** @type {{ open: boolean, ns: any, entry?: any, busy?: boolean, onsubmit: (key: string, body: { description?: string, values?: Record<string, string|null> }) => void, ondelete?: () => void, onreview?: (locale: string, decision: 'approve'|'reject', value: string) => void, onclose: () => void }} */
-  let { open, ns, entry = null, busy = false, onsubmit, ondelete, onreview, onclose } = $props();
+  /** @type {{ open: boolean, sid: string, base: string, ns: any, entry?: any, busy?: boolean, admin?: boolean, canMt?: boolean, onsubmit: (key: string, body: { description?: string, values?: Record<string, string|null> }) => void, ondelete?: () => void, onreview?: (locale: string, decision: 'approve'|'reject', value: string) => void, onassign?: (locale: string, assignee: string|null) => void, onmt?: (locale: string) => void, onclose: () => void }} */
+  let { open, sid, base, ns, entry = null, busy = false, admin = false, canMt = false, onsubmit, ondelete, onreview, onassign, onmt, onclose } = $props();
   /** @type {HTMLFormElement|undefined} */
   let formEl = $state();
   let key = $state('');
   let description = $state('');
   /** @type {Record<string, string>} */ let values = $state({});
+  /** @type {Record<string, string>} */ let assignees = $state({});
   $effect(() => {
     if (!open) return;
     key = entry?.key ?? '';
     description = entry?.description ?? '';
+    assignees = Object.fromEntries(Object.entries(entry?.review ?? {}).map(([l, r]) => [l, /** @type {any} */ (r).assignee ?? '']));
     values = Object.fromEntries((ns?.locales ?? []).map((/** @type {any} */ l) => [l.locale, entry?.values?.[l.locale] ?? '']));
   });
   // Default locale first: it is the source the others are checked against.
@@ -49,11 +54,25 @@
             {#if r.by}<span class="faint">{r.by}{#if r.note} · {r.note}{/if}</span>{/if}
             {#if onreview && !changed(l) && r.state !== 'approved'}<button type="button" class="btn sm" onclick={() => onreview(l, 'approve', entry.values[l])} disabled={busy}>{t('ct.approve')}</button>{/if}
             {#if onreview && !changed(l) && r.state !== 'rejected'}<button type="button" class="btn sm" onclick={() => onreview(l, 'reject', entry.values[l])} disabled={busy}>{t('ct.reject')}</button>{/if}
+            {#if entry.origin?.[l] === 'mt'}<StatusBadge status="mt" />{/if}
+          </div>
+          {#if onassign}
+            <div class="row wrap xs" style="gap:6px">
+              <input id="ck-as-{l}" class="input assignee" bind:value={assignees[l]} maxlength="64" pattern={'[A-Za-z0-9][A-Za-z0-9._@-]{0,63}'} placeholder={t('ct.assignee')} aria-label={t('ct.assignee')} /><HelpTip text={t('help.ct.assignee')} for="ck-as-{l}" />
+              <button type="button" class="btn sm" onclick={() => onassign(l, (assignees[l] ?? '').trim() || null)} disabled={busy || (assignees[l] ?? '').trim() === (r.assignee ?? '')}>{(assignees[l] ?? '').trim() ? t('ct.assign') : t('ct.unassign')}</button>
+            </div>
+          {:else if r.assignee}<span class="xs faint">{t('ct.assignedTo', { a: r.assignee })}</span>{/if}
+        {/if}
+        {#if l !== ns.defaultLocale && (values[ns.defaultLocale] ?? '').trim()}
+          <div class="row wrap" style="gap:6px;align-items:flex-start">
+            <MemorySuggestions {sid} source={ns.defaultLocale} target={l} text={values[ns.defaultLocale] ?? ''} onuse={(v) => { values[l] = v; }} />
+            {#if entry && canMt && onmt}<button type="button" class="btn sm" onclick={() => onmt(l)} disabled={busy || changed(ns.defaultLocale)}>{t('ct.mt')}</button>{/if}
           </div>
         {/if}</div>
     {/each}
     <button type="submit" class="sr-only">ok</button>
   </form>
+  {#if entry}<KeyActivity {base} keyName={entry.key} locales={locales} {admin} />{/if}
   {#snippet footer()}
     {#if entry && ondelete}<button class="btn danger" onclick={ondelete} disabled={busy}>{t('ct.deleteKey')}</button><span class="grow"></span>{/if}
     <button class="btn" onclick={onclose} disabled={busy}>{t('common.cancel')}</button>
@@ -63,4 +82,5 @@
 
 <style>
   .note { margin-left: 6px; }
+  .assignee { width: 200px; }
 </style>

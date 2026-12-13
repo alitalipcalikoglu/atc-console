@@ -10,6 +10,7 @@
   import Confirm from '#lib/components/Confirm.svelte';
   import RowMenu from '#lib/components/RowMenu.svelte';
   import StatusBadge from '#lib/components/StatusBadge.svelte';
+  import { ExportOptions } from '#lib/client/export-options.js';
   import { api } from '#lib/client/api.js';
   import { Resource } from '#lib/client/resource.svelte.js';
   import { goto } from '$app/navigation';
@@ -74,15 +75,18 @@
         <Stat label={t('ex.rows')} value={fmt.int(x.progress.rows)} />
         <Stat label={t('ex.bytes')} value={fmt.bytes(x.progress.bytes)} />
         <Stat label={t('ex.attempts')} value="{x.attempts}/{x.maxAttempts}" sub={x.nextRunAt ? `${t('ex.nextRun')}: ${fmt.relative(x.nextRunAt)}` : undefined} />
+        {#if x.completionEvent}<Stat label={t('ex.completionEvent')} value={t(`ex.event.${x.completionEvent}`)} tone={x.completionEvent === 'failed' ? 'danger' : ''} />{/if}
         {#if x.notification}<Stat label={t('ex.notification')} value={t(`ex.notify.${x.notification}`)} tone={x.notification === 'failed' ? 'danger' : ''} />{/if}
       </div>
 
       <Panel title={t('common.details')}>
         <dl class="kv">
           <dt>{t('ex.source')}</dt><dd class="mono">{x.source}</dd>
-          <dt>{t('ex.format')}</dt><dd>{x.format}</dd>
+          <dt>{t('ex.format')}</dt><dd>{ExportOptions.summary({ ...x, columns: null })}{#if x.csv} <span class="small faint">({t(`ex.delim.${x.csv.delimiter === ',' ? 'comma' : x.csv.delimiter === ';' ? 'semicolon' : 'tab'}`)}{#if x.csv.bom}, {t('ex.bom')}{/if})</span>{/if}</dd>
+          <dt>{t('ex.columns')}</dt><dd>{#if x.columns?.length}<span class="row wrap tight">{#each x.columns as c (c.key)}<span class="badge plain">{c.key}{#if c.header && c.header !== c.key} → {c.header}{/if}</span>{/each}</span>{:else}{t('ex.allColumns')}{/if}</dd>
           <dt>{t('ex.filters')}</dt><dd>{#if filters.length}<span class="row wrap tight">{#each filters as [k, v] (k)}<span class="badge plain">{k}={v}</span>{/each}</span>{:else}–{/if}</dd>
           {#if x.file}<dt>{t('ex.file')}</dt><dd class="mono small break">{x.file.name}</dd>{/if}
+          {#if x.scheduleId}<dt>{t('ex.schedule')}</dt><dd><a href="/atc-export/{sid}/schedules" class="mono small">{x.scheduleId}</a> · <a href="/atc-export/{sid}?schedule={x.scheduleId}">{t('ex.viewJobs')}</a></dd>{/if}
           {#if x.notifyEmail}<dt>{t('ex.notifyEmail')}</dt><dd class="small">{x.notifyEmail}</dd>{/if}
           <dt>{t('ex.createdBy')}</dt><dd class="mono small">{x.createdBy}</dd>
           <dt>{t('ex.created')}</dt><dd><Time value={x.createdAt} mode="absolute" /></dd>

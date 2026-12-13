@@ -12,6 +12,9 @@
   import RowMenu from '#lib/components/RowMenu.svelte';
   import TemplateForm from './TemplateForm.svelte';
   import RenderForm from './RenderForm.svelte';
+  import PageNumbersForm from './PageNumbersForm.svelte';
+  import Switch from '#lib/components/Switch.svelte';
+  import HelpTip from '#lib/components/HelpTip.svelte';
   import { api, ApiError } from '#lib/client/api.js';
   import { Resource } from '#lib/client/resource.svelte.js';
   import { goto } from '$app/navigation';
@@ -33,6 +36,9 @@
   // Sample data that last previewed fine is kept in memory per template (not browser storage: it may hold real data).
   let dataText = $state(untrack(() => SAMPLES.get(`${sid}/${id}`)) ?? JSON.stringify(STARTER_DATA, null, 2));
   let note = $state('');
+  /** Whether the version being edited carries sample data, and whether publishing stores the data editor's content as the new version's. */
+  let hasSample = $state(false);
+  let keepSample = $state(true);
   /** @type {number|null} */ let editingFrom = $state(null);
   /** @type {{ path: string, message: string }[]} */ let problems = $state([]);
   let busy = $state(false);
@@ -41,6 +47,8 @@
     try {
       const r = /** @type {any} */ (await api.get(`${base}/versions/${v}`));
       layoutText = JSON.stringify(r.version.layout, null, 2);
+      // A version's own sample data fills the data editor; one without keeps what is there.
+      if (r.version.sampleData) { dataText = JSON.stringify(r.version.sampleData, null, 2); hasSample = true; } else hasSample = false;
       editingFrom = v;
       problems = [];
     } catch (e) { toasts.error(e); }
@@ -66,11 +74,26 @@
     try { await api.download(`/services/${sid}/atc-render/preview`, { layout: layout.value, data: data.value ?? {} }, `${id}-preview.pdf`); problems = []; SAMPLES.set(`${sid}/${id}`, dataText); }
     catch (e) { show(e); } finally { busy = false; }
   }
+  /** The stored version as the service renders it: with its own sample data, nothing taken from the editor. */
+  async function previewStored() {
+    const v = editingFrom ?? x?.latestVersion;
+    busy = true;
+    try { await api.download(`${base}/preview`, { version: v }, `${id}-v${v}-preview.pdf`); } catch (e) { show(e); } finally { busy = false; }
+  }
+  let pageNumbersOpen = $state(false);
+  /** @param {Record<string, unknown>|null} pageNumbers */
+  function applyPageNumbers(pageNumbers) {
+    const next = { ...layout.value };
+    if (pageNumbers) next.pageNumbers = pageNumbers; else delete next.pageNumbers;
+    layoutText = JSON.stringify(next, null, 2);
+    pageNumbersOpen = false;
+  }
   /** @type {'publish'|'delete'|null} */ let confirm = $state(null);
   async function publish() {
     busy = true;
     try {
-      const r = /** @type {any} */ (await api.post(`${base}/versions`, { layout: layout.value, ...(note.trim() ? { note: note.trim() } : {}) }));
+      const sample = keepSample && data.value && Object.keys(data.value).length ? { sampleData: data.value } : {};
+      const r = /** @type {any} */ (await api.post(`${base}/versions`, { layout: layout.value, ...(note.trim() ? { note: note.trim() } : {}), ...sample }));
       toasts.ok(t('rd.published', { n: r.version.version }));
       editingFrom = r.version.version; note = ''; problems = []; confirm = null;
       await res.load();
@@ -101,6 +124,8 @@
     {#if x && session.isAdmin}
       <button class="btn" onclick={() => { confirm = 'publish'; }} disabled={busy || !valid}><Icon name="upload" size={16} /><span class="hide-m"> {t('rd.publish')}</span></button>
       <RowMenu label={t('common.actions')} items={[
+        { label: t('rd.previewStored'), icon: 'download', run: previewStored },
+        { label: t('rd.pageNumbers'), icon: 'settings', run: () => { pageNumbersOpen = true; } },
         { label: t('rd.queue'), icon: 'clock', run: () => { queueOpen = true; } },
         { label: t('rd.edit'), icon: 'settings', run: () => { editOpen = true; } },
         { label: t('rd.delete'), icon: 'trash', danger: true, run: () => { confirm = 'delete'; } },
@@ -123,6 +148,7 @@
           <div class="field"><FieldLabel for="rd-data" help={t('help.rd.data')}>{t('rd.data')}</FieldLabel>
             <textarea id="rd-data" class="textarea mono" rows="6" bind:value={dataText} spellcheck="false" aria-invalid={data.error ? 'true' : undefined}></textarea>
             {#if data.error}<span class="error">{t('rd.invalidJson', { msg: data.error })}</span>{/if}</div>
+          {#if session.isAdmin}<div class="field"><span class="small field-label">{t('rd.keepSample')}<HelpTip text={t('help.rd.keepSample')} /></span><Switch checked={keepSample} label={t('rd.keepSample')} onchange={(next) => { keepSample = next; }} /><span class="hint">{t(hasSample ? 'rd.sampleLoaded' : 'rd.sampleHint')}</span></div>{/if}
           {#if session.isAdmin}<div class="field"><FieldLabel for="rd-note" help={t('help.rd.note')}>{t('rd.note')}</FieldLabel><input id="rd-note" class="input" bind:value={note} maxlength="500" /><span class="hint">{t('rd.noteHint')}</span></div>{/if}
           {#if problems.length}
             <div class="problems" role="alert">
@@ -153,6 +179,7 @@
 </Page>
 
 <TemplateForm open={editOpen} initial={x} {busy} onsubmit={describe} onclose={() => { editOpen = false; }} />
+<PageNumbersForm open={pageNumbersOpen} current={layout.value?.pageNumbers ?? null} onsubmit={applyPageNumbers} onclose={() => { pageNumbersOpen = false; }} />
 <RenderForm open={queueOpen} template={id} version={x?.latestVersion ?? 1} dataText={dataText} {busy} onsubmit={queue} onclose={() => { queueOpen = false; }} />
 <Confirm open={confirm === 'publish'} title={t('rd.publish')} message={t('rd.publishDesc', { n: (x?.latestVersion ?? 0) + 1 })} confirmLabel={t('rd.publish')} {busy} onconfirm={publish} oncancel={() => { confirm = null; }} />
 <Confirm open={confirm === 'delete'} title={t('rd.delete')} message={t('rd.deleteDesc')} danger typeWord={x?.name} confirmLabel={t('common.delete')} {busy} onconfirm={remove} oncancel={() => { confirm = null; }} />
@@ -161,6 +188,7 @@
   .layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }
   @media (min-width: 1101px) { .layout.two { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); } }
   .editor { font-size: .8rem; line-height: 1.45; }
+  .field-label { font-weight: 550; color: var(--text-2); }
   .no-margin { margin: 0; }
   .note { max-width: 200px; }
   .right { text-align: right; }

@@ -19,6 +19,7 @@
   import KeyEditor from './KeyEditor.svelte';
   import ImportDialog from './ImportDialog.svelte';
   import ExportDialog from './ExportDialog.svelte';
+  import ReleaseDiff from './ReleaseDiff.svelte';
   import { api, ApiError } from '#lib/client/api.js';
   import { Resource } from '#lib/client/resource.svelte.js';
   import { goto } from '$app/navigation';
@@ -36,6 +37,10 @@
   const base = $derived(`/services/${sid}/atc-content/namespaces/${encodeURIComponent(id)}`);
   const res = new Resource(() => api.get(base));
   const ns = $derived(/** @type {any} */ (res.data)?.namespace);
+  // Optional wiring of the service (machine translation) shows up in its capability list; asked once per page, not polled.
+  const info = new Resource(() => api.get(`/services/${sid}/atc-content/info`));
+  $effect(() => { info.load(); });
+  const canMt = $derived(Array.isArray(/** @type {any} */ (info.data)?.capabilities) && /** @type {any} */ (info.data).capabilities.includes('machine-translation'));
 
   // ---- keys (search + missing filter in the URL, cursor paging)
   let q = $state(route.url.searchParams.get('q') ?? '');
@@ -88,7 +93,7 @@
   const reloadAll = () => Promise.all([res.load(), loadKeys(), loadReleases(null)]);
 
   // ---- actions
-  /** @type {'delete'|'publish'|'rollback'|'restore'|'deleteLocale'|'makeDefault'|'deleteKey'|null} */ let confirm = $state(null);
+  /** @type {'delete'|'publish'|'rollback'|'restore'|'deleteLocale'|'makeDefault'|'deleteKey'|'mt'|null} */ let confirm = $state(null);
   /** @type {any} */ let target = $state(null);
   let busy = $state(false);
   /** @param {() => Promise<unknown>} fn @param {string|null} ok */
@@ -139,12 +144,35 @@
 
   let importOpen = $state(false);
   /** @type {any} */ let report = $state(null);
-  /** @param {string} locale @param {object} strings */
-  async function runImport(locale, strings) {
+  /** @param {string} locale @param {object} strings @param {'merge'|'replace'} mode @param {boolean} dryRun a dry run reports what would change and stores nothing */
+  async function runImport(locale, strings, mode, dryRun) {
     busy = true;
-    try { report = await api.post(`${base}/import`, { locale, strings }); toasts.ok(t('ct.importDone', { a: report.added, u: report.updated, s: report.unchanged, i: report.invalidCount })); await Promise.all([res.load(), loadKeys()]); }
+    try {
+      report = await api.post(`${base}/import${dryRun ? '?dryRun=true' : ''}`, { locale, strings, mode });
+      if (dryRun) toasts.info(t('ct.dryRunDone', { a: report.added, u: report.updated, r: report.removed }));
+      else { toasts.ok(t('ct.importDone', { a: report.added, u: report.updated, s: report.unchanged, i: report.invalidCount })); await Promise.all([res.load(), loadKeys()]); }
+    }
     catch (err) { toasts.error(err); } finally { busy = false; }
   }
+  let diffOpen = $state(false);
+
+  /** Reload the open key and the lists after a change made from the editor. */
+  async function refreshKey() {
+    if (!keyEntry) return;
+    keyEntry = /** @type {any} */ (await api.get(`${base}/keys/${encodeURIComponent(keyEntry.key)}`)).key;
+    await Promise.all([loadKeys(), res.load()]);
+  }
+  /** @param {string} locale @param {string|null} assignee */
+  const assign = (locale, assignee) => run(async () => { await api.patch(`${base}/reviews/${encodeURIComponent(`${keyEntry.key}:${locale}`)}`, { assignee }); await refreshKey(); }, t(assignee ? 'ct.assigned' : 'ct.unassigned', { l: locale, a: assignee ?? '' }));
+  /** @type {string|null} */ let mtLocale = $state(null);
+  /** Machine translation stores a pending value (origin mt); an existing value needs overwrite. */
+  const translate = () => run(async () => {
+    const locale = /** @type {string} */ (mtLocale);
+    const r = /** @type {any} */ (await api.post(`${base}/keys/${encodeURIComponent(keyEntry.key)}/mt`, { target: locale, ...(keyEntry.values[locale] ? { overwrite: true } : {}) }));
+    toasts.ok(t(`ct.mtDone.${r.result}`, { l: locale }));
+    mtLocale = null;
+    await refreshKey();
+  }, null);
   let exportOpen = $state(false);
 
   /** @param {any} k */
@@ -213,6 +241,7 @@
         </Panel>
 
         <Panel title={t('ct.releases')} flush>
+          {#snippet aside()}{#if releases.length > 1}<button class="btn sm" onclick={() => { diffOpen = true; }}><Icon name="activity" size={14} /> {t('ct.diff')}</button>{/if}{/snippet}
           {#if !releases.length}<Empty icon="history" title={t('ct.noReleases')} desc={t('ct.noReleasesDesc')} />
           {:else}
             <div class="table-wrap"><table class="table">
@@ -270,14 +299,16 @@
 
 <NamespaceForm open={editOpen} initial={ns} {busy} onsubmit={saveNamespace} onclose={() => { editOpen = false; }} />
 <LocaleForm open={localeOpen} {ns} locale={localeTarget} {busy} onsubmit={saveLocale} onclose={() => { localeOpen = false; localeTarget = null; }} />
-<KeyEditor open={keyOpen} {ns} entry={keyEntry} {busy} onsubmit={saveKey} onreview={session.isAdmin ? reviewValue : undefined} ondelete={session.isAdmin ? () => { target = keyEntry; confirm = 'deleteKey'; } : undefined} onclose={() => { keyOpen = false; keyEntry = null; }} />
+<KeyEditor open={keyOpen} {sid} {base} {ns} entry={keyEntry} {busy} admin={session.isAdmin} {canMt} onsubmit={saveKey} onassign={session.isAdmin ? assign : undefined} onmt={session.isAdmin ? (l) => { mtLocale = l; confirm = 'mt'; } : undefined} onreview={session.isAdmin ? reviewValue : undefined} ondelete={session.isAdmin ? () => { target = keyEntry; confirm = 'deleteKey'; } : undefined} onclose={() => { keyOpen = false; keyEntry = null; }} />
 <ImportDialog open={importOpen} {ns} {busy} {report} onsubmit={runImport} onclose={() => { importOpen = false; report = null; }} />
+<ReleaseDiff open={diffOpen} {base} {releases} onclose={() => { diffOpen = false; }} />
 <ExportDialog open={exportOpen} {sid} {ns} onclose={() => { exportOpen = false; }} />
 <Confirm open={confirm === 'publish'} title={t('ct.publish')} message={t('ct.publishDesc', { n: nextRelease })} confirmLabel={t('ct.publish')} {busy} onconfirm={publish} oncancel={() => { confirm = null; }} />
 <Confirm open={confirm === 'rollback'} title={t('ct.rollback')} message={t('ct.rollbackDesc', { r: target?.number ?? '' })} confirmLabel={t('ct.rollback')} {busy} onconfirm={() => rollback(false)} oncancel={() => { confirm = null; target = null; }} />
 <Confirm open={confirm === 'restore'} title={t('ct.rollbackRestore')} message={t('ct.rollbackRestoreDesc', { r: target?.number ?? '' })} danger confirmLabel={t('ct.rollbackRestore')} {busy} onconfirm={() => rollback(true)} oncancel={() => { confirm = null; target = null; }} />
 <Confirm open={confirm === 'makeDefault'} title={t('ct.makeDefault')} message={t('ct.makeDefaultDesc', { l: target?.locale ?? '' })} confirmLabel={t('ct.makeDefault')} {busy} onconfirm={() => run(async () => { await api.patch(base, { defaultLocale: target.locale }); await reloadAll(); }, t('ct.updated'))} oncancel={() => { confirm = null; target = null; }} />
 <Confirm open={confirm === 'deleteLocale'} title={t('ct.deleteLocale')} message={t('ct.deleteLocaleDesc', { l: target?.locale ?? '' })} danger typeWord={target?.locale} confirmLabel={t('common.delete')} {busy} onconfirm={() => run(async () => { await api.delete(`${base}/locales/${encodeURIComponent(target.locale)}`); if (missing === target.locale) missing = ''; await reloadAll(); }, t('ct.localeDeleted', { l: target?.locale ?? '' }))} oncancel={() => { confirm = null; target = null; }} />
+<Confirm open={confirm === 'mt'} title={t('ct.mt')} message={t(keyEntry?.values?.[mtLocale ?? ''] ? 'ct.mtOverwriteDesc' : 'ct.mtDesc', { l: mtLocale ?? '' })} confirmLabel={t('ct.mt')} {busy} onconfirm={translate} oncancel={() => { confirm = null; mtLocale = null; }} />
 <Confirm open={confirm === 'deleteKey'} title={t('ct.deleteKey')} message={t('ct.deleteKeyDesc', { key: target?.key ?? '' })} danger typeWord={target?.key} confirmLabel={t('common.delete')} {busy} onconfirm={deleteKey} oncancel={() => { confirm = null; target = null; }} />
 <Confirm open={confirm === 'delete'} title={t('ct.delete')} message={t('ct.deleteDesc')} danger typeWord={ns?.name} confirmLabel={t('common.delete')} {busy} onconfirm={() => run(async () => { await api.delete(base); goto(`/atc-content/${sid}`); }, t('ct.deleted'))} oncancel={() => { confirm = null; }} />
 

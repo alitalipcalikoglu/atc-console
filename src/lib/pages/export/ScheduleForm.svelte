@@ -1,0 +1,81 @@
+<script>
+  import { FormValidation } from '#lib/client/validation.js';
+  /** Create or edit a recurring export: name, cron (UTC), source, output options, the source's filters, completion e-mail and the enabled switch. */
+  import { untrack } from 'svelte';
+  import FieldLabel from '#lib/components/FieldLabel.svelte';
+  import HelpTip from '#lib/components/HelpTip.svelte';
+  import Switch from '#lib/components/Switch.svelte';
+  import Dialog from '#lib/components/Dialog.svelte';
+  import ExportFilters from './ExportFilters.svelte';
+  import ExportOutput from './ExportOutput.svelte';
+  import { ExportOptions } from '#lib/client/export-options.js';
+  import { useSession } from '#lib/client/session.svelte.js';
+  import { t } from '#lib/client/i18n.svelte.js';
+  const session = useSession();
+  /** @type {{ open: boolean, sources: any[], initial?: any, busy?: boolean, onsubmit: (body: Record<string, unknown>) => void, onclose: () => void }} */
+  let { open, sources, initial = null, busy = false, onsubmit, onclose } = $props();
+  const PRESETS = ['@hourly', '@daily', '@weekly', '@monthly'];
+  /** @type {HTMLFormElement|undefined} */
+  let formEl = $state();
+  let name = $state('');
+  let cron = $state('0 6 * * *');
+  let enabled = $state(true);
+  let source = $state('');
+  let format = $state('csv');
+  /** @type {Record<string, string>} */ let filters = $state({});
+  /** @type {Record<string, string>} */ let picked = $state({});
+  let compress = $state(false);
+  let bom = $state(false);
+  let delimiter = $state(',');
+  let email = $state('');
+  $effect(() => {
+    if (!open) return;
+    untrack(() => {
+      name = initial?.name ?? ''; cron = initial?.cron ?? '0 6 * * *'; enabled = initial?.enabled ?? true; source = initial?.source ?? sources[0]?.id ?? '';
+      ({ format, picked, compress, bom, delimiter } = ExportOptions.state(initial));
+      filters = { ...(initial?.filters ?? {}) }; email = initial?.notifyEmail ?? '';
+    });
+  });
+  const spec = $derived(sources.find((s) => s.id === source));
+  const missing = $derived(Object.entries(spec?.filters ?? {}).some(([n, f]) => /** @type {any} */ (f).required && !(filters[n] ?? '').trim()));
+  /** @param {string} id */
+  function pickSource(id) { source = id; filters = {}; picked = {}; if (!(sources.find((s) => s.id === id)?.formats ?? ['csv']).includes(format)) format = 'csv'; }
+  function submit() {
+    const f = Object.fromEntries(Object.entries(filters).map(([k, v]) => [k, v.trim()]).filter(([, v]) => v));
+    const update = initial !== null;
+    onsubmit({
+      cron: cron.trim(), source, enabled, filters: f,
+      ...ExportOptions.body({ format, columns: spec?.columns ?? [], picked, compress, bom, delimiter }, update),
+      ...(name.trim() ? { name: name.trim() } : update ? { name: null } : {}),
+      ...(email.trim() ? { notifyEmail: email.trim() } : update ? { notifyEmail: null } : {}),
+    });
+  }
+</script>
+
+<Dialog help={t('help.dialog.schedule')} {open} title={initial ? t('ex.editSchedule') : t('ex.createSchedule')} {onclose}>
+  <form {@attach FormValidation.attach} bind:this={formEl} class="stack" onsubmit={(e) => { e.preventDefault(); submit(); }}>
+    {#if !sources.length}<p class="small muted">{t('ex.noSources')}</p>{:else}
+      <div class="field"><FieldLabel for="sf-name" help={t('help.ex.scheduleName')}>{t('ex.name')} <span class="faint">({t('common.optional')})</span></FieldLabel><input id="sf-name" class="input" bind:value={name} maxlength="100" /></div>
+      <div class="field"><FieldLabel for="sf-cron" help={t('help.ex.cron')}>{t('ex.cron')}</FieldLabel>
+        <input id="sf-cron" class="input mono" bind:value={cron} required maxlength="100" placeholder="0 6 * * *" />
+        <span class="row wrap presets">{#each PRESETS as p (p)}<button type="button" class="btn sm ghost mono" onclick={() => { cron = p; }}>{p}</button>{/each}</span>
+        <span class="hint">{t('ex.cronHint')}</span></div>
+      <div class="field"><span class="small field-label">{t('ex.enabled')}<HelpTip text={t('help.ex.enabled')} /></span><Switch checked={enabled} label={t('ex.enabled')} onchange={(next) => { enabled = next; }} /></div>
+      <div class="field"><FieldLabel for="sf-source" help={t('help.ex.source')}>{t('ex.source')}</FieldLabel>
+        <select id="sf-source" class="select" value={source} onchange={(e) => pickSource(/** @type {HTMLSelectElement} */ (e.currentTarget).value)}>{#each sources as s (s.id)}<option value={s.id}>{s.label} ({s.id}){s.personal ? ` · ${t('ex.personal')}` : ''}</option>{/each}</select></div>
+      <ExportOutput {spec} bind:format bind:picked bind:compress bind:bom bind:delimiter prefix="sf" />
+      <ExportFilters {spec} bind:filters prefix="sf" />
+      <div class="field"><FieldLabel for="sf-email" help={t('help.ex.email')}>{t('ex.notifyEmail')}</FieldLabel><input id="sf-email" class="input" type="email" bind:value={email} maxlength="254" placeholder="ops@example.com" /><span class="hint">{t('ex.notifyHint')}</span></div>
+    {/if}
+    <button type="submit" class="sr-only">ok</button>
+  </form>
+  {#snippet footer()}
+    <button class="btn" onclick={onclose} disabled={busy}>{t('common.cancel')}</button>
+    <button class="btn primary" onclick={() => formEl?.requestSubmit()} disabled={busy || !session.isAdmin || !source || missing || !cron.trim()}>{initial ? t('common.save') : t('ex.createSchedule')}</button>
+  {/snippet}
+</Dialog>
+
+<style>
+  .field-label { font-weight: 550; color: var(--text-2); }
+  .presets { gap: 6px; }
+</style>

@@ -17,6 +17,7 @@
   import AutoRefresh from '#lib/components/AutoRefresh.svelte';
   import PollStats from '#lib/components/PollStats.svelte';
   import ExportForm from './ExportForm.svelte';
+  import { ExportOptions } from '#lib/client/export-options.js';
   import { poller } from '#lib/client/poller.svelte.js';
   import { api } from '#lib/client/api.js';
   import { Resource } from '#lib/client/resource.svelte.js';
@@ -36,10 +37,12 @@
   const base = $derived(`/services/${sid}/atc-export`);
   let status = $state(route.url.searchParams.get('status') ?? '');
   let source = $state(route.url.searchParams.get('source') ?? '');
+  /** Only the jobs one schedule created (`?schedule=<id>`). */
+  let schedule = $state(route.url.searchParams.get('schedule') ?? '');
   /** @type {any[]} */ let items = $state([]);
   /** @type {string|null} */ let cursor = $state(null);
   let more = $state(false);
-  const qs = (/** @type {string|null} */ c) => { const p = new URLSearchParams({ limit: '50' }); if (status) p.set('status', status); if (source) p.set('source', source); if (c) p.set('cursor', c); return p.toString(); };
+  const qs = (/** @type {string|null} */ c) => { const p = new URLSearchParams({ limit: '50' }); if (status) p.set('status', status); if (source) p.set('source', source); if (schedule) p.set('scheduleId', schedule); if (c) p.set('cursor', c); return p.toString(); };
   const list = new Resource(async () => {
     const r = /** @type {{ items: any[], nextCursor: string|null }} */ (await api.get(`${base}/exports?${qs(null)}`));
     items = r.items; cursor = r.nextCursor; return r;
@@ -48,7 +51,7 @@
   const sources = new Resource(() => api.get(`${base}/sources`));
   $effect(() => service.subscribe(() => Promise.all([list.load(), stats.load()])));
   // React to the two filters only; the URL update and the load must not become dependencies.
-  $effect(() => { const q = { status, source }; untrack(() => { Navigation.replaceQuery(route.url, q); list.load(); }); });
+  $effect(() => { const q = { status, source, schedule }; untrack(() => { Navigation.replaceQuery(route.url, q); list.load(); }); });
   $effect(() => { stats.load(); sources.load(); });
   const refreshNow = () => service.trigger();
   async function loadMore() {
@@ -74,6 +77,7 @@
 <Page help={t('help.page.export')} docs={sid} title={svc?.label ?? t('ex.title')} desc={t('ex.desc')}>
   {#snippet actions()}
     <AutoRefresh {sid} />
+    <a class="btn" href="/atc-export/{sid}/schedules" aria-label={t('ex.schedules')} title={t('ex.schedules')}><Icon name="clock" size={16} /><span class="hide-m"> {t('ex.schedules')}</span></a>
     {#if session.isAdmin}<button class="btn primary" onclick={() => { createOpen = true; }} aria-label={t('ex.create')} title={t('ex.create')}><Icon name="plus" size={16} /><span class="hide-m"> {t('ex.create')}</span></button>{/if}
     <button class="btn icon" onclick={refreshNow} disabled={service.inFlight} aria-label={t('common.refresh')}><Icon name="refresh" size={16} /></button>
   {/snippet}
@@ -89,6 +93,7 @@
 
   <Panel title={t('ex.exports')} flush>
     {#snippet aside()}
+      {#if schedule}<span class="badge plain">{t('ex.fromSchedule')} <button type="button" class="chip-x" aria-label={t('ex.clearSchedule')} title={t('ex.clearSchedule')} onclick={() => { schedule = ''; }}><Icon name="x" size={12} /></button></span>{/if}
       <select id="ex-status" class="select auto" bind:value={status} aria-label={t('ex.status')}><option value="">{t('ex.allStatuses')}</option>{#each STATUSES as s (s)}<option value={s}>{t(`ex.status.${s}`)}</option>{/each}</select><HelpTip text={t('help.ex.statusFilter')} for="ex-status" />
       <select id="ex-source" class="select auto" bind:value={source} aria-label={t('ex.source')}><option value="">{t('ex.allSources')}</option>{#each srcList as s (s.id)}<option value={s.id}>{s.label}</option>{/each}</select><HelpTip text={t('help.ex.sourceFilter')} for="ex-source" />
     {/snippet}
@@ -104,7 +109,7 @@
               {#snippet primary()}{labelOf(x.source)}<div class="xs faint mono">{x.id.slice(-12)}</div>{/snippet}
               <td><span class="row wrap tight"><StatusBadge status={x.status} label={t(`ex.status.${x.status}`)} />{#if x.cancelRequested}<span class="xs faint">{t('ex.cancelRequested')}</span>{/if}</span></td>
               <td class="small nowrap">{fmt.int(x.progress.rows)} {t('ex.rows').toLowerCase()} · {fmt.bytes(x.progress.bytes)}</td>
-              <td class="hide-m"><span class="badge plain">{x.format}</span></td>
+              <td class="hide-m"><span class="badge plain">{ExportOptions.summary(x)}</span></td>
               <td class="hide-m small"><Time value={x.createdAt} /></td>
               <td class="hide-m small">{#if x.finishedAt}<Time value={x.finishedAt} />{:else}–{/if}</td>
             </LinkRow>
@@ -122,4 +127,5 @@
   .stat-row { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); margin-bottom: 20px; }
   .select.auto { width: auto; }
   .tight { gap: 6px; }
+  .chip-x { background: none; border: 0; padding: 0 0 0 2px; cursor: pointer; color: inherit; display: inline-flex; vertical-align: middle; }
 </style>

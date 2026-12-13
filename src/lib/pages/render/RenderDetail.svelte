@@ -39,7 +39,7 @@
     <!-- Streamed through the console's relay; the browser never talks to the render service. -->
     {#if downloadable}<a class="btn primary" href="/api/services/{encodeURIComponent(sid)}/atc-render/renders/{encodeURIComponent(id)}/pdf" download={j.filename}><Icon name="download" size={16} /><span class="hide-m"> {t('rd.downloadPdf')}</span></a>{/if}
     {#if j?.status === 'succeeded' && j.result?.url && session.isAdmin}<a class="btn" href={j.result.url} target="_blank" rel="noopener"><Icon name="image" size={16} /><span class="hide-m"> {t('rd.openInMedia')}</span></a>{/if}
-    {#if j?.status === 'queued' && session.isAdmin}<button class="btn danger" onclick={() => { confirm = true; }} disabled={busy}><Icon name="x" size={16} /><span class="hide-m"> {t('rd.cancelJob')}</span></button>{/if}
+    {#if (j?.status === 'queued' || j?.status === 'running') && session.isAdmin}<button class="btn danger" onclick={() => { confirm = true; }} disabled={busy}><Icon name="x" size={16} /><span class="hide-m"> {t('rd.cancelJob')}</span></button>{/if}
     <button class="btn icon" onclick={() => res.load()} aria-label={t('common.refresh')}><Icon name="refresh" size={16} /></button>
   {/snippet}
   {#if res.error}<ErrorBox error={res.error} onretry={() => res.load()} boxed />
@@ -49,6 +49,7 @@
       <div class="card"><div class="card-body">
         <div class="row wrap head-row">
           <StatusBadge status={j.status} label={t(`rd.status.${j.status}`)} />
+          {#if j.pdfa}<StatusBadge status="pdfa" />{/if}
           <span class="mono xs faint">{j.id}</span>
         </div>
         {#if j.error}<p class="small danger-text no-margin"><strong>{j.error.code}</strong> · {j.error.message}</p>{/if}
@@ -76,7 +77,7 @@
   {/if}
 </Page>
 
-<Confirm open={confirm} title={t('rd.cancelJob')} message={t('rd.cancelJobDesc')} danger confirmLabel={t('rd.cancelJob')} {busy} onconfirm={cancel} oncancel={() => { confirm = false; }} />
+<Confirm open={confirm} title={t('rd.cancelJob')} message={t(j?.status === 'running' ? 'rd.cancelRunningDesc' : 'rd.cancelJobDesc')} danger confirmLabel={t('rd.cancelJob')} {busy} onconfirm={cancel} oncancel={() => { confirm = false; }} />
 
 <style>
   .head-row { margin-bottom: 8px; }

@@ -10,6 +10,7 @@
   import ErrorBox from '#lib/components/ErrorBox.svelte';
   import Time from '#lib/components/Time.svelte';
   import StatusBadge from '#lib/components/StatusBadge.svelte';
+  import LoadMore from '#lib/components/LoadMore.svelte';
   import ServiceTabs from '#lib/components/ServiceTabs.svelte';
   import AutoRefresh from '#lib/components/AutoRefresh.svelte';
   import PollStats from '#lib/components/PollStats.svelte';
@@ -28,12 +29,23 @@
   let { sid } = $props();
   const service = $derived(poller.for(sid));
   const fmt = $derived(new Fmt(i18n.lang));
-  const list = new Resource(() => api.get(`/services/${sid}/atc-content/namespaces`));
+  const PAGE = 200;
+  /** @type {any[]} */ let items = $state([]);
+  /** @type {string|null} */ let cursor = $state(null);
+  let more = $state(false);
+  const list = new Resource(async () => {
+    const r = /** @type {{ items: any[], nextCursor: string|null }} */ (await api.get(`/services/${sid}/atc-content/namespaces?limit=${PAGE}`));
+    items = r.items; cursor = r.nextCursor; return r;
+  });
+  async function loadMore() {
+    more = true;
+    try { const r = /** @type {{ items: any[], nextCursor: string|null }} */ (await api.get(`/services/${sid}/atc-content/namespaces?limit=${PAGE}&cursor=${encodeURIComponent(String(cursor))}`)); items = [...items, ...r.items]; cursor = r.nextCursor; }
+    catch (e) { toasts.error(e); } finally { more = false; }
+  }
   const stats = new Resource(() => api.get(`/services/${sid}/atc-content/stats`));
   $effect(() => service.subscribe(() => Promise.all([list.load(), stats.load()])));
   $effect(() => { list.load(); stats.load(); });
   const refreshNow = () => service.trigger();
-  const items = $derived(/** @type {any[]} */ (/** @type {any} */ (list.data)?.items ?? []));
   const st = $derived(/** @type {any} */ (stats.data));
   const missingOf = (/** @type {any} */ n) => Object.values(/** @type {Record<string, number>} */ (n.missing)).reduce((a, b) => a + b, 0);
   const svc = $derived(services.get(sid));
@@ -50,6 +62,7 @@
 <Page help={t('help.page.content')} docs={sid} title={svc?.label ?? t('ct.title')} desc={t('ct.desc')}>
   {#snippet actions()}
     <AutoRefresh {sid} />
+    <a class="btn" href="/atc-content/{sid}/reviews" aria-label={t('ct.reviews')} title={t('ct.reviews')}><Icon name="check" size={16} /><span class="hide-m"> {t('ct.reviews')}</span></a>
     {#if session.isAdmin}<button class="btn primary" onclick={() => { createOpen = true; }} aria-label={t('ct.create')} title={t('ct.create')}><Icon name="plus" size={16} /><span class="hide-m"> {t('ct.create')}</span></button>{/if}
     <button class="btn icon" onclick={refreshNow} disabled={service.inFlight} aria-label={t('common.refresh')}><Icon name="refresh" size={16} /></button>
   {/snippet}
@@ -83,6 +96,7 @@
           {/each}
         </tbody>
       </table></div>
+      <LoadMore {cursor} busy={more} onmore={loadMore} />
     {/if}
   </Panel>
 </Page>
