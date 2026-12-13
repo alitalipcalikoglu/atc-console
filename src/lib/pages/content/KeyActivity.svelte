@@ -114,7 +114,7 @@
     {#if admin}
       <form {@attach FormValidation.attach} bind:this={formEl} class="stack" onsubmit={(e) => { e.preventDefault(); void addComment(); }}>
         <div class="field"><FieldLabel for="ka-text" help={t('help.ct.commentText')}>{t('ct.commentText')}</FieldLabel><textarea id="ka-text" class="textarea" rows="2" bind:value={text} maxlength="2000" required></textarea></div>
-        <div class="field"><FieldLabel for="ka-media" help={t('help.ct.commentMedia')}>{t('ct.commentMedia')} <span class="faint">({t('common.optional')})</span></FieldLabel><input id="ka-media" class="input mono" bind:value={mediaId} maxlength="128" pattern={'[A-Za-z0-9][A-Za-z0-9_-]{0,127}'} placeholder="file_…" /></div>
+        <div class="field"><FieldLabel for="ka-media" help={t('help.ct.commentMedia')}>{t('ct.commentMedia')} <span class="faint">({t('common.optional')})</span></FieldLabel><input id="ka-media" class="input mono" bind:value={mediaId} maxlength="128" pattern={'[A-Za-z0-9][A-Za-z0-9_\\-]{0,127}'} placeholder="file_…" /></div>
         <div><button type="submit" class="btn sm primary" disabled={saving || !text.trim()}>{t('ct.addComment')}</button></div>
       </form>
     {/if}

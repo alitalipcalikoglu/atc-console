@@ -26,6 +26,14 @@ From a template page, ⋯ → **Queue render** opens a dialog: file name (option
 
 The job page shows state, pages, size, where the PDF lives, template and version, times and the error of a failed job. App bar: **Download PDF** (admin; streamed through `GET /api/services/<sid>/atc-render/renders/<id>/pdf`, an attachment, sandboxed, never cached), **Open in media** for stored jobs (the short-lived signed link), **Cancel job** (admin, confirmation) while the job is still queued; a running job finishes. **Audit** opens the audit events about the job.
 
+## Cancel, PDF/A, sample data and page numbers (v1.40)
+
+- A **queued or running** render job can be cancelled from its page (confirmation); a running render is stopped at once and no file is stored.
+- The render form has a **PDF/A** switch; the job page shows a PDF/A badge.
+- Every published version can carry **sample data**: the data editor of the template page is filled from the loaded version, and **Save data as sample** stores the editor content with the next version. **Preview stored version** (⋯) renders the stored version with its sample data through the console without storing anything.
+- Console log: `atc-render.job.cancel`, `atc-render.template.preview`.
+- **Page numbers** (⋯) edits the layout's `pageNumbers`: style (digits, roman, letters), first number, a format with `{n}` and `{total}`, capitals. It only changes the layout text until the version is published.
+
 ## Fonts
 
 The Render page lists the font families the service loaded from `FONTS_DIR` plus the built-in default (`dejavu`); a layout names one in `page.font`. Adding a family means dropping a TrueType file on the render host; the console only shows what is there.

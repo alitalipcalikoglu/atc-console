@@ -19,7 +19,7 @@ Walkthroughs for every feature of the admin console. Screens are described as th
 | [Operating flags](flags.md) | Creating flags, switching per environment, rollouts and rules, evaluating for a user, history |
 | [Operating the scheduler](scheduler.md) | Creating jobs with a cron preview, target keys, running now, reading runs and attempts, pausing, cancelling |
 | [Operating webhooks](webhook-out.md) | Subscriptions and their one-time secret, test events, rotation, replay, deliveries and redelivery |
-| [Searching from the console](search.md) | Indexes, the search page with facets and highlights, documents, clearing and deleting |
+| [Searching from the console](search.md) | Indexes, the search page with facets and highlights, typo tolerance, synonyms, stop-words, numeric filters, integrity and optimize |
 | [Rate limits from the console](ratelimit.md) | Policies and windows, decision charts, subject lookup and reset, overrides and blocks |
 | [Geo from the console](geo.md) | IP, phone and distance lookups, the IP database, reference tables, place collections and nearby search |
 | [Queues from the console](queue.md) | Queue depth and settings, browsing messages by state, sending a test message, redriving dead letters, purge and delete |

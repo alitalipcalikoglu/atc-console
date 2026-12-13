@@ -14,6 +14,18 @@ Clicking a result opens the document: id with copy button, URL, tags, attributes
 
 Actions in the app bar: **Edit** (description, weights, facet keys; only changed fields are sent), and under ⋯: **Clear index** (typed confirmation; documents removed, definition kept) and **Delete index** (typed confirmation).
 
+## Tuning an index (v1.40)
+
+The index page has a **Search tuning** panel. The **typo tolerance** switch sets the index default (a search can still override it with the selector next to the sort). **Synonyms** and **Stop-words** open an editor with one entry per line (synonyms: words separated by commas, at least two per group); saving replaces the whole list and asks for confirmation when a list already exists. The **Sync** row shows the content release the index was last built from and how far behind it is.
+
+- A search for `kirmzi` with typo tolerance on is answered as `kirmizi`; the notice above the results says so and offers **Search exactly as typed**.
+- Field queries (`title:kot`, `-tags:eski`) go straight into the search box; an unknown field is a 400 shown as a toast.
+- Numeric ranges: under the search box pick a field, an operator (`>=`, `<=`, `>`, `<`, between, equals) and a value, then **Add filter**; the chip `price=gte:1000` can be removed again.
+- **Browse** (next to Search) lists the documents in order with a cursor and **Load more**, without ranking.
+- Under ⋯: **Check integrity** (the result shows as a status badge on the index card) and **Optimize** (confirmation; merges the full-text segments). Both need an **admin** console key at the search service (`SEARCH_API_KEYS=atc-console:<key>:admin`); with a lesser key the console shows a 502 `UPSTREAM_AUTH`.
+
+Console log: `atc-search.index.synonyms`, `atc-search.index.stopwords`, `atc-search.index.optimize`, `atc-search.index.integrity`.
+
 ## Recorded in the console log
 
 `atc-search.index.create`, `atc-search.index.update` (the patch), `atc-search.index.clear` (removed count), `atc-search.index.delete`, `atc-search.documents.upsert` (count), `atc-search.document.delete` (index in meta).

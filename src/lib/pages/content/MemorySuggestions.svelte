@@ -7,8 +7,8 @@
   import Icon from '#lib/components/Icon.svelte';
   import { api } from '#lib/client/api.js';
   import { t } from '#lib/client/i18n.svelte.js';
-  /** @type {{ sid: string, source: string, target: string, text: string, onuse: (value: string) => void }} */
-  let { sid, source, target, text, onuse } = $props();
+  /** @type {{ sid: string, source: string, target: string, text: string, self?: string, onuse: (value: string) => void }} `self` is the `namespace/key` being edited, left out of its own suggestions */
+  let { sid, source, target, text, self = '', onuse } = $props();
   let open = $state(false);
   let busy = $state(false);
   /** @type {any[]|null} */ let items = $state(null);
@@ -17,7 +17,7 @@
     open = true; busy = true; error = null;
     try {
       const r = /** @type {any} */ (await api.get(`/services/${sid}/atc-content/tm?${new URLSearchParams({ q: text.trim().slice(0, 500), source, target })}`));
-      items = r.items;
+      items = r.items.filter((/** @type {any} */ m) => `${m.namespace}/${m.key}` !== self);
     } catch (e) { error = e; items = null; } finally { busy = false; }
   }
 </script>

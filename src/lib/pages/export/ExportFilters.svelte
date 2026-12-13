@@ -6,7 +6,7 @@
   let { spec, filters = $bindable({}), prefix = 'xf' } = $props();
   const fields = $derived(/** @type {[string, any][]} */ (Object.entries(spec?.filters ?? {})));
   /** `actionPrefix` → `Action prefix`. @param {string} name */
-  const human = (name) => { const s = name.replace(/([A-Z])/g, ' $1').toLowerCase(); return s[0].toUpperCase() + s.slice(1); };
+  const human = (name) => { if (name === 'q') return t('common.search'); const s = name.replace(/([A-Z])/g, ' $1').toLowerCase(); return s[0].toUpperCase() + s.slice(1); };
 </script>
 
 <fieldset class="stack plain">
@@ -24,4 +24,5 @@
   .note { margin-left: 6px; }
   fieldset.plain { border: 0; padding: 0; margin: 0; min-width: 0; }
   .field-label { font-weight: 550; color: var(--text-2); }
+  legend { padding: 0; margin-bottom: 8px; }
 </style>

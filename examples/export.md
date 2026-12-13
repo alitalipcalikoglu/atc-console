@@ -16,6 +16,14 @@ App bar:
 
 An NDJSON export with no rows succeeds without a file; the page says so instead of offering a download.
 
+## Formats, columns and schedules (v1.40)
+
+The export form offers **CSV**, **NDJSON** and **XLSX**, a **Columns** picker (tick the columns, optionally rename the header; none ticked exports all), **Compress (gzip)** for CSV and NDJSON, and for CSV a delimiter and a byte order mark switch. The job page shows the format with its options, the columns, the schedule that created it, and the delivery state of the completion event (`sent` or `failed`) when a completion webhook is configured.
+
+**Schedules** (app bar of the export page) lists recurring exports: cron (UTC; presets `@hourly`, `@daily`, `@weekly`, `@monthly`), next and last run, run count and the last error. Create or edit with the same options as a job, pause or resume from the row menu, delete with the schedule name typed. **Jobs** on a row opens the export list filtered to that schedule.
+
+Console log: `atc-export.schedule.create`, `atc-export.schedule.update`, `atc-export.schedule.delete`.
+
 ## Recorded in the console log
 
 `atc-export.export.create` (source, format, whether an e-mail was requested), `atc-export.export.cancel`, `atc-export.export.retry`, `atc-export.export.download`, `atc-export.export.delete`.

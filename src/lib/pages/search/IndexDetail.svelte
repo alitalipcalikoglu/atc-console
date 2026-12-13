@@ -169,8 +169,8 @@
       </div>
 
       {#if mode === 'search'}
-      <div class="row" style="gap:10px;align-items:stretch">
-        <input id="se-q" class="input grow" type="search" placeholder={t('se.searchPlaceholder')} bind:value={q} aria-label={t('se.search')} /><HelpTip text={t('help.se.query')} for="se-q" />
+      <div class="row wrap" style="gap:10px;align-items:stretch">
+        <input id="se-q" class="input grow" style="flex-basis:220px" type="search" placeholder={t('se.searchPlaceholder')} bind:value={q} aria-label={t('se.search')} /><HelpTip text={t('help.se.query')} for="se-q" />
         <select id="se-sort" class="select" style="width:auto" bind:value={sort} aria-label={t('se.sort')}>{#each ['relevance', 'newest', 'oldest'] as s (s)}<option value={s}>{t(`se.sort.${s}`)}</option>{/each}</select><HelpTip text={t('help.se.sort')} for="se-sort" />
         <select id="se-typo" class="select" style="width:auto" bind:value={typo} aria-label={t('se.typo')}><option value="">{t('se.typo.default')}</option><option value="on">{t('se.typo.on')}</option><option value="off">{t('se.typo.off')}</option></select><HelpTip text={t('help.se.typo')} for="se-typo" />
       </div>

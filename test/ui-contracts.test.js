@@ -70,3 +70,16 @@ test('ui contracts: labels come from the dictionary, not from literals in the ma
   }
   assert.deepEqual(offenders, []);
 });
+
+test('ui contracts: every pattern attribute compiles as a unicode-sets regular expression', () => {
+  // Browsers compile `pattern` with the v flag: an unescaped `-` or other class punctuator makes checkValidity() throw and the form never validates.
+  const offenders = [];
+  for (const f of files) {
+    const src = readFileSync(f, 'utf8');
+    for (const m of src.matchAll(/\bpattern=(?:"([^"{}]+)"|\{'((?:[^'\\]|\\.)*)'\})/g)) {
+      const pattern = m[1] ?? m[2].replace(/\\\\/g, '\\');
+      try { new RegExp(`^(?:${pattern})$`, 'v'); } catch { offenders.push(`${rel(f)}: ${pattern}`); }
+    }
+  }
+  assert.deepEqual(offenders, []);
+});

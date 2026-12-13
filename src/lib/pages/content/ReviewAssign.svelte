@@ -27,7 +27,7 @@
     </dl>
     {#if admin}
       <form {@attach FormValidation.attach} bind:this={formEl} class="stack" onsubmit={(e) => { e.preventDefault(); if (changed) onsubmit(next); }}>
-        <div class="field"><FieldLabel for="rv-assignee" help={t('help.ct.assignee')}>{t('ct.assignee')}</FieldLabel><input id="rv-assignee" class="input" bind:value={assignee} maxlength="64" pattern={'[A-Za-z0-9][A-Za-z0-9._@-]{0,63}'} placeholder="ayse" /><span class="hint">{t('ct.assigneeHint')}</span></div>
+        <div class="field"><FieldLabel for="rv-assignee" help={t('help.ct.assignee')}>{t('ct.assignee')}</FieldLabel><input id="rv-assignee" class="input" bind:value={assignee} maxlength="64" pattern={'[A-Za-z0-9][A-Za-z0-9._@\\-]{0,63}'} placeholder="ayse" /><span class="hint">{t('ct.assigneeHint')}</span></div>
         <button type="submit" class="sr-only">ok</button>
       </form>
     {/if}

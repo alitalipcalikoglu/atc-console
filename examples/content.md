@@ -16,6 +16,18 @@ Values may use ICU messages (`{count, plural, one {# item} other {# items}}`); t
 
 **Releases** lists releases newest first (note, key count, who and when, *rollback of #n*). Per older release (admin): **Roll back to this release** (confirmation; publishes that content as a new release and keeps the draft) and **Roll back and restore draft** (danger confirmation; also replaces the draft, unpublished edits are lost).
 
+## History, comments and review assignment (v1.40)
+
+Opening a key shows **History** (value changes newest first with actor and reason: edit, import, removal, restore, machine translation; filter by locale; **Load more**) and **Comments** (a note and an optional media id of a screenshot; delete asks for confirmation and is allowed for the author or an admin key). Each locale in the review block has an **Assignee** field; clearing it removes the assignment. **Suggestions** under a translation asks the translation memory for similar default texts and their translations (on demand, nothing polls) and **Use** copies one into the field. When the service lists the `machine-translation` capability a **Machine translate** button appears per non-default locale (confirmation; the answer is stored as pending review with the origin shown as a badge).
+
+The **Reviews** page (app bar of the namespace list) lists review items of all namespaces and filters by assignee, state and namespace; a row opens the review to assign it.
+
+**Compare releases** (Releases panel) picks two releases and lists added, removed and changed values; a notice says when the service cut the result short.
+
+Console log: `atc-content.comment.create`, `atc-content.comment.delete`, `atc-content.review.assign`, `atc-content.translation.mt`.
+
+**Import** has a mode: *merge* keeps keys missing from the file, *replace* removes them. **Preview** runs the import as a dry run and lists the keys a replace would remove; the real replace needs the namespace name typed.
+
 ## App bar
 
 - **Publish** (admin, confirmation naming the next release number). When placeholders drifted the service refuses with `UNPUBLISHABLE`; the toast says how many values must be fixed and the *placeholder mismatch* badges in the key table show which.

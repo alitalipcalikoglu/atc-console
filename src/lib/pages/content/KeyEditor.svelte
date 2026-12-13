@@ -58,14 +58,14 @@
           </div>
           {#if onassign}
             <div class="row wrap xs" style="gap:6px">
-              <input id="ck-as-{l}" class="input assignee" bind:value={assignees[l]} maxlength="64" pattern={'[A-Za-z0-9][A-Za-z0-9._@-]{0,63}'} placeholder={t('ct.assignee')} aria-label={t('ct.assignee')} /><HelpTip text={t('help.ct.assignee')} for="ck-as-{l}" />
+              <input id="ck-as-{l}" class="input assignee" bind:value={assignees[l]} maxlength="64" pattern={'[A-Za-z0-9][A-Za-z0-9._@\\-]{0,63}'} placeholder={t('ct.assignee')} aria-label={t('ct.assignee')} /><HelpTip text={t('help.ct.assignee')} for="ck-as-{l}" />
               <button type="button" class="btn sm" onclick={() => onassign(l, (assignees[l] ?? '').trim() || null)} disabled={busy || (assignees[l] ?? '').trim() === (r.assignee ?? '')}>{(assignees[l] ?? '').trim() ? t('ct.assign') : t('ct.unassign')}</button>
             </div>
           {:else if r.assignee}<span class="xs faint">{t('ct.assignedTo', { a: r.assignee })}</span>{/if}
         {/if}
         {#if l !== ns.defaultLocale && (values[ns.defaultLocale] ?? '').trim()}
           <div class="row wrap" style="gap:6px;align-items:flex-start">
-            <MemorySuggestions {sid} source={ns.defaultLocale} target={l} text={values[ns.defaultLocale] ?? ''} onuse={(v) => { values[l] = v; }} />
+            <MemorySuggestions {sid} self={entry ? `${ns.name}/${entry.key}` : ''} source={ns.defaultLocale} target={l} text={values[ns.defaultLocale] ?? ''} onuse={(v) => { values[l] = v; }} />
             {#if entry && canMt && onmt}<button type="button" class="btn sm" onclick={() => onmt(l)} disabled={busy || changed(ns.defaultLocale)}>{t('ct.mt')}</button>{/if}
           </div>
         {/if}</div>
