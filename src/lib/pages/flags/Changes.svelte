@@ -10,6 +10,7 @@
   import StatusBadge from '#lib/components/StatusBadge.svelte';
   import Time from '#lib/components/Time.svelte';
   import Confirm from '#lib/components/Confirm.svelte';
+  import LoadMore from '#lib/components/LoadMore.svelte';
   import { untrack } from 'svelte';
   import { api } from '#lib/client/api.js';
   import { Resource } from '#lib/client/resource.svelte.js';
@@ -21,9 +22,22 @@
   const session = useSession();
   const base = $derived(`/services/${sid}/atc-flags/changes`);
   /** @type {''|'pending'|'approved'|'rejected'} */ let status = $state('pending');
-  const list = new Resource(() => api.get(`${base}?limit=100${status ? `&status=${status}` : ''}`));
+  const query = $derived(`limit=50${status ? `&status=${status}` : ''}`);
+  /** @type {any[]} */ let more = $state([]);
+  /** @type {string|null} */ let next = $state(null);
+  let moreBusy = $state(false);
+  const list = new Resource(async () => {
+    const r = /** @type {any} */ (await api.get(`${base}?${query}`));
+    more = []; next = r.nextCursor ?? null;
+    return r;
+  });
   $effect(() => { status; untrack(() => list.load()); });
   const data = $derived(/** @type {any} */ (list.data));
+  const items = $derived(/** @type {any[]} */ ([...(data?.items ?? []), ...more]));
+  async function loadMore() {
+    moreBusy = true;
+    try { const r = /** @type {any} */ (await api.get(`${base}?${query}&cursor=${encodeURIComponent(next ?? '')}`)); more = [...more, ...r.items]; next = r.nextCursor ?? null; } catch (e) { toasts.error(e); } finally { moreBusy = false; }
+  }
   /** @param {any} c */
   const summary = (c) => c.kind === 'copy' ? t('fl.chCopy', { from: c.payload.from }) : Object.keys(c.payload).join(', ');
   /** @type {{ id: string, action: 'approve'|'reject', key: string, env: string }|null} */ let pending = $state(null);
@@ -53,11 +67,11 @@
   <Panel title={t('fl.changes')} flush>
     {#if list.error}<ErrorBox error={list.error} onretry={() => list.load()} />
     {:else if !data}<Skeleton rows={4} />
-    {:else if !data.items.length}<Empty icon="check" title={t('fl.chEmpty')} desc={data.protectedEnvs.length ? t('fl.chEmptyDesc') : t('fl.chNoProtectedDesc')} />
+    {:else if !items.length}<Empty icon="check" title={t('fl.chEmpty')} desc={data.protectedEnvs.length ? t('fl.chEmptyDesc') : t('fl.chNoProtectedDesc')} />
     {:else}
       <div class="table-wrap"><table class="table">
         <thead><tr><th>{t('fl.flag')}</th><th>{t('fl.environment')}</th><th class="hide-m">{t('fl.chWhat')}</th><th>{t('fl.chStatus')}</th><th class="hide-m">{t('fl.chRequestedBy')}</th><th>{t('common.created')}</th><th></th></tr></thead>
-        <tbody>{#each data.items as c (c.id)}<tr>
+        <tbody>{#each items as c (c.id)}<tr>
           <td class="mono small"><a href="/atc-flags/{sid}/flags/{encodeURIComponent(c.key)}">{c.key}</a></td>
           <td class="mono small">{c.env}</td>
           <td class="small muted hide-m truncate" style="max-width:220px" title={JSON.stringify(c.payload)}>{summary(c)}</td>
@@ -70,6 +84,7 @@
           {/if}</td>
         </tr>{/each}</tbody>
       </table></div>
+      <LoadMore cursor={next} busy={moreBusy} onmore={loadMore} />
     {/if}
   </Panel>
 </Page>

@@ -10844,6 +10844,10 @@ paths:
           in: query
           required: false
           schema: {"type":"string","pattern":"^([1-9]|[1-9][0-9]|100)$"}
+        - name: cursor
+          in: query
+          required: false
+          schema: {"type":"string","maxLength":200}
       x-required-role: session
       x-stack-visibility: operator
       responses:
@@ -11363,6 +11367,10 @@ paths:
           in: query
           required: false
           schema: {"type":"string","pattern":"^([1-9]|[1-9][0-9]|100)$"}
+        - name: cursor
+          in: query
+          required: false
+          schema: {"type":"string","maxLength":200}
       x-required-role: session
       x-stack-visibility: operator
       responses:
@@ -11660,6 +11668,7 @@ paths:
         Recorded in console's own activity log (`GET /api/audit`).
       parameters:
         - $ref: "#/components/parameters/SidParam"
+        - $ref: "#/components/parameters/Paging_limit"
         - $ref: "#/components/parameters/Paging_cursor"
       x-required-role: admin
       x-stack-visibility: operator

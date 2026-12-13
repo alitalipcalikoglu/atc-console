@@ -1,6 +1,6 @@
 # Payments from the console
 
-**Payments** page (one per configured `atc-payments` service; the console's key there has the `write` role): four stats (provider, Stripe or disabled, with the webhook state; paid payments with the 24 h volume per currency; payments awaiting payment; events waiting for atc-webhook-out, red when some could not be delivered), the payment list with a status switch (kept in the URL) and paging, the ledger balance per currency (charged, refunded, net) and the latest Stripe webhook events with their outcome (applied, ignored, unknown payment).
+**Payments** page (one per configured `atc-payments` service; the console's key there has the `write` role): four stats (provider, Stripe or disabled, with the webhook state; paid payments with the 24 h volume per currency; payments awaiting payment; events waiting for atc-webhook-out, red when some could not be delivered), the payment list with a status switch (kept in the URL) and paging, the ledger balance per currency (charged, refunded, net) and the latest Stripe webhook events with their outcome (applied, ignored, unknown payment), **Load more** paging through the older ones (`GET /api/services/:id/atc-payments/provider-events?limit&cursor`).
 
 Payments are created by your applications through the payments API, not in the console. With the provider disabled the list explains which variable to set.
 

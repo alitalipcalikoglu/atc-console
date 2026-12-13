@@ -1188,6 +1188,9 @@ test('payments: list, detail, sync, cancel, refund with an idempotency key heade
   assert.equal((await t.app.inject({ url: `${B}/stats`, headers: { cookie } })).json().outbox.dead, 1);
   assert.equal((await t.app.inject({ url: `${B}/provider-events?limit=5`, headers: { cookie } })).json().items[0].outcome, 'applied');
   assert.equal(seen.at(-1)?.url, '/v1/provider-events?limit=5');
+  assert.equal((await t.app.inject({ url: `${B}/provider-events?limit=5&cursor=evt_0`, headers: { cookie } })).statusCode, 200);
+  assert.equal(seen.at(-1)?.url, '/v1/provider-events?limit=5&cursor=evt_0', 'the cursor reaches the service');
+  assert.equal((await t.app.inject({ url: `/api/services/atc-flags/atc-payments/provider-events`, headers: { cookie } })).statusCode, 404, 'the service id is validated against the type');
   const K = 'console-refund-11111111-2222-3333-4444-555555555555';
   assert.equal((await t.app.inject({ method: 'POST', url: `${B}/payments/${P}/refunds`, headers: { cookie: viewer.cookie, ...CSRF }, payload: { idempotencyKey: K } })).statusCode, 403);
   assert.equal((await t.app.inject({ method: 'POST', url: `${B}/payments/${P}/refunds`, headers: { cookie, ...CSRF }, payload: { amount: 500 } })).statusCode, 400, 'idempotency key required');
@@ -1210,6 +1213,8 @@ test('v1.29 routes: approvals, quarantine, disputes, maintenance, subscribers, i
   const CHG = 'chg_mv8abcde0123456789abcdef';
   assert.equal((await t.app.inject({ url: `${svc('atc-flags')}/changes?status=pending`, headers: { cookie: viewer.cookie } })).json().protectedEnvs[0], 'prod');
   assert.equal((await t.app.inject({ url: `${svc('atc-flags')}/changes?status=maybe`, headers: { cookie } })).statusCode, 400);
+  assert.equal((await t.app.inject({ url: `${svc('atc-flags')}/changes?status=pending&limit=50&cursor=chg_0`, headers: { cookie } })).statusCode, 200);
+  assert.equal(seen.at(-1)?.url, '/v1/changes?status=pending&limit=50&cursor=chg_0', 'the cursor reaches the flags service');
   assert.equal((await t.app.inject({ method: 'POST', url: `${svc('atc-flags')}/changes/${CHG}/approve`, headers: V })).statusCode, 403);
   assert.equal((await t.app.inject({ method: 'POST', url: `${svc('atc-flags')}/changes/${CHG}/approve`, headers: H })).json().change.status, 'approved');
   assert.equal((await t.app.inject({ method: 'POST', url: `${svc('atc-flags')}/changes/${CHG}/reject`, headers: H, payload: { note: 'not now' } })).json().change.note, 'not now');
@@ -1228,6 +1233,8 @@ test('v1.29 routes: approvals, quarantine, disputes, maintenance, subscribers, i
   assert.equal((await t.app.inject({ method: 'POST', url: `${svc('atc-status')}/incidents/inc_mv8abcde0123456789abcdef/updates`, headers: H, payload: { status: 'done', message: 'x' } })).statusCode, 400);
   assert.equal((await t.app.inject({ url: `${svc('atc-status')}/subscribers`, headers: { cookie: viewer.cookie } })).statusCode, 403, 'subscriber addresses are admin only');
   assert.equal((await t.app.inject({ url: `${svc('atc-status')}/subscribers`, headers: { cookie } })).json().items.length, 1);
+  assert.equal((await t.app.inject({ url: `${svc('atc-status')}/subscribers?limit=20&cursor=sub_0`, headers: { cookie } })).statusCode, 200);
+  assert.equal(seen.at(-1)?.url, '/v1/subscribers?limit=20&cursor=sub_0', 'limit and cursor reach the status service');
   assert.equal((await t.app.inject({ method: 'DELETE', url: `${svc('atc-status')}/subscribers/sub_mv8abcde0123456789abcdef`, headers: H })).statusCode, 204);
   assert.equal((await t.app.inject({ method: 'POST', url: `${svc('atc-content')}/namespaces/web/review`, headers: H, payload: { decision: 'approve', items: [{ key: 'a', locale: 'tr' }] } })).json().updated, 1);
   const log = await t.app.inject({ url: '/api/audit?limit=50', headers: { cookie } });

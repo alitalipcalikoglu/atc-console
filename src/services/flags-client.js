@@ -81,7 +81,7 @@ export class FlagsClient extends ServiceClient {
 
   /** Change requests of protected environments. @param {Record<string, string|number|undefined>} q */
   changes(q) {
-    return this.json('GET', `/v1/changes?${FlagsClient.params(q, ['status', 'key', 'limit'])}`);
+    return this.json('GET', `/v1/changes?${FlagsClient.params(q, ['status', 'key', 'limit', 'cursor'])}`);
   }
 
   /** @param {string} id */

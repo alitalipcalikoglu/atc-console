@@ -189,7 +189,7 @@ export class Schemas {
   static paymentDisputeParams = { type: 'object', properties: { sid: Schemas.sid, id: { type: 'string', pattern: '^(dp|du)_[A-Za-z0-9]{6,64}$' } }, required: ['sid', 'id'] };
   static paymentDisputesQuery = { type: 'object', additionalProperties: false, properties: { status: { type: 'string', pattern: '^[a-z_]{2,40}$' }, open: { type: 'string', enum: ['true', 'false'] }, payment: Schemas.paymentId, limit: { type: 'string', pattern: '^([1-9]|[1-9][0-9]|100)$' }, cursor: { type: 'string', maxLength: 120 } } };
   static paymentDisputeEvidence = Schemas.body(['evidence'], { evidence: { type: 'object', minProperties: 1, maxProperties: 18, additionalProperties: { type: 'string', maxLength: 20000 } }, submit: { type: 'boolean' } });
-  static paymentEventsQuery = { type: 'object', additionalProperties: false, properties: { limit: { type: 'string', pattern: '^([1-9]|[1-9][0-9]|100)$' } } };
+  static paymentEventsQuery = { type: 'object', additionalProperties: false, properties: { limit: { type: 'string', pattern: '^([1-9]|[1-9][0-9]|100)$' }, cursor: { type: 'string', maxLength: 200 } } };
   static flagsQuery = {
     type: 'object', additionalProperties: false,
     properties: {
@@ -197,7 +197,7 @@ export class Schemas {
       limit: { type: 'string', pattern: '^([1-9]|[1-9][0-9]|1[0-9][0-9]|200)$' }, cursor: { type: 'string', maxLength: 80 },
     },
   };
-  static flagsChangesQuery = { type: 'object', additionalProperties: false, properties: { status: { type: 'string', enum: ['pending', 'approved', 'rejected'] }, key: { type: 'string', maxLength: 80 }, limit: { type: 'string', pattern: '^([1-9]|[1-9][0-9]|100)$' } } };
+  static flagsChangesQuery = { type: 'object', additionalProperties: false, properties: { status: { type: 'string', enum: ['pending', 'approved', 'rejected'] }, key: { type: 'string', maxLength: 80 }, limit: { type: 'string', pattern: '^([1-9]|[1-9][0-9]|100)$' }, cursor: { type: 'string', maxLength: 200 } } };
   static flagsChangeParams = { type: 'object', properties: { sid: Schemas.sid, id: { type: 'string', pattern: Ids.pattern('chg') } }, required: ['sid', 'id'] };
   static flagsReject = { type: 'object', additionalProperties: false, properties: { note: { type: 'string', maxLength: 500 } } };
   static flagsEnv = { type: 'string', pattern: '^[a-z][a-z0-9-]{0,31}$' };

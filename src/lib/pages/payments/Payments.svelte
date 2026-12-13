@@ -35,9 +35,20 @@
   const fmt = $derived(new Fmt(i18n.lang));
   const base = $derived(`/services/${sid}/atc-payments`);
   const stats = new Resource(() => api.get(`${base}/stats`));
-  const events = new Resource(() => api.get(`${base}/provider-events?limit=10`));
+  /** @type {any[]} */ let moreEvents = $state([]);
+  /** @type {string|null} */ let eventsNext = $state(null);
+  let eventsBusy = $state(false);
+  const events = new Resource(async () => {
+    const r = /** @type {any} */ (await api.get(`${base}/provider-events?limit=10`));
+    moreEvents = []; eventsNext = r.nextCursor ?? null;
+    return r;
+  });
+  async function loadMoreEvents() {
+    eventsBusy = true;
+    try { const r = /** @type {any} */ (await api.get(`${base}/provider-events?limit=10&cursor=${encodeURIComponent(eventsNext ?? '')}`)); moreEvents = [...moreEvents, ...r.items]; eventsNext = r.nextCursor ?? null; } catch (e) { toasts.error(e); } finally { eventsBusy = false; }
+  }
   const st = $derived(/** @type {any} */ (stats.data));
-  const evItems = $derived(/** @type {any[]} */ (/** @type {any} */ (events.data)?.items ?? []));
+  const evItems = $derived(/** @type {any[]} */ ([...(/** @type {any} */ (events.data)?.items ?? []), ...moreEvents]));
   const count = (/** @type {string[]} */ ks) => (st ? ks.reduce((a, k) => a + Number(st.byStatus[k] ?? 0), 0) : 0);
   const STATUSES = /** @type {const} */ (['', 'pending', 'processing', 'succeeded', 'partially_refunded', 'refunded', 'canceled']);
   /** @type {string} */ let status = $state(STATUSES.includes(/** @type {any} */ (route.url.searchParams.get('status') ?? '')) ? route.url.searchParams.get('status') ?? '' : '');
@@ -146,6 +157,7 @@
             <thead><tr><th>{t('pm.eventType')}</th><th>{t('pm.outcome')}</th><th>{t('pm.received')}</th></tr></thead>
             <tbody>{#each evItems as e (e.id)}<tr><td class="mono small">{e.type}{#if e.detail}<div class="xs faint truncate detail" title={e.detail}>{e.detail}</div>{/if}</td><td><StatusBadge status={e.outcome} label={t(`pm.o.${e.outcome}`)} /></td><td class="small nowrap"><Time value={e.receivedAt} /></td></tr>{/each}</tbody>
           </table></div>
+          <LoadMore cursor={eventsNext} busy={eventsBusy} onmore={loadMoreEvents} />
         {/if}
       </Panel>
     </div>

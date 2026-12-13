@@ -28,8 +28,12 @@ export class PaymentsClient extends ServiceClient {
   sync(id) { return this.json('POST', `/v1/payments/${PaymentsClient.seg(id)}/sync`, { timeoutMs: PaymentsClient.PROVIDER_MS }); }
   /** @param {string} id @param {{ amount?: number, reason?: string }} body @param {string} idempotencyKey */
   refund(id, body, idempotencyKey) { return this.json('POST', `/v1/payments/${PaymentsClient.seg(id)}/refunds`, { body, headers: { 'idempotency-key': idempotencyKey }, timeoutMs: PaymentsClient.PROVIDER_MS }); }
-  /** @param {number} limit */
-  events(limit) { return this.json('GET', `/v1/provider-events?limit=${limit}`); }
+  /** @param {{ limit?: number, cursor?: string }} q */
+  events(q) {
+    const p = new URLSearchParams();
+    for (const k of /** @type {const} */ (['limit', 'cursor'])) if (q[k] !== undefined && q[k] !== '') p.set(k, String(q[k]));
+    return this.json('GET', `/v1/provider-events?${p}`);
+  }
   /** @param {Record<string, string|number|undefined>} q */
   disputes(q) {
     const p = new URLSearchParams();

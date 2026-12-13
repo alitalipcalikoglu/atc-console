@@ -15,7 +15,7 @@ App bar (admin):
 
 **Maintenance** (app bar of the status page) lists maintenance windows (title, planned / active / ended, start, end, the monitors they cover or *all monitors*). **Plan maintenance** (admin) asks for a title, an optional public message, start and end in your local time and optional monitor ids separated by commas; during the window those monitors open no incident and send no alert, and the public status page shows the window. **Delete** removes a window after a danger confirmation.
 
-For admins the same page lists the status page's e-mail subscribers (confirmed and awaiting confirmation, the address, when they signed up) with **Remove subscriber** behind a danger confirmation. Without `STATUS_PUBLIC_URL` and notify on the status service subscriptions are off and the page says so.
+For admins the same page lists the status page's e-mail subscribers (confirmed and awaiting confirmation, the address, when they signed up) with **Remove subscriber** behind a danger confirmation; **Load more** pages through a long list (`GET /api/services/:id/atc-status/subscribers?limit&cursor`). Without `STATUS_PUBLIC_URL` and notify on the status service subscriptions are off and the page says so.
 
 ## DNS monitors and incident updates
 

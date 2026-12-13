@@ -56,7 +56,7 @@ The last 20 changes of the flag: time, action, environment, actor (API key id) a
 | `PATCH /api/services/:id/atc-flags/flags/:key/envs/:env` | one environment's state; admin; audited `atc-flags.env.update` |
 | `POST /api/services/:id/atc-flags/flags/:key/envs/:env/copy` | `{ to }`; admin; audited `atc-flags.env.copy` |
 | `POST /api/services/:id/atc-flags/evaluate` | `{ env, context, keys }` with details |
-| `GET /api/services/:id/atc-flags/changes` | change requests of protected environments; `status`, `key`, `limit` |
+| `GET /api/services/:id/atc-flags/changes` | change requests of protected environments; `status`, `key`, `limit`, `cursor` (the page shows **Load more** while `nextCursor` is set) |
 | `POST /api/services/:id/atc-flags/changes/:cid/approve` | admin; applies the request; audited `atc-flags.change.approve` |
 | `POST /api/services/:id/atc-flags/changes/:cid/reject` | `{ note? }`; admin; audited `atc-flags.change.reject` |
 
