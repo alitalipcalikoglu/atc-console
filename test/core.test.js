@@ -89,7 +89,8 @@ test('SessionStore: opaque tokens, TOTP pending flag, replay guard, purge by exp
   assert.equal(sessions.byToken(token)?.id, session.id);
   assert.equal(sessions.byToken('garbage'), undefined);
   assert.equal(sessions.forAdmin(a.id, 10).length, 0, 'pending sessions are not listed');
-  sessions.completeTotp(session.id, 5);
+  sessions.completeTotp(session.id, 5, 5 + 60_000);
+  assert.equal(sessions.byToken(token)?.expires_at, 5 + 60_000, 'completing the second step extends the short pending lifetime');
   assert.equal(sessions.forAdmin(a.id, 10).length, 1);
   sessions.touch(session.id, 50);
   assert.equal(sessions.byToken(token)?.last_seen_at, 50);

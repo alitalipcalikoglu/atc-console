@@ -371,6 +371,9 @@ test('session endpoints: login sets an httpOnly cookie, /session reflects state,
   assert.equal(me.headers['cache-control'], 'no-store');
   const bad = await t.app.inject({ method: 'POST', url: '/api/session/login', payload: { username: 'root', password: 'wrong wrong wrong' } });
   assert.equal(bad.statusCode, 401);
+  const forged = await t.app.inject({ method: 'POST', url: '/api/session/logout', headers: { cookie } });
+  assert.equal(forged.statusCode, 403, 'a cross-site form cannot end the session');
+  assert.equal((await t.app.inject({ url: '/api/session', headers: { cookie } })).json().admin.role, 'admin', 'still signed in');
   const out = await t.app.inject({ method: 'POST', url: '/api/session/logout', headers: { cookie, ...CSRF } });
   assert.equal(out.statusCode, 204);
   assert.match(String(out.headers['set-cookie']), /Max-Age=0/);

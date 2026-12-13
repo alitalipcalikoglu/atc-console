@@ -20,6 +20,8 @@ import { ConsoleError } from './errors.js';
  */
 export class ConsoleAuth {
   static DUMMY_HASH = 'scrypt$14$8$1$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA';
+  /** A session that passed the password but not the second step lives this long; the full lifetime starts once the code is accepted. */
+  static PENDING_TOTP_TTL_MS = 5 * 60_000;
 
   /**
    * @param {object} deps
@@ -97,7 +99,8 @@ export class ConsoleAuth {
       throw new ConsoleError('ACCOUNT_DISABLED', 'account is disabled');
     }
     const totpRequired = admin.totp_enabled_at !== null;
-    const { token } = this.sessions.create({ adminId: admin.id, ttlMs: this.options.sessionTtlMs, totpPending: totpRequired, ip: ctx.ip, userAgent: ctx.userAgent }, now);
+    const ttlMs = totpRequired ? Math.min(ConsoleAuth.PENDING_TOTP_TTL_MS, this.options.sessionTtlMs) : this.options.sessionTtlMs;
+    const { token } = this.sessions.create({ adminId: admin.id, ttlMs, totpPending: totpRequired, ip: ctx.ip, userAgent: ctx.userAgent }, now);
     if (!totpRequired) {
       this.admins.recordLoginSuccess(admin.id, now);
       this.audit.record({ adminId: admin.id, adminUsername: admin.username, action: 'login.succeeded', ip: ctx.ip }, now);
@@ -125,7 +128,7 @@ export class ConsoleAuth {
       }
       throw new ConsoleError('INVALID_TOTP', 'code is incorrect');
     }
-    this.sessions.completeTotp(session.id, now);
+    this.sessions.completeTotp(session.id, now, now + this.options.sessionTtlMs);
     this.admins.recordLoginSuccess(admin.id, now);
     this.audit.record({ adminId: admin.id, adminUsername: admin.username, action: 'login.succeeded', ip: ctx.ip, meta: { totp: true } }, now);
   }
@@ -164,7 +167,8 @@ export class ConsoleAuth {
 
   /** @param {AdminRow} admin @param {SessionRow} session */
   listSessions(admin, session) {
-    return this.sessions.forAdmin(admin.id, this.now()).map((s) => ({ id: s.id, current: s.id === session.id, createdAt: s.created_at, lastSeenAt: s.last_seen_at, ip: s.ip, userAgent: s.user_agent }));
+    const now = this.now();
+    return this.sessions.forAdmin(admin.id, now, now - this.options.sessionIdleMs).map((s) => ({ id: s.id, current: s.id === session.id, createdAt: s.created_at, lastSeenAt: s.last_seen_at, ip: s.ip, userAgent: s.user_agent }));
   }
 
   /** @param {AdminRow} admin @param {SessionRow} keep @param {Ctx} ctx */

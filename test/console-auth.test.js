@@ -71,11 +71,18 @@ test('TOTP enrolment, second step, replay refusal, disable', async () => {
   assert.equal(login.totpRequired, true);
   const pending = /** @type {NonNullable<ReturnType<typeof t.auth.resolve>>} */ (t.auth.resolve(login.token));
   assert.equal(pending.session.totp_pending, 1);
+  assert.equal(pending.session.expires_at - pending.session.created_at, ConsoleAuth.PENDING_TOTP_TTL_MS, 'a half-finished sign-in lives five minutes, not the whole session lifetime');
   t.clock.now += 60_000;
   const step2 = Math.floor(t.clock.now / 1000 / 30);
   assert.throws(() => t.auth.completeTotp(pending.session, '123456', ctx), (e) => e instanceof ConsoleError && e.code === 'INVALID_TOTP');
   t.auth.completeTotp(pending.session, Totp.code(secret, step2), ctx);
-  assert.equal(t.auth.resolve(login.token)?.session.totp_pending, 0);
+  const completed = /** @type {NonNullable<ReturnType<typeof t.auth.resolve>>} */ (t.auth.resolve(login.token));
+  assert.equal(completed.session.totp_pending, 0);
+  assert.equal(completed.session.expires_at, t.clock.now + t.config.sessionTtlMin * 60_000, 'the full lifetime starts when the code is accepted');
+  const stale = await t.auth.login({ username: 'a', password: ADMIN_PASSWORD }, ctx);
+  t.clock.now += ConsoleAuth.PENDING_TOTP_TTL_MS + 1;
+  assert.equal(t.auth.resolve(stale.token), null, 'a pending session that was never completed is gone after five minutes');
+  t.clock.now -= ConsoleAuth.PENDING_TOTP_TTL_MS + 1;
 
   const login2 = await t.auth.login({ username: 'a', password: ADMIN_PASSWORD }, ctx);
   const pending2 = /** @type {NonNullable<ReturnType<typeof t.auth.resolve>>} */ (t.auth.resolve(login2.token));

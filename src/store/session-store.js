@@ -16,10 +16,10 @@ export class SessionStore {
       byToken: db.prepare(`SELECT ${C} FROM sessions WHERE token_hash = ?`),
       byId: db.prepare(`SELECT ${C} FROM sessions WHERE id = ?`),
       touch: db.prepare(`UPDATE sessions SET last_seen_at = ? WHERE id = ?`),
-      clearPending: db.prepare(`UPDATE sessions SET totp_pending = 0, last_seen_at = ? WHERE id = ?`),
+      clearPending: db.prepare(`UPDATE sessions SET totp_pending = 0, last_seen_at = ?, expires_at = ? WHERE id = ?`),
       remove: db.prepare(`DELETE FROM sessions WHERE id = ?`),
       removeForAdmin: db.prepare(`DELETE FROM sessions WHERE admin_id = ? AND id != ?`),
-      forAdmin: db.prepare(`SELECT ${C} FROM sessions WHERE admin_id = ? AND expires_at > ? AND totp_pending = 0 ORDER BY last_seen_at DESC`),
+      forAdmin: db.prepare(`SELECT ${C} FROM sessions WHERE admin_id = ? AND expires_at > ? AND last_seen_at > ? AND totp_pending = 0 ORDER BY last_seen_at DESC`),
       purge: db.prepare(`DELETE FROM sessions WHERE expires_at < ? OR last_seen_at < ?`),
       totpUsed: db.prepare(`INSERT INTO totp_used (admin_id, step) VALUES (?, ?) ON CONFLICT DO NOTHING`),
       totpPurge: db.prepare(`DELETE FROM totp_used WHERE step < ?`),
@@ -57,9 +57,12 @@ export class SessionStore {
     this.stmt.touch.run(now, id);
   }
 
-  /** @param {string} id @param {number} [now] */
-  completeTotp(id, now = Date.now()) {
-    this.stmt.clearPending.run(now, id);
+  /**
+   * The second step passed: the short pending lifetime becomes the full session lifetime.
+   * @param {string} id @param {number} now @param {number} expiresAt
+   */
+  completeTotp(id, now, expiresAt) {
+    this.stmt.clearPending.run(now, expiresAt, id);
   }
 
   /** @param {string} id */
@@ -76,9 +79,12 @@ export class SessionStore {
     return Number(this.stmt.removeForAdmin.run(adminId, keepId).changes);
   }
 
-  /** @param {string} adminId @param {number} [now] */
-  forAdmin(adminId, now = Date.now()) {
-    return /** @type {SessionRow[]} */ (this.stmt.forAdmin.all(adminId, now));
+  /**
+   * Live sessions of one admin: not expired, not idle past `idleBefore`, past the second step.
+   * @param {string} adminId @param {number} [now] @param {number} [idleBefore] last_seen_at at or before this is already expired by inactivity.
+   */
+  forAdmin(adminId, now = Date.now(), idleBefore = 0) {
+    return /** @type {SessionRow[]} */ (this.stmt.forAdmin.all(adminId, now, idleBefore));
   }
 
   /**
