@@ -22,6 +22,7 @@ export class AuthRequest {
       name: admin.name,
       role: admin.role,
       status: admin.status,
+      services: AuthRequest.scope(admin),
       totpEnabled: admin.totp_enabled_at !== null,
     };
     locals.session = {

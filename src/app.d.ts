@@ -19,6 +19,7 @@ declare global {
         name: string;
         role: 'admin' | 'viewer';
         status: 'active' | 'disabled';
+        services: string[] | null;
         totpEnabled: boolean;
       } | null;
       session: {

@@ -10,6 +10,7 @@ export const load: LayoutServerLoad = ({ locals }) => {
         username: principal.username,
         name: principal.name,
         role: principal.role,
+        services: principal.services,
         totpEnabled: principal.totpEnabled,
         lastLoginAt: null,
       } : null,
