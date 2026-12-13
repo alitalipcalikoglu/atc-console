@@ -2405,20 +2405,16 @@ paths:
         individually schema-validated and individually role-gated.
 
 
-        A `POST` that only reads — it mints short-lived URLs and changes nothing — which is why it needs a
-        session rather than the `admin` role. It is still a `POST`, so the CSRF header is required.
-
-
-        Requires any signed-in session (`requireSession`); both `admin` and `viewer` may call it.
-
-
-        Recorded in console's own activity log (`GET /api/audit`).
+        A signed URL opens a private file to whoever holds it, so minting one is treated like a write:
+        the `admin` role is required (`requireAdmin`), the CSRF header is required, and every minting is
+        recorded in console's own activity log (`GET /api/audit`) as `atc-media.file.urls` with the file id
+        and the requested lifetime.
       parameters:
         - $ref: "#/components/parameters/SidParam"
         - $ref: "#/components/parameters/IdParam"
         - $ref: "#/components/parameters/MediaTtlQ_ttl"
         - $ref: "#/components/parameters/CsrfHeader"
-      x-required-role: session
+      x-required-role: admin
       x-stack-visibility: operator
       responses:
         "200":

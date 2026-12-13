@@ -1,6 +1,9 @@
-import { AuditClient, Schemas, ServiceError } from '#lib/server/m4-contract.js';
+import { AuditClient, ExportClient, Schemas, ServiceError } from '#lib/server/m4-contract.js';
 import { record, text } from '#lib/server/m4.js';
 import { SPECIAL_CONTENT_SECURITY_POLICY, specialRoute } from '#lib/server/m5.js';
+
+// Fixed by the requested format; the service's own headers only contribute a file name, reduced to safe characters.
+const TYPES = { csv: 'text/csv; charset=utf-8', ndjson: 'application/x-ndjson; charset=utf-8' } as const;
 
 export const GET = specialRoute({
   auth: 'session',
@@ -18,12 +21,15 @@ export const GET = specialRoute({
     }
     const { format: _format, ...filter } = context.query;
     record(context, 'atc-audit.events.export', context.params.sid, { format, filter });
+    const fileName = ExportClient.fileName(downstream.headers.get('content-disposition'), `audit-${context.params.sid}`, format);
     return new Response(downstream.body, {
       status: 200,
       headers: {
-        'content-type': downstream.headers.get('content-type') ?? 'application/octet-stream',
-        'content-disposition': downstream.headers.get('content-disposition') ?? `attachment; filename="audit.${format}"`,
+        'content-type': TYPES[format],
+        'content-disposition': `attachment; filename="${fileName}"`,
         'content-security-policy': SPECIAL_CONTENT_SECURITY_POLICY,
+        'cache-control': 'no-store',
+        'x-content-type-options': 'nosniff',
       },
     });
   },

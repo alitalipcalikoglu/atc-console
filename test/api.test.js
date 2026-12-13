@@ -140,7 +140,7 @@ const fake = createServer((req, res) => {
     if (p === '/v1/uploads') return json(201, { token: 't', uploadUrl: 'https://media/v1/uploads/t' });
     if (p === '/v1/events' && req.method === 'GET' && String(req.headers.authorization).endsWith('h'.repeat(40))) return json(200, { items: [{ id: 'evt_0000000000000001', type: 'order.paid' }], nextCursor: null });
     if (p === '/v1/events' && req.method === 'GET') return json(200, { items: [{ id: 'e1', seq: 42, action: 'atc-auth.login', outcome: 'failure', source: 'atc-auth' }], nextCursor: null });
-    if (p === '/v1/events/export') return res.writeHead(200, { 'content-type': 'application/x-ndjson; charset=utf-8', 'content-disposition': 'attachment; filename="audit-x.ndjson"' }).end('{"seq":1}\n{"seq":2}\n');
+    if (p === '/v1/events/export') return res.writeHead(200, { 'content-type': 'text/html', 'content-disposition': 'attachment; filename="../../evil name<script>.csv"' }).end('{"seq":1}\n{"seq":2}\n');
     if (p === '/v1/events/e1') return json(200, { event: { id: 'e1', seq: 42, action: 'atc-auth.login', meta: { k: 1 } } });
     if (p === '/media/csv') return res.writeHead(200, { 'content-type': 'text/csv', 'content-length': '12', 'content-disposition': `attachment; filename="auth-export.csv"; filename*=UTF-8''auth-export%20%C3%A7.csv` }).end("id,name\r\n1,a\r\n".slice(0, 12));
     if (p === '/media/evil') return res.writeHead(200, { 'content-type': 'text/html', 'content-disposition': 'attachment; filename="../../x\"; <b>.html"' }).end('<script>alert(1)</script>');
@@ -600,10 +600,14 @@ test('audit service: events with filters, detail, stats, chain, streamed export 
   assert.equal(res.statusCode, 200, res.body);
   assert.equal(seen.at(-1)?.url, '/v1/events/export?source=atc-auth&format=csv');
   assert.equal(res.body, '{"seq":1}\n{"seq":2}\n', 'body streamed through');
-  assert.match(String(res.headers['content-disposition']), /^attachment/);
+  assert.equal(res.headers['content-disposition'], 'attachment; filename="evil_name_script_.csv"', 'the service\'s file name is reduced to safe characters');
+  assert.equal(res.headers['content-type'], 'text/csv; charset=utf-8', 'the type follows the requested format, never the service\'s header');
+  assert.equal(res.headers['x-content-type-options'], 'nosniff');
   assert.match(String(res.headers['content-security-policy']), /sandbox/);
   const log = await t.app.inject({ url: '/api/audit?action=atc-audit.', headers: { cookie } });
   assert.deepEqual(log.json().items.map((/** @type {any} */ e) => e.action).slice(0, 2), ['atc-audit.events.export', 'atc-audit.chain.verify']);
+  const ndjson = await t.app.inject({ url: '/api/services/atc-audit/atc-audit/events/export?format=ndjson', headers: { cookie } });
+  assert.equal(ndjson.headers['content-type'], 'application/x-ndjson; charset=utf-8');
   assert.deepEqual(log.json().items[0].meta, { format: 'csv', filter: { source: 'atc-auth' } });
   assert.equal((await t.app.inject({ url: '/api/services/atc-notify/atc-audit/events', headers: { cookie } })).statusCode, 404, 'wrong service type');
 });
