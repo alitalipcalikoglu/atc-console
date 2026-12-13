@@ -68,7 +68,7 @@ export const specialRoute = (route: SpecialRoute): RequestHandler => {
         : AuthRequest.requireSession(runtime, event.locals);
       AuthRequest.assertService(resolved.admin, (params as { sid?: string }).sid ?? event.params.sid);
       runtime.prepareM4();
-      return ActingAdmin.run(resolved.admin.username, () => route.handler({ runtime, event, params, query, ...resolved }));
+      return ActingAdmin.run({ username: resolved.admin.username, role: resolved.admin.role }, () => route.handler({ runtime, event, params, query, ...resolved }));
     });
   };
 };

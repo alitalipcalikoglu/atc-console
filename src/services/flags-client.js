@@ -4,19 +4,22 @@ import { PrometheusText, ServiceClient } from './client.js';
 /** Typed wrapper over the flags API. */
 export class FlagsClient extends ServiceClient {
   /**
-   * `X-Actor-Signature` for the flags service: HMAC-SHA256 of `actor\nkeyId\ntimestamp` under the
-   * `ACTOR_SIGNING_KEY` shared with it (`FLAGS_ACTOR_SIGNING_KEY` here), `t=<ms>,v1=<hex>`. Flags
-   * accepts the name in `X-Actor` only with this proof, so the console key alone cannot act as anyone.
-   * @param {string} secret @param {{ actor: string, keyId: string, at: number }} o
+   * `X-Actor-Signature` for the flags service: HMAC-SHA256 of `actor\nkeyId\ntimestamp[\nrole]` under
+   * the `ACTOR_SIGNING_KEY` shared with it (`FLAGS_ACTOR_SIGNING_KEY` here), `t=<ms>[,r=<role>],v1=<hex>`.
+   * Flags accepts the name in `X-Actor` only with this proof, so the console key alone cannot act as
+   * anyone; with the role claim it also knows the person's console role, so a viewer cannot approve a
+   * change request through the console's admin key (flags' `APPROVER_ROLE`).
+   * @param {string} secret @param {{ actor: string, keyId: string, at: number, role?: string }} o
    */
-  static signActor(secret, { actor, keyId, at }) {
-    return `t=${at},v1=${createHmac('sha256', secret).update(`${actor}\n${keyId}\n${at}`).digest('hex')}`;
+  static signActor(secret, { actor, keyId, at, role }) {
+    const mac = createHmac('sha256', secret).update(`${actor}\n${keyId}\n${at}${role ? `\n${role}` : ''}`).digest('hex');
+    return `t=${at},${role ? `r=${role},` : ''}v1=${mac}`;
   }
 
-  /** @param {Record<string, string>} headers @param {string} actor */
-  signActor(headers, actor) {
+  /** @param {Record<string, string>} headers @param {string} actor @param {import('../types.js').Role|undefined} role */
+  signActor(headers, actor, role) {
     if (!this.def.actorSigningKey) return;
-    headers['x-actor-signature'] = FlagsClient.signActor(this.def.actorSigningKey, { actor, keyId: this.def.actorKeyId, at: Date.now() });
+    headers['x-actor-signature'] = FlagsClient.signActor(this.def.actorSigningKey, { actor, keyId: this.def.actorKeyId, at: Date.now(), role });
   }
 
   /**
@@ -35,7 +38,7 @@ export class FlagsClient extends ServiceClient {
 
   /** @param {Record<string, string|number|undefined>} q */
   listFlags(q) {
-    return this.json('GET', `/v1/flags?${FlagsClient.params(q, ['q', 'tag', 'kind', 'archived', 'limit', 'cursor'])}`);
+    return this.json('GET', `/v1/flags?${FlagsClient.params(q, ['q', 'tag', 'kind', 'archived', 'stale', 'limit', 'cursor'])}`);
   }
 
   /** @param {string} key */
@@ -72,6 +75,31 @@ export class FlagsClient extends ServiceClient {
   history(key, q) {
     const p = FlagsClient.params(q, ['limit', 'cursor']);
     return this.json('GET', key === null ? `/v1/history?${p}` : `/v1/flags/${encodeURIComponent(key)}/history?${p}`);
+  }
+
+  /** Segments: named audiences flag rules reference. @param {Record<string, string|number|undefined>} q */
+  segments(q) {
+    return this.json('GET', `/v1/segments?${FlagsClient.params(q, ['q', 'limit', 'cursor'])}`);
+  }
+
+  /** @param {string} key */
+  getSegment(key) {
+    return this.json('GET', `/v1/segments/${encodeURIComponent(key)}`);
+  }
+
+  /** @param {object} body */
+  createSegment(body) {
+    return this.json('POST', '/v1/segments', { body });
+  }
+
+  /** @param {string} key @param {object} patch */
+  patchSegment(key, patch) {
+    return this.json('PATCH', `/v1/segments/${encodeURIComponent(key)}`, { body: patch });
+  }
+
+  /** @param {string} key */
+  deleteSegment(key) {
+    return this.json('DELETE', `/v1/segments/${encodeURIComponent(key)}`);
   }
 
   /** @param {{ env: string, context?: object, keys?: string[] }} body */

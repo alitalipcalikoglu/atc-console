@@ -33,6 +33,14 @@
   let retryMax = $state(3);
   let backoffSec = $state(30);
   let enabled = $state(true);
+  const MISFIRES = ['fire_now', 'skip', 'catch_up'];
+  const OVERLAPS = ['skip', 'queue', 'replace'];
+  let misfire = $state('fire_now');
+  let overlap = $state('skip');
+  let maxConcurrency = $state(1);
+  let minIntervalSec = $state(0);
+  let jitterSec = $state(0);
+  /** Empty on create = the server's DEFAULT_DISABLE_AFTER_FAILURES. @type {number|''} */ let disableAfterFailures = $state('');
   /** ISO → value for <input type="datetime-local"> in local time. @param {string|null|undefined} iso */
   const toLocal = (iso) => { if (!iso) return ''; const d = new Date(iso); const p = (/** @type {number} */ n) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`; };
   $effect(() => {
@@ -45,6 +53,7 @@
     headers = Object.entries(j?.target?.headers ?? {}).map(([k, v]) => `${k}: ${v}`).join('\n');
     body = j?.target?.body === undefined ? '' : JSON.stringify(j.target.body, null, 2);
     targetKey = j?.targetKey ?? ''; timeoutMs = j?.timeoutMs ?? 30000; retryMax = j?.retry?.max ?? 3; backoffSec = j?.retry?.backoffSec ?? 30;
+    misfire = j?.misfire ?? 'fire_now'; overlap = j?.overlap ?? 'skip'; maxConcurrency = j?.maxConcurrency ?? 1; minIntervalSec = j?.minIntervalSec ?? 0; jitterSec = j?.jitterSec ?? 0; disableAfterFailures = j ? j.disableAfterFailures : '';
   });
   const hasBody = $derived(method !== 'GET' && method !== 'DELETE');
   /** Parsed headers or the offending line. */
@@ -90,9 +99,9 @@
     const atIso = mode === 'at' ? (at === toLocal(initial?.schedule?.at) ? initial.schedule.at : new Date(at).toISOString()) : null;
     const schedule = mode === 'cron' ? { cron: cron.trim(), timezone } : { at: atIso };
     const target = { url: url.trim(), method, headers: parsedHeaders.value ?? {}, ...(parsedBody.value === undefined ? {} : { body: parsedBody.value }) };
-    const full = { description: description.trim(), tags: tags.split(',').map((s) => s.trim()).filter(Boolean), enabled, schedule, target, targetKey: targetKey || null, timeoutMs: Number(timeoutMs), retry: { max: Number(retryMax), backoffSec: Number(backoffSec) } };
+    const full = { description: description.trim(), tags: tags.split(',').map((s) => s.trim()).filter(Boolean), enabled, schedule, target, targetKey: targetKey || null, timeoutMs: Number(timeoutMs), retry: { max: Number(retryMax), backoffSec: Number(backoffSec) }, misfire, overlap, maxConcurrency: Number(maxConcurrency), minIntervalSec: Number(minIntervalSec), jitterSec: Number(jitterSec), ...(disableAfterFailures === '' ? {} : { disableAfterFailures: Number(disableAfterFailures) }) };
     if (!initial) return { name: name.trim(), ...full };
-    const before = { description: initial.description, tags: initial.tags, enabled: initial.enabled, schedule: initial.schedule, target: initial.target, targetKey: initial.targetKey, timeoutMs: initial.timeoutMs, retry: initial.retry };
+    const before = { description: initial.description, tags: initial.tags, enabled: initial.enabled, schedule: initial.schedule, target: initial.target, targetKey: initial.targetKey, timeoutMs: initial.timeoutMs, retry: initial.retry, misfire: initial.misfire, overlap: initial.overlap, maxConcurrency: initial.maxConcurrency, minIntervalSec: initial.minIntervalSec, jitterSec: initial.jitterSec, disableAfterFailures: initial.disableAfterFailures };
     /** @type {Record<string, unknown>} */ const patch = {};
     for (const k of /** @type {(keyof typeof full)[]} */ (Object.keys(full))) if (JSON.stringify(full[k]) !== JSON.stringify(before[k])) patch[k] = full[k];
     return patch;
@@ -134,6 +143,15 @@
       <div class="field"><FieldLabel for="jf-timeout" help={t('help.sc.timeout')}>{t('sc.timeout')}</FieldLabel><input id="jf-timeout" class="input" type="number" min="1000" step="1000" bind:value={timeoutMs} /></div>
       <div class="field"><FieldLabel for="jf-retry" help={t('help.sc.retry')}>{t('sc.retryMax')}</FieldLabel><input id="jf-retry" class="input" type="number" min="0" max="100" bind:value={retryMax} /></div>
       <div class="field"><FieldLabel for="jf-backoff" help={t('help.sc.backoff')}>{t('sc.backoff')}</FieldLabel><input id="jf-backoff" class="input" type="number" min="1" bind:value={backoffSec} /><span class="hint">{t('sc.retryHint')}</span></div>
+    </div>
+    <div class="subhead">{t('sc.policies')}</div>
+    <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px">
+      <div class="field"><FieldLabel for="jf-misfire" help={t('help.sc.misfire')}>{t('sc.misfire')}</FieldLabel><select id="jf-misfire" class="select" bind:value={misfire}>{#each MISFIRES as m (m)}<option value={m}>{t(`sc.misfire.${m}`)}</option>{/each}</select></div>
+      <div class="field"><FieldLabel for="jf-overlap" help={t('help.sc.overlap')}>{t('sc.overlap')}</FieldLabel><select id="jf-overlap" class="select" bind:value={overlap}>{#each OVERLAPS as o (o)}<option value={o}>{t(`sc.overlap.${o}`)}</option>{/each}</select></div>
+      <div class="field"><FieldLabel for="jf-conc" help={t('help.sc.maxConcurrency')}>{t('sc.maxConcurrency')}</FieldLabel><input id="jf-conc" class="input" type="number" min="1" max="64" bind:value={maxConcurrency} /></div>
+      <div class="field"><FieldLabel for="jf-minint" help={t('help.sc.minInterval')}>{t('sc.minInterval')}</FieldLabel><input id="jf-minint" class="input" type="number" min="0" max="604800" bind:value={minIntervalSec} /></div>
+      <div class="field"><FieldLabel for="jf-jitter" help={t('help.sc.jitter')}>{t('sc.jitter')}</FieldLabel><input id="jf-jitter" class="input" type="number" min="0" max="300" bind:value={jitterSec} /></div>
+      <div class="field"><FieldLabel for="jf-daf" help={t('help.sc.disableAfterFailures')}>{t('sc.disableAfterFailures')}</FieldLabel><input id="jf-daf" class="input" type="number" min="0" max="1000" bind:value={disableAfterFailures} placeholder={initial ? '' : t('wh.serverDefault')} /><span class="hint">{t('sc.zeroNever')}</span></div>
     </div>
     <div class="field"><FieldLabel for="jf-tags" help={t('help.sc.tags')}>{t('sl.tags')} <span class="faint">({t('sl.tagsHint')})</span></FieldLabel><input id="jf-tags" class="input" bind:value={tags} placeholder="reports, nightly" /></div>
     {#if !initial}<label class="checkbox small"><input id="jf-enabled" type="checkbox" bind:checked={enabled} /> {t('sc.startEnabled')}</label><HelpTip text={t('help.sc.startEnabled')} for="jf-enabled" />{/if}

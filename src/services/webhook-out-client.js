@@ -47,6 +47,15 @@ export class WebhookOutClient extends ServiceClient {
     return this.json('POST', `/v1/subscriptions/${encodeURIComponent(id)}/test`);
   }
 
+  /**
+   * Bulk redelivery of a time window: queues what the subscription wants but never received or
+   * failed; paged by event seq (`cursor`).
+   * @param {string} id @param {{ since: string, until?: string, types?: string[], limit?: number, cursor?: number }} body
+   */
+  redeliverBulk(id, body) {
+    return this.json('POST', `/v1/subscriptions/${encodeURIComponent(id)}/redeliver`, { body });
+  }
+
   /** @param {string} id @param {{ from: string, to?: string }} body */
   replay(id, body) {
     return this.json('POST', `/v1/subscriptions/${encodeURIComponent(id)}/replay`, { body });

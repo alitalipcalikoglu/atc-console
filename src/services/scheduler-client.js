@@ -58,6 +58,21 @@ export class SchedulerClient extends ServiceClient {
     return this.json('POST', `/v1/runs/${encodeURIComponent(id)}/cancel`);
   }
 
+  /** Service-wide pause state: whether, since when, by which key and until when. */
+  pause() {
+    return this.json('GET', '/v1/pause');
+  }
+
+  /** Pause every scheduled firing; `until` lifts it by itself. @param {{ until?: string }} body */
+  setPause(body) {
+    return this.json('POST', '/v1/pause', { body });
+  }
+
+  /** Resume; idempotent. */
+  clearPause() {
+    return this.json('DELETE', '/v1/pause');
+  }
+
   /** @param {{ cron: string, timezone?: string, count?: number }} q */
   preview(q) {
     return this.json('GET', `/v1/schedule/preview?${SchedulerClient.params(q, ['cron', 'timezone', 'count'])}`);

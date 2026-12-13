@@ -28,6 +28,7 @@
   $effect(() => { res.load(); });
   const d = $derived(/** @type {any} */ (res.data));
   const j = $derived(d?.job);
+  const policies = $derived(j ? [`${t('sc.misfire')}: ${t(`sc.misfire.${j.misfire}`)}`, `${t('sc.overlap')}: ${t(`sc.overlap.${j.overlap}`)}`, `${t('sc.maxConcurrency')}: ${j.maxConcurrency}`, ...(j.minIntervalSec ? [`${t('sc.minInterval')}: ${j.minIntervalSec}`] : []), ...(j.jitterSec ? [`${t('sc.jitter')}: ${j.jitterSec}`] : [])].join(' · ') : '');
   /** Runs loaded past the first page, appended below the detail's own list. @type {any[]} */
   let extraRuns = $state([]);
   /** @type {string|null} */ let runBefore = $state(null);
@@ -90,11 +91,12 @@
     <div class="stack">
       <div class="card"><div class="card-body">
         <div class="row wrap" style="margin-bottom:12px">
-          {#if j.enabled}<StatusBadge status="active" label={t('sc.enabled')} />{:else}<StatusBadge status="disabled" label={t('sc.paused')} />{/if}
+          {#if j.enabled}<StatusBadge status="active" label={t('sc.enabled')} />{:else if j.disabledReason === 'failures'}<StatusBadge status="failed" label={t('sc.autoDisabled')} />{:else}<StatusBadge status="disabled" label={t('sc.paused')} />{/if}
           {#if j.lastStatus}<StatusBadge status={j.lastStatus} label="{t('sc.lastRun')}: {t(`sc.status.${j.lastStatus}`)}" />{/if}
           {#each j.tags as tg (tg)}<span class="badge plain">{tg}</span>{/each}
         </div>
         {#if j.description}<p style="margin-bottom:12px">{j.description}</p>{/if}
+        {#if j.disabledReason === 'failures'}<p class="small warn-text" style="margin-bottom:12px">{t('sc.autoDisabledNote', { n: j.consecutiveFailures })}</p>{/if}
         <dl class="kv">
           <dt>{t('sc.schedule')}</dt><dd>{#if j.schedule.cron}<span class="mono">{j.schedule.cron}</span> · <span class="faint small">{j.schedule.timezone}</span>{:else}{t('sc.oneShot')} · <Time value={j.schedule.at} mode="absolute" />{/if}</dd>
           <dt>{t('sc.nextRun')}</dt><dd>{#if j.nextRunAt}<Time value={j.nextRunAt} mode="absolute" /> <span class="faint small">(<Time value={j.nextRunAt} />)</span>{:else}<span class="faint">–</span>{/if}</dd>
@@ -104,6 +106,8 @@
           {#if j.target.body !== undefined}<dt>{t('sc.body')}</dt><dd><pre class="result">{JSON.stringify(j.target.body, null, 2)}</pre></dd>{/if}
           <dt>{t('sc.targetKey')}</dt><dd>{#if j.targetKey}<span class="mono">{j.targetKey}</span>{:else}<span class="faint">{t('sc.noTargetKey')}</span>{/if}</dd>
           <dt>{t('sc.timeoutShort')}</dt><dd>{fmt.ms(j.timeoutMs)} · {t('sc.retrySummary', { max: j.retry.max, sec: j.retry.backoffSec })}</dd>
+          <dt>{t('sc.policies')}</dt><dd class="small">{policies}</dd>
+          <dt>{t('sc.disableAfterFailures')}</dt><dd class="small">{j.disableAfterFailures || t('sc.zeroNever')} · {t('sc.consecutiveFailures')}: <span class={j.consecutiveFailures ? 'warn-text' : ''}>{j.consecutiveFailures}</span></dd>
           <dt>{t('sl.createdBy')}</dt><dd><span class="mono small">{j.createdBy}</span> · <Time value={j.createdAt} mode="absolute" /> · {t('common.updated')} <Time value={j.updatedAt} /></dd>
         </dl>
       </div></div>

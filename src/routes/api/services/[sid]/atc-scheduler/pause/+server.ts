@@ -1,0 +1,5 @@
+import { SchedulerClient, Schemas } from '#lib/server/m4-contract.js';
+import { jsonRoute, record, type JsonObject } from '#lib/server/m4.js';
+export const GET = jsonRoute({ auth: 'session', params: Schemas.serviceParams, handler: ({ runtime, params }) => runtime.clients.get(params.sid, SchedulerClient).pause() });
+export const POST = jsonRoute({ auth: 'admin', params: Schemas.serviceParams, body: Schemas.schedulerPause, handler: async (context) => { const output = await context.runtime.clients.get(context.params.sid, SchedulerClient).setPause(context.body) as JsonObject; record(context, 'atc-scheduler.pause.set', null, { service: context.params.sid, until: output?.until ?? null }); return output; } });
+export const DELETE = jsonRoute({ auth: 'admin', params: Schemas.serviceParams, handler: async (context) => { const output = await context.runtime.clients.get(context.params.sid, SchedulerClient).clearPause() as JsonObject; record(context, 'atc-scheduler.pause.clear', null, { service: context.params.sid, wasPaused: Boolean(output?.lifted) }); return output; } });

@@ -13,6 +13,8 @@
   import FlagForm from './FlagForm.svelte';
   import ValueInput from './ValueInput.svelte';
   import RuleEditor from './RuleEditor.svelte';
+  import VariationsEditor from './VariationsEditor.svelte';
+  import { Variations } from '#lib/client/variations.js';
   import { untrack } from 'svelte';
   import { api } from '#lib/client/api.js';
   import { Resource } from '#lib/client/resource.svelte.js';
@@ -26,13 +28,17 @@
   const base = $derived(`/services/${sid}/atc-flags/flags/${encodeURIComponent(id)}`);
   const res = new Resource(() => api.get(base));
   $effect(() => { res.load(); });
+  /** Segment keys offered by the rule editors; one page covers every realistic deployment. */
+  const segments = new Resource(() => api.get(`/services/${sid}/atc-flags/segments?limit=200`));
+  $effect(() => { if (session.isAdmin) segments.load(); });
+  const segmentKeys = $derived(/** @type {string[]} */ ((/** @type {any} */ (segments.data))?.items?.map((/** @type {any} */ s) => s.key) ?? []));
   const d = $derived(/** @type {any} */ (res.data));
   const f = $derived(d?.flag);
   const envNames = $derived(/** @type {string[]} */ (f ? Object.keys(f.environments) : []));
   const canEdit = $derived(session.isAdmin && f && !f.archived);
   /** Fields a panel edits and saves together; `enabled` belongs to the switch and is never part of a draft save. @param {any} s */
-  const pick = (s) => ({ value: s.value, offValue: s.offValue, percentage: s.percentage, rules: s.rules });
-  /** Draft per environment, edited locally and saved as one PATCH. @type {Record<string, { version: number, value: unknown, offValue: unknown, percentage: number, rules: any[] }>} */
+  const pick = (s) => ({ value: s.value, offValue: s.offValue, percentage: s.percentage, rules: s.rules, variations: s.variations ?? [] });
+  /** Draft per environment, edited locally and saved as one PATCH. @type {Record<string, { version: number, value: unknown, offValue: unknown, percentage: number, rules: any[], variations: any[] }>} */
   let drafts = $state({});
   // Reload keeps a dirty draft as long as the live state it was based on is unchanged (same version);
   // saving one environment must not throw away unsaved edits in another.
@@ -56,7 +62,9 @@
     try { const r = /** @type {any} */ (await fn()); toasts.ok(r?.change ? t('fl.chRequested', { env: r.change.env }) : ok); await res.load(); } catch (err) { toasts.error(err); } finally { busy = { ...busy, [e]: false }; }
   }
   /** @param {string} e */
-  const save = (e) => run(e, () => { const s = drafts[e]; return api.patch(`${base}/envs/${e}`, { value: s.value, offValue: s.offValue, percentage: clampPct(s.percentage), rules: s.rules }); }, t('fl.saved', { env: e }));
+  const save = (e) => run(e, () => { const s = drafts[e]; return api.patch(`${base}/envs/${e}`, { value: s.value, offValue: s.offValue, percentage: clampPct(s.percentage), rules: s.rules, variations: s.variations }); }, t('fl.saved', { env: e }));
+  /** A draft is saveable when its rule ids are unique and its variations pass the shared check. @param {string} e */
+  const invalid = (e) => { const s = drafts[e]; return s.rules.some((/** @type {any} */ r, /** @type {number} */ i) => s.rules.findIndex((/** @type {any} */ x) => x.id === r.id) !== i) || Variations.check(s.variations) !== null; };
   /** @param {string} e @param {boolean} next */
   const toggle = (e, next) => run(e, () => api.patch(`${base}/envs/${e}`, { enabled: next }), t(next ? 'fl.enabledIn' : 'fl.disabledIn', { key: id, env: e }));
   /** @param {string} from @param {string} to */
@@ -83,7 +91,7 @@
       evResult = await api.post(`/services/${sid}/atc-flags/evaluate`, { env: evEnv, context, keys: [id] });
     } catch (e) { toasts.error(e); } finally { evBusy = false; }
   }
-  const REASON_TONE = /** @type {Record<string, string>} */ ({ rule: 'success', rollout: 'success', default: 'success', disabled: 'disabled', excluded: 'expired', missing: 'failure' });
+  const REASON_TONE = /** @type {Record<string, string>} */ ({ rule: 'success', rollout: 'success', default: 'success', variation: 'success', disabled: 'disabled', prerequisite: 'disabled', excluded: 'expired', missing: 'failure' });
   /** @param {any} h */
   const diff = (h) => { if (!h.before || !h.after) return ''; const keys = Object.keys(h.after).filter((k) => JSON.stringify(h.after[k]) !== JSON.stringify(h.before[k]) && k !== 'from'); return keys.join(', '); };
 </script>
@@ -103,8 +111,10 @@
   {:else}
     <div class="stack">
       <div class="card"><div class="card-body">
-        <div class="row wrap" style="margin-bottom:10px"><span class="badge plain">{f.kind}</span>{#if f.archived}<StatusBadge status="disabled" label={t('fl.archived')} />{/if}{#each f.tags as tg (tg)}<span class="badge plain">{tg}</span>{/each}</div>
+        <div class="row wrap" style="margin-bottom:10px"><span class="badge plain">{f.kind}</span>{#if f.archived}<StatusBadge status="disabled" label={t('fl.archived')} />{/if}{#if f.stale}<StatusBadge status="stale" />{/if}{#each f.tags as tg (tg)}<span class="badge plain">{tg}</span>{/each}</div>
         {#if f.description}<p style="margin-bottom:10px">{f.description}</p>{/if}
+        {#if f.stale}<p class="small muted" style="margin-bottom:10px">{t('fl.staleHint')}</p>{/if}
+        <p class="small" style="margin-bottom:10px"><span class="muted">{t('fl.prerequisites')}:</span> {#if f.prerequisites.length}<span class="row wrap" style="display:inline-flex;gap:4px;vertical-align:middle">{#each f.prerequisites as p (p.flagKey)}<a class="badge plain mono" href="/atc-flags/{sid}/flags/{encodeURIComponent(p.flagKey)}">{p.flagKey}{#if p.variation} = {p.variation}{/if}</a>{/each}</span>{:else}<span class="faint">{t('fl.noPrereqs')}</span>{/if}</p>
         <p class="xs faint" style="margin:0">{t('sl.createdBy')} <span class="mono">{f.createdBy}</span> · <Time value={f.createdAt} mode="absolute" /> · {t('common.updated')} <Time value={f.updatedAt} />{#if session.isAdmin && !f.archived} · <button class="linkish" onclick={() => { confirm = 'reshuffle'; }}>{t('fl.reshuffle')}</button>{/if}</p>
       </div></div>
 
@@ -125,10 +135,11 @@
               <div class="field"><FieldLabel for="{e}-pct" help={t('help.fl.percentage')}>{t('fl.percentage')}: <strong>{s.percentage}%</strong></FieldLabel>
                 <div class="row"><input id="{e}-pct" type="range" min="0" max="100" step="1" style="flex:1" bind:value={s.percentage} disabled={!canEdit} /><input id="{e}-pct-n" class="input" style="width:72px" type="number" min="0" max="100" bind:value={s.percentage} disabled={!canEdit} aria-label={t('fl.percentage')} /><HelpTip text={t('help.fl.percentageNumber')} for="{e}-pct-n" /></div>
                 <span class="hint">{t('fl.percentageHint')}</span></div>
-              <div class="field"><span class="small" style="font-weight:550;color:var(--text-2)">{t('fl.rules')}<HelpTip text={t('help.fl.rules')} /></span><RuleEditor kind={f.kind} rules={s.rules} disabled={!canEdit} defaultValue={s.value} onchange={(rules) => { drafts[e].rules = rules; }} /></div>
+              <div class="field"><span class="small" style="font-weight:550;color:var(--text-2)">{t('fl.rules')}<HelpTip text={t('help.fl.rules')} /></span><RuleEditor idPrefix="{e}-r" kind={f.kind} rules={s.rules} disabled={!canEdit} defaultValue={s.value} segments={segmentKeys} onchange={(rules) => { drafts[e].rules = rules; }} /></div>
+              {#if f.kind !== 'boolean'}<div class="field"><span class="small" style="font-weight:550;color:var(--text-2)">{t('fl.variations')}<HelpTip text={t('help.fl.variations')} /></span><VariationsEditor idPrefix={e} kind={f.kind} variations={s.variations} disabled={!canEdit} defaultValue={s.value} onchange={(variations) => { drafts[e].variations = variations; }} /></div>{/if}
               {#if canEdit}
                 <div class="row wrap">
-                  <button class="btn primary" onclick={() => save(e)} disabled={busy[e] || !dirty(e) || s.rules.some((/** @type {any} */ r, /** @type {number} */ i) => s.rules.findIndex((/** @type {any} */ x) => x.id === r.id) !== i)}><Icon name="check" size={14} /> {t('common.save')}</button>
+                  <button class="btn primary" onclick={() => save(e)} disabled={busy[e] || !dirty(e) || invalid(e)}><Icon name="check" size={14} /> {t('common.save')}</button>
                   {#if dirty(e)}<button class="btn ghost" onclick={() => { drafts[e] = { version: live.version, ...structuredClone(/** @type {any} */ ($state.snapshot(pick(live)))) }; }}>{t('fl.discard')}</button>{/if}
                   <span class="grow"></span>
                   {#if envNames.length > 1}<select id="{e}-copy" class="select" style="width:auto" aria-label={t('fl.copyTo')} disabled={busy[e]} onchange={(ev) => { const to = /** @type {HTMLSelectElement} */ (ev.currentTarget).value; if (to) copy(e, to); /** @type {HTMLSelectElement} */ (ev.currentTarget).value = ''; }}><option value="">{t('fl.copyTo')}…</option>{#each envNames.filter((x) => x !== e) as x (x)}<option value={x}>{x}</option>{/each}</select><HelpTip text={t('help.fl.copyTo')} for="{e}-copy" />{/if}
@@ -152,7 +163,7 @@
           <div><button class="btn primary" onclick={evaluate} disabled={evBusy || !evEnv}><Icon name="check" size={14} /> {t('fl.evaluate')}</button></div>
           {#if evResult}
             {@const r = evResult.flags[id]}
-            <div class="row wrap"><StatusBadge status={REASON_TONE[r.reason] ?? ''} label={t(`fl.reason.${r.reason}`)} />{#if r.ruleId}<code>{r.ruleId}</code>{/if}<span class="xs faint">v{evResult.version}</span></div>
+            <div class="row wrap"><StatusBadge status={REASON_TONE[r.reason] ?? ''} label={t(`fl.reason.${r.reason}`)} />{#if r.ruleId}<code>{r.ruleId}</code>{/if}{#if r.variation}<code>{t('fl.variation')}: {r.variation}</code>{/if}<span class="xs faint">v{evResult.version}</span></div>
             <pre class="result">{JSON.stringify(r.value, null, 2)}</pre>
           {/if}
         </Panel>

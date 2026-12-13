@@ -3698,6 +3698,11 @@ paths:
         - $ref: "#/components/parameters/FlagsQ_tag"
         - $ref: "#/components/parameters/FlagsQ_kind"
         - $ref: "#/components/parameters/FlagsQ_archived"
+        - name: stale
+          in: query
+          required: false
+          description: "`true` narrows the list to stale flags (see flags' `Flag.stale`)."
+          schema: {"type":"string","enum":["true"]}
         - $ref: "#/components/parameters/FlagsQ_limit"
         - $ref: "#/components/parameters/FlagsQ_cursor"
       x-required-role: session
@@ -3781,6 +3786,22 @@ paths:
                   description: Any JSON value, as for `value`.
                 enabled:
                   type: boolean
+                prerequisites:
+                  type: array
+                  maxItems: 10
+                  description: Flags this flag depends on in the same environment; replaces the list on PATCH.
+                  items:
+                    type: object
+                    additionalProperties: false
+                    required:
+                      - flagKey
+                    properties:
+                      flagKey:
+                        type: string
+                        maxLength: 80
+                      variation:
+                        type: string
+                        pattern: "^[a-z0-9][a-z0-9_-]{0,39}$"
       responses:
         "201":
           description: Created; the body is flags' own create response. console declares no response schema for this
@@ -3887,6 +3908,22 @@ paths:
                 reshuffle:
                   type: boolean
                   description: Re-randomizes percentage-rollout bucketing downstream.
+                prerequisites:
+                  type: array
+                  maxItems: 10
+                  description: Flags this flag depends on in the same environment; replaces the list on PATCH.
+                  items:
+                    type: object
+                    additionalProperties: false
+                    required:
+                      - flagKey
+                    properties:
+                      flagKey:
+                        type: string
+                        maxLength: 80
+                      variation:
+                        type: string
+                        pattern: "^[a-z0-9][a-z0-9_-]{0,39}$"
       responses:
         "200":
           description: Pass-through of the flags service's own `PATCH /v1/flags/{key}` response body, relayed unchanged.
@@ -3975,6 +4012,11 @@ paths:
         - $ref: "#/components/parameters/FlagsQ_tag"
         - $ref: "#/components/parameters/FlagsQ_kind"
         - $ref: "#/components/parameters/FlagsQ_archived"
+        - name: stale
+          in: query
+          required: false
+          description: "`true` narrows the list to stale flags (see flags' `Flag.stale`)."
+          schema: {"type":"string","enum":["true"]}
         - $ref: "#/components/parameters/FlagsQ_limit"
         - $ref: "#/components/parameters/FlagsQ_cursor"
       x-required-role: session
@@ -4022,6 +4064,11 @@ paths:
         - $ref: "#/components/parameters/FlagsQ_tag"
         - $ref: "#/components/parameters/FlagsQ_kind"
         - $ref: "#/components/parameters/FlagsQ_archived"
+        - name: stale
+          in: query
+          required: false
+          description: "`true` narrows the list to stale flags (see flags' `Flag.stale`)."
+          schema: {"type":"string","enum":["true"]}
         - $ref: "#/components/parameters/FlagsQ_limit"
         - $ref: "#/components/parameters/FlagsQ_cursor"
       x-required-role: session
@@ -4093,6 +4140,26 @@ paths:
                   maxItems: 100
                   description: Targeting rules. console checks only that this is an array of at most 100 entries; their shape is
                     flags' contract, not console's.
+                variations:
+                  type: array
+                  maxItems: 10
+                  description: Multivariate arms (2..10 with weights summing to 100, or empty for a plain flag); values are flags' contract.
+                  items:
+                    type: object
+                    additionalProperties: false
+                    required:
+                      - key
+                      - value
+                      - weight
+                    properties:
+                      key:
+                        type: string
+                        pattern: "^[a-z0-9][a-z0-9_-]{0,39}$"
+                      value: {}
+                      weight:
+                        type: integer
+                        minimum: 0
+                        maximum: 100
       responses:
         "200":
           description: Pass-through of the flags service's own `PATCH /v1/flags/{key}/envs/{env}` response body, relayed
@@ -4587,6 +4654,34 @@ paths:
                       type: integer
                       minimum: 1
                       maximum: 86400
+                misfire:
+                  type: string
+                  enum:
+                    - fire_now
+                    - skip
+                    - catch_up
+                overlap:
+                  type: string
+                  enum:
+                    - skip
+                    - queue
+                    - replace
+                maxConcurrency:
+                  type: integer
+                  minimum: 1
+                  maximum: 64
+                minIntervalSec:
+                  type: integer
+                  minimum: 0
+                  maximum: 604800
+                jitterSec:
+                  type: integer
+                  minimum: 0
+                  maximum: 300
+                disableAfterFailures:
+                  type: integer
+                  minimum: 0
+                  maximum: 1000
       responses:
         "201":
           description: Created; the body is scheduler's own create response. console declares no response schema for
@@ -4757,6 +4852,34 @@ paths:
                       type: integer
                       minimum: 1
                       maximum: 86400
+                misfire:
+                  type: string
+                  enum:
+                    - fire_now
+                    - skip
+                    - catch_up
+                overlap:
+                  type: string
+                  enum:
+                    - skip
+                    - queue
+                    - replace
+                maxConcurrency:
+                  type: integer
+                  minimum: 1
+                  maximum: 64
+                minIntervalSec:
+                  type: integer
+                  minimum: 0
+                  maximum: 604800
+                jitterSec:
+                  type: integer
+                  minimum: 0
+                  maximum: 300
+                disableAfterFailures:
+                  type: integer
+                  minimum: 0
+                  maximum: 1000
       responses:
         "200":
           description: Pass-through of the scheduler service's own `PATCH /v1/jobs/{name}` response body, relayed
@@ -4905,6 +5028,129 @@ paths:
           $ref: "#/components/responses/ValidationFailed"
         "401":
           $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/ProxyNotFound"
+        "502":
+          $ref: "#/components/responses/Unreachable"
+        default:
+          $ref: "#/components/responses/DownstreamDefault"
+  /api/services/{sid}/atc-scheduler/pause:
+    get:
+      operationId: atc-console.atc-scheduler.pause.get
+      tags:
+        - atc-scheduler
+      summary: "Service-wide pause state."
+      description: >-
+        Typed pass-through to the **scheduler** service instance named by `sid` — console relays this to its `GET /v1/pause`.
+        There is no generic proxy anywhere in console: this route is hand-written, individually schema-validated and
+        individually role-gated.
+
+
+        Any signed-in session (`viewer` or `admin`) may call it.
+      parameters:
+        - $ref: "#/components/parameters/SidParam"
+      x-required-role: session
+      x-stack-visibility: operator
+      responses:
+        "200":
+          description: Pass-through of the scheduler service's own `GET /v1/pause` response body, relayed
+            unchanged. See the scheduler service's own OpenAPI document for the authoritative body.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PassThrough"
+          x-stack-contract-confidence: low
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/ProxyNotFound"
+        "502":
+          $ref: "#/components/responses/Unreachable"
+        default:
+          $ref: "#/components/responses/DownstreamDefault"
+    post:
+      operationId: atc-console.atc-scheduler.pause.set
+      tags:
+        - atc-scheduler
+      summary: "Pause every scheduled firing, optionally until a time."
+      description: >-
+        Typed pass-through to the **scheduler** service instance named by `sid` — console relays this to its `POST /v1/pause`.
+        There is no generic proxy anywhere in console: this route is hand-written, individually schema-validated and
+        individually role-gated.
+
+
+        **Requires the `admin` role** (`requireAdmin`): a signed-in `viewer` gets `403 FORBIDDEN`.
+
+
+        Recorded in console's own activity log (`GET /api/audit`).
+      parameters:
+        - $ref: "#/components/parameters/SidParam"
+        - $ref: "#/components/parameters/CsrfHeader"
+      x-required-role: admin
+      x-stack-visibility: operator
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {"type":"object","additionalProperties":false,"properties":{"until":{"type":"string","minLength":20,"maxLength":40,"description":"ISO time at which the pause lifts by itself; omit to pause until resumed."}}}
+      responses:
+        "200":
+          description: Pass-through of the scheduler service's own `POST /v1/pause` response body, relayed
+            unchanged. See the scheduler service's own OpenAPI document for the authoritative body.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PassThrough"
+          x-stack-contract-confidence: low
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/ProxyNotFound"
+        "502":
+          $ref: "#/components/responses/Unreachable"
+        default:
+          $ref: "#/components/responses/DownstreamDefault"
+    delete:
+      operationId: atc-console.atc-scheduler.pause.clear
+      tags:
+        - atc-scheduler
+      summary: "Resume scheduled firings."
+      description: >-
+        Typed pass-through to the **scheduler** service instance named by `sid` — console relays this to its `DELETE /v1/pause`.
+        There is no generic proxy anywhere in console: this route is hand-written, individually schema-validated and
+        individually role-gated.
+
+
+        **Requires the `admin` role** (`requireAdmin`): a signed-in `viewer` gets `403 FORBIDDEN`.
+
+
+        Recorded in console's own activity log (`GET /api/audit`).
+      parameters:
+        - $ref: "#/components/parameters/SidParam"
+        - $ref: "#/components/parameters/CsrfHeader"
+      x-required-role: admin
+      x-stack-visibility: operator
+      responses:
+        "200":
+          description: Pass-through of the scheduler service's own `DELETE /v1/pause` response body, relayed
+            unchanged. See the scheduler service's own OpenAPI document for the authoritative body.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PassThrough"
+          x-stack-contract-confidence: low
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/ProxyNotFound"
         "502":
@@ -5223,6 +5469,100 @@ paths:
                     maxLength: 64
                 enabled:
                   type: boolean
+                retry:
+                  type:
+                    - object
+                    - "null"
+                  additionalProperties: false
+                  required:
+                    - maxAttempts
+                  properties:
+                    maxAttempts:
+                      type: integer
+                      minimum: 1
+                      maximum: 50
+                    backoffBaseSec:
+                      type: integer
+                      minimum: 1
+                      maximum: 604800
+                    backoffCapSec:
+                      type: integer
+                      minimum: 1
+                      maximum: 604800
+                timeoutMs:
+                  type:
+                    - integer
+                    - "null"
+                  minimum: 1000
+                  maximum: 120000
+                filter:
+                  type: array
+                  maxItems: 20
+                  items:
+                    type: object
+                    additionalProperties: false
+                    required:
+                      - path
+                      - op
+                    properties:
+                      path:
+                        type: string
+                        minLength: 1
+                        maxLength: 200
+                        pattern: "^[A-Za-z0-9_-]+(\\.[A-Za-z0-9_-]+)*$"
+                      op:
+                        type: string
+                        enum:
+                          - eq
+                          - neq
+                          - in
+                          - exists
+                      value: {}
+                maxPerSecond:
+                  type: integer
+                  minimum: 0
+                  maximum: 10000
+                auth:
+                  description: "Write-only receiver credential; `null` clears it. webhook-out answers with a summary (`secret: set`) and console's activity log keeps only the `type`."
+                  type:
+                    - object
+                    - "null"
+                  additionalProperties: false
+                  required:
+                    - type
+                  properties:
+                    type:
+                      type: string
+                      enum:
+                        - oauth2
+                        - bearer
+                        - basic
+                    tokenUrl:
+                      type: string
+                      minLength: 8
+                      maxLength: 2048
+                    clientId:
+                      type: string
+                      minLength: 1
+                      maxLength: 200
+                    clientSecret:
+                      type: string
+                      minLength: 1
+                      maxLength: 1000
+                    scope:
+                      type: string
+                      maxLength: 500
+                    token:
+                      type: string
+                      minLength: 1
+                      maxLength: 4096
+                    username:
+                      type: string
+                      minLength: 1
+                      maxLength: 200
+                    password:
+                      type: string
+                      maxLength: 1000
       responses:
         "201":
           description: Created; the body is webhook-out's own create response, including the signing secret it mints.
@@ -5344,6 +5684,100 @@ paths:
                     maxLength: 64
                 enabled:
                   type: boolean
+                retry:
+                  type:
+                    - object
+                    - "null"
+                  additionalProperties: false
+                  required:
+                    - maxAttempts
+                  properties:
+                    maxAttempts:
+                      type: integer
+                      minimum: 1
+                      maximum: 50
+                    backoffBaseSec:
+                      type: integer
+                      minimum: 1
+                      maximum: 604800
+                    backoffCapSec:
+                      type: integer
+                      minimum: 1
+                      maximum: 604800
+                timeoutMs:
+                  type:
+                    - integer
+                    - "null"
+                  minimum: 1000
+                  maximum: 120000
+                filter:
+                  type: array
+                  maxItems: 20
+                  items:
+                    type: object
+                    additionalProperties: false
+                    required:
+                      - path
+                      - op
+                    properties:
+                      path:
+                        type: string
+                        minLength: 1
+                        maxLength: 200
+                        pattern: "^[A-Za-z0-9_-]+(\\.[A-Za-z0-9_-]+)*$"
+                      op:
+                        type: string
+                        enum:
+                          - eq
+                          - neq
+                          - in
+                          - exists
+                      value: {}
+                maxPerSecond:
+                  type: integer
+                  minimum: 0
+                  maximum: 10000
+                auth:
+                  description: "Write-only receiver credential; `null` clears it. webhook-out answers with a summary (`secret: set`) and console's activity log keeps only the `type`."
+                  type:
+                    - object
+                    - "null"
+                  additionalProperties: false
+                  required:
+                    - type
+                  properties:
+                    type:
+                      type: string
+                      enum:
+                        - oauth2
+                        - bearer
+                        - basic
+                    tokenUrl:
+                      type: string
+                      minLength: 8
+                      maxLength: 2048
+                    clientId:
+                      type: string
+                      minLength: 1
+                      maxLength: 200
+                    clientSecret:
+                      type: string
+                      minLength: 1
+                      maxLength: 1000
+                    scope:
+                      type: string
+                      maxLength: 500
+                    token:
+                      type: string
+                      minLength: 1
+                      maxLength: 4096
+                    username:
+                      type: string
+                      minLength: 1
+                      maxLength: 200
+                    password:
+                      type: string
+                      maxLength: 1000
       responses:
         "200":
           description: Pass-through of the webhook-out service's own `PATCH /v1/subscriptions/{id}` response body,
@@ -5473,6 +5907,53 @@ paths:
           description: Accepted; the body is webhook-out's own test response. console declares no response schema for
             this route, so no precise shape is asserted here — see the webhook-out service's own OpenAPI
             document for the authoritative body.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PassThrough"
+          x-stack-contract-confidence: low
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/ProxyNotFound"
+        "502":
+          $ref: "#/components/responses/Unreachable"
+        default:
+          $ref: "#/components/responses/DownstreamDefault"
+  /api/services/{sid}/atc-webhook-out/subscriptions/{id}/redeliver:
+    post:
+      operationId: atc-console.atc-webhook-out.subscriptions.redeliver
+      tags:
+        - atc-webhook-out
+      summary: "Queue the missing deliveries of a time window for one subscription."
+      description: >-
+        Typed pass-through to the **webhook-out** service instance named by `sid` — console relays this to its `POST /v1/subscriptions/{id}/redeliver`.
+        There is no generic proxy anywhere in console: this route is hand-written, individually schema-validated and
+        individually role-gated.
+
+
+        **Requires the `admin` role** (`requireAdmin`): a signed-in `viewer` gets `403 FORBIDDEN`.
+
+
+        Recorded in console's own activity log (`GET /api/audit`).
+      parameters:
+        - $ref: "#/components/parameters/SidParam"
+        - $ref: "#/components/parameters/IdParam"
+        - $ref: "#/components/parameters/CsrfHeader"
+      x-required-role: admin
+      x-stack-visibility: operator
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {"type":"object","additionalProperties":false,"required":["since"],"properties":{"since":{"type":"string","minLength":20,"maxLength":40},"until":{"type":"string","minLength":20,"maxLength":40},"types":{"type":"array","minItems":1,"maxItems":50,"items":{"type":"string","minLength":1,"maxLength":120}},"limit":{"type":"integer","minimum":1,"maximum":1000},"cursor":{"type":"integer","minimum":0}}}
+      responses:
+        "202":
+          description: Accepted; webhook-out's own `{ scanned, queued, skipped, nextCursor }` body, relayed unchanged.
           content:
             application/json:
               schema:
@@ -9814,7 +10295,7 @@ paths:
         required: true
         content:
           application/json:
-            schema: {"type":"object","additionalProperties":false,"properties":{"description":{"type":"string","maxLength":500},"visibilitySec":{"type":"integer","minimum":1,"maximum":43200},"maxAttempts":{"type":"integer","minimum":1,"maximum":100},"backoffBaseSec":{"type":"integer","minimum":0,"maximum":86400},"backoffMaxSec":{"type":"integer","minimum":0,"maximum":604800},"paused":{"type":"boolean"}}}
+            schema: {"type":"object","additionalProperties":false,"properties":{"description":{"type":"string","maxLength":500},"visibilitySec":{"type":"integer","minimum":1,"maximum":43200},"maxAttempts":{"type":"integer","minimum":1,"maximum":100},"backoffBaseSec":{"type":"integer","minimum":0,"maximum":86400},"backoffMaxSec":{"type":"integer","minimum":0,"maximum":604800},"paused":{"type":"boolean"},"defaultTtlSec":{"type":"integer","minimum":0,"maximum":31536000},"deadLetterQueue":{"anyOf":[{"type":"null"},{"type":"string","pattern":"^[a-z][a-z0-9._-]{0,63}$"}]},"maxDepth":{"type":"integer","minimum":0,"maximum":100000000},"push":{"anyOf":[{"type":"null"},{"type":"object","additionalProperties":false,"required":["url"],"properties":{"url":{"type":"string","minLength":8,"maxLength":2048},"secret":{"type":"string","minLength":32,"maxLength":256},"concurrency":{"type":"integer","minimum":1,"maximum":32},"retry":{"anyOf":[{"type":"null"},{"type":"object","additionalProperties":false,"required":["maxAttempts"],"properties":{"maxAttempts":{"type":"integer","minimum":1,"maximum":100},"backoffBaseSec":{"type":"integer","minimum":0,"maximum":86400},"backoffCapSec":{"type":"integer","minimum":0,"maximum":604800}}}]},"timeoutMs":{"type":["integer","null"],"minimum":500,"maximum":120000}}}]}}}
       responses:
         "200":
           description: Pass-through of the queue service's own `PUT /v1/queues/{name}` response body, relayed
@@ -9929,7 +10410,7 @@ paths:
       operationId: atc-console.atc-queue.queues.redrive
       tags:
         - atc-queue
-      summary: "Move dead letters back to ready."
+      summary: "Move dead letters back to ready, or dead-lettered messages back to their origin queue (`back: true`)."
       description: >-
         Typed pass-through to the **queue** service instance named by `sid` — console relays this to its `POST
         /v1/queues/{name}/redrive`. There is no generic proxy anywhere in console: this route is hand-written,
@@ -9950,7 +10431,7 @@ paths:
         required: true
         content:
           application/json:
-            schema: {"type":"object","additionalProperties":false,"properties":{"ids":{"type":"array","minItems":1,"maxItems":1000,"items":{"type":"string","pattern":"^msg_[0-9a-z]{6,12}[0-9a-f]{16}$"}},"all":{"const":true}}}
+            schema: {"type":"object","additionalProperties":false,"properties":{"ids":{"type":"array","minItems":1,"maxItems":1000,"items":{"type":"string","pattern":"^msg_[0-9a-z]{6,12}[0-9a-f]{16}$"}},"all":{"const":true},"back":{"type":"boolean"}}}
       responses:
         "200":
           description: Pass-through of the queue service's own `POST /v1/queues/{name}/redrive` response body, relayed
@@ -10046,7 +10527,7 @@ paths:
         required: true
         content:
           application/json:
-            schema: {"type":"object","additionalProperties":false,"required":["body"],"properties":{"body":{},"delaySec":{"type":"integer","minimum":0,"maximum":1209600},"priority":{"type":"integer","minimum":-100,"maximum":100},"dedupeKey":{"type":"string","minLength":1,"maxLength":200}}}
+            schema: {"type":"object","additionalProperties":false,"required":["body"],"properties":{"body":{},"delaySec":{"type":"integer","minimum":0,"maximum":1209600},"priority":{"type":"integer","minimum":-100,"maximum":100},"dedupeKey":{"type":"string","minLength":1,"maxLength":200},"ttlSec":{"type":"integer","minimum":0,"maximum":31536000}}}
       responses:
         "200":
           description: Pass-through of the queue service's own `POST /v1/queues/{name}/messages` response body, relayed
@@ -11660,6 +12141,219 @@ paths:
           $ref: "#/components/responses/Unreachable"
         default:
           $ref: "#/components/responses/DownstreamDefault"
+  /api/services/{sid}/atc-flags/segments:
+    get:
+      operationId: atc-console.atc-flags.segments.list
+      tags:
+        - atc-flags
+      summary: "List segments (shared audiences) with the flags that reference them."
+      description: >-
+        Typed pass-through to the **flags** service instance named by `sid` — console relays this to its `GET /v1/segments`.
+        There is no generic proxy anywhere in console: this route is hand-written, individually schema-validated and
+        individually role-gated.
+
+
+        Any signed-in session (`viewer` or `admin`) may call it.
+      parameters:
+        - $ref: "#/components/parameters/SidParam"
+        - name: q
+          in: query
+          required: false
+          schema: {"type":"string","maxLength":80}
+        - name: limit
+          in: query
+          required: false
+          schema: {"type":"string","pattern":"^([1-9]|[1-9][0-9]|1[0-9][0-9]|200)$"}
+        - name: cursor
+          in: query
+          required: false
+          schema: {"type":"string","maxLength":200}
+      x-required-role: session
+      x-stack-visibility: operator
+      responses:
+        "200":
+          description: Pass-through of the flags service's own `GET /v1/segments` response body, relayed
+            unchanged. See the flags service's own OpenAPI document for the authoritative body.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PassThrough"
+          x-stack-contract-confidence: low
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/ProxyNotFound"
+        "502":
+          $ref: "#/components/responses/Unreachable"
+        default:
+          $ref: "#/components/responses/DownstreamDefault"
+    post:
+      operationId: atc-console.atc-flags.segments.create
+      tags:
+        - atc-flags
+      summary: "Create a segment."
+      description: >-
+        Typed pass-through to the **flags** service instance named by `sid` — console relays this to its `POST /v1/segments`.
+        There is no generic proxy anywhere in console: this route is hand-written, individually schema-validated and
+        individually role-gated.
+
+
+        **Requires the `admin` role** (`requireAdmin`): a signed-in `viewer` gets `403 FORBIDDEN`.
+
+
+        Recorded in console's own activity log (`GET /api/audit`).
+      parameters:
+        - $ref: "#/components/parameters/SidParam"
+        - $ref: "#/components/parameters/CsrfHeader"
+      x-required-role: admin
+      x-stack-visibility: operator
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {"type":"object","additionalProperties":false,"required":["key"],"properties":{"key":{"type":"string","pattern":"^[a-z0-9]+([.\\-_][a-z0-9]+)*$","maxLength":80},"description":{"type":"string","maxLength":500},"rules":{"$ref":"#/components/schemas/FlagsSegmentRules"}}}
+      responses:
+        "201":
+          description: Created; the body is flags' own create response (`{ segment }`).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PassThrough"
+          x-stack-contract-confidence: low
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/ProxyNotFound"
+        "502":
+          $ref: "#/components/responses/Unreachable"
+        default:
+          $ref: "#/components/responses/DownstreamDefault"
+  /api/services/{sid}/atc-flags/segments/{id}:
+    get:
+      operationId: atc-console.atc-flags.segments.get
+      tags:
+        - atc-flags
+      summary: "One segment with `usedBy`."
+      description: >-
+        Typed pass-through to the **flags** service instance named by `sid` — console relays this to its `GET /v1/segments/{key}`.
+        There is no generic proxy anywhere in console: this route is hand-written, individually schema-validated and
+        individually role-gated.
+
+
+        Any signed-in session (`viewer` or `admin`) may call it.
+      parameters:
+        - $ref: "#/components/parameters/SidParam"
+        - $ref: "#/components/parameters/IdParam"
+      x-required-role: session
+      x-stack-visibility: operator
+      responses:
+        "200":
+          description: Pass-through of the flags service's own `GET /v1/segments/{key}` response body, relayed
+            unchanged. See the flags service's own OpenAPI document for the authoritative body.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PassThrough"
+          x-stack-contract-confidence: low
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/ProxyNotFound"
+        "502":
+          $ref: "#/components/responses/Unreachable"
+        default:
+          $ref: "#/components/responses/DownstreamDefault"
+    patch:
+      operationId: atc-console.atc-flags.segments.patch
+      tags:
+        - atc-flags
+      summary: "Change a segment's description or rules."
+      description: >-
+        Typed pass-through to the **flags** service instance named by `sid` — console relays this to its `PATCH /v1/segments/{key}`.
+        There is no generic proxy anywhere in console: this route is hand-written, individually schema-validated and
+        individually role-gated. Under `PROTECTED_ENVS` a rules change to a referenced segment comes back as `202 { change }` from flags, relayed with status 200 by this route like every pass-through.
+
+
+        **Requires the `admin` role** (`requireAdmin`): a signed-in `viewer` gets `403 FORBIDDEN`.
+
+
+        Recorded in console's own activity log (`GET /api/audit`).
+      parameters:
+        - $ref: "#/components/parameters/SidParam"
+        - $ref: "#/components/parameters/IdParam"
+        - $ref: "#/components/parameters/CsrfHeader"
+      x-required-role: admin
+      x-stack-visibility: operator
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {"type":"object","additionalProperties":false,"minProperties":1,"properties":{"description":{"type":"string","maxLength":500},"rules":{"$ref":"#/components/schemas/FlagsSegmentRules"}}}
+      responses:
+        "200":
+          description: Pass-through of the flags service's own `PATCH /v1/segments/{key}` response body, relayed
+            unchanged. See the flags service's own OpenAPI document for the authoritative body.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PassThrough"
+          x-stack-contract-confidence: low
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/ProxyNotFound"
+        "502":
+          $ref: "#/components/responses/Unreachable"
+        default:
+          $ref: "#/components/responses/DownstreamDefault"
+    delete:
+      operationId: atc-console.atc-flags.segments.delete
+      tags:
+        - atc-flags
+      summary: "Delete a segment that no flag rule references."
+      description: >-
+        Typed pass-through to the **flags** service instance named by `sid` — console relays this to its `DELETE /v1/segments/{key}`.
+        There is no generic proxy anywhere in console: this route is hand-written, individually schema-validated and
+        individually role-gated.
+
+
+        **Requires the `admin` role** (`requireAdmin`): a signed-in `viewer` gets `403 FORBIDDEN`.
+
+
+        Recorded in console's own activity log (`GET /api/audit`).
+      parameters:
+        - $ref: "#/components/parameters/SidParam"
+        - $ref: "#/components/parameters/IdParam"
+        - $ref: "#/components/parameters/CsrfHeader"
+      x-required-role: admin
+      x-stack-visibility: operator
+      responses:
+        "204":
+          description: Deleted. flags refuses with `409 SEGMENT_IN_USE` (relayed as is) while a flag rule references the segment.
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/ProxyNotFound"
+        "502":
+          $ref: "#/components/responses/Unreachable"
+        default:
+          $ref: "#/components/responses/DownstreamDefault"
   /api/services/{sid}/atc-flags/changes:
     get:
       operationId: atc-console.atc-flags.changes.list
@@ -11678,7 +12372,7 @@ paths:
         - name: status
           in: query
           required: false
-          schema: {"type":"string","enum":["pending","approved","rejected"]}
+          schema: {"type":"string","enum":["pending","approved","rejected","expired"]}
         - name: key
           in: query
           required: false
@@ -14010,6 +14704,7 @@ components:
           schema:
             type: string
   schemas:
+    FlagsSegmentRules: {"type":"array","maxItems":100,"items":{"type":"object","additionalProperties":false,"required":["id","match"],"properties":{"id":{"type":"string","pattern":"^[a-z0-9][a-z0-9_-]{0,39}$"},"name":{"type":"string","maxLength":120},"match":{"type":"object"}}},"description":"Match-only rules (no `value`): a context in any rule's match is in the segment. Console checks the shape; the match fields are flags' contract."}
     ErrorEnvelope:
       type: object
       required:

@@ -1,6 +1,6 @@
 <script>
   import LinkRow from '#lib/components/LinkRow.svelte';
-  /** One queue: depth, settings, messages by state, dead letters with redrive, send, purge, delete. */
+  /** One queue: depth (against its cap), settings, messages by state, dead letters with redrive, dead-lettered messages sent back to their origin, send, purge, delete. */
   import Page from '#lib/components/Page.svelte';
   import AuditLink from '#lib/components/AuditLink.svelte';
   import FieldLabel from '#lib/components/FieldLabel.svelte';
@@ -53,7 +53,7 @@
   const reloadAll = () => Promise.all([res.load(), loadMessages(null)]);
 
   /** @type {any} */ let shown = $state(null);
-  /** @type {'redrive'|'redriveAll'|'deleteMessage'|'purge'|'delete'|null} */ let confirm = $state(null);
+  /** @type {'redrive'|'redriveAll'|'sendBack'|'sendBackAll'|'deleteMessage'|'purge'|'delete'|null} */ let confirm = $state(null);
   /** @type {'ready'|'dead'|'all'} */ let purgeWhat = $state('ready');
   /** @type {any} */ let target = $state(null);
   let busy = $state(false);
@@ -62,7 +62,11 @@
     busy = true;
     try { await fn(); confirm = null; target = null; shown = null; await reloadAll(); } catch (e) { toasts.error(e); } finally { busy = false; }
   }
-  const redrive = (/** @type {object} */ body) => run(async () => { const r = /** @type {any} */ (await api.post(`${base}/redrive`, body)); toasts.ok(t('qu.redriven', { n: r.redriven })); });
+  const redrive = (/** @type {{ ids?: string[], all?: true, back?: boolean }} */ body) => run(async () => { const r = /** @type {any} */ (await api.post(`${base}/redrive`, body)); toasts.ok(body.back ? t('qu.sentBack', { n: r.redriven, skipped: r.skipped }) : t('qu.redriven', { n: r.redriven })); });
+  /** Ready messages that came from another queue (this queue acts as its dead-letter queue) can be sent back. */
+  const fromElsewhere = $derived(state === 'ready' && items.some((m) => m.meta?.origin));
+  const total = $derived(d ? d.depth.ready + d.depth.delayed + d.depth.leased + d.depth.dead : 0);
+  const fill = $derived(q?.maxDepth ? Math.min(100, Math.round((total / q.maxDepth) * 100)) : 0);
   const purge = () => run(async () => { const r = /** @type {any} */ (await api.post(`${base}/purge`, { state: purgeWhat })); toasts.ok(t('qu.purged', { n: r.removed })); });
   const deleteMessage = () => run(async () => { await api.delete(`${base}/messages/${target.id}`); toasts.ok(t('qu.messageDeleted')); });
   async function deleteQueue() {
@@ -70,6 +74,11 @@
     try { await api.delete(`${base}?force=true`); toasts.ok(t('qu.deleted')); goto(`/atc-queue/${sid}`); } catch (e) { toasts.error(e); } finally { busy = false; confirm = null; }
   }
   let editOpen = $state(false);
+  /** Queue names for the dead-letter select, fetched when the editor opens. @type {string[]} */ let queueNames = $state([]);
+  async function openEdit() {
+    try { const r = /** @type {any} */ (await api.get(`/services/${sid}/atc-queue/queues`)); queueNames = r.items.map((/** @type {any} */ x) => x.name); } catch (e) { toasts.error(e); return; }
+    editOpen = true;
+  }
   /** @param {string} _name @param {Record<string, unknown>} body */
   async function save(_name, body) {
     busy = true;
@@ -84,11 +93,12 @@
   let sendDelay = $state(0);
   let sendPriority = $state(0);
   let sendKey = $state('');
+  /** @type {number|''} */ let sendTtl = $state('');
   const parsed = $derived.by(() => { try { return { value: JSON.parse(sendBody), error: null }; } catch (e) { return { value: undefined, error: e instanceof Error ? e.message : String(e) }; } });
   async function send() {
     busy = true;
     try {
-      const r = /** @type {any} */ (await api.post(`${base}/messages`, { body: parsed.value, ...(Number(sendDelay) ? { delaySec: Number(sendDelay) } : {}), ...(Number(sendPriority) ? { priority: Number(sendPriority) } : {}), ...(sendKey.trim() ? { dedupeKey: sendKey.trim() } : {}) }));
+      const r = /** @type {any} */ (await api.post(`${base}/messages`, { body: parsed.value, ...(Number(sendDelay) ? { delaySec: Number(sendDelay) } : {}), ...(Number(sendPriority) ? { priority: Number(sendPriority) } : {}), ...(sendKey.trim() ? { dedupeKey: sendKey.trim() } : {}), ...(sendTtl !== '' ? { ttlSec: Number(sendTtl) } : {}) }));
       if (r.deduplicated) toasts.info(t('qu.deduplicated')); else toasts.ok(t('qu.sent'));
       sendOpen = false;
       await reloadAll();
@@ -104,7 +114,8 @@
       <button class="btn primary" onclick={() => { sendOpen = true; }} disabled={busy}><Icon name="plus" size={16} /><span class="hide-m"> {t('qu.send')}</span></button>
       {#if d.depth.dead}<button class="btn" onclick={() => { confirm = 'redriveAll'; }} disabled={busy}><Icon name="history" size={16} /><span class="hide-m"> {t('qu.redriveAll')}</span></button>{/if}
       <RowMenu label={t('common.actions')} items={[
-        { label: t('qu.edit'), icon: 'settings', run: () => { editOpen = true; } },
+        { label: t('qu.edit'), icon: 'settings', run: openEdit },
+        ...(fromElsewhere ? [{ label: t('qu.sendBackAll'), icon: 'undo', run: () => { confirm = 'sendBackAll'; } }] : []),
         q.paused ? { label: t('qu.resume'), icon: 'play', run: () => setPaused(false) } : { label: t('qu.pause'), icon: 'pause', run: () => setPaused(true) },
         { label: t('qu.purgeReady'), icon: 'x', danger: true, run: () => { purgeWhat = 'ready'; confirm = 'purge'; } },
         { label: t('qu.purgeDead'), icon: 'x', danger: true, run: () => { purgeWhat = 'dead'; confirm = 'purge'; } },
@@ -123,6 +134,7 @@
         <Stat label={t('qu.delayed')} value={fmt.int(d.depth.delayed)} />
         <Stat label={t('qu.leased')} value={fmt.int(d.depth.leased)} />
         <Stat label={t('qu.dead')} value={fmt.int(d.depth.dead)} tone={d.depth.dead ? 'danger' : ''} />
+        {#if q.maxDepth}<Stat label={t('qu.depth')} value={t('qu.depthOf', { n: fmt.int(total), max: fmt.int(q.maxDepth) })} sub="{fill}%" tone={fill >= 90 ? 'danger' : fill >= 70 ? 'warn' : ''} {fill} />{/if}
       </div>
       <Panel title={t('qu.settings')}>
         {#snippet aside()}<StatusBadge status={q.paused ? 'paused' : 'running'} label={q.paused ? t('qu.paused') : t('qu.running')} />{/snippet}
@@ -131,7 +143,10 @@
           <dt>{t('qu.visibility')}</dt><dd>{q.visibilitySec}</dd>
           <dt>{t('qu.maxAttempts')}</dt><dd>{q.maxAttempts}</dd>
           <dt>{t('qu.backoffBase')} / {t('qu.backoffMax')}</dt><dd>{q.backoffBaseSec} / {q.backoffMaxSec}</dd>
-          <dt>{t('qu.delivery')}</dt><dd class="small">{#if q.push}<span class="mono truncate" title={q.push.url}>{q.push.url}</span> · {t('qu.pushConcurrency')}: {q.push.concurrency}{:else}{t('qu.pull')}{/if}</dd>
+          <dt>{t('qu.defaultTtl')}</dt><dd>{q.defaultTtlSec ? fmt.duration(q.defaultTtlSec) : t('qu.never')}</dd>
+          <dt>{t('qu.deadLetterQueue')}</dt><dd>{#if q.deadLetterQueue}<a class="mono" href="/atc-queue/{sid}/queues/{encodeURIComponent(q.deadLetterQueue)}">{q.deadLetterQueue}</a>{:else}<span class="faint">{t('qu.dlqNone')}</span>{/if}</dd>
+          <dt>{t('qu.maxDepth')}</dt><dd>{q.maxDepth ? fmt.int(q.maxDepth) : t('qu.unlimited')}</dd>
+          <dt>{t('qu.delivery')}</dt><dd class="small">{#if q.push}<span class="mono truncate" title={q.push.url}>{q.push.url}</span> · {t('qu.pushConcurrency')}: {q.push.concurrency} · {t('qu.pushTimeout')}: {q.push.timeoutMs ? fmt.ms(q.push.timeoutMs) : t('wh.serverDefault')}{#if q.push.retry} · {t('qu.pushRetry')}: {q.push.retry.maxAttempts} × {q.push.retry.backoffBaseSec}s…{q.push.retry.backoffCapSec}s{/if}{:else}{t('qu.pull')}{/if}</dd>
           {#each Object.entries(d.counters) as [k, v] (k)}<dt>{t(`qu.c.${k}`)}</dt><dd>{fmt.int(/** @type {number} */ (v))}</dd>{/each}
         </dl>
       </Panel>
@@ -149,12 +164,13 @@
             <tbody>
               {#each items as m (m.id)}
                 <LinkRow onopen={() => { shown = m; }}>
-                  {#snippet primary()}<code class="truncate body">{JSON.stringify(m.body)}</code><div class="xs faint mono">{m.id}</div>{/snippet}
+                  {#snippet primary()}<code class="truncate body">{JSON.stringify(m.body)}</code><div class="xs faint mono">{m.id}</div>{#if m.meta?.origin}<div class="xs warn-text">{t('qu.originNote', { queue: m.meta.origin.queue, attempts: m.meta.origin.attempts, reason: t(`qu.reason.${m.meta.origin.reason}`) })}</div>{:else if m.meta?.redrivenFrom}<div class="xs faint">{t('qu.redrivenFrom', { queue: m.meta.redrivenFrom })}</div>{/if}{/snippet}
                   <td>{m.attempts}{#if m.priority} <span class="xs faint">· p{m.priority}</span>{/if}</td>
                   <td class="hide-m small">{#if state === 'dead'}<span class="truncate err">{m.lastError ?? '–'}</span>{:else}<Time value={m.availableAt} />{/if}</td>
                   <td class="hide-m small"><Time value={m.enqueuedAt} /></td>
                   {#if session.isAdmin}<td class="right"><span role="presentation" onclick={(e) => e.stopPropagation()}>{#if m.state !== 'leased'}<RowMenu label={t('common.actions')} items={[
                     ...(m.state === 'dead' ? [{ label: t('qu.redrive'), icon: 'history', run: () => { target = m; confirm = 'redrive'; } }] : []),
+                    ...(m.state === 'ready' && m.meta?.origin ? [{ label: t('qu.sendBack'), icon: 'undo', run: () => { target = m; confirm = 'sendBack'; } }] : []),
                     { label: t('qu.deleteMessage'), icon: 'trash', danger: true, run: () => { target = m; confirm = 'deleteMessage'; } },
                   ]} />{/if}</span></td>{/if}
                 </LinkRow>
@@ -178,6 +194,9 @@
         <dt>{t('qu.enqueued')}</dt><dd><Time value={shown.enqueuedAt} mode="absolute" /></dd>
         <dt>{t('qu.available')}</dt><dd><Time value={shown.availableAt} mode="absolute" /></dd>
         {#if shown.leaseUntil}<dt>{t('qu.leaseUntil')}</dt><dd><Time value={shown.leaseUntil} mode="absolute" /></dd>{/if}
+        <dt>{t('qu.expiresAt')}</dt><dd>{#if shown.expiresAt}<Time value={shown.expiresAt} mode="absolute" />{:else}<span class="faint">{t('qu.never')}</span>{/if}</dd>
+        {#if shown.meta?.origin}<dt>{t('qu.origin')}</dt><dd class="small"><a class="mono" href="/atc-queue/{sid}/queues/{encodeURIComponent(shown.meta.origin.queue)}">{shown.meta.origin.queue}</a> · {t(`qu.reason.${shown.meta.origin.reason}`)} · {t('qu.attempts')}: {shown.meta.origin.attempts} · <Time value={shown.meta.origin.at} mode="absolute" />{#if shown.meta.origin.lastError}<div class="xs">{shown.meta.origin.lastError}</div>{/if}</dd>{/if}
+        {#if shown.meta?.redrivenFrom}<dt>{t('qu.origin')}</dt><dd class="small">{t('qu.redrivenFrom', { queue: shown.meta.redrivenFrom })}</dd>{/if}
         {#if shown.lastError}<dt>{t('qu.lastError')}</dt><dd class="small">{shown.lastError}</dd>{/if}
       </dl>
     </div>
@@ -193,6 +212,7 @@
       <div class="field"><FieldLabel for="qs-delay" help={t('help.qu.delay')}>{t('qu.delay')}</FieldLabel><input id="qs-delay" class="input" type="number" min="0" bind:value={sendDelay} /></div>
       <div class="field"><FieldLabel for="qs-prio" help={t('help.qu.priority')}>{t('qu.priority')}</FieldLabel><input id="qs-prio" class="input" type="number" min="-100" max="100" bind:value={sendPriority} /></div>
       <div class="field"><FieldLabel for="qs-key" help={t('help.qu.dedupe')}>{t('qu.dedupe')}</FieldLabel><input id="qs-key" class="input mono" bind:value={sendKey} maxlength="200" /></div>
+      <div class="field"><FieldLabel for="qs-ttl" help={t('help.qu.ttl')}>{t('qu.ttl')}</FieldLabel><input id="qs-ttl" class="input" type="number" min="0" max="31536000" bind:value={sendTtl} placeholder={q?.defaultTtlSec ? String(q.defaultTtlSec) : t('qu.never')} /><span class="hint">{t('qu.ttlHint')}</span></div>
     </div>
   </div>
   {#snippet footer()}
@@ -201,8 +221,10 @@
   {/snippet}
 </Dialog>
 
-<QueueForm open={editOpen} initial={q} {busy} onsubmit={save} onclose={() => { editOpen = false; }} />
+<QueueForm open={editOpen} initial={q} queues={queueNames} {busy} onsubmit={save} onclose={() => { editOpen = false; }} />
 <Confirm open={confirm === 'redrive'} title={t('qu.redrive')} message={t('qu.redriveDesc')} confirmLabel={t('qu.redrive')} {busy} onconfirm={() => redrive({ ids: [target.id] })} oncancel={() => { confirm = null; target = null; }} />
+<Confirm open={confirm === 'sendBack'} title={t('qu.sendBack')} message={t('qu.sendBackDesc', { queue: target?.meta?.origin?.queue ?? '' })} confirmLabel={t('qu.sendBack')} {busy} onconfirm={() => redrive({ ids: [target.id], back: true })} oncancel={() => { confirm = null; target = null; }} />
+<Confirm open={confirm === 'sendBackAll'} title={t('qu.sendBackAll')} message={t('qu.sendBackAllDesc', { name: q?.name ?? '' })} confirmLabel={t('qu.sendBackAll')} {busy} onconfirm={() => redrive({ all: true, back: true })} oncancel={() => { confirm = null; }} />
 <Confirm open={confirm === 'redriveAll'} title={t('qu.redriveAll')} message={t('qu.redriveAllDesc', { name: q?.name ?? '' })} confirmLabel={t('qu.redrive')} {busy} onconfirm={() => redrive({ all: true })} oncancel={() => { confirm = null; }} />
 <Confirm open={confirm === 'deleteMessage'} title={t('qu.deleteMessage')} message={t('qu.deleteMessageDesc')} danger confirmLabel={t('common.delete')} {busy} onconfirm={deleteMessage} oncancel={() => { confirm = null; target = null; }} />
 <Confirm open={confirm === 'purge'} title={t('qu.purge')} message={t('qu.purgeDesc', { name: q?.name ?? '', what: purgeLabel })} danger typeWord={q?.name} confirmLabel={t('qu.purge')} {busy} onconfirm={purge} oncancel={() => { confirm = null; }} />

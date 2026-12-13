@@ -14,6 +14,7 @@
   import AutoRefresh from '#lib/components/AutoRefresh.svelte';
   import PollStats from '#lib/components/PollStats.svelte';
   import Switch from '#lib/components/Switch.svelte';
+  import StatusBadge from '#lib/components/StatusBadge.svelte';
   import FlagForm from './FlagForm.svelte';
   import { poller } from '#lib/client/poller.svelte.js';
   import { api } from '#lib/client/api.js';
@@ -35,20 +36,25 @@
   const refreshNow = () => service.trigger();
   const fmt = $derived(new Fmt(i18n.lang));
   let archived = $state(route.url.searchParams.get('archived') === 'true');
+  let stale = $state(route.url.searchParams.get('stale') === 'true');
+  /** Active, stale (a subset of active) or archived: three views of one list. @type {'active'|'stale'|'archived'} */
+  const view = $derived(archived ? 'archived' : stale ? 'stale' : 'active');
+  /** @param {'active'|'stale'|'archived'} v */
+  function setView(v) { archived = v === 'archived'; stale = v === 'stale'; }
   let q = $state(route.url.searchParams.get('q') ?? '');
   let tag = $state(route.url.searchParams.get('tag') ?? '');
   let kind = $state(route.url.searchParams.get('kind') ?? '');
   /** @type {any[]} */ let items = $state([]);
   /** @type {string|null} */ let cursor = $state(null);
   let more = $state(false);
-  const qs = (/** @type {string|null} */ c) => { const p = new URLSearchParams({ limit: '50', archived: String(archived) }); if (q.trim()) p.set('q', q.trim()); if (tag.trim()) p.set('tag', tag.trim().toLowerCase()); if (kind) p.set('kind', kind); if (c) p.set('cursor', c); return p.toString(); };
+  const qs = (/** @type {string|null} */ c) => { const p = new URLSearchParams({ limit: '50', archived: String(archived) }); if (q.trim()) p.set('q', q.trim()); if (tag.trim()) p.set('tag', tag.trim().toLowerCase()); if (kind) p.set('kind', kind); if (stale && !archived) p.set('stale', 'true'); if (c) p.set('cursor', c); return p.toString(); };
   const stats = new Resource(() => api.get(`/services/${sid}/atc-flags/stats`));
   const list = new Resource(async () => {
     const r = /** @type {{ items: any[], nextCursor: string|null }} */ (await api.get(`/services/${sid}/atc-flags/flags?${qs(null)}`));
     items = r.items; cursor = r.nextCursor; return r;
   });
   const timer = new FilterTimer();
-  $effect(() => { archived; q; tag; kind; timer.schedule(() => { Navigation.replaceQuery(route.url, { archived: archived ? 'true' : null, q, tag, kind }); list.load(); }); return () => timer.cancel(); });
+  $effect(() => { archived; stale; q; tag; kind; timer.schedule(() => { Navigation.replaceQuery(route.url, { archived: archived ? 'true' : null, stale: stale && !archived ? 'true' : null, q, tag, kind }); list.load(); }); return () => timer.cancel(); });
   $effect(() => { stats.load(); });
   async function loadMore() {
     more = true;
@@ -85,6 +91,7 @@
 <Page help={t('help.page.flags')} docs={sid} title={svc?.label ?? t('fl.title')} desc={t('fl.desc')}>
   {#snippet actions()}
     <AutoRefresh {sid} />
+    <a class="btn" href="/atc-flags/{sid}/segments" aria-label={t('fl.segments')} title={t('fl.segments')}><Icon name="users" size={16} /><span class="hide-m"> {t('fl.segments')}</span></a>
     <a class="btn" href="/atc-flags/{sid}/changes" aria-label={t('fl.changes')} title={t('fl.changes')}><Icon name="check" size={16} /><span class="hide-m"> {t('fl.changes')}</span></a>
     {#if session.isAdmin}<button class="btn primary" onclick={() => { createOpen = true; }} aria-label={t('fl.create')} title={t('fl.create')}><Icon name="plus" size={16} /><span class="hide-m"> {t('fl.create')}</span></button>{/if}
     <button class="btn icon" onclick={refreshNow} disabled={service.inFlight} aria-label={t('common.refresh')}><Icon name="refresh" size={16} /></button>
@@ -93,12 +100,13 @@
   <PollStats {sid} />
   <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(150px,1fr));margin-bottom:20px">
     <Stat label={t('fl.flags')} value={fmt.int(st?.flags?.total)} sub={st ? `${t('fl.archived')}: ${fmt.int(st.flags.archived)}` : undefined} />
+    <Stat label={t('fl.stale')} value={fmt.int(st?.flags?.stale)} tone={st?.flags?.stale ? 'warn' : ''} sub={st ? `${fmt.int(st.segments)} ${t('fl.segments').toLowerCase()} · ${fmt.int(st.changes?.pending)} ${t('fl.ch.pending')}` : undefined} />
     {#each envs as e (e.env)}<Stat label={e.env} value={fmt.int(e.enabled)} sub="{t('fl.enabledShort')} · v{e.version} · {fmt.int(e.evaluations)} {t('fl.evals')}" />{/each}
   </div>
 
   <Panel title={t('fl.flags')} flush>
     {#snippet aside()}
-      <div class="seg"><button aria-pressed={!archived} onclick={() => { archived = false; }}>{t('fl.active')}</button><button aria-pressed={archived} onclick={() => { archived = true; }}>{t('fl.archived')}</button></div>
+      <div class="seg"><button aria-pressed={view === 'active'} onclick={() => setView('active')}>{t('fl.active')}</button><button aria-pressed={view === 'stale'} onclick={() => setView('stale')} title={t('help.fl.staleFilter')}>{t('fl.stale')}</button><button aria-pressed={view === 'archived'} onclick={() => setView('archived')}>{t('fl.archived')}</button></div>
       <select id="fl-kind-filter" class="select" style="width:auto" bind:value={kind} aria-label={t('fl.kind')}><option value="">{t('fl.kind')}: {t('common.all')}</option>{#each ['boolean', 'string', 'number', 'json'] as k (k)}<option value={k}>{k}</option>{/each}</select><HelpTip text={t('help.fl.kindFilter')} for="fl-kind-filter" />
       <input id="fl-search" class="input" style="width:min(220px,100%)" type="search" placeholder={t('fl.search')} bind:value={q} /><HelpTip text={t('help.fl.search')} for="fl-search" />
       <input id="fl-tag" class="input" style="width:min(130px,100%)" type="search" placeholder={t('sl.tag')} bind:value={tag} /><HelpTip text={t('help.fl.tagFilter')} for="fl-tag" />
@@ -112,7 +120,7 @@
         <tbody>
           {#each items as f (f.key)}
             <LinkRow href={`/atc-flags/${sid}/flags/${f.key}`}>
-              {#snippet primary()}<code>{f.key}</code>{#if f.description}<div class="xs faint truncate" style="max-width:280px">{f.description}</div>{/if}{/snippet}
+              {#snippet primary()}<code>{f.key}</code>{#if f.stale} <StatusBadge status="stale" />{/if}{#if f.description}<div class="xs faint truncate" style="max-width:280px">{f.description}</div>{/if}{/snippet}
               <td class="hide-m"><span class="badge plain">{f.kind}</span></td>
               {#each envs as e (e.env)}
                 <td>

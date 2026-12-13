@@ -26,7 +26,7 @@ export class Links {
     'atc-notify': [['templates', 'notify.templates'], ['suppressions', 'notify.suppressions']],
     'atc-payments': [['disputes', 'pm.disputes'], ['customers', 'pm.customers'], ['payouts', 'pm.payouts']],
     'atc-status': [['maintenance', 'stx.maintenance']],
-    'atc-flags': [['changes', 'fl.changes']],
+    'atc-flags': [['changes', 'fl.changes'], ['segments', 'fl.segments']],
     'atc-geo': [['reference', 'ge.reference']],
     'atc-render': [['renders', 'rd.jobs']],
   });

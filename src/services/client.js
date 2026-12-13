@@ -78,10 +78,11 @@ export class ServiceClient {
 
   /**
    * Hook for a service that verifies the actor name rather than trusting it (flags): add the proof
-   * next to `X-Actor`. The base client sends the name alone.
-   * @param {Record<string, string>} _headers @param {string} _actor
+   * next to `X-Actor`, with the person's console role when the service wants to check it too.
+   * The base client sends the name alone.
+   * @param {Record<string, string>} _headers @param {string} _actor @param {import('../types.js').Role|undefined} _role
    */
-  signActor(_headers, _actor) {}
+  signActor(_headers, _actor, _role) {}
 
   /**
    * @param {string} method
@@ -96,7 +97,7 @@ export class ServiceClient {
     const actor = ActingAdmin.get();
     if (actor && ServiceClient.ACTOR_TYPES.has(this.def.type)) {
       headers['x-actor'] = actor;
-      this.signActor(headers, actor);
+      this.signActor(headers, actor, ActingAdmin.role());
     }
     Object.assign(headers, o.headers);
     const auth = o.auth ?? 'apiKey';

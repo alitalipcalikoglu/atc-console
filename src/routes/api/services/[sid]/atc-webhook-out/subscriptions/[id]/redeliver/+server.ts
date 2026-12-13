@@ -1,0 +1,3 @@
+import { Schemas, WebhookOutClient } from '#lib/server/m4-contract.js';
+import { jsonRoute, record, type JsonObject } from '#lib/server/m4.js';
+export const POST = jsonRoute({ auth: 'admin', params: Schemas.serviceIdParams, body: Schemas.webhookRedeliver, status: 202, handler: async (context) => { const output = await context.runtime.clients.get(context.params.sid, WebhookOutClient).redeliverBulk(context.params.id, context.body) as JsonObject; record(context, 'atc-webhook-out.subscription.redeliver', context.params.id, { service: context.params.sid, since: context.body.since, until: context.body.until ?? null, types: context.body.types ?? null, queued: output?.queued ?? null, skipped: output?.skipped ?? null }); return output; } });

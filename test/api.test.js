@@ -25,6 +25,17 @@ const fake = createServer((req, res) => {
     // v1.29 operations (approvals, quarantine, disputes, maintenance, subscribers, incident updates, review).
     const CHG = 'chg_mv8abcde0123456789abcdef';
     if (p === '/v1/changes') return json(200, { items: [{ id: CHG, key: 'checkout.new', env: 'prod', status: 'pending' }], protectedEnvs: ['prod'] });
+    // v1.38 operations (segments, scheduler pause-all, bulk redelivery).
+    if (p === '/v1/segments' && req.method === 'GET') return json(200, { items: [{ key: 'beta-testers', rules: [], usedBy: ['checkout.new'] }], nextCursor: null });
+    if (p === '/v1/segments' && req.method === 'POST') return json(201, { segment: { key: JSON.parse(body).key, rules: JSON.parse(body).rules ?? [], usedBy: [] } });
+    if (p === '/v1/segments/beta-testers' && req.method === 'GET') return json(200, { segment: { key: 'beta-testers', rules: [], usedBy: ['checkout.new'] } });
+    if (p === '/v1/segments/beta-testers' && req.method === 'PATCH') return JSON.parse(body).rules ? json(202, { change: { id: CHG, key: 'beta-testers', env: 'prod', kind: 'segment', status: 'pending' } }) : json(200, { segment: { key: 'beta-testers', description: JSON.parse(body).description } });
+    if (p === '/v1/segments/beta-testers' && req.method === 'DELETE') return json(409, { error: { code: 'SEGMENT_IN_USE', message: 'referenced by flag rules', details: { flags: ['checkout.new'] } } });
+    if (p === '/v1/segments/old' && req.method === 'DELETE') return res.writeHead(204).end();
+    if (p === '/v1/pause' && req.method === 'GET') return json(200, { paused: false, since: null, by: null, until: null });
+    if (p === '/v1/pause' && req.method === 'POST') return json(200, { paused: true, since: '2026-09-18T10:00:00.000Z', by: 'atc-console', until: JSON.parse(body || '{}').until ?? null });
+    if (p === '/v1/pause' && req.method === 'DELETE') return json(200, { paused: false, since: null, by: null, until: null, lifted: { paused: true, since: '2026-09-18T10:00:00.000Z', by: 'atc-console', until: null } });
+    if (p === '/v1/subscriptions/sub_mv8abcde0000000000000001/redeliver') return json(202, { scanned: 200, queued: 17, skipped: 183, nextCursor: null });
     if (p === `/v1/changes/${CHG}/approve`) return json(200, { change: { id: CHG, key: 'checkout.new', env: 'prod', status: 'approved' } });
     if (p === `/v1/changes/${CHG}/reject`) return json(200, { change: { id: CHG, key: 'checkout.new', env: 'prod', status: 'rejected', note: JSON.parse(body || '{}').note ?? null } });
     if (p === '/v1/quarantine') return json(200, { items: [{ id: 'qua_mv8abcde0123456789abcdef', name: 'bad.csv', signature: 'Eicar' }] });
@@ -1203,10 +1214,13 @@ test('acting admin: X-Actor carries the signed-in username to content, export, r
   await t.app.inject({ url: '/api/services/atc-flags/atc-flags/stats', headers: { cookie } });
   assert.equal(seen.at(-1)?.headers['x-actor'], 'ayse.k', 'flags approvals are four-eyes per person');
   const signature = String(seen.at(-1)?.headers['x-actor-signature']);
-  const sig = /^t=(\d+),v1=([0-9a-f]{64})$/.exec(signature);
-  assert.ok(sig, `flags gets a signed actor: ${signature}`);
+  const sig = /^t=(\d+),r=(admin),v1=([0-9a-f]{64})$/.exec(signature);
+  assert.ok(sig, `flags gets a signed actor with the console role: ${signature}`);
   assert.ok(Math.abs(Date.now() - Number(sig[1])) < 60_000);
-  assert.equal(sig[2], createHmac('sha256', servicesEnv.FLAGS_ACTOR_SIGNING_KEY).update(`ayse.k\natc-console\n${sig[1]}`).digest('hex'), 'HMAC over actor, key id and timestamp under FLAGS_ACTOR_SIGNING_KEY');
+  assert.equal(sig[3], createHmac('sha256', servicesEnv.FLAGS_ACTOR_SIGNING_KEY).update(`ayse.k\natc-console\n${sig[1]}\nadmin`).digest('hex'), 'HMAC over actor, key id, timestamp and role under FLAGS_ACTOR_SIGNING_KEY');
+  const viewer = await signIn(t, { username: 'viewer.k', role: 'viewer' });
+  await t.app.inject({ url: '/api/services/atc-flags/atc-flags/stats', headers: { cookie: viewer.cookie } });
+  assert.match(String(seen.at(-1)?.headers['x-actor-signature']), /^t=\d+,r=viewer,v1=[0-9a-f]{64}$/, 'a viewer is signed as a viewer, so flags refuses approvals through the console key');
   await t.app.inject({ url: '/api/services/atc-content/atc-content/namespaces', headers: { cookie } });
   assert.equal(seen.at(-1)?.headers['x-actor-signature'], undefined, 'only flags verifies a signature');
   await t.app.inject({ url: '/api/services/atc-queue/atc-queue/stats', headers: { cookie } });
@@ -1409,4 +1423,54 @@ test('v1.29 routes: approvals, quarantine, disputes, maintenance, subscribers, i
   const log = await t.app.inject({ url: '/api/audit?limit=50', headers: { cookie } });
   const actions = log.json().items.map((/** @type {any} */ e) => e.action);
   for (const a of ['atc-flags.change.approve', 'atc-flags.change.reject', 'atc-media.quarantine.delete', 'atc-payments.dispute.evidence', 'atc-payments.dispute.accept', 'atc-status.maintenance.create', 'atc-status.maintenance.delete', 'atc-status.incident.update', 'atc-status.subscriber.delete', 'atc-content.value.review']) assert.ok(actions.includes(a), a);
+});
+
+test('v1.38: flags segments, scheduler pause-all and webhook bulk redelivery are typed, admin-gated and audited', async () => {
+  const { cookie } = await signIn(t);
+  const viewer = await signIn(t, { username: 'viewer38', role: 'viewer' });
+  seen.length = 0;
+  const F = '/api/services/atc-flags/atc-flags';
+  let res = await t.app.inject({ url: `${F}/segments?q=beta`, headers: { cookie: viewer.cookie } });
+  assert.deepEqual([res.statusCode, res.json().items[0].key, seen.at(-1)?.url], [200, 'beta-testers', '/v1/segments?q=beta']);
+  assert.equal((await t.app.inject({ method: 'POST', url: `${F}/segments`, headers: { cookie: viewer.cookie, ...CSRF }, payload: { key: 'vip' } })).statusCode, 403);
+  assert.equal((await t.app.inject({ method: 'POST', url: `${F}/segments`, headers: { cookie, ...CSRF }, payload: { key: 'vip', rules: [{ id: 'r1', match: { emails: ['a@b.c'] }, value: true }] } })).statusCode, 400, 'segment rules carry no value');
+  res = await t.app.inject({ method: 'POST', url: `${F}/segments`, headers: { cookie, ...CSRF }, payload: { key: 'vip', description: 'VIP', rules: [{ id: 'r1', name: 'VIP', match: { emails: ['a@b.c'] } }] } });
+  assert.deepEqual([res.statusCode, res.json().segment.key], [201, 'vip'], res.body);
+  assert.equal((await t.app.inject({ url: `${F}/segments/beta-testers`, headers: { cookie } })).json().segment.usedBy[0], 'checkout.new');
+  res = await t.app.inject({ method: 'PATCH', url: `${F}/segments/beta-testers`, headers: { cookie, ...CSRF }, payload: { rules: [] } });
+  assert.deepEqual([res.statusCode, res.json().change.kind], [200, 'segment'], 'a reviewed rule change is relayed with the change request');
+  assert.equal((await t.app.inject({ method: 'PATCH', url: `${F}/segments/beta-testers`, headers: { cookie, ...CSRF }, payload: {} })).statusCode, 400);
+  res = await t.app.inject({ method: 'DELETE', url: `${F}/segments/beta-testers`, headers: { cookie, ...CSRF } });
+  assert.deepEqual([res.statusCode, res.json().error.code], [409, 'SEGMENT_IN_USE'], 'the service refusal is relayed');
+  assert.equal((await t.app.inject({ method: 'DELETE', url: `${F}/segments/old`, headers: { cookie, ...CSRF } })).statusCode, 204);
+  assert.equal((await t.app.inject({ url: `${F}/flags?stale=true`, headers: { cookie } })).statusCode, 200);
+  assert.equal(seen.at(-1)?.url, '/v1/flags?stale=true');
+  assert.equal((await t.app.inject({ url: `${F}/changes?status=expired`, headers: { cookie } })).statusCode, 200);
+  assert.equal((await t.app.inject({ method: 'PATCH', url: `${F}/flags/checkout.new`, headers: { cookie, ...CSRF }, payload: { prerequisites: [{ flagKey: 'checkout.base', variation: 'on' }] } })).statusCode, 200);
+  assert.equal((await t.app.inject({ method: 'PATCH', url: `${F}/flags/checkout.new/envs/prod`, headers: { cookie, ...CSRF }, payload: { variations: [{ key: 'a', value: 'A', weight: 50 }, { key: 'b', value: 'B', weight: 50 }] } })).statusCode, 200);
+
+  const S = '/api/services/atc-scheduler/atc-scheduler';
+  assert.deepEqual((await t.app.inject({ url: `${S}/pause`, headers: { cookie: viewer.cookie } })).json(), { paused: false, since: null, by: null, until: null });
+  assert.equal((await t.app.inject({ method: 'POST', url: `${S}/pause`, headers: { cookie: viewer.cookie, ...CSRF }, payload: {} })).statusCode, 403);
+  res = await t.app.inject({ method: 'POST', url: `${S}/pause`, headers: { cookie, ...CSRF }, payload: { until: '2026-09-18T12:00:00.000Z' } });
+  assert.deepEqual([res.statusCode, res.json().paused, res.json().until], [200, true, '2026-09-18T12:00:00.000Z'], res.body);
+  assert.equal((await t.app.inject({ method: 'POST', url: `${S}/pause`, headers: { cookie, ...CSRF }, payload: { until: 'soon' } })).statusCode, 400);
+  res = await t.app.inject({ method: 'DELETE', url: `${S}/pause`, headers: { cookie, ...CSRF } });
+  assert.deepEqual([res.statusCode, res.json().paused, res.json().lifted.paused], [200, false, true]);
+  assert.equal((await t.app.inject({ method: 'POST', url: `${S}/jobs`, headers: { cookie, ...CSRF }, payload: { name: 'policy.job', schedule: { cron: '0 3 * * *' }, target: { url: 'https://api.example/x' }, misfire: 'catch_up', overlap: 'queue', maxConcurrency: 2, minIntervalSec: 60, jitterSec: 30, disableAfterFailures: 5 } })).statusCode, 201);
+  assert.equal((await t.app.inject({ method: 'POST', url: `${S}/jobs`, headers: { cookie, ...CSRF }, payload: { name: 'policy.job', schedule: { cron: '0 3 * * *' }, target: { url: 'https://api.example/x' }, misfire: 'later' } })).statusCode, 400);
+
+  const W = '/api/services/webhooks/atc-webhook-out/subscriptions/sub_mv8abcde0000000000000001';
+  assert.equal((await t.app.inject({ method: 'POST', url: `${W}/redeliver`, headers: { cookie: viewer.cookie, ...CSRF }, payload: { since: '2026-09-18T00:00:00.000Z' } })).statusCode, 403);
+  assert.equal((await t.app.inject({ method: 'POST', url: `${W}/redeliver`, headers: { cookie, ...CSRF }, payload: {} })).statusCode, 400, 'since is required');
+  res = await t.app.inject({ method: 'POST', url: `${W}/redeliver`, headers: { cookie, ...CSRF }, payload: { since: '2026-09-18T00:00:00.000Z', types: ['order.paid'], limit: 200 } });
+  assert.deepEqual([res.statusCode, res.json().queued], [202, 17], res.body);
+  res = await t.app.inject({ method: 'PATCH', url: W, headers: { cookie, ...CSRF }, payload: { retry: { maxAttempts: 8, backoffBaseSec: 30, backoffCapSec: 600 }, timeoutMs: 15000, maxPerSecond: 5, filter: [{ path: 'order.total', op: 'eq', value: 10 }], auth: { type: 'bearer', token: 'secret-token' } } });
+  assert.equal(res.statusCode, 200, res.body);
+  assert.equal((await t.app.inject({ method: 'PATCH', url: W, headers: { cookie, ...CSRF }, payload: { filter: [{ path: 'order total', op: 'eq' }] } })).statusCode, 400);
+
+  const log = (await t.app.inject({ url: '/api/audit?limit=20', headers: { cookie } })).json().items;
+  const update = log.find((/** @type {any} */ e) => e.action === 'atc-webhook-out.subscription.update');
+  assert.deepEqual(update.meta.patch.auth, { type: 'bearer' }, 'the credential never reaches the console log');
+  assert.deepEqual(log.map((/** @type {any} */ e) => e.action).filter((/** @type {string} */ a) => a.includes('segment') || a.includes('pause') || a.includes('redeliver')), ['atc-webhook-out.subscription.redeliver', 'atc-scheduler.pause.clear', 'atc-scheduler.pause.set', 'atc-flags.segment.delete', 'atc-flags.segment.update', 'atc-flags.segment.create']);
 });

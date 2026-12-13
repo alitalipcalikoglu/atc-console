@@ -21,12 +21,13 @@
   const res = new Resource(() => api.get(base));
   $effect(() => { res.load(); });
   const r = $derived(/** @type {any} */ (res.data)?.run);
-  const cancellable = $derived(Boolean(r) && (r.status === 'pending' || r.status === 'retrying'));
+  /** Queued and retrying runs cancel at once; a running one is asked to stop (the worker aborts the call) unless already asked. */
+  const cancellable = $derived(Boolean(r) && (r.status === 'pending' || r.status === 'retrying' || (r.status === 'running' && !r.cancelRequested)));
   let busy = $state(false);
   let confirm = $state(false);
   async function cancel() {
     busy = true;
-    try { await api.post(`${base}/cancel`, {}); toasts.ok(t('sc.cancelled')); confirm = false; await res.load(); } catch (e) { toasts.error(e); } finally { busy = false; }
+    try { const out = /** @type {any} */ (await api.post(`${base}/cancel`, {})); toasts.ok(out?.run?.cancelRequested ? t('sc.cancelRequested') : t('sc.cancelled')); confirm = false; await res.load(); } catch (e) { toasts.error(e); } finally { busy = false; }
   }
 </script>
 
@@ -44,6 +45,7 @@
           <StatusBadge status={r.status} label={t(`sc.status.${r.status}`)} />
           <span class="badge plain">{t(`sc.trigger.${r.trigger}`)}</span>
           <span class="badge plain">{t('sc.attempt')} {r.attempt}/{r.maxAttempts}</span>
+          {#if r.cancelRequested && r.status === 'running'}<StatusBadge status="processing" label={t('sc.cancelRequested')} />{/if}
         </div>
         <dl class="kv">
           <dt>{t('sc.job')}</dt><dd><a href="/atc-scheduler/{sid}/jobs/{r.job}" class="mono">{r.job}</a></dd>
@@ -68,4 +70,4 @@
   {/if}
 </Page>
 
-<Confirm open={confirm} title={t('sc.cancel')} message={t('sc.cancelDesc')} danger confirmLabel={t('sc.cancel')} busy={busy} onconfirm={cancel} oncancel={() => { confirm = false; }} />
+<Confirm open={confirm} title={t('sc.cancel')} message={r?.status === 'running' ? t('sc.cancelRunningDesc') : t('sc.cancelDesc')} danger confirmLabel={t('sc.cancel')} busy={busy} onconfirm={cancel} oncancel={() => { confirm = false; }} />

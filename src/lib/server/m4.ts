@@ -88,7 +88,7 @@ export const jsonRoute = (route: Route): RequestHandler => {
       AuthRequest.assertService(resolved.admin, (params as { sid?: string }).sid ?? event.params.sid);
       const body = bodyValidator ? await ApiRequest.json(event.request, bodyValidator, route.bodyLimit) : undefined;
       runtime.prepareM4();
-      const output = await ActingAdmin.run(resolved.admin.username, () => route.handler({ runtime, event, params, query, body, ...resolved }));
+      const output = await ActingAdmin.run({ username: resolved.admin.username, role: resolved.admin.role }, () => route.handler({ runtime, event, params, query, body, ...resolved }));
       if (output instanceof Response) return output;
       // A 204 route whose handler still hands back a body relays an upstream 202: the write became an approval request.
       if (route.status === 204) return output == null ? new Response(null, { status: 204 }) : Response.json(output, { status: 202 });

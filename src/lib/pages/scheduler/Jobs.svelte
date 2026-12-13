@@ -15,6 +15,10 @@
   import PollStats from '#lib/components/PollStats.svelte';
   import Switch from '#lib/components/Switch.svelte';
   import StatusBadge from '#lib/components/StatusBadge.svelte';
+  import Notice from '#lib/components/Notice.svelte';
+  import Dialog from '#lib/components/Dialog.svelte';
+  import Confirm from '#lib/components/Confirm.svelte';
+  import FieldLabel from '#lib/components/FieldLabel.svelte';
   import JobForm from './JobForm.svelte';
   import { poller } from '#lib/client/poller.svelte.js';
   import { api } from '#lib/client/api.js';
@@ -33,7 +37,7 @@
   let { sid } = $props();
   const STATUSES = ['pending', 'running', 'retrying', 'succeeded', 'failed', 'skipped', 'cancelled'];
   const service = $derived(poller.for(sid));
-  $effect(() => service.subscribe(() => Promise.all([list.load(), stats.load(), runs.load()])));
+  $effect(() => service.subscribe(() => Promise.all([list.load(), stats.load(), runs.load(), pause.load()])));
   const refreshNow = () => service.trigger();
   const fmt = $derived(new Fmt(i18n.lang));
   let enabled = $state(route.url.searchParams.get('enabled') ?? '');
@@ -45,6 +49,9 @@
   let more = $state(false);
   const qs = (/** @type {string|null} */ c) => { const p = new URLSearchParams({ limit: '50' }); if (enabled) p.set('enabled', enabled); if (q.trim()) p.set('q', q.trim()); if (tag.trim()) p.set('tag', tag.trim().toLowerCase()); if (c) p.set('cursor', c); return p.toString(); };
   const stats = new Resource(() => api.get(`/services/${sid}/atc-scheduler/stats`));
+  /** Service-wide pause: since/by/until for the banner; `stats.paused` alone says whether it is set. */
+  const pause = new Resource(() => api.get(`/services/${sid}/atc-scheduler/pause`));
+  const ps = $derived(/** @type {{ paused: boolean, since: string|null, by: string|null, until: string|null }|undefined} */ (pause.data));
   const list = new Resource(async () => {
     const r = /** @type {{ items: any[], nextCursor: string|null }} */ (await api.get(`/services/${sid}/atc-scheduler/jobs?${qs(null)}`));
     items = r.items; cursor = r.nextCursor; return r;
@@ -60,7 +67,22 @@
   const timer = new FilterTimer();
   $effect(() => { enabled; q; tag; timer.schedule(() => { Navigation.replaceQuery(route.url, { enabled, q, tag }); list.load(); }); return () => timer.cancel(); });
   $effect(() => { runStatus; Navigation.replaceQuery(route.url, { status: runStatus }); runs.load(); });
-  $effect(() => { stats.load(); });
+  $effect(() => { stats.load(); pause.load(); });
+  // Pause all: a dialog takes the optional end time, a confirmation applies it; resume all goes straight to a confirmation.
+  let pauseOpen = $state(false);
+  let pauseUntil = $state('');
+  /** @type {'pause'|'resume'|null} */ let pauseConfirm = $state(null);
+  let pauseBusy = $state(false);
+  const pauseUntilError = $derived(pauseUntil !== '' && (Number.isNaN(Date.parse(pauseUntil)) || Date.parse(pauseUntil) <= Date.now()) ? t('sl.invalidDate') : '');
+  async function applyPause() {
+    pauseBusy = true;
+    try {
+      if (pauseConfirm === 'pause') { await api.post(`/services/${sid}/atc-scheduler/pause`, pauseUntil ? { until: new Date(pauseUntil).toISOString() } : {}); toasts.ok(t('sc.pausedAll')); pauseOpen = false; }
+      else { await api.delete(`/services/${sid}/atc-scheduler/pause`); toasts.ok(t('sc.resumedAll')); }
+      pauseConfirm = null;
+      await Promise.all([pause.load(), stats.load()]);
+    } catch (e) { toasts.error(e); } finally { pauseBusy = false; }
+  }
   async function loadMore() {
     more = true;
     try { const r = /** @type {{ items: any[], nextCursor: string|null }} */ (await api.get(`/services/${sid}/atc-scheduler/jobs?${qs(cursor)}`)); items = [...items, ...r.items]; cursor = r.nextCursor; }
@@ -109,13 +131,23 @@
 <Page help={t('help.page.scheduler')} docs={sid} title={svc?.label ?? t('sc.title')} desc={t('sc.desc')}>
   {#snippet actions()}
     <AutoRefresh {sid} />
+    {#if session.isAdmin && ps}
+      {#if ps.paused}<button class="btn" onclick={() => { pauseConfirm = 'resume'; }} disabled={pauseBusy} aria-label={t('sc.resumeAll')} title={t('sc.resumeAll')}><Icon name="play" size={16} /><span class="hide-m"> {t('sc.resumeAll')}</span></button>
+      {:else}<button class="btn" onclick={() => { pauseUntil = ''; pauseOpen = true; }} disabled={pauseBusy} aria-label={t('sc.pauseAll')} title={t('sc.pauseAll')}><Icon name="pause" size={16} /><span class="hide-m"> {t('sc.pauseAll')}</span></button>{/if}
+    {/if}
     {#if session.isAdmin}<button class="btn primary" onclick={openCreate} aria-label={t('sc.create')} title={t('sc.create')}><Icon name="plus" size={16} /><span class="hide-m"> {t('sc.create')}</span></button>{/if}
     <button class="btn icon" onclick={refreshNow} disabled={service.inFlight} aria-label={t('common.refresh')}><Icon name="refresh" size={16} /></button>
   {/snippet}
   <ServiceTabs type="atc-scheduler" {sid} />
   <PollStats {sid} />
+  {#if ps?.paused}
+    <div style="margin-bottom:16px"><Notice tone="warn" icon="pause">
+      {t('sc.pausedBanner', { by: ps.by ?? '–', since: ps.since ? fmt.dateTime(ps.since) : '–' })} {ps.until ? t('sc.pausedUntil', { until: fmt.dateTime(ps.until) }) : t('sc.pausedByHand')}
+      {#snippet actions()}{#if session.isAdmin}<button class="btn sm" onclick={() => { pauseConfirm = 'resume'; }} disabled={pauseBusy}><Icon name="play" size={14} /> {t('sc.resumeAll')}</button>{/if}{/snippet}
+    </Notice></div>
+  {/if}
   <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(160px,1fr));margin-bottom:20px">
-    <Stat label={t('sc.jobs')} value={fmt.int(st?.jobs?.total)} sub={st ? `${fmt.int(st.jobs.enabled)} ${t('sc.enabled').toLowerCase()} · ${fmt.int(st.jobs.total - st.jobs.enabled)} ${t('sc.pausedJobs')}` : undefined} />
+    <Stat label={t('sc.jobs')} value={fmt.int(st?.jobs?.total)} sub={st ? `${fmt.int(st.jobs.enabled)} ${t('sc.enabled').toLowerCase()} · ${fmt.int(st.jobs.total - st.jobs.enabled)} ${t('sc.pausedJobs')}${st.jobs.autoDisabled ? ` · ${fmt.int(st.jobs.autoDisabled)} ${t('sc.autoDisabledJobs')}` : ''}` : undefined} subTone={st?.jobs?.autoDisabled ? 'warn' : ''} />
     <Stat label={t('sc.nextDue')} value={st ? (st.jobs.nextDueAt ? fmt.relative(st.jobs.nextDueAt) : '–') : '–'} sub={st?.jobs?.nextDueAt ? fmt.dateTime(st.jobs.nextDueAt) : st ? t('sc.nothingDue') : undefined} />
     <Stat label={t('sc.failed24h')} value={fmt.int(st?.runs?.last24h?.failed)} sub={st ? `${fmt.int(st.runs.last24h.succeeded)} ${t('sc.succeededShort')}` : undefined} tone={st?.runs?.last24h?.failed ? 'danger' : ''} />
     <Stat label={t('sc.inFlight')} value={st ? (st.worker.running ? fmt.int(st.worker.inFlight) : '–') : '–'} sub={st ? (st.worker.running ? `${fmt.int(st.worker.concurrency)} ${t('sc.concurrency')}` : t('sc.workerStopped')) : undefined} tone={st && !st.worker.running ? 'danger' : ''} />
@@ -142,7 +174,7 @@
                 <td style="white-space:nowrap">{#if j.nextRunAt}<Time value={j.nextRunAt} />{:else}<span class="faint">–</span>{/if}</td>
                 <td style="white-space:nowrap">{#if j.lastStatus}<StatusBadge status={j.lastStatus} label={t(`sc.status.${j.lastStatus}`)} /> <span class="xs faint"><Time value={j.lastRunAt} /></span>{:else}<span class="faint">{t('sc.never')}</span>{/if}</td>
                 <td class="hide-m"><span class="row wrap" style="gap:4px">{#each j.tags as tg (tg)}<span class="badge plain">{tg}</span>{/each}</span></td>
-                <td><span role="presentation" onclick={(ev) => ev.stopPropagation()}><Switch size="sm" checked={j.enabled} disabled={!session.isAdmin} busy={busy[j.name]} label="{j.name} {t('sc.enabled')}" onchange={(next) => toggle(j, next)} /></span></td>
+                <td><span class="row" style="gap:6px" role="presentation" onclick={(ev) => ev.stopPropagation()}><Switch size="sm" checked={j.enabled} disabled={!session.isAdmin} busy={busy[j.name]} label="{j.name} {t('sc.enabled')}" onchange={(next) => toggle(j, next)} />{#if j.disabledReason === 'failures'}<StatusBadge status="failed" label={t('sc.autoDisabled')} />{/if}</span></td>
               </LinkRow>
             {/each}
           </tbody>
@@ -182,3 +214,14 @@
 </Page>
 
 <JobForm open={createOpen} {sid} busy={creating} {targetKeys} {timezones} onsubmit={create} onclose={() => { createOpen = false; }} />
+<Dialog help={t('help.dialog.scPause')} open={pauseOpen} title={t('sc.pauseAll')} onclose={() => { pauseOpen = false; }}>
+  <div class="stack">
+    <p class="small muted" style="margin:0">{t('sc.pauseAllDesc')}</p>
+    <div class="field"><FieldLabel for="sc-pause-until" help={t('help.sc.pauseUntil')}>{t('sc.pauseUntil')}</FieldLabel><input id="sc-pause-until" class="input" type="datetime-local" bind:value={pauseUntil} aria-invalid={pauseUntilError ? 'true' : undefined} />{#if pauseUntilError}<span class="error">{pauseUntilError}</span>{:else}<span class="hint">{t('sc.pauseUntilHint')}</span>{/if}</div>
+  </div>
+  {#snippet footer()}
+    <button class="btn" onclick={() => { pauseOpen = false; }} disabled={pauseBusy}>{t('common.cancel')}</button>
+    <button class="btn primary" onclick={() => { pauseConfirm = 'pause'; }} disabled={pauseBusy || Boolean(pauseUntilError)}><Icon name="pause" size={14} /> {t('sc.pauseAll')}</button>
+  {/snippet}
+</Dialog>
+<Confirm open={pauseConfirm !== null} title={pauseConfirm === 'resume' ? t('sc.resumeAll') : t('sc.pauseAll')} message={pauseConfirm === 'resume' ? t('sc.resumeAllDesc') : t('sc.pauseAllDesc')} danger={pauseConfirm === 'pause'} irreversible={false} confirmLabel={pauseConfirm === 'resume' ? t('sc.resumeAll') : t('sc.pauseAll')} busy={pauseBusy} onconfirm={applyPause} oncancel={() => { pauseConfirm = null; }} />

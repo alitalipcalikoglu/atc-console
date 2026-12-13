@@ -1,0 +1,6 @@
+import { FlagsClient, Schemas } from '#lib/server/m4-contract.js';
+import { jsonRoute, record, type JsonObject } from '#lib/server/m4.js';
+export const GET = jsonRoute({ auth: 'session', params: Schemas.serviceIdParams, handler: ({ runtime, params }) => runtime.clients.get(params.sid, FlagsClient).getSegment(params.id) });
+// A referenced segment under PROTECTED_ENVS answers 202 with a `segment` change request instead of the segment; relayed as is.
+export const PATCH = jsonRoute({ auth: 'admin', params: Schemas.serviceIdParams, body: Schemas.flagsSegmentPatch, handler: async (context) => { const output = await context.runtime.clients.get(context.params.sid, FlagsClient).patchSegment(context.params.id, context.body) as JsonObject; record(context, 'atc-flags.segment.update', context.params.id, { service: context.params.sid, fields: Object.keys(context.body), requested: Boolean(output?.change) }); return output; } });
+export const DELETE = jsonRoute({ auth: 'admin', params: Schemas.serviceIdParams, status: 204, handler: async (context) => { await context.runtime.clients.get(context.params.sid, FlagsClient).deleteSegment(context.params.id); record(context, 'atc-flags.segment.delete', context.params.id, { service: context.params.sid }); } });

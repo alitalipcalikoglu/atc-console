@@ -22,10 +22,15 @@
     }
     open = !open;
   }
-  /** A control inside the menu (an item, or one of the caller's own buttons or links) closes it once used. @param {HTMLElement} node */
+  /**
+   * A control inside the menu (an item, or one of the caller's own buttons or links) closes it once used.
+   * The trigger of a nested menu (an app bar's own RowMenu stacked inside the narrow-screen controls) is
+   * not a choice: closing on it would unmount the nested menu before it opens. Its items still close both.
+   * @param {HTMLElement} node
+   */
   function closeAfterChoice(node) {
     /** @param {Event} e */
-    const chosen = (e) => { if (/** @type {HTMLElement} */ (e.target).closest('button, a')) open = false; };
+    const chosen = (e) => { const el = /** @type {HTMLElement} */ (e.target).closest('button, a'); if (el && !el.matches('[aria-haspopup="menu"]')) open = false; };
     node.addEventListener('click', chosen);
     return () => node.removeEventListener('click', chosen);
   }

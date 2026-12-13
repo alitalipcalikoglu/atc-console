@@ -72,7 +72,7 @@
         <tbody>
           {#each items as q (q.name)}
             <LinkRow href={`/atc-queue/${sid}/queues/${q.name}`}>
-              {#snippet primary()}<span class="row wrap tight"><code>{q.name}</code>{#if q.paused}<StatusBadge status="paused" label={t('qu.paused')} />{/if}</span>{#if q.description}<div class="xs faint truncate desc">{q.description}</div>{/if}{/snippet}
+              {#snippet primary()}<span class="row wrap tight"><code>{q.name}</code>{#if q.paused}<StatusBadge status="paused" label={t('qu.paused')} />{/if}{#if q.deadLetterQueue}<span class="xs faint">→ <span class="mono">{q.deadLetterQueue}</span></span>{/if}</span>{#if q.description}<div class="xs faint truncate desc">{q.description}</div>{/if}{/snippet}
               <td>{fmt.int(q.ready)}</td>
               <td class="hide-m">{fmt.int(q.delayed)}</td>
               <td>{fmt.int(q.leased)}</td>
@@ -86,7 +86,7 @@
   </Panel>
 </Page>
 
-<QueueForm open={createOpen} busy={creating} onsubmit={create} onclose={() => { createOpen = false; }} />
+<QueueForm open={createOpen} busy={creating} queues={items.map((q) => q.name)} onsubmit={create} onclose={() => { createOpen = false; }} />
 
 <style>
   .stat-row { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); margin-bottom: 20px; }

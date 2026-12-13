@@ -121,6 +121,7 @@
     <Stat label={t('wh.activeSubs')} value={fmt.int(st?.subscriptions?.active)} sub={st ? `${fmt.int(st.subscriptions.paused)} ${t('wh.pausedShort')} · ${fmt.int(st.subscriptions.disabled)} ${t('wh.disabledShort')}` : undefined} subTone={st?.subscriptions?.disabled ? 'danger' : ''} />
     <Stat label={t('wh.events24h')} value={fmt.int(st?.events?.last24h)} sub={st ? `${fmt.int(st.events.total)} ${t('wh.total')}` : undefined} />
     <Stat label={t('wh.failed24h')} value={fmt.int(st?.deliveries?.last24h?.failed)} sub={st ? `${fmt.int(st.deliveries.last24h.succeeded)} ${t('wh.succeededShort')}` : undefined} tone={st?.deliveries?.last24h?.failed ? 'danger' : ''} />
+    <Stat label={t('wh.throttled')} value={st ? (st.worker.sinceStart ? fmt.int(st.worker.sinceStart.throttled) : '–') : '–'} sub={st ? t('wh.throttledHint') : undefined} tone={st?.worker?.sinceStart?.throttled ? 'warn' : ''} />
     <Stat label={t('wh.backlog')} value={st ? (st.worker.running ? fmt.int(st.deliveries.backlog.queued) : '–') : '–'} sub={st ? (!st.worker.running ? t('wh.workerStopped') : st.deliveries.backlog.oldestAt ? `${t('wh.oldest')}: ${fmt.relative(st.deliveries.backlog.oldestAt)}` : t('wh.empty')) : undefined} tone={st && !st.worker.running ? 'danger' : ''} />
   </div>
 

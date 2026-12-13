@@ -52,6 +52,7 @@
   "/atc-notify/:sid/suppressions",
   "/atc-notify/:sid/templates",
   "/atc-flags/:sid/changes",
+  "/atc-flags/:sid/segments",
   "/atc-status/:sid/maintenance",
   "/atc-media/:sid/quarantine",
   "/atc-payments/:sid/disputes",

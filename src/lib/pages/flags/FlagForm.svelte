@@ -1,10 +1,11 @@
 <script>
   import { FormValidation } from '#lib/client/validation.js';
-  /** Create (key + kind + initial values) or edit (description, tags) dialog. */
+  /** Create (key + kind + initial values + prerequisites) or edit (description, tags, prerequisites) dialog. */
   import Dialog from '#lib/components/Dialog.svelte';
   import HelpTip from '#lib/components/HelpTip.svelte';
   import FieldLabel from '#lib/components/FieldLabel.svelte';
   import ValueInput from './ValueInput.svelte';
+  import Icon from '#lib/components/Icon.svelte';
   import { t } from '#lib/client/i18n.svelte.js';
   /** @type {{ open: boolean, initial?: any, busy?: boolean, onsubmit: (body: any) => void, onclose: () => void }} */
   let { open, initial = null, busy = false, onsubmit, onclose } = $props();
@@ -18,16 +19,22 @@
   /** @type {unknown} */ let value = $state(true);
   /** @type {unknown} */ let offValue = $state(false);
   let enabled = $state(false);
+  /** @type {{ flagKey: string, variation: string }[]} */ let prereqs = $state([]);
+  const normPrereqs = (/** @type {{ flagKey: string, variation: string }[]} */ list) => list.filter((p) => p.flagKey.trim()).map((p) => ({ flagKey: p.flagKey.trim(), ...(p.variation.trim() ? { variation: p.variation.trim() } : {}) }));
+  const initialPrereqs = () => (initial?.prerequisites ?? []).map((/** @type {any} */ p) => ({ flagKey: p.flagKey, variation: p.variation ?? '' }));
   const DEFAULTS = /** @type {const} */ ({ boolean: [true, false], string: ['', ''], number: [0, 0], json: [null, null] });
   /** @type {Kind[]} */
   const KINDS = ['boolean', 'string', 'number', 'json'];
-  $effect(() => { if (!open) return; key = initial?.key ?? ''; kind = initial?.kind ?? 'boolean'; description = initial?.description ?? ''; tags = (initial?.tags ?? []).join(', '); [value, offValue] = DEFAULTS.boolean; enabled = false; });
+  $effect(() => { if (!open) return; key = initial?.key ?? ''; kind = initial?.kind ?? 'boolean'; description = initial?.description ?? ''; tags = (initial?.tags ?? []).join(', '); [value, offValue] = DEFAULTS.boolean; enabled = false; prereqs = initialPrereqs(); });
   /** @param {Kind} k */
   function pickKind(k) { kind = k; [value, offValue] = DEFAULTS[k]; }
   function submit() {
     const tagList = tags.split(',').map((s) => s.trim()).filter(Boolean);
-    if (initial) { onsubmit({ description: description.trim(), tags: tagList }); return; }
-    onsubmit({ key: key.trim(), kind, description: description.trim(), tags: tagList, value, offValue, enabled });
+    const prerequisites = normPrereqs(prereqs);
+    // Prerequisites are sent only when they changed: under PROTECTED_ENVS they go through review, so an untouched list must not open a change request.
+    const prereqChanged = JSON.stringify(prerequisites) !== JSON.stringify(normPrereqs(initialPrereqs()));
+    if (initial) { onsubmit({ description: description.trim(), tags: tagList, ...(prereqChanged ? { prerequisites } : {}) }); return; }
+    onsubmit({ key: key.trim(), kind, description: description.trim(), tags: tagList, value, offValue, enabled, ...(prerequisites.length ? { prerequisites } : {}) });
   }
 </script>
 
@@ -45,6 +52,18 @@
     {/if}
     <div class="field"><FieldLabel for="ff-desc" help={t('help.fl.description')}>{t('fl.description')}</FieldLabel><input id="ff-desc" class="input" bind:value={description} maxlength="500" /></div>
     <div class="field"><FieldLabel for="ff-tags" help={t('help.fl.tags')}>{t('sl.tags')} <span class="faint">({t('sl.tagsHint')})</span></FieldLabel><input id="ff-tags" class="input" bind:value={tags} placeholder="checkout, q4" /></div>
+    <div class="field"><span class="small" style="font-weight:550;color:var(--text-2)">{t('fl.prerequisites')}<HelpTip text={t('help.fl.prerequisites')} /></span>
+      <div class="stack" style="gap:8px">
+        {#each prereqs as p, i (i)}
+          <div class="row" style="gap:8px;align-items:flex-end;flex-wrap:wrap">
+            <div class="field" style="flex:2 1 160px;margin:0"><FieldLabel for="ff-pre-{i}" help={t('help.fl.prereqFlag')}>{t('fl.flag')}</FieldLabel><input id="ff-pre-{i}" class="input mono" bind:value={p.flagKey} pattern="[a-z0-9]+([.\-_][a-z0-9]+)*" placeholder="checkout.base" /></div>
+            <div class="field" style="flex:1 1 120px;margin:0"><FieldLabel for="ff-pre-{i}-var" help={t('help.fl.prereqVariation')}>{t('fl.prereqVariation')}</FieldLabel><input id="ff-pre-{i}-var" class="input mono" bind:value={p.variation} pattern="[a-z0-9][a-z0-9_\-]{0,39}" /></div>
+            <button type="button" class="btn ghost icon sm danger" style="margin-bottom:4px" onclick={() => { prereqs = prereqs.filter((_, j) => j !== i); }} aria-label={t('common.remove')} title={t('common.remove')}><Icon name="trash" size={14} /></button>
+          </div>
+        {/each}
+        <div class="row wrap">{#if prereqs.length < 10}<button type="button" class="btn sm" onclick={() => { prereqs = [...prereqs, { flagKey: '', variation: '' }]; }}><Icon name="plus" size={14} /> {t('fl.addPrereq')}</button>{/if}{#if !prereqs.length}<span class="small faint">{t('fl.noPrereqs')}</span>{/if}</div>
+        <span class="hint">{t('fl.prereqHint')}</span>
+      </div></div>
     <button type="submit" class="sr-only">ok</button>
   </form>
   {#snippet footer()}
