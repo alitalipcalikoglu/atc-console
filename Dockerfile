@@ -36,6 +36,8 @@ COPY scripts/admin.js ./scripts/admin.js
 USER node
 VOLUME ["/data", "/config"]
 EXPOSE 3004
+# Graceful stop: SIGTERM, then the same budget as PM2's kill_timeout: docker stop -t 615 atc-console
+STOPSIGNAL SIGTERM
 HEALTHCHECK --interval=15s --timeout=3s --start-period=5s --retries=3 \
   CMD wget -qO- --no-check-certificate "$( [ -n "$TLS_CERT_PATH" ] && echo https || echo http )://127.0.0.1:${PORT}/health" || exit 1
 CMD ["node", "--disable-warning=ExperimentalWarning", "server.mjs"]

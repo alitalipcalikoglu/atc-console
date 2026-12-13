@@ -127,7 +127,7 @@ try {
   const seed = new ConsoleRuntime(Config.fromEnv({ DB_PATH: dbPath, SERVICES_FILE: servicesFile, LOG_LEVEL: 'silent', COOKIE_SECURE: 'false', SCRYPT_LOG_N: '14', SECRETS_KEY, M7_SERVICE_KEY: SERVICE_KEY }));
   await seed.adminService.create({ username: 'admin', name: 'M7 Admin', password: PASSWORD, role: 'admin' }, null, { ip: null, userAgent: null });
   await seed.adminService.create({ username: 'viewer', name: 'M7 Viewer', password: PASSWORD, role: 'viewer' }, null, { ip: null, userAgent: null });
-  seed.finishShutdown();
+  await seed.finishShutdown();
 
   const port = await freePort();
   const origin = `http://127.0.0.1:${port}`;

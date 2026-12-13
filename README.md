@@ -27,6 +27,8 @@ pm2 start ecosystem.config.cjs
 pm2 save && pm2 startup
 ```
 
+Shutdown (SIGTERM from PM2, Docker or the shell): the listener stops accepting, idle keep-alive connections are closed, requests that still arrive are answered `503 SHUTTING_DOWN` with `Connection: close`, in-flight requests finish, the last console log entries are forwarded to the audit service within `AUDIT_DRAIN_MS` (default 5 s), the database is closed, the process exits 0. An unhandled promise rejection runs the same steps and exits 1. The process force-exits after `Config.forceExitMs`: the longest call it can have in flight to a service (600 s, a payments reconciliation or an audit export) plus the drain budget plus a 5 s margin, 610 s by default; PM2's `kill_timeout` (615 s) and `docker stop -t 615` exceed it, so a long operation an admin started is never cut off by the supervisor first.
+
 Production with Docker (the image builds the adapter-node application itself):
 
 ```bash
@@ -110,7 +112,7 @@ API Docs is a narrow exception for public operational metadata, not a general pr
 
 ## Configuration
 
-Environment only; see [.env.example](.env.example) for the full list, and "How it connects" above for `services.json`. Nothing is required for a fresh install to start; `SECRETS_KEY` is needed before any admin can enrol TOTP (see "TOTP secret storage"). Notable: `COOKIE_SECURE`, `CONSOLE_REQUIRE_TOTP` (every account must enrol a second factor; until then only the account page, password change and TOTP setup work), `CONSOLE_SESSION_TTL_MIN` / `CONSOLE_SESSION_IDLE_MIN`, `CONSOLE_LOGIN_MAX_FAILURES` / `CONSOLE_LOGIN_LOCKOUT_MIN`, `SCRYPT_LOG_N`, `AUDIT_RETENTION_DAYS`, `SERVICE_TIMEOUT_MS`, `RATE_LIMIT_MAX`, `TRUST_PROXY`, `TLS_CERT_PATH` / `TLS_KEY_PATH`.
+Environment only; see [.env.example](.env.example) for the full list, and "How it connects" above for `services.json`. Nothing is required for a fresh install to start; `SECRETS_KEY` is needed before any admin can enrol TOTP (see "TOTP secret storage"). Notable: `COOKIE_SECURE`, `CONSOLE_REQUIRE_TOTP` (every account must enrol a second factor; until then only the account page, password change and TOTP setup work), `CONSOLE_SESSION_TTL_MIN` / `CONSOLE_SESSION_IDLE_MIN`, `CONSOLE_LOGIN_MAX_FAILURES` / `CONSOLE_LOGIN_LOCKOUT_MIN`, `SCRYPT_LOG_N`, `AUDIT_RETENTION_DAYS`, `SERVICE_TIMEOUT_MS`, `AUDIT_DRAIN_MS`, `RATE_LIMIT_MAX`, `TRUST_PROXY`, `TLS_CERT_PATH` / `TLS_KEY_PATH`, `HOST`, `LOG_LEVEL`, `TOTP_ISSUER`.
 
 ## Security notes
 

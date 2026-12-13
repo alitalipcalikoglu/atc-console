@@ -1,18 +1,25 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { after, test } from 'node:test';
 import { Config } from '../../src/config.js';
 import { ConsoleRuntime, Runtime } from '../../src/lib/server/runtime.js';
 
+// Readiness loads services.json; a minimal one keeps this test independent of the checkout's own file.
+const scratch = mkdtempSync(join(tmpdir(), 'console-runtime-'));
+const servicesFile = join(scratch, 'services.json');
+writeFileSync(servicesFile, JSON.stringify({ services: [{ id: 'atc-gateway', type: 'atc-gateway', url: 'http://127.0.0.1:1' }] }));
 const config = Config.fromEnv({
   DB_PATH: ':memory:',
   LOG_LEVEL: 'silent',
   COOKIE_SECURE: 'false',
   SCRYPT_LOG_N: '14',
+  SERVICES_FILE: servicesFile,
 });
 const runtime = Runtime.initialize({ config, start: false });
 
-after(() => runtime.finishShutdown());
+after(async () => { await runtime.finishShutdown(); rmSync(scratch, { recursive: true, force: true }); });
 
 test('M2 runtime owns one process-scoped database and one maintenance lifecycle', () => {
   const again = Runtime.initialize({ config, start: false });
@@ -38,23 +45,23 @@ test('M2 runtime owns one process-scoped database and one maintenance lifecycle'
   });
 });
 
-test('M2 runtime shutdown stops maintenance and closes resources idempotently', () => {
+test('M2 runtime shutdown stops maintenance and closes resources idempotently', async () => {
   runtime.beginShutdown();
   runtime.beginShutdown();
   assert.equal(runtime.maintenance.timer, null);
-  runtime.finishShutdown();
-  runtime.finishShutdown();
+  await runtime.finishShutdown();
+  await runtime.finishShutdown();
   assert.equal(runtime.state, 'stopped');
   assert.throws(() => runtime.db.ping());
 });
 
-test('M2 readiness fails when the shared database connection is unavailable', () => {
+test('M2 readiness fails when the shared database connection is unavailable', async () => {
   const broken = new ConsoleRuntime(config);
   broken.start();
   broken.db.close();
   broken.closed = true;
   assert.throws(() => broken.checkReadiness());
-  broken.finishShutdown();
+  await broken.finishShutdown();
 });
 
 test('M2 wrapper is adapter-node only and operational routes contain no proxy or application API', () => {

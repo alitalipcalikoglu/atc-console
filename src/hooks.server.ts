@@ -18,7 +18,15 @@ const clientIp = (event: Parameters<Handle>[0]['event'], trustProxy: boolean) =>
 };
 
 export const handle: Handle = async ({ event, resolve }) => {
-  const runtime = Runtime.get();
+  const current = Runtime.peek();
+  if (Runtime.isStopping(current)) {
+    // SIGTERM arrived: the listener is closing, requests that still reach us are told to go elsewhere.
+    const response = OperationalResponse.json(current.config, { error: { code: 'SHUTTING_DOWN', message: 'the console is shutting down' } }, 503);
+    response.headers.set('connection', 'close');
+    response.headers.set('retry-after', '5');
+    return response;
+  }
+  const runtime = current;
   const trace = TraceContext.forRequest(event.request.headers.get('traceparent'), runtime.config.trustProxy);
   const context = new RequestContext({ requestId: randomUUID(), trace });
 
@@ -69,9 +77,13 @@ export const handle: Handle = async ({ event, resolve }) => {
     if (response.headers.get('content-type')?.startsWith('text/html')) {
       response.headers.set('cache-control', event.locals.session ? 'no-store' : 'no-cache');
     }
-    const setCookie = response.headers.get('set-cookie');
-    if (setCookie?.startsWith('console_session=')) {
-      response.headers.set('set-cookie', setCookie.replace('; Secure; SameSite=Strict', '; SameSite=Strict; Secure'));
+    // Every Set-Cookie is kept as its own header; only the session cookie's attribute order is normalised.
+    const cookies = response.headers.getSetCookie();
+    if (cookies.length) {
+      response.headers.delete('set-cookie');
+      for (const cookie of cookies) {
+        response.headers.append('set-cookie', cookie.startsWith('console_session=') ? cookie.replace('; Secure; SameSite=Strict', '; SameSite=Strict; Secure') : cookie);
+      }
     }
     return response;
   });

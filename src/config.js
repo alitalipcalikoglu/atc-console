@@ -28,7 +28,22 @@ export class Config {
     this.auditRetentionDays = v.auditRetentionDays;
     this.serviceTimeoutMs = v.serviceTimeoutMs;
     this.rateLimitMax = v.rateLimitMax;
+    this.auditDrainMs = v.auditDrainMs;
     Object.freeze(this);
+  }
+
+  /** Added on top of the in-flight and drain budgets so a request that ends right at its timeout still finishes. */
+  static SHUTDOWN_MARGIN_MS = 5_000;
+
+  /**
+   * How long `server.mjs` waits for a clean shutdown before it force-exits: the longest call the
+   * console may still have in flight to a service (so an admin's reconciliation, export or restore
+   * is not cut off), plus the audit drain budget, plus a margin. PM2's `kill_timeout` in
+   * `ecosystem.config.cjs` and the Docker stop budget exceed this value.
+   * @param {number} longestInFlightMs The largest service-call timeout, see `ServiceClients.longestInFlightMs`.
+   */
+  forceExitMs(longestInFlightMs) {
+    return longestInFlightMs + this.auditDrainMs + Config.SHUTDOWN_MARGIN_MS;
   }
 
   /**
@@ -71,6 +86,7 @@ export class Config {
       auditRetentionDays: r.integer('AUDIT_RETENTION_DAYS', 365, { min: 30 }),
       serviceTimeoutMs: r.integer('SERVICE_TIMEOUT_MS', 10_000, { min: 500, max: 120_000 }),
       rateLimitMax: r.integer('RATE_LIMIT_MAX', 30, { min: 1 }),
+      auditDrainMs: r.duration('AUDIT_DRAIN_MS', 5_000, { min: 0, max: 60_000 }),
     });
   }
 }

@@ -177,7 +177,7 @@ test('process oracle: PM2 budget and canonical lifecycle close ordering remain f
   assert.equal(processConfig.script, 'server.mjs');
   assert.equal(processConfig.wait_ready, true);
   assert.equal(processConfig.listen_timeout, 10_000);
-  assert.equal(processConfig.kill_timeout, 35_000);
+  assert.equal(processConfig.kill_timeout, 615_000, 'exceeds Config.forceExitMs (610 000 ms by default), see test/shutdown.test.js');
   const wrapper = readFileSync(new URL('../../server.mjs', import.meta.url), 'utf8');
   const runtime = readFileSync(new URL('../../src/lib/server/runtime.js', import.meta.url), 'utf8');
   const wrapperSteps = ['runtime?.beginShutdown()', 'await close(server)', 'await runtime?.finishShutdown()'];
@@ -185,7 +185,8 @@ test('process oracle: PM2 budget and canonical lifecycle close ordering remain f
   assert.ok(positions.every((position) => position >= 0));
   assert.deepEqual([...positions].sort((a, b) => a - b), positions, 'runtime stops maintenance before HTTP drain and resource close');
   assert.match(runtime, /this\.maintenance\.stop\(\)/);
-  assert.match(runtime, /this\.m4\?\.forwarder\.close\(\)/);
-  assert.match(runtime, /this\.db\.close\(\)/);
-  assert.match(wrapper, /FORCE_EXIT_MS\s*=\s*30_000/);
+  assert.ok(runtime.indexOf('forwarder.drain(') < runtime.indexOf('forwarder.close()') && runtime.indexOf('forwarder.close()') < runtime.lastIndexOf('this.db.close()'), 'drain the audit forwarder, close it, then the database');
+  assert.match(wrapper, /FORCE_EXIT_FALLBACK_MS\s*=\s*30_000/);
+  assert.match(wrapper, /runtime\.config\.forceExitMs\(ServiceClients\.longestInFlightMs\(/);
+  assert.match(wrapper, /shutdown\('unhandledRejection', 1\)/);
 });

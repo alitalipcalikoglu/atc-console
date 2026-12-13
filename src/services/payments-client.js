@@ -4,6 +4,8 @@ import { ServiceClient } from './client.js';
 export class PaymentsClient extends ServiceClient {
   /** Stripe calls are bounded by STRIPE_TIMEOUT_MS (up to 80 s) on the service. */
   static PROVIDER_MS = 90_000;
+  /** A reconciliation walks every open payment against the provider; the service bounds it at 10 minutes. */
+  static RECONCILE_MS = 600_000;
 
   /** @param {string} s */
   static seg(s) { return encodeURIComponent(s); }
@@ -21,7 +23,7 @@ export class PaymentsClient extends ServiceClient {
   /** @param {string} id */
   anonymize(id) { return this.json('POST', `/v1/payments/${PaymentsClient.seg(id)}/anonymize`, { timeoutMs: PaymentsClient.PROVIDER_MS }); }
   /** Reads every payment of the window from Stripe: bounded by 200 payments. @param {{ from: string, to: string, repair?: boolean }} body */
-  reconcile(body) { return this.json('POST', '/v1/reconciliation', { body, timeoutMs: 600_000 }); }
+  reconcile(body) { return this.json('POST', '/v1/reconciliation', { body, timeoutMs: PaymentsClient.RECONCILE_MS }); }
   /** @param {string} id */
   sync(id) { return this.json('POST', `/v1/payments/${PaymentsClient.seg(id)}/sync`, { timeoutMs: PaymentsClient.PROVIDER_MS }); }
   /** @param {string} id @param {{ amount?: number, reason?: string }} body @param {string} idempotencyKey */

@@ -218,7 +218,8 @@ test('media upload oracle: raw streaming, metadata headers, content length and 5
   assert.equal(512 * 1024 * 1024, 536_870_912);
   const clientSource = readFileSync(new URL('../../src/services/media-client.js', import.meta.url), 'utf8');
   assert.match(clientSource, /raw:\s*\/\*\* @type \{any\} \*\/ \(stream\)/, 'the current client passes the incoming stream through as raw body');
-  assert.match(clientSource, /timeoutMs:\s*300_000/, 'the current upload-specific timeout is five minutes');
+  assert.match(clientSource, /static UPLOAD_MS = 300_000;/, 'the current upload-specific timeout is five minutes');
+  assert.match(clientSource, /timeoutMs:\s*MediaClient\.UPLOAD_MS/, 'the upload uses that named ceiling (the shutdown budget is derived from it)');
 });
 
 test('media bytes oracle: exact bytes, filtered headers and single-range passthrough', async () => {

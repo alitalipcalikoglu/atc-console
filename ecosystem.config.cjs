@@ -19,7 +19,11 @@ module.exports = {
       max_memory_restart: '300M',
       wait_ready: true,         // process.send('ready') after listen()
       listen_timeout: 10000,
-      kill_timeout: 35000,      // SIGTERM → finish in-flight requests (uploads stream through) → exit
+      // SIGTERM → stop accepting, finish in-flight requests, drain the console log to the audit
+      // service, close the database → exit. Must exceed the process's own force-exit budget
+      // (Config.forceExitMs = longest in-flight service call 600 000 (payments reconciliation,
+      // audit export) + AUDIT_DRAIN_MS 5 000 + 5 000 margin = 610 000 ms with the default .env).
+      kill_timeout: 615000,
       merge_logs: true,
       env: { NODE_ENV: 'production' },
     },

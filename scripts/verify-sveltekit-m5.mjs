@@ -203,7 +203,7 @@ try {
   }));
   await seedRuntime.adminService.create({ username: 'admin', name: 'Admin', password: PASSWORD, role: 'admin' }, null, { ip: null, userAgent: null });
   await seedRuntime.adminService.create({ username: 'viewer', name: 'Viewer', password: PASSWORD, role: 'viewer' }, null, { ip: null, userAgent: null });
-  seedRuntime.finishShutdown();
+  await seedRuntime.finishShutdown();
 
   const port = await freePort();
   const childEnv = { ...process.env };

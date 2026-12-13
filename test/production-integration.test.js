@@ -35,6 +35,6 @@ test('PM2 runs exactly one canonical Console process with readiness and shutdown
     killTimeout: config.apps[0].kill_timeout,
   }, {
     name: 'atc-console', script: 'server.mjs', mode: 'fork', instances: 1,
-    waitReady: true, listenTimeout: 10_000, killTimeout: 35_000,
+    waitReady: true, listenTimeout: 10_000, killTimeout: 615_000,
   });
 });

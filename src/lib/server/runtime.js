@@ -126,9 +126,11 @@ export class ConsoleRuntime {
   get clients() { return this.prepareM4().clients; }
   get docs() { return this.prepareM4().docs; }
 
+  /** Ready means: started, the database answers, and `services.json` with its keys loads. */
   checkReadiness() {
     if (this.state !== 'ready') throw new Error('runtime is not ready');
     this.db.ping();
+    this.prepareM4();
   }
 
   /** @returns {number} */
@@ -142,15 +144,22 @@ export class ConsoleRuntime {
     this.maintenance.stop();
   }
 
-  finishShutdown() {
+  /**
+   * Shutdown order after the HTTP server has closed: forward the last console log entries to the
+   * audit service within `AUDIT_DRAIN_MS`, close the forwarder, then the database.
+   */
+  async finishShutdown() {
     this.beginShutdown();
-    const forwardingClosed = this.m4?.forwarder.close() ?? Promise.resolve();
+    if (this.m4) {
+      const drained = await this.m4.forwarder.drain({ timeoutMs: this.config.auditDrainMs });
+      if (drained.pending) this.log.warn({ pending: drained.pending, timedOut: drained.timedOut }, 'console log entries not forwarded to the audit service before shutdown');
+      await this.m4.forwarder.close();
+    }
     if (!this.closed) {
       this.db.close();
       this.closed = true;
     }
     this.state = 'stopped';
-    return forwardingClosed;
   }
 }
 
@@ -179,8 +188,18 @@ export class Runtime {
 
   static get() {
     const runtime = Runtime.initialize();
-    if (runtime.state === 'stopping' || runtime.state === 'stopped') throw new Error('runtime is shutting down');
+    if (Runtime.isStopping(runtime)) throw new Error('runtime is shutting down');
     return runtime;
+  }
+
+  /** The runtime whatever its state, for the request hook to answer 503 while shutting down. */
+  static peek() {
+    return Runtime.initialize();
+  }
+
+  /** @param {ConsoleRuntime} runtime */
+  static isStopping(runtime) {
+    return runtime.state === 'stopping' || runtime.state === 'stopped';
   }
 
   static diagnostics() {

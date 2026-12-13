@@ -73,6 +73,24 @@ export class ServiceClients {
   }
 
   /**
+   * The longest call the console can have in flight to a service: the per-operation ceilings the
+   * clients set above the default `SERVICE_TIMEOUT_MS`. The shutdown budget is derived from it, see
+   * `Config.forceExitMs`.
+   * @param {number} serviceTimeoutMs The configured default.
+   */
+  static longestInFlightMs(serviceTimeoutMs) {
+    return Math.max(
+      serviceTimeoutMs,
+      PaymentsClient.RECONCILE_MS,
+      AuditClient.EXPORT_TIMEOUT_MS,
+      BackupClient.LONG_MS,
+      MediaClient.UPLOAD_MS,
+      PaymentsClient.PROVIDER_MS,
+      StatusClient.CHECK_MS,
+    );
+  }
+
+  /**
    * @template {ServiceClient} T
    * @param {string} id
    * @param {new (...args: any[]) => T} type

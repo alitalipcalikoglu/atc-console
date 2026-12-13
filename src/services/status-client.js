@@ -2,6 +2,9 @@ import { ServiceClient } from './client.js';
 
 /** Typed wrapper over the status API. The console's key has the status service's `admin` role. */
 export class StatusClient extends ServiceClient {
+  /** A monitor check runs up to its 60 s timeout on the service. */
+  static CHECK_MS = 70_000;
+
   /** @param {string} s */
   static seg(s) { return encodeURIComponent(s); }
 
@@ -20,7 +23,7 @@ export class StatusClient extends ServiceClient {
   /** @param {string} id */
   deleteMonitor(id) { return this.json('DELETE', `/v1/monitors/${StatusClient.seg(id)}`); }
   /** A check runs up to its 60 s timeout. @param {string} id */
-  check(id) { return this.json('POST', `/v1/monitors/${StatusClient.seg(id)}/check`, { timeoutMs: 70_000 }); }
+  check(id) { return this.json('POST', `/v1/monitors/${StatusClient.seg(id)}/check`, { timeoutMs: StatusClient.CHECK_MS }); }
   /** @param {string} id @param {Record<string, string|number|undefined>} q */
   checks(id, q) { return this.json('GET', `/v1/monitors/${StatusClient.seg(id)}/checks?${StatusClient.params(q, ['limit', 'cursor'])}`); }
   /** @param {Record<string, string|number|undefined>} q */

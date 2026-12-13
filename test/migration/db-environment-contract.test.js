@@ -69,7 +69,7 @@ test('environment oracle: every documented variable is classified and defaults r
     AUDIT_RETENTION_DAYS: String(config.auditRetentionDays), CONSOLE_SESSION_TTL_MIN: String(config.sessionTtlMin),
     CONSOLE_SESSION_IDLE_MIN: String(config.sessionIdleMin), CONSOLE_LOGIN_MAX_FAILURES: String(config.loginMaxFailures),
     CONSOLE_LOGIN_LOCKOUT_MIN: String(config.loginLockoutMin), SCRYPT_LOG_N: String(config.scryptLogN),
-    CONSOLE_REQUIRE_TOTP: String(config.requireTotp), TOTP_ISSUER: config.totpIssuer, RATE_LIMIT_MAX: String(config.rateLimitMax), SERVICE_TIMEOUT_MS: String(config.serviceTimeoutMs),
+    CONSOLE_REQUIRE_TOTP: String(config.requireTotp), TOTP_ISSUER: config.totpIssuer, RATE_LIMIT_MAX: String(config.rateLimitMax), SERVICE_TIMEOUT_MS: String(config.serviceTimeoutMs), AUDIT_DRAIN_MS: String(config.auditDrainMs),
   }, Object.fromEntries(Object.entries(inventory).filter(([, value]) => value.default !== undefined).map(([name, value]) => [name, value.default])));
   assert.equal(config.tls, null);
   assert.equal(config.dbBackupDir, undefined);

@@ -150,14 +150,16 @@ export async function testConsole({ urls, env = {} } = {}) {
       const responseBody = rawPayload.toString('utf8');
       return { statusCode: response.status, headers: responseHeaders, body: responseBody, rawPayload, json: () => JSON.parse(responseBody) };
     },
+    /** SIGTERM, then the process's exit code once it is gone. */
     async close() {
-      if (closed) return;
+      if (closed) return null;
       closed = true;
       const exited = once(child, 'exit');
       child.kill('SIGTERM');
-      await exited;
+      const [code] = await exited;
       fixture.close();
       rmSync(scratch, { recursive: true, force: true });
+      return /** @type {number|null} */ (code);
     },
   };
   return { ...fixture, app, origin, servicesFile, scratch };

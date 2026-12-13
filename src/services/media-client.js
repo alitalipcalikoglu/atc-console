@@ -2,6 +2,9 @@ import { PrometheusText, ServiceClient, ServiceError } from './client.js';
 
 /** Typed wrapper over the media API. */
 export class MediaClient extends ServiceClient {
+  /** A 512 MiB upload streams through the console; this bounds the whole transfer. */
+  static UPLOAD_MS = 300_000;
+
   /** One byte range, as media serves it; multi-range and other units are not forwarded. */
   static RANGE = /^bytes=\d{0,15}-\d{0,15}$/;
 
@@ -44,7 +47,7 @@ export class MediaClient extends ServiceClient {
     if (o.contentType) headers['content-type'] = o.contentType;
     if (o.contentLength) headers['content-length'] = o.contentLength;
     if (o.name) headers['x-file-name'] = encodeURIComponent(o.name);
-    return this.json('PUT', `/v1/files?${p}`, { raw: /** @type {any} */ (stream), headers, timeoutMs: 300_000, signal });
+    return this.json('PUT', `/v1/files?${p}`, { raw: /** @type {any} */ (stream), headers, timeoutMs: MediaClient.UPLOAD_MS, signal });
   }
 
   /** @param {string} id @param {{ name?: string, visibility?: 'public'|'private' }} patch */

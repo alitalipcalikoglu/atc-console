@@ -51,7 +51,7 @@ async function seed(dbPath) {
   const secret = 'JBSWY3DPEHPK3PXP';
   runtime.admins.setTotpSecret(totpAdmin.id, secret);
   runtime.admins.enableTotp(totpAdmin.id);
-  runtime.finishShutdown();
+  await runtime.finishShutdown();
   return secret;
 }
 

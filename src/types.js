@@ -24,6 +24,7 @@
  * @property {number} auditRetentionDays
  * @property {number} serviceTimeoutMs
  * @property {number} rateLimitMax         Login attempts per IP per minute.
+ * @property {number} auditDrainMs         Shutdown budget for forwarding the last console log entries to the audit service.
  */
 
 /** @typedef {import('./config.js').Config} Config */

@@ -22,6 +22,7 @@
   "SECRETS_PREVIOUS_KEY": { "class": ["secret", "optional", "rotation"] },
   "RATE_LIMIT_MAX": { "class": ["security", "defaulted"], "default": "30" },
   "SERVICE_TIMEOUT_MS": { "class": ["network", "defaulted"], "default": "10000" },
+  "AUDIT_DRAIN_MS": { "class": ["network", "defaulted"], "default": "5000" },
   "NOTIFY_API_KEY": { "class": ["downstream", "secret", "configuration-dependent"] },
   "AUTH_API_KEY": { "class": ["downstream", "secret", "configuration-dependent"] },
   "MEDIA_API_KEY": { "class": ["downstream", "secret", "configuration-dependent"] },
