@@ -2,8 +2,10 @@ import { NotifyClient, Schemas } from '#lib/server/m4-contract.js';
 import { jsonRoute, number, record, text, type JsonObject } from '#lib/server/m4.js';
 
 export const GET = jsonRoute({
-  auth: 'session', params: Schemas.serviceParams, query: Schemas.paging,
-  handler: ({ runtime, params, query }) => runtime.clients.get(params.sid, NotifyClient).listMessages({ status: text(query.status), limit: number(query.limit), cursor: text(query.cursor) }),
+  auth: 'session', params: Schemas.serviceParams, query: Schemas.notifyMessagesQuery,
+  handler: ({ runtime, params, query }) => runtime.clients.get(params.sid, NotifyClient).listMessages({
+    status: text(query.status), template: text(query.template), to: text(query.to), from: text(query.from), to_date: text(query.to_date), limit: number(query.limit), cursor: text(query.cursor),
+  }),
 });
 
 export const POST = jsonRoute({
@@ -15,4 +17,3 @@ export const POST = jsonRoute({
     return output;
   },
 });
-

@@ -6,6 +6,7 @@
   import StatusBadge from '#lib/components/StatusBadge.svelte';
   import Time from '#lib/components/Time.svelte';
   import CopyButton from '#lib/components/CopyButton.svelte';
+  import Confirm from '#lib/components/Confirm.svelte';
   import { api } from '#lib/client/api.js';
   import { Resource } from '#lib/client/resource.svelte.js';
   import { useSession } from '#lib/client/session.svelte.js';
@@ -18,11 +19,19 @@
   $effect(() => { res.load(); });
   const m = $derived(/** @type {any} */ (res.data));
   async function retry() { try { res.data = await api.post(`/services/${sid}/atc-notify/messages/${id}/retry`); toasts.ok(t('notify.retryDone')); } catch (e) { toasts.error(e); } }
+  let confirmCancel = $state(false);
+  let busy = $state(false);
+  const cancellable = $derived(m?.status === 'scheduled' || m?.status === 'queued');
+  async function cancel() {
+    busy = true;
+    try { res.data = await api.post(`/services/${sid}/atc-notify/messages/${id}/cancel`); toasts.ok(t('notify.cancelled')); confirmCancel = false; } catch (e) { toasts.error(e); } finally { busy = false; }
+  }
 </script>
 
 <Page help={t('help.page.notifyMessage')} docs={sid} title={t('notify.message')} back="/atc-notify/{sid}">
   {#snippet actions()}
     {#if m?.status === 'failed' && session.isAdmin}<button class="btn primary" onclick={retry}><Icon name="refresh" size={16} /> {t('notify.retry')}</button>{/if}
+    {#if cancellable && session.isAdmin}<button class="btn danger" onclick={() => { confirmCancel = true; }}><Icon name="x" size={16} /> {t('notify.cancel')}</button>{/if}
     <button class="btn icon" onclick={() => res.load()} aria-label={t('common.refresh')}><Icon name="refresh" size={16} /></button>
   {/snippet}
   {#if res.error}<ErrorBox error={res.error} onretry={() => res.load()} boxed />
@@ -35,6 +44,7 @@
         {#if m.keyId}<dt>{t('notify.sender')}</dt><dd><code>{m.keyId}</code></dd>{/if}
         <dt>{t('notify.to')}</dt><dd>{m.to.join(', ')}</dd>
         <dt>{t('notify.attempts')}</dt><dd>{m.attempts} / {m.maxAttempts}</dd>
+        {#if m.sendAt}<dt>{t('notify.sendAt')}</dt><dd><Time value={m.sendAt} mode="absolute" /></dd>{/if}
         {#if m.nextAttemptAt}<dt>{t('notify.nextAttempt')}</dt><dd><Time value={m.nextAttemptAt} /></dd>{/if}
         {#if m.lastError}<dt>{t('notify.lastError')}</dt><dd class="danger-text small">{m.lastError}</dd>{/if}
         {#if m.providerId}<dt>{t('notify.provider')}</dt><dd class="mono small">{m.providerId}</dd>{/if}
@@ -45,3 +55,5 @@
     </div></div>
   {/if}
 </Page>
+
+<Confirm open={confirmCancel} title={t('notify.cancel')} message={t('notify.cancelDesc', { to: m?.to.join(', ') ?? '' })} danger confirmLabel={t('notify.cancel')} {busy} onconfirm={cancel} oncancel={() => { confirmCancel = false; }} />

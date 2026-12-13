@@ -1245,23 +1245,38 @@ paths:
         schema-validated and individually role-gated.
 
 
-        Of the accepted query parameters only `status`, `limit`, `cursor` are forwarded downstream; the rest
-        belong to the shared query schema this route reuses and are ignored here.
-
-
-        Query validation uses console's shared `paging` schema — the one query schema in the service with
-        `additionalProperties: true`, so unrecognized query keys are accepted by validation and then silently
-        ignored; only documented parameters are ever forwarded downstream.
+        Every accepted query parameter is forwarded downstream; notify combines the filters with AND.
+        The query schema is strict (`additionalProperties: false`): an unknown key is `400 VALIDATION_FAILED`.
 
 
         Requires any signed-in session (`requireSession`); both `admin` and `viewer` may call it.
       parameters:
         - $ref: "#/components/parameters/SidParam"
-        - $ref: "#/components/parameters/Paging_limit"
-        - $ref: "#/components/parameters/Paging_cursor"
-        - $ref: "#/components/parameters/Paging_status"
-        - $ref: "#/components/parameters/Paging_email"
-        - $ref: "#/components/parameters/Paging_action"
+        - name: status
+          in: query
+          schema: { type: string, enum: [scheduled, queued, processing, sent, failed, cancelled] }
+        - name: template
+          in: query
+          description: Template name, exact.
+          schema: { type: string, pattern: '^[a-z0-9][a-z0-9-]{1,63}$' }
+        - name: to
+          in: query
+          description: First recipient address, case-insensitive.
+          schema: { type: string, format: email, maxLength: 254 }
+        - name: from
+          in: query
+          description: Only messages created at or after this time.
+          schema: { type: string, format: date-time }
+        - name: to_date
+          in: query
+          description: Only messages created before this time.
+          schema: { type: string, format: date-time }
+        - name: limit
+          in: query
+          schema: { type: string, pattern: '^([1-9]|[1-9][0-9]|100)$' }
+        - name: cursor
+          in: query
+          schema: { type: string, maxLength: 128 }
       x-required-role: session
       x-stack-visibility: operator
       responses:
@@ -1419,6 +1434,94 @@ paths:
           $ref: "#/components/responses/Unreachable"
         default:
           $ref: "#/components/responses/DownstreamDefault"
+  /api/services/{sid}/atc-notify/messages/{id}/cancel:
+    post:
+      operationId: atc-console.atc-notify.messages.cancel
+      tags:
+        - atc-notify
+      summary: Cancel a scheduled or queued message.
+      description: >-
+        Typed pass-through to the **notify** service instance named by `sid` — console relays this to its
+        `POST /v1/messages/{id}/cancel`. There is no generic proxy anywhere in console: this route is hand-written, individually
+        schema-validated and individually role-gated. A message that is already `processing`, `sent`, `failed` or `cancelled` answers `409 NOT_CANCELLABLE`, relayed as is.
+
+
+        **Requires the `admin` role** (`requireAdmin`): a signed-in `viewer` gets `403 FORBIDDEN`.
+
+
+        Recorded in console's own activity log (`GET /api/audit`).
+      parameters:
+        - $ref: "#/components/parameters/SidParam"
+        - $ref: "#/components/parameters/IdParam"
+        - $ref: "#/components/parameters/CsrfHeader"
+      x-required-role: admin
+      x-stack-visibility: operator
+      responses:
+        "200":
+          description: Pass-through of the notify service's own `POST /v1/messages/{id}/cancel` response body, relayed unchanged. See the notify service's own OpenAPI document for the authoritative body.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PassThrough"
+          x-stack-contract-confidence: low
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/ProxyNotFound"
+        "502":
+          $ref: "#/components/responses/Unreachable"
+        default:
+          $ref: "#/components/responses/DownstreamDefault"
+  /api/services/{sid}/atc-notify/messages/retry:
+    post:
+      operationId: atc-console.atc-notify.messages.retryMany
+      tags:
+        - atc-notify
+      summary: Re-queue failed messages in bulk.
+      description: >-
+        Typed pass-through to the **notify** service instance named by `sid` — console relays this to its
+        `POST /v1/messages/retry`. There is no generic proxy anywhere in console: this route is hand-written, individually
+        schema-validated and individually role-gated. Up to `limit` (default 100, at most 500) failed messages, optionally of one `template` or failed `since` a time, are queued again; the answer carries `retried` and `stoppedByQuota`.
+
+
+        **Requires the `admin` role** (`requireAdmin`): a signed-in `viewer` gets `403 FORBIDDEN`.
+
+
+        Recorded in console's own activity log (`GET /api/audit`).
+      parameters:
+        - $ref: "#/components/parameters/SidParam"
+        - $ref: "#/components/parameters/CsrfHeader"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {"type":"object","additionalProperties":false,"required":["status"],"properties":{"status":{"type":"string","enum":["failed"]},"template":{"type":"string","pattern":"^[a-z0-9][a-z0-9-]{1,63}$"},"since":{"type":"string","format":"date-time"},"limit":{"type":"integer","minimum":1,"maximum":500}}}
+      x-required-role: admin
+      x-stack-visibility: operator
+      responses:
+        "200":
+          description: Pass-through of the notify service's own `POST /v1/messages/retry` response body, relayed unchanged. See the notify service's own OpenAPI document for the authoritative body.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PassThrough"
+          x-stack-contract-confidence: low
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/ProxyNotFound"
+        "502":
+          $ref: "#/components/responses/Unreachable"
+        default:
+          $ref: "#/components/responses/DownstreamDefault"
   /api/services/{sid}/atc-notify/templates:
     get:
       operationId: atc-console.atc-notify.templates.list
@@ -1450,6 +1553,169 @@ paths:
           $ref: "#/components/responses/ValidationFailed"
         "401":
           $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/ProxyNotFound"
+        "502":
+          $ref: "#/components/responses/Unreachable"
+        default:
+          $ref: "#/components/responses/DownstreamDefault"
+    post:
+      operationId: atc-console.atc-notify.templates.create
+      tags:
+        - atc-notify
+      summary: Create an operator template, or override a code template.
+      description: >-
+        Typed pass-through to the **notify** service instance named by `sid` — console relays this to its
+        `POST /v1/templates`. There is no generic proxy anywhere in console: this route is hand-written, individually
+        schema-validated and individually role-gated. The template must render with its `sample` (`400 TEMPLATE_INVALID` otherwise); a name that a code template uses creates an override for every caller.
+
+
+        **Requires the `admin` role** (`requireAdmin`): a signed-in `viewer` gets `403 FORBIDDEN`.
+
+
+        Recorded in console's own activity log (`GET /api/audit`).
+      parameters:
+        - $ref: "#/components/parameters/SidParam"
+        - $ref: "#/components/parameters/CsrfHeader"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {"type":"object","additionalProperties":false,"required":["name","description","content","sample"],"properties":{"name":{"type":"string","pattern":"^[a-z0-9][a-z0-9-]{1,63}$"},"description":{"type":"string","minLength":1,"maxLength":500},"schema":{"type":"object"},"content":{"type":"object","additionalProperties":false,"required":["appName","subject","title","paragraphs"],"properties":{"appName":{"type":"string","minLength":1,"maxLength":200},"subject":{"type":"string","minLength":1,"maxLength":500},"title":{"type":"string","minLength":1,"maxLength":500},"paragraphs":{"type":"array","minItems":1,"maxItems":30,"items":{"type":"string","minLength":1,"maxLength":4000}},"button":{"type":"object","additionalProperties":false,"required":["label","url"],"properties":{"label":{"type":"string","minLength":1,"maxLength":120},"url":{"type":"string","minLength":1,"maxLength":2048}}},"footnote":{"type":"string","minLength":1,"maxLength":1000}}},"sample":{"type":"object"}}}
+      x-required-role: admin
+      x-stack-visibility: operator
+      responses:
+        "201":
+          description: Created; the body is notify's own template envelope (version 1). See the notify service's own OpenAPI document for the authoritative body.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PassThrough"
+          x-stack-contract-confidence: low
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/ProxyNotFound"
+        "502":
+          $ref: "#/components/responses/Unreachable"
+        default:
+          $ref: "#/components/responses/DownstreamDefault"
+  /api/services/{sid}/atc-notify/templates/{name}:
+    get:
+      operationId: atc-console.atc-notify.templates.get
+      tags:
+        - atc-notify
+      summary: Get one template with its versions.
+      description: >-
+        Typed pass-through to the **notify** service instance named by `sid` — console relays this to its
+        `GET /v1/templates/{name}`. There is no generic proxy anywhere in console: this route is hand-written, individually
+        schema-validated and individually role-gated.
+
+
+        Requires any signed-in session (`requireSession`); both `admin` and `viewer` may call it.
+      parameters:
+        - $ref: "#/components/parameters/SidParam"
+        - $ref: "#/components/parameters/TemplateNameParam"
+      x-required-role: session
+      x-stack-visibility: operator
+      responses:
+        "200":
+          description: Pass-through of the notify service's own `GET /v1/templates/{name}` response body, relayed unchanged. See the notify service's own OpenAPI document for the authoritative body.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PassThrough"
+          x-stack-contract-confidence: low
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/ProxyNotFound"
+        "502":
+          $ref: "#/components/responses/Unreachable"
+        default:
+          $ref: "#/components/responses/DownstreamDefault"
+    patch:
+      operationId: atc-console.atc-notify.templates.update
+      tags:
+        - atc-notify
+      summary: Publish a new version of an operator template.
+      description: >-
+        Typed pass-through to the **notify** service instance named by `sid` — console relays this to its
+        `PATCH /v1/templates/{name}`. There is no generic proxy anywhere in console: this route is hand-written, individually
+        schema-validated and individually role-gated. Only operator (database) templates have a row to patch; a code template answers `404` — create an override with `POST` instead.
+
+
+        **Requires the `admin` role** (`requireAdmin`): a signed-in `viewer` gets `403 FORBIDDEN`.
+
+
+        Recorded in console's own activity log (`GET /api/audit`).
+      parameters:
+        - $ref: "#/components/parameters/SidParam"
+        - $ref: "#/components/parameters/TemplateNameParam"
+        - $ref: "#/components/parameters/CsrfHeader"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {"type":"object","additionalProperties":false,"minProperties":1,"properties":{"description":{"type":"string","minLength":1,"maxLength":500},"schema":{"type":"object"},"content":{"type":"object","additionalProperties":false,"required":["appName","subject","title","paragraphs"],"properties":{"appName":{"type":"string","minLength":1,"maxLength":200},"subject":{"type":"string","minLength":1,"maxLength":500},"title":{"type":"string","minLength":1,"maxLength":500},"paragraphs":{"type":"array","minItems":1,"maxItems":30,"items":{"type":"string","minLength":1,"maxLength":4000}},"button":{"type":"object","additionalProperties":false,"required":["label","url"],"properties":{"label":{"type":"string","minLength":1,"maxLength":120},"url":{"type":"string","minLength":1,"maxLength":2048}}},"footnote":{"type":"string","minLength":1,"maxLength":1000}}},"sample":{"type":"object"}}}
+      x-required-role: admin
+      x-stack-visibility: operator
+      responses:
+        "200":
+          description: Pass-through of the notify service's own `PATCH /v1/templates/{name}` response body, relayed unchanged. See the notify service's own OpenAPI document for the authoritative body.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PassThrough"
+          x-stack-contract-confidence: low
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/ProxyNotFound"
+        "502":
+          $ref: "#/components/responses/Unreachable"
+        default:
+          $ref: "#/components/responses/DownstreamDefault"
+    delete:
+      operationId: atc-console.atc-notify.templates.delete
+      tags:
+        - atc-notify
+      summary: Delete an operator template and all its versions.
+      description: >-
+        Typed pass-through to the **notify** service instance named by `sid` — console relays this to its
+        `DELETE /v1/templates/{name}`. There is no generic proxy anywhere in console: this route is hand-written, individually
+        schema-validated and individually role-gated. When the template overrode a code template, the code template takes over again.
+
+
+        **Requires the `admin` role** (`requireAdmin`): a signed-in `viewer` gets `403 FORBIDDEN`.
+
+
+        Recorded in console's own activity log (`GET /api/audit`).
+      parameters:
+        - $ref: "#/components/parameters/SidParam"
+        - $ref: "#/components/parameters/TemplateNameParam"
+        - $ref: "#/components/parameters/CsrfHeader"
+      x-required-role: admin
+      x-stack-visibility: operator
+      responses:
+        "204":
+          description: Deleted. console discards notify's response body.
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/ProxyNotFound"
         "502":
@@ -2033,13 +2299,9 @@ paths:
         schema-validated and individually role-gated.
 
 
-        Of the accepted query parameters only `limit`, `cursor` are forwarded downstream; the rest belong to
-        the shared query schema this route reuses and are ignored here.
-
-
-        Query validation uses console's shared `paging` schema — the one query schema in the service with
-        `additionalProperties: true`, so unrecognized query keys are accepted by validation and then silently
-        ignored; only documented parameters are ever forwarded downstream.
+        Every accepted query parameter is forwarded downstream; media combines the filters with AND. The
+        console's key is an admin key in media, so the list covers every owner (`owner` narrows it) and
+        `deleted=true` lists the trash. The query schema is strict (`additionalProperties: false`).
 
 
         Requires any signed-in session (`requireSession`); both `admin` and `viewer` may call it.
@@ -2047,9 +2309,29 @@ paths:
         - $ref: "#/components/parameters/SidParam"
         - $ref: "#/components/parameters/Paging_limit"
         - $ref: "#/components/parameters/Paging_cursor"
-        - $ref: "#/components/parameters/Paging_status"
-        - $ref: "#/components/parameters/Paging_email"
-        - $ref: "#/components/parameters/Paging_action"
+        - name: owner
+          in: query
+          description: Only files of this API key id.
+          schema: { type: string, pattern: '^[A-Za-z0-9_.-]{1,64}$' }
+        - name: deleted
+          in: query
+          description: "`true`: soft-deleted files awaiting purge, with `deletedAt` set."
+          schema: { type: string, enum: ['true', 'false'] }
+        - name: q
+          in: query
+          description: Case-insensitive substring of the file name.
+          schema: { type: string, minLength: 1, maxLength: 120 }
+        - name: mime
+          in: query
+          description: Exact sniffed type.
+          schema: { type: string, pattern: '^[a-z]+/[a-z0-9.+-]+$', maxLength: 100 }
+        - name: sha256
+          in: query
+          schema: { type: string, pattern: '^[0-9a-f]{64}$' }
+        - name: tag
+          in: query
+          description: Files carrying this tag, exact.
+          schema: { $ref: "#/components/schemas/MediaTag" }
       x-required-role: session
       x-stack-visibility: operator
       responses:
@@ -2100,6 +2382,7 @@ paths:
         - $ref: "#/components/parameters/SidParam"
         - $ref: "#/components/parameters/MediaUploadQ_visibility"
         - $ref: "#/components/parameters/MediaUploadQ_name"
+        - $ref: "#/components/parameters/MediaUploadQ_tags"
         - $ref: "#/components/parameters/CsrfHeader"
       x-required-role: admin
       x-stack-visibility: operator
@@ -2212,6 +2495,12 @@ paths:
                   enum:
                     - public
                     - private
+                tags:
+                  type: array
+                  maxItems: 20
+                  items:
+                    $ref: "#/components/schemas/MediaTag"
+                  description: Replaces the whole set; `[]` clears it.
       responses:
         "200":
           description: Pass-through of the media service's own `PATCH /v1/files/{id}` response body, relayed unchanged.
@@ -2238,11 +2527,17 @@ paths:
       operationId: atc-console.atc-media.files.delete
       tags:
         - atc-media
-      summary: Delete a file.
+      summary: Delete a file, or purge it at once with `permanent=true`.
       description: >-
         Typed pass-through to the **media** service instance named by `sid` — console relays this to its
         `DELETE /v1/files/{id}`. There is no generic proxy anywhere in console: this route is hand-written,
         individually schema-validated and individually role-gated.
+
+
+        Without `permanent` the file goes to the trash (restorable for media's `DELETE_GRACE_DAYS`) and
+        the activity log records `atc-media.file.delete`. With `permanent=true` media removes the row, its
+        tags and, unless another file shares the bytes, the object and variants right now; the activity
+        log records `atc-media.file.purge`.
 
 
         **Requires the `admin` role** (`requireAdmin`): a signed-in `viewer` gets `403 FORBIDDEN`.
@@ -2252,6 +2547,10 @@ paths:
       parameters:
         - $ref: "#/components/parameters/SidParam"
         - $ref: "#/components/parameters/IdParam"
+        - name: permanent
+          in: query
+          description: "`true`: hard delete now; default soft delete."
+          schema: { type: string, enum: ['true', 'false'] }
         - $ref: "#/components/parameters/CsrfHeader"
       x-required-role: admin
       x-stack-visibility: operator
@@ -2454,11 +2753,17 @@ paths:
       operationId: atc-console.atc-media.tickets.create
       tags:
         - atc-media
-      summary: Create a direct-upload ticket.
+      summary: Create a direct-upload ticket, or open a chunked upload session.
       description: >-
         Typed pass-through to the **media** service instance named by `sid` — console relays this to its `POST
         /v1/uploads`. There is no generic proxy anywhere in console: this route is hand-written, individually
         schema-validated and individually role-gated.
+
+
+        A body with `totalBytes` opens a chunked, resumable session: the answer carries `token` and
+        `chunked: { totalBytes, chunkSize, chunkCount }`, and the console's `uploads/{token}` routes
+        relay the chunks, the status, the completion and the abort. The console's uploader uses this for
+        every file above 8 MiB.
 
 
         **Requires the `admin` role** (`requireAdmin`): a signed-in `viewer` gets `403 FORBIDDEN`.
@@ -11745,6 +12050,200 @@ paths:
           $ref: "#/components/responses/Unreachable"
         default:
           $ref: "#/components/responses/DownstreamDefault"
+  /api/services/{sid}/atc-media/uploads/{token}:
+    get:
+      operationId: atc-console.atc-media.uploads.status
+      tags:
+        - atc-media
+      summary: Where a chunked upload session stands.
+      description: >-
+        Typed pass-through to the **media** service instance named by `sid` — console relays this to its
+        `GET /v1/uploads/{token}`. There is no generic proxy anywhere in console: this route is hand-written, individually
+        schema-validated and individually role-gated.
+
+
+        The upload ticket in `{token}` is media's credential for this call: the console forwards it without
+        its own API key, and only for a signed-in admin, so a token never travels further than the browser
+        of the admin who opened the session through `POST …/tickets`. The answer lists the chunk indexes received so far, so the browser resumes with the missing ones.
+
+
+        **Requires the `admin` role** (`requireAdmin`): a signed-in `viewer` gets `403 FORBIDDEN`.
+      parameters:
+        - $ref: "#/components/parameters/SidParam"
+        - $ref: "#/components/parameters/MediaUploadTokenParam"
+      x-required-role: admin
+      x-stack-visibility: operator
+      responses:
+        "200":
+          description: Pass-through of the media service's own `GET /v1/uploads/{token}` response body, relayed unchanged. See the media service's own OpenAPI document for the authoritative body.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PassThrough"
+          x-stack-contract-confidence: low
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/ProxyNotFound"
+        "502":
+          $ref: "#/components/responses/Unreachable"
+        default:
+          $ref: "#/components/responses/DownstreamDefault"
+    delete:
+      operationId: atc-console.atc-media.uploads.abort
+      tags:
+        - atc-media
+      summary: Abort a chunked upload session.
+      description: >-
+        Typed pass-through to the **media** service instance named by `sid` — console relays this to its
+        `DELETE /v1/uploads/{token}`. There is no generic proxy anywhere in console: this route is hand-written, individually
+        schema-validated and individually role-gated.
+
+
+        The upload ticket in `{token}` is media's credential for this call: the console forwards it without
+        its own API key, and only for a signed-in admin, so a token never travels further than the browser
+        of the admin who opened the session through `POST …/tickets`. The chunks received so far are removed now instead of at expiry.
+
+
+        **Requires the `admin` role** (`requireAdmin`): a signed-in `viewer` gets `403 FORBIDDEN`.
+
+
+        Recorded in console's own activity log (`GET /api/audit`).
+      parameters:
+        - $ref: "#/components/parameters/SidParam"
+        - $ref: "#/components/parameters/MediaUploadTokenParam"
+        - $ref: "#/components/parameters/CsrfHeader"
+      x-required-role: admin
+      x-stack-visibility: operator
+      responses:
+        "204":
+          description: Aborted. console discards media's response body.
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/ProxyNotFound"
+        "502":
+          $ref: "#/components/responses/Unreachable"
+        default:
+          $ref: "#/components/responses/DownstreamDefault"
+  /api/services/{sid}/atc-media/uploads/{token}/chunks/{index}:
+    put:
+      operationId: atc-console.atc-media.uploads.chunk
+      tags:
+        - atc-media
+      summary: Relay one chunk of a chunked upload session.
+      description: >-
+        Typed pass-through to the **media** service instance named by `sid` — console relays this to its
+        `PUT /v1/uploads/{token}/chunks/{index}`. There is no generic proxy anywhere in console: this route is hand-written, individually
+        schema-validated and individually role-gated.
+
+
+        The upload ticket in `{token}` is media's credential for this call: the console forwards it without
+        its own API key, and only for a signed-in admin, so a token never travels further than the browser
+        of the admin who opened the session through `POST …/tickets`. Like the direct upload, this is a special route: the raw body streams to media without buffering under the console's 512 MiB cap and a 300 s downstream timeout; media checks the chunk's length against the session's plan.
+
+
+        **Requires the `admin` role** (`requireAdmin`): a signed-in `viewer` gets `403 FORBIDDEN`.
+      parameters:
+        - $ref: "#/components/parameters/SidParam"
+        - $ref: "#/components/parameters/MediaUploadTokenParam"
+        - name: index
+          in: path
+          required: true
+          description: "`0..chunkCount-1`."
+          schema: { type: string, pattern: '^(0|[1-9][0-9]{0,4})$' }
+        - name: X-Chunk-Sha256
+          in: header
+          required: false
+          description: Hex sha256 of the chunk; relayed so media verifies the bytes before counting the chunk as received.
+          schema: { type: string, pattern: '^[0-9a-fA-F]{64}$' }
+        - $ref: "#/components/parameters/CsrfHeader"
+      requestBody:
+        required: true
+        content:
+          application/octet-stream:
+            schema:
+              type: string
+              format: binary
+              description: The chunk's bytes verbatim.
+      x-required-role: admin
+      x-stack-visibility: operator
+      responses:
+        "200":
+          description: Chunk stored; media's session view with the updated `received` list, relayed unchanged.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PassThrough"
+          x-stack-contract-confidence: low
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/ProxyNotFound"
+        "502":
+          $ref: "#/components/responses/Unreachable"
+        default:
+          $ref: "#/components/responses/DownstreamDefault"
+  /api/services/{sid}/atc-media/uploads/{token}/complete:
+    post:
+      operationId: atc-console.atc-media.uploads.complete
+      tags:
+        - atc-media
+      summary: Assemble a chunked upload session into a file.
+      description: >-
+        Typed pass-through to the **media** service instance named by `sid` — console relays this to its
+        `POST /v1/uploads/{token}/complete`. There is no generic proxy anywhere in console: this route is hand-written, individually
+        schema-validated and individually role-gated.
+
+
+        The upload ticket in `{token}` is media's credential for this call: the console forwards it without
+        its own API key, and only for a signed-in admin, so a token never travels further than the browser
+        of the admin who opened the session through `POST …/tickets`. The assembled file goes through media's normal upload pipeline (type sniffing, scan, image normalisation, quota); `409 UPLOAD_INCOMPLETE` lists missing chunk indexes. Recorded as `atc-media.file.upload` with `chunked: true`, under the file it created.
+
+
+        **Requires the `admin` role** (`requireAdmin`): a signed-in `viewer` gets `403 FORBIDDEN`.
+
+
+        Recorded in console's own activity log (`GET /api/audit`).
+      parameters:
+        - $ref: "#/components/parameters/SidParam"
+        - $ref: "#/components/parameters/MediaUploadTokenParam"
+        - $ref: "#/components/parameters/MediaUploadQ_name"
+        - $ref: "#/components/parameters/CsrfHeader"
+      x-required-role: admin
+      x-stack-visibility: operator
+      responses:
+        "201":
+          description: Created; media's own `{ file }` envelope, relayed unchanged.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PassThrough"
+          x-stack-contract-confidence: low
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/ProxyNotFound"
+        "502":
+          $ref: "#/components/responses/Unreachable"
+        default:
+          $ref: "#/components/responses/DownstreamDefault"
   /api/services/{sid}/atc-media/quarantine:
     get:
       operationId: atc-console.atc-media.quarantine.list
@@ -13296,6 +13795,22 @@ components:
         type: string
         maxLength: 255
       description: Stored file name; defaults to the one media derives itself.
+    MediaUploadQ_tags:
+      name: tags
+      in: query
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 820
+      description: Comma separated tags for the new file; at most 20, each 1-40 characters without commas.
+    MediaUploadTokenParam:
+      name: token
+      in: path
+      required: true
+      description: The upload ticket exactly as `POST …/tickets` returned it.
+      schema:
+        type: string
+        pattern: ^[A-Za-z0-9_-]{43}$
     SidParam:
       name: sid
       in: path
@@ -13347,6 +13862,14 @@ components:
       schema:
         type: string
         pattern: ^adm_[0-9a-z]{6,12}[0-9a-f]{16}$
+    TemplateNameParam:
+      name: name
+      in: path
+      required: true
+      description: A notify template name.
+      schema:
+        type: string
+        pattern: ^[a-z0-9][a-z0-9-]{1,63}$
     CsrfHeader:
       name: x-console-request
       in: header
@@ -13543,6 +14066,12 @@ components:
               description: The failing service instance id (`sid`). Absent for `UNKNOWN_SERVICE`.
             details:
               description: The downstream service's own `error.details`, forwarded verbatim when present.
+    MediaTag:
+      type: string
+      minLength: 1
+      maxLength: 40
+      pattern: '^[^\s,\p{C}][^,\p{C}]{0,39}$'
+      description: A media file tag; no leading whitespace, no commas, no control characters.
     PassThrough:
       type: object
       additionalProperties: true

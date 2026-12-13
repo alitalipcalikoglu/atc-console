@@ -13,6 +13,7 @@
   import CopyButton from '#lib/components/CopyButton.svelte';
   import Confirm from '#lib/components/Confirm.svelte';
   import Dialog from '#lib/components/Dialog.svelte';
+  import Tags from '#lib/components/Tags.svelte';
   import { api } from '#lib/client/api.js';
   import { Resource } from '#lib/client/resource.svelte.js';
   import { goto } from '$app/navigation';
@@ -31,14 +32,18 @@
   const base = $derived(`/services/${sid}/atc-media/files/${id}`);
   const notFound = $derived(/** @type {any} */ (res.error)?.status === 404);
   let busy = $state(false);
-  let confirmDelete = $state(false);
+  /** @type {'delete'|'purge'|null} */ let confirm = $state(null);
+  /** The tag editor's unsaved set, or null while it mirrors the file; saved as a whole set, the way media replaces tags. @type {string[]|null} */
+  let edited = $state(null);
+  const tags = $derived(edited ?? /** @type {string[]} */ (f?.tags ?? []));
+  const tagsDirty = $derived(edited !== null);
   let renameOpen = $state(false);
   let newName = $state('');
   let ttl = $state('900');
   /** @type {Record<string, { url: string, expiresAt: string|null }>|null} */
   let signed = $state(null);
   /** @param {() => Promise<unknown>} fn @param {string} ok */
-  async function run(fn, ok) { busy = true; try { await fn(); toasts.ok(ok); await res.load(); } catch (e) { toasts.error(e); } finally { busy = false; confirmDelete = false; renameOpen = false; } }
+  async function run(fn, ok) { busy = true; try { await fn(); toasts.ok(ok); await res.load(); } catch (e) { toasts.error(e); } finally { busy = false; confirm = null; renameOpen = false; } }
   async function sign() { try { signed = /** @type {any} */ (await api.post(`${base}/urls?ttl=${Number(ttl) || 900}`)).urls; } catch (e) { toasts.error(e); } }
 </script>
 
@@ -48,7 +53,8 @@
     {#if f && session.isAdmin}
       <button class="btn" onclick={() => { newName = f.name.replace(/\.[^.]+$/, ''); renameOpen = true; }} disabled={busy}>{t('media.rename')}</button>
       <button class="btn" onclick={() => run(() => api.patch(base, { visibility: f.visibility === 'public' ? 'private' : 'public' }), t('common.updated'))} disabled={busy}><Icon name={f.visibility === 'public' ? 'lock' : 'globe'} size={16} /> {f.visibility === 'public' ? t('media.private') : t('media.public')}</button>
-      <button class="btn danger" onclick={() => { confirmDelete = true; }} disabled={busy}><Icon name="trash" size={16} /> {t('common.delete')}</button>
+      <button class="btn danger" onclick={() => { confirm = 'delete'; }} disabled={busy} aria-label={t('common.delete')} title={t('common.delete')}><Icon name="trash" size={16} /><span class="hide-m"> {t('common.delete')}</span></button>
+      <button class="btn danger" onclick={() => { confirm = 'purge'; }} disabled={busy} aria-label={t('media.purge')} title={t('media.purge')}><Icon name="x" size={16} /><span class="hide-m"> {t('media.purge')}</span></button>
     {/if}
     <button class="btn icon" onclick={() => res.load()} aria-label={t('common.refresh')}><Icon name="refresh" size={16} /></button>
   {/snippet}
@@ -75,6 +81,14 @@
             <dt>{t('common.created')}</dt><dd><Time value={f.createdAt} mode="absolute" /></dd>
           </dl>
         </div></div>
+        <Panel title={t('media.tags')}>
+          {#snippet aside()}<div class="row"><HelpTip text={t('help.media.tags')} for="file-tags" />{#if session.isAdmin && tagsDirty}<button class="btn sm primary" onclick={() => run(async () => { await api.patch(base, { tags }); edited = null; }, t('media.tagsSaved'))} disabled={busy}>{t('common.save')}</button>{/if}</div>{/snippet}
+          <div class="row wrap">
+            {#if session.isAdmin}<Tags id="file-tags" bind:tags={() => tags, (v) => { edited = v; }} />
+            {:else if tags.length}<Tags {tags} />
+            {:else}<span class="small muted">{t('media.noTags')}</span>{/if}
+          </div>
+        </Panel>
         <Panel title={t('media.urls')} flush>
           {#snippet aside()}{#if f.visibility === 'private'}<div class="row"><input id="media-ttl" class="input" style="width:110px" inputmode="numeric" bind:value={ttl} aria-label={t('media.ttl')} /><HelpTip text={t('help.media.ttl')} for="media-ttl" /><button class="btn sm primary" onclick={sign}><Icon name="link" size={14} /> {t('media.signedUrl')}</button></div>{/if}{/snippet}
           <div class="table-wrap"><table class="table"><tbody>
@@ -88,7 +102,8 @@
   {/if}
 </Page>
 
-<Confirm open={confirmDelete} title={t('media.delete')} message={t('media.deleteDesc', { days: 7 })} danger confirmLabel={t('common.delete')} {busy} onconfirm={() => run(async () => { await api.delete(base); goto(`/atc-media/${sid}`); }, t('media.deleted'))} oncancel={() => { confirmDelete = false; }} />
+<Confirm open={confirm === 'delete'} title={t('media.delete')} message={t('media.deleteDesc', { days: 7 })} danger irreversible={false} confirmLabel={t('common.delete')} {busy} onconfirm={() => run(async () => { await api.delete(base); goto(`/atc-media/${sid}`); }, t('media.deleted'))} oncancel={() => { confirm = null; }} />
+<Confirm open={confirm === 'purge'} title={t('media.purge')} message={t('media.purgeDesc', { name: f?.name ?? '' })} danger typeWord={f?.name} confirmLabel={t('media.purge')} {busy} onconfirm={() => run(async () => { await api.delete(`${base}?permanent=true`); goto(`/atc-media/${sid}`); }, t('media.purged'))} oncancel={() => { confirm = null; }} />
 <Dialog help={t('help.dialog.mediaRename')} open={renameOpen} title={t('media.rename')} onclose={() => { renameOpen = false; }}>
   <div class="field"><FieldLabel for="nn" help={t('help.media.name')}>{t('media.newName')}</FieldLabel><input id="nn" class="input" bind:value={newName} /></div>
   {#snippet footer()}<button class="btn" onclick={() => { renameOpen = false; }}>{t('common.cancel')}</button><button class="btn primary" onclick={() => run(() => api.patch(base, { name: newName.trim() }), t('common.updated'))} disabled={busy || !newName.trim()}>{t('common.save')}</button>{/snippet}

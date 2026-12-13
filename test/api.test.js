@@ -131,7 +131,14 @@ const fake = createServer((req, res) => {
     if (p === '/v1/messages' && req.method === 'GET') return json(200, { items: [{ id: 'm1', status: 'failed' }], nextCursor: null });
     if (p === '/v1/messages/m1/retry') return json(200, { id: 'm1', status: 'queued' });
     if (p === '/v1/messages' && req.method === 'POST') return json(202, { id: 'm2', status: 'queued' });
-    if (p === '/v1/templates') return json(200, { items: [{ name: 'generic' }] });
+    // v1.37: cancel, bulk retry, operator templates.
+    if (p === '/v1/messages/m1/cancel') return json(200, { id: 'm1', status: 'cancelled' });
+    if (p === '/v1/messages/retry') return json(200, { retried: 3, stoppedByQuota: false });
+    if (p === '/v1/templates' && req.method === 'POST') return json(201, { template: { name: JSON.parse(body).name, source: 'db', version: 1 } });
+    if (p === '/v1/templates/welcome' && req.method === 'GET') return json(200, { template: { name: 'welcome', source: 'db', version: 2, content: { appName: 'App', subject: 's', title: 't', paragraphs: ['p'] }, sample: {} }, versions: [{ version: 2, createdBy: 'key:console', createdAt: '2026-01-01T00:00:00.000Z' }] });
+    if (p === '/v1/templates/welcome' && req.method === 'PATCH') return json(200, { template: { name: 'welcome', source: 'db', version: 3 } });
+    if (p === '/v1/templates/welcome' && req.method === 'DELETE') return res.writeHead(204).end();
+    if (p === '/v1/templates') return json(200, { items: [{ name: 'generic' }], nextCursor: null });
     if (p === '/v1/users' && req.method === 'GET') return json(200, { items: [{ id: 'u1', email: 'ali@example.com' }], nextCursor: null });
     if (p === '/v1/users/u1' && req.method === 'GET') return json(200, { user: { id: 'u1', email: 'ali@example.com' } });
     if (p === '/v1/users/u1/sessions' && req.method === 'GET') return json(200, { items: [{ id: 's1' }] });
@@ -147,14 +154,20 @@ const fake = createServer((req, res) => {
     if (p === '/v1/users/u1/passkeys' && req.method === 'GET') return json(200, { items: [{ id: 'pk_1', name: 'Phone', alg: 'ES256' }], nextCursor: null });
     if (p === '/v1/users/u1/passkeys/pk_1' && req.method === 'DELETE') return res.writeHead(204).end();
     if (p === '/v1/auth/verify-email/resend') return json(202, { accepted: true });
-    if (p === '/v1/files' && req.method === 'GET') return json(200, { items: [{ id: 'f1', name: 'a.png' }], nextCursor: null });
-    if (p === '/v1/files' && req.method === 'PUT') return json(201, { file: { id: 'f2', name: 'up.png', size: body.length } });
+    if (p === '/v1/files' && req.method === 'GET') return json(200, { items: [{ id: 'f1', name: 'a.png', tags: ['hero'] }], nextCursor: null });
+    if (p === '/v1/files' && req.method === 'PUT') return json(201, { file: { id: 'f2', name: 'up.png', size: body.length, tags: new URL(req.url ?? '', 'http://x').searchParams.get('tags')?.split(',') ?? [] } });
+    if (p === '/v1/files/f1' && req.method === 'PATCH') return json(200, { file: { id: 'f1', name: 'a.png', ...JSON.parse(body) } });
+    // v1.37: chunked upload sessions; the ticket token is the only credential.
+    if (p === `/v1/uploads/${'T'.repeat(43)}` && req.method === 'GET') return json(200, { upload: { totalBytes: 2000, chunkSize: 1000, chunkCount: 2, received: [0], complete: false } });
+    if (p === `/v1/uploads/${'T'.repeat(43)}` && req.method === 'DELETE') return res.writeHead(204).end();
+    if (p === `/v1/uploads/${'T'.repeat(43)}/chunks/1` && req.method === 'PUT') return json(200, { upload: { totalBytes: 2000, chunkSize: 1000, chunkCount: 2, received: [0, 1], complete: true, size: body.length, sha: req.headers['x-chunk-sha256'] ?? null } });
+    if (p === `/v1/uploads/${'T'.repeat(43)}/complete` && req.method === 'POST') return json(201, { file: { id: 'f3', name: new URL(req.url ?? '', 'http://x').searchParams.get('name'), size: 2000, tags: ['big'] } });
     if (p === '/v1/files/f1/urls') return json(200, { urls: { thumb: { url: `http://127.0.0.1:${/** @type {any} */ (fake.address()).port}/files/f1/thumb?exp=1&sig=x` } } });
     if (p === '/files/f1/thumb') return res.writeHead(200, { 'content-type': 'image/webp', 'content-length': '3', 'content-disposition': 'inline; filename="a-thumb.webp"' }).end('img');
     if (p === '/v1/files/f2/urls') return json(200, { urls: { original: { url: `http://127.0.0.1:${/** @type {any} */ (fake.address()).port}/files/f2/original?exp=1&sig=x` } } });
     if (p === '/files/f2/original') return res.writeHead(200, { 'content-type': 'image/svg+xml', 'content-disposition': 'inline; filename="evil.svg"' }).end('<svg onload="alert(1)"/>');
     if (p === '/v1/files/f1' && req.method === 'DELETE') return res.writeHead(204).end();
-    if (p === '/v1/uploads') return json(201, { token: 't', uploadUrl: 'https://media/v1/uploads/t' });
+    if (p === '/v1/uploads') return json(201, { token: 'TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT', uploadUrl: 'https://media/v1/uploads/TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT', chunked: JSON.parse(body || '{}').totalBytes ? { totalBytes: 2000, chunkSize: 1000, chunkCount: 2 } : null });
     if (p === '/v1/events' && req.method === 'GET' && String(req.headers.authorization).endsWith('h'.repeat(40))) return json(200, { items: [{ id: 'evt_0000000000000001', type: 'order.paid' }], nextCursor: null });
     if (p === '/v1/events' && req.method === 'GET') return json(200, { items: [{ id: 'e1', seq: 42, action: 'atc-auth.login', outcome: 'failure', source: 'atc-auth' }], nextCursor: null });
     if (p === '/v1/events/export') return res.writeHead(200, { 'content-type': 'text/html', 'content-disposition': 'attachment; filename="../../evil name<script>.csv"' }).end('{"seq":1}\n{"seq":2}\n');
@@ -421,6 +434,49 @@ test('CSRF header required on mutations; viewers are read-only; admins are audit
   assert.equal(audit.json().items[0].adminUsername, 'root');
 });
 
+test('notify: list filters are forwarded and validated; cancel, bulk retry and template CRUD are admin-only and audited', async () => {
+  const admin = await signIn(t);
+  const viewer = await signIn(t, { username: 'viewer', role: 'viewer' });
+  const headers = { cookie: admin.cookie, ...CSRF };
+  seen.length = 0;
+  let res = await t.app.inject({ url: '/api/services/atc-notify/atc-notify/messages?status=scheduled&template=order-shipped&to=Ada%40example.com&from=2026-01-01T00:00:00.000Z&to_date=2026-02-01T00:00:00.000Z&limit=20', headers: { cookie: viewer.cookie } });
+  assert.equal(res.statusCode, 200, res.body);
+  const forwarded = new URL(/** @type {any} */ (seen.find((s) => String(s.url).startsWith('/v1/messages?'))).url, 'http://x').searchParams;
+  assert.deepEqual([...forwarded.entries()], [['status', 'scheduled'], ['template', 'order-shipped'], ['to', 'Ada@example.com'], ['from', '2026-01-01T00:00:00.000Z'], ['to_date', '2026-02-01T00:00:00.000Z'], ['limit', '20']], 'every filter reaches notify, nothing else');
+  assert.equal((await t.app.inject({ url: '/api/services/atc-notify/atc-notify/messages?status=bogus', headers: { cookie: viewer.cookie } })).statusCode, 400, 'unknown status is rejected here');
+  assert.equal((await t.app.inject({ url: '/api/services/atc-notify/atc-notify/messages?page=2', headers: { cookie: viewer.cookie } })).statusCode, 400, 'the query schema is strict');
+
+  res = await t.app.inject({ method: 'POST', url: '/api/services/atc-notify/atc-notify/messages/m1/cancel', headers });
+  assert.equal(res.statusCode, 200, res.body);
+  assert.equal(res.json().status, 'cancelled');
+  assert.equal((await t.app.inject({ method: 'POST', url: '/api/services/atc-notify/atc-notify/messages/m1/cancel', headers: { cookie: viewer.cookie, ...CSRF } })).statusCode, 403);
+
+  res = await t.app.inject({ method: 'POST', url: '/api/services/atc-notify/atc-notify/messages/retry', headers, payload: { status: 'failed', template: 'order-shipped', limit: 500 } });
+  assert.equal(res.statusCode, 200, res.body);
+  assert.deepEqual(res.json(), { retried: 3, stoppedByQuota: false });
+  assert.equal((await t.app.inject({ method: 'POST', url: '/api/services/atc-notify/atc-notify/messages/retry', headers, payload: { status: 'sent' } })).statusCode, 400, 'only failed messages can be retried in bulk');
+
+  const content = { appName: 'Shop', subject: 'Order {{orderId}} shipped', title: 'On its way', paragraphs: ['Your order {{orderId}} left the warehouse.'], button: { label: 'Track', url: 'https://shop.example.com/orders/{{orderId}}' } };
+  res = await t.app.inject({ method: 'POST', url: '/api/services/atc-notify/atc-notify/templates', headers, payload: { name: 'welcome', description: 'Shipping notice', content, sample: { orderId: '42' } } });
+  assert.equal(res.statusCode, 201, res.body);
+  assert.equal((await t.app.inject({ method: 'POST', url: '/api/services/atc-notify/atc-notify/templates', headers, payload: { name: 'Bad Name', description: 'x', content, sample: {} } })).statusCode, 400, 'template names are validated before the call');
+  assert.equal((await t.app.inject({ method: 'POST', url: '/api/services/atc-notify/atc-notify/templates', headers: { cookie: viewer.cookie, ...CSRF }, payload: { name: 'welcome', description: 'x', content, sample: {} } })).statusCode, 403);
+  res = await t.app.inject({ url: '/api/services/atc-notify/atc-notify/templates/welcome', headers: { cookie: viewer.cookie } });
+  assert.equal(res.statusCode, 200, res.body);
+  assert.equal(res.json().versions.length, 1, 'viewers read a template with its versions');
+  assert.equal((await t.app.inject({ url: '/api/services/atc-notify/atc-notify/templates/Bad%20Name', headers: { cookie: viewer.cookie } })).statusCode, 400);
+  res = await t.app.inject({ method: 'PATCH', url: '/api/services/atc-notify/atc-notify/templates/welcome', headers, payload: { description: 'Shipping notice v2' } });
+  assert.equal(res.statusCode, 200, res.body);
+  assert.equal((await t.app.inject({ method: 'PATCH', url: '/api/services/atc-notify/atc-notify/templates/welcome', headers, payload: {} })).statusCode, 400, 'an empty patch is refused');
+  assert.equal((await t.app.inject({ method: 'DELETE', url: '/api/services/atc-notify/atc-notify/templates/welcome', headers })).statusCode, 204);
+  assert.equal((await t.app.inject({ method: 'DELETE', url: '/api/services/atc-notify/atc-notify/templates/welcome', headers: { cookie: viewer.cookie, ...CSRF } })).statusCode, 403);
+
+  const audit = await t.app.inject({ url: '/api/audit?action=atc-notify.', headers: { cookie: admin.cookie } });
+  const actions = audit.json().items.map((/** @type {any} */ e) => [e.action, e.target]);
+  assert.deepEqual(actions.slice(0, 5), [['atc-notify.template.delete', 'welcome'], ['atc-notify.template.update', 'welcome'], ['atc-notify.template.create', 'welcome'], ['atc-notify.message.retryMany', null], ['atc-notify.message.cancel', 'm1']]);
+  assert.equal(audit.json().items[3].meta.retried, 3, 'the bulk retry records how many messages notify re-queued');
+});
+
 test('service endpoints pass through with the service key and map upstream errors', async () => {
   const { cookie } = await signIn(t);
   seen.length = 0;
@@ -577,6 +633,62 @@ test('media: list, thumbnail proxy, streaming upload, delete, ticket', async () 
   assert.equal(res.statusCode, 201);
   const audit = await t.app.inject({ url: '/api/audit?action=atc-media.', headers: { cookie } });
   assert.deepEqual(audit.json().items.map((/** @type {any} */ e) => e.action).slice(0, 3), ['atc-media.ticket.create', 'atc-media.file.delete', 'atc-media.file.upload']);
+});
+
+test('media: search and tag filters, the trash, tags on upload and PATCH, permanent delete and chunked sessions', async () => {
+  const admin = await signIn(t);
+  const viewer = await signIn(t, { username: 'viewer', role: 'viewer' });
+  const headers = { cookie: admin.cookie, ...CSRF };
+  seen.length = 0;
+  let res = await t.app.inject({ url: '/api/services/atc-media/atc-media/files?deleted=true&q=hero%20banner&mime=image/png&tag=hero&sha256=' + 'a'.repeat(64) + '&owner=atc-render&limit=10', headers: { cookie: viewer.cookie } });
+  assert.equal(res.statusCode, 200, res.body);
+  assert.deepEqual(res.json().items[0].tags, ['hero']);
+  const forwarded = new URL(/** @type {any} */ (seen.find((s) => String(s.url).startsWith('/v1/files?'))).url, 'http://x').searchParams;
+  assert.deepEqual([...forwarded.entries()], [['limit', '10'], ['owner', 'atc-render'], ['deleted', 'true'], ['q', 'hero banner'], ['mime', 'image/png'], ['sha256', 'a'.repeat(64)], ['tag', 'hero']], 'every filter reaches media');
+  assert.equal((await t.app.inject({ url: '/api/services/atc-media/atc-media/files?tag=a,b', headers: { cookie: viewer.cookie } })).statusCode, 400, 'a tag with a comma is refused by the shape');
+  assert.equal((await t.app.inject({ url: '/api/services/atc-media/atc-media/files?mime=PNG', headers: { cookie: viewer.cookie } })).statusCode, 400);
+
+  res = await t.app.inject({ method: 'PUT', url: '/api/services/atc-media/atc-media/files?visibility=private&name=up.png&tags=hero,campaign-2026', headers: { ...headers, 'content-type': 'image/png' }, payload: Buffer.alloc(10, 1) });
+  assert.equal(res.statusCode, 201, res.body);
+  assert.deepEqual(res.json().file.tags, ['hero', 'campaign-2026'], 'tags travel with the upload');
+  res = await t.app.inject({ method: 'PATCH', url: '/api/services/atc-media/atc-media/files/f1', headers, payload: { tags: ['archive'] } });
+  assert.equal(res.statusCode, 200, res.body);
+  assert.deepEqual(res.json().file.tags, ['archive']);
+  assert.equal((await t.app.inject({ method: 'PATCH', url: '/api/services/atc-media/atc-media/files/f1', headers, payload: { tags: ['bad,tag'] } })).statusCode, 400);
+  assert.equal((await t.app.inject({ method: 'PATCH', url: '/api/services/atc-media/atc-media/files/f1', headers, payload: { tags: Array.from({ length: 21 }, (_, i) => `t${i}`) } })).statusCode, 400, 'at most 20 tags');
+
+  seen.length = 0;
+  assert.equal((await t.app.inject({ method: 'DELETE', url: '/api/services/atc-media/atc-media/files/f1?permanent=true', headers })).statusCode, 204);
+  assert.equal(seen[0].url, '/v1/files/f1?permanent=true', 'the purge flag reaches media');
+  assert.equal((await t.app.inject({ method: 'DELETE', url: '/api/services/atc-media/atc-media/files/f1?permanent=maybe', headers })).statusCode, 400);
+  assert.equal((await t.app.inject({ method: 'DELETE', url: '/api/services/atc-media/atc-media/files/f1?permanent=true', headers: { cookie: viewer.cookie, ...CSRF } })).statusCode, 403);
+
+  // A chunked session: ticket with totalBytes, status, one chunk streamed without the console's API key, complete, abort.
+  res = await t.app.inject({ method: 'POST', url: '/api/services/atc-media/atc-media/tickets', headers, payload: { totalBytes: 2000, visibility: 'private', name: 'big.bin', tags: ['big'] } });
+  assert.equal(res.statusCode, 201, res.body);
+  const token = res.json().token;
+  assert.deepEqual(res.json().chunked, { totalBytes: 2000, chunkSize: 1000, chunkCount: 2 });
+  res = await t.app.inject({ url: `/api/services/atc-media/atc-media/uploads/${token}`, headers: { cookie: admin.cookie } });
+  assert.equal(res.statusCode, 200, res.body);
+  assert.deepEqual(res.json().upload.received, [0]);
+  assert.equal((await t.app.inject({ url: `/api/services/atc-media/atc-media/uploads/${token}`, headers: { cookie: viewer.cookie } })).statusCode, 403, 'sessions belong to the admin who opened them');
+  assert.equal((await t.app.inject({ url: '/api/services/atc-media/atc-media/uploads/short', headers: { cookie: admin.cookie } })).statusCode, 400, 'the token shape is checked before any call');
+  seen.length = 0;
+  res = await t.app.inject({ method: 'PUT', url: `/api/services/atc-media/atc-media/uploads/${token}/chunks/1`, headers: { ...headers, 'content-type': 'application/octet-stream', 'x-chunk-sha256': 'b'.repeat(64) }, payload: Buffer.alloc(1000, 2) });
+  assert.equal(res.statusCode, 200, res.body);
+  assert.deepEqual([res.json().upload.size, res.json().upload.sha, res.json().upload.complete], [1000, 'b'.repeat(64), true], 'the chunk body and its checksum header stream through');
+  const chunk = /** @type {any} */ (seen.find((s) => s.method === 'PUT'));
+  assert.equal(chunk.headers.authorization, undefined, 'the ticket is the credential: no API key on session routes');
+  assert.equal((await t.app.inject({ method: 'PUT', url: `/api/services/atc-media/atc-media/uploads/${token}/chunks/x`, headers, payload: 'a' })).statusCode, 400);
+  res = await t.app.inject({ method: 'POST', url: `/api/services/atc-media/atc-media/uploads/${token}/complete?name=big.bin`, headers });
+  assert.equal(res.statusCode, 201, res.body);
+  assert.equal(res.json().file.name, 'big.bin');
+  assert.equal((await t.app.inject({ method: 'DELETE', url: `/api/services/atc-media/atc-media/uploads/${token}`, headers })).statusCode, 204);
+
+  const audit = await t.app.inject({ url: '/api/audit?action=atc-media.', headers: { cookie: admin.cookie } });
+  const actions = audit.json().items.map((/** @type {any} */ e) => [e.action, e.target]);
+  assert.deepEqual(actions.slice(0, 4), [['atc-media.upload.abort', null], ['atc-media.file.upload', 'f3'], ['atc-media.ticket.create', null], ['atc-media.file.purge', 'f1']]);
+  assert.deepEqual([audit.json().items[1].meta.chunked, audit.json().items[1].meta.tags], [true, ['big']], 'a completed session is audited as an upload of the file it created');
 });
 
 test('admin management over HTTP', async () => {

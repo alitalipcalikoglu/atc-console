@@ -23,7 +23,7 @@ export class Links {
   /** Second-level pages reachable from the search, per service type, as [path, i18n key]. */
   static PAGES = Object.freeze({
     'atc-media': [['quarantine', 'media.quarantine']],
-    'atc-notify': [['suppressions', 'notify.suppressions']],
+    'atc-notify': [['templates', 'notify.templates'], ['suppressions', 'notify.suppressions']],
     'atc-payments': [['disputes', 'pm.disputes'], ['customers', 'pm.customers'], ['payouts', 'pm.payouts']],
     'atc-status': [['maintenance', 'stx.maintenance']],
     'atc-flags': [['changes', 'fl.changes']],

@@ -27,12 +27,48 @@ export class Schemas {
   static serviceParams = { type: 'object', properties: { sid: Schemas.sid }, required: ['sid'] };
   static serviceIdParams = { type: 'object', properties: { sid: Schemas.sid, id: Schemas.id }, required: ['sid', 'id'] };
   static serviceEmailParams = { type: 'object', properties: { sid: Schemas.sid, email: { type: 'string', format: 'email', maxLength: 254 } }, required: ['sid', 'email'] };
+  static notifyTemplateName = { type: 'string', pattern: '^[a-z0-9][a-z0-9-]{1,63}$' };
+  static serviceNameParams = { type: 'object', properties: { sid: Schemas.sid, name: Schemas.notifyTemplateName }, required: ['sid', 'name'] };
+  static notifyMessagesQuery = {
+    type: 'object', additionalProperties: false,
+    properties: {
+      status: { type: 'string', enum: ['scheduled', 'queued', 'processing', 'sent', 'failed', 'cancelled'] }, template: Schemas.notifyTemplateName, to: { type: 'string', format: 'email', maxLength: 254 },
+      from: { type: 'string', format: 'date-time' }, to_date: { type: 'string', format: 'date-time' },
+      limit: { type: 'string', pattern: '^([1-9]|[1-9][0-9]|100)$' }, cursor: { type: 'string', maxLength: 128 },
+    },
+  };
+  static notifyRetryMany = Schemas.body(['status'], { status: { type: 'string', enum: ['failed'] }, template: Schemas.notifyTemplateName, since: { type: 'string', format: 'date-time' }, limit: { type: 'integer', minimum: 1, maximum: 500 } });
+  static notifyTemplateContent = {
+    type: 'object', additionalProperties: false, required: ['appName', 'subject', 'title', 'paragraphs'],
+    properties: {
+      appName: { type: 'string', minLength: 1, maxLength: 200 }, subject: { type: 'string', minLength: 1, maxLength: 500 }, title: { type: 'string', minLength: 1, maxLength: 500 },
+      paragraphs: { type: 'array', minItems: 1, maxItems: 30, items: { type: 'string', minLength: 1, maxLength: 4000 } },
+      button: { type: 'object', additionalProperties: false, required: ['label', 'url'], properties: { label: { type: 'string', minLength: 1, maxLength: 120 }, url: { type: 'string', minLength: 1, maxLength: 2048 } } },
+      footnote: { type: 'string', minLength: 1, maxLength: 1000 },
+    },
+  };
+  static notifyTemplateCreate = Schemas.body(['name', 'description', 'content', 'sample'], { name: Schemas.notifyTemplateName, description: { type: 'string', minLength: 1, maxLength: 500 }, schema: { type: 'object' }, content: Schemas.notifyTemplateContent, sample: { type: 'object' } });
+  static notifyTemplatePatch = { type: 'object', additionalProperties: false, minProperties: 1, properties: { description: { type: 'string', minLength: 1, maxLength: 500 }, schema: { type: 'object' }, content: Schemas.notifyTemplateContent, sample: { type: 'object' } } };
   static notifySuppressionQuery = { type: 'object', additionalProperties: false, properties: { limit: { type: 'string', pattern: '^([1-9]|[1-9][0-9]|1[0-9][0-9]|200)$' }, cursor: { type: 'string', maxLength: 512 }, q: { type: 'string', maxLength: 254 } } };
   static notifySuppression = Schemas.body(['email'], { email: { type: 'string', format: 'email', maxLength: 254 }, reason: { type: 'string', enum: ['hard_bounce', 'complaint', 'soft_bounce', 'unsubscribe', 'manual'] }, note: { type: 'string', maxLength: 500 } });
   static serviceIdSubParams = { type: 'object', properties: { sid: Schemas.sid, id: Schemas.id, sub: Schemas.id }, required: ['sid', 'id', 'sub'] };
   static mediaQuarantineParams = { type: 'object', properties: { sid: Schemas.sid, id: { type: 'string', pattern: Ids.pattern('qua') } }, required: ['sid', 'id'] };
-  static mediaFilesQuery = { type: 'object', additionalProperties: false, properties: { limit: { type: 'string', pattern: '^([1-9]|[1-9][0-9]|100)$' }, cursor: { type: 'string', maxLength: 200 }, owner: { type: 'string', pattern: '^[A-Za-z0-9_.-]{1,64}$' } } };
-  static mediaUploadQuery = { type: 'object', additionalProperties: false, properties: { visibility: { type: 'string', enum: ['public', 'private'] }, name: { type: 'string', maxLength: 255 } } };
+  static mediaTag = { type: 'string', minLength: 1, maxLength: 40, pattern: '^[^\\s,\\p{C}][^,\\p{C}]{0,39}$' };
+  static mediaFilesQuery = {
+    type: 'object', additionalProperties: false,
+    properties: {
+      limit: { type: 'string', pattern: '^([1-9]|[1-9][0-9]|100)$' }, cursor: { type: 'string', maxLength: 200 }, owner: { type: 'string', pattern: '^[A-Za-z0-9_.-]{1,64}$' },
+      deleted: { type: 'string', enum: ['true', 'false'] }, q: { type: 'string', minLength: 1, maxLength: 120 }, mime: { type: 'string', pattern: '^[a-z]+/[a-z0-9.+-]+$', maxLength: 100 },
+      sha256: { type: 'string', pattern: '^[0-9a-f]{64}$' }, tag: Schemas.mediaTag,
+    },
+  };
+  static mediaUploadQuery = { type: 'object', additionalProperties: false, properties: { visibility: { type: 'string', enum: ['public', 'private'] }, name: { type: 'string', maxLength: 255 }, tags: { type: 'string', minLength: 1, maxLength: 820 } } };
+  static mediaDeleteQuery = { type: 'object', additionalProperties: false, properties: { permanent: { type: 'string', enum: ['true', 'false'] } } };
+  static mediaFilePatch = { type: 'object', additionalProperties: false, minProperties: 1, properties: { name: { type: 'string', minLength: 1, maxLength: 255 }, visibility: { type: 'string', enum: ['public', 'private'] }, tags: { type: 'array', maxItems: 20, items: Schemas.mediaTag } } };
+  static mediaUploadToken = { type: 'string', pattern: '^[A-Za-z0-9_-]{43}$' };
+  static mediaUploadParams = { type: 'object', properties: { sid: Schemas.sid, token: Schemas.mediaUploadToken }, required: ['sid', 'token'] };
+  static mediaChunkParams = { type: 'object', properties: { sid: Schemas.sid, token: Schemas.mediaUploadToken, index: { type: 'string', pattern: '^(0|[1-9][0-9]{0,4})$' } }, required: ['sid', 'token', 'index'] };
+  static mediaCompleteQuery = { type: 'object', additionalProperties: false, properties: { name: { type: 'string', maxLength: 255 } } };
   static auditQuery = {
     type: 'object', additionalProperties: false,
     properties: {

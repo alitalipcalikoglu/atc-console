@@ -8,12 +8,15 @@ export class MediaClient extends ServiceClient {
   /** One byte range, as media serves it; multi-range and other units are not forwarded. */
   static RANGE = /^bytes=\d{0,15}-\d{0,15}$/;
 
-  /** @param {{ limit?: number, cursor?: string, owner?: string }} q  `owner` narrows the list (the console's key is an admin key in media). */
+  /**
+   * `owner` narrows the list (the console's key is an admin key in media); `deleted: 'true'` lists the
+   * trash instead; `q`, `mime`, `sha256` and `tag` are media's search filters and combine with AND.
+   * @param {{ limit?: number, cursor?: string, owner?: string, deleted?: string, q?: string, mime?: string, sha256?: string, tag?: string }} q
+   */
   listFiles(q) {
     const p = new URLSearchParams();
     if (q.limit) p.set('limit', String(q.limit));
-    if (q.cursor) p.set('cursor', q.cursor);
-    if (q.owner) p.set('owner', q.owner);
+    for (const name of /** @type {const} */ (['cursor', 'owner', 'deleted', 'q', 'mime', 'sha256', 'tag'])) if (q[name]) p.set(name, /** @type {string} */ (q[name]));
     return this.json('GET', `/v1/files?${p}`);
   }
 
@@ -36,12 +39,13 @@ export class MediaClient extends ServiceClient {
   /**
    * Stream an upload through to media.
    * @param {NodeJS.ReadableStream|BodyInit|null} stream
-   * @param {{ name?: string|null, visibility?: string, contentType?: string, contentLength?: string }} o
+   * @param {{ name?: string|null, visibility?: string, tags?: string, contentType?: string, contentLength?: string }} o
    * @param {AbortSignal} [signal]
    */
   upload(stream, o, signal) {
     const p = new URLSearchParams();
     if (o.visibility) p.set('visibility', o.visibility);
+    if (o.tags) p.set('tags', o.tags);
     /** @type {Record<string, string>} */
     const headers = {};
     if (o.contentType) headers['content-type'] = o.contentType;
@@ -50,14 +54,45 @@ export class MediaClient extends ServiceClient {
     return this.json('PUT', `/v1/files?${p}`, { raw: /** @type {any} */ (stream), headers, timeoutMs: MediaClient.UPLOAD_MS, signal });
   }
 
-  /** @param {string} id @param {{ name?: string, visibility?: 'public'|'private' }} patch */
+  /** @param {string} id @param {{ name?: string, visibility?: 'public'|'private', tags?: string[] }} patch */
   patchFile(id, patch) {
     return this.json('PATCH', `/v1/files/${encodeURIComponent(id)}`, { body: patch });
   }
 
-  /** @param {string} id */
-  deleteFile(id) {
-    return this.json('DELETE', `/v1/files/${encodeURIComponent(id)}`);
+  /** Soft delete, or with `permanent` the immediate purge of row, tags and (unshared) bytes. @param {string} id @param {boolean} [permanent] */
+  deleteFile(id, permanent = false) {
+    return this.json('DELETE', `/v1/files/${encodeURIComponent(id)}${permanent ? '?permanent=true' : ''}`);
+  }
+
+  // Chunked upload sessions: the ticket in the path is the credential, so these calls carry no API key.
+
+  /** @param {string} token */
+  uploadStatus(token) {
+    return this.json('GET', `/v1/uploads/${encodeURIComponent(token)}`, { auth: 'none' });
+  }
+
+  /**
+   * @param {string} token @param {number} index
+   * @param {NodeJS.ReadableStream|BodyInit|null} stream
+   * @param {{ contentLength?: string, sha256?: string }} o
+   * @param {AbortSignal} [signal]
+   */
+  putChunk(token, index, stream, o, signal) {
+    /** @type {Record<string, string>} */
+    const headers = { 'content-type': 'application/octet-stream' };
+    if (o.contentLength) headers['content-length'] = o.contentLength;
+    if (o.sha256) headers['x-chunk-sha256'] = o.sha256;
+    return this.json('PUT', `/v1/uploads/${encodeURIComponent(token)}/chunks/${index}`, { raw: /** @type {any} */ (stream), headers, auth: 'none', timeoutMs: MediaClient.UPLOAD_MS, signal });
+  }
+
+  /** Assemble the chunks into a file; the virus scan and image pipeline run here, so the budget is the upload one. @param {string} token @param {string} [name] */
+  completeUpload(token, name) {
+    return this.json('POST', `/v1/uploads/${encodeURIComponent(token)}/complete${name ? `?name=${encodeURIComponent(name)}` : ''}`, { auth: 'none', timeoutMs: MediaClient.UPLOAD_MS });
+  }
+
+  /** @param {string} token */
+  abortUpload(token) {
+    return this.json('DELETE', `/v1/uploads/${encodeURIComponent(token)}`, { auth: 'none' });
   }
 
   /** @param {string} id */
