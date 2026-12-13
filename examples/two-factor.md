@@ -20,7 +20,7 @@ Wrong codes count as failed logins towards the lockout.
 
 ## Disable
 
-**Account → Two-factor authentication → Disable** asks for the current password **and** a valid code. Both are required so a stolen unlocked session cannot switch 2FA off.
+**Account → Two-factor authentication → Disable** asks for the current password **and** a valid code. Both are required so a stolen unlocked session cannot switch 2FA off. Confirming an enrolment and disabling are each capped at `RATE_LIMIT_MAX` attempts per account per minute (`429 RATE_LIMITED`), so a six-digit code cannot be guessed from a stolen session either.
 
 ## Lost authenticator
 

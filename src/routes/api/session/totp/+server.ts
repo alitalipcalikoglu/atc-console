@@ -10,9 +10,9 @@ export const POST: RequestHandler = async (event) => {
     AuthRequest.requireCsrf(event.locals);
     const limit = runtime.limiter.hit(`totp:${event.locals.clientIp}`, runtime.config.rateLimitMax);
     if (!limit.allowed) throw new ConsoleError('RATE_LIMITED', 'too many attempts, slow down', { retryAfterSec: limit.retryAfterSec });
-    const body = await ApiRequest.json(event.request, AuthSchemas.totp);
     const resolved = AuthRequest.resolved(runtime, event.locals);
     if (!resolved) throw new ConsoleError('UNAUTHENTICATED', 'sign in first');
+    const body = await ApiRequest.json(event.request, AuthSchemas.totp);
     runtime.auth.completeTotp(resolved.session, body.code, AuthRequest.context(event));
     const admin = runtime.admins.byId(resolved.admin.id);
     if (!admin) throw new ConsoleError('UNAUTHENTICATED', 'sign in first');

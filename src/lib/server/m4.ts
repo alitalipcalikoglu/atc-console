@@ -71,11 +71,13 @@ export const jsonRoute = (route: Route): RequestHandler => {
     return ApiEndpoint.run(runtime, async () => {
       const params = validateValue('params', { ...event.params }, paramsValidator) as Params;
       const query = validateValue('querystring', queryObject(event.url), queryValidator) as Query;
-      const body = bodyValidator ? await ApiRequest.json(event.request, bodyValidator, route.bodyLimit) : undefined;
+      // Who is asking is settled before any body is read: an anonymous caller gets a 401, never a body
+      // parse, a 413 or a validation report.
       const resolved = route.auth === 'admin'
         ? AuthRequest.requireAdmin(runtime, event.locals)
         : AuthRequest.requireSession(runtime, event.locals);
       AuthRequest.assertService(resolved.admin, (params as { sid?: string }).sid ?? event.params.sid);
+      const body = bodyValidator ? await ApiRequest.json(event.request, bodyValidator, route.bodyLimit) : undefined;
       runtime.prepareM4();
       const output = await ActingAdmin.run(resolved.admin.username, () => route.handler({ runtime, event, params, query, body, ...resolved }));
       if (output instanceof Response) return output;
