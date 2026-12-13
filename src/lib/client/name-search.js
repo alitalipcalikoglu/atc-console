@@ -26,6 +26,8 @@ export class NameSearch {
 
   static LIMIT = 8;
   static TIMEOUT_MS = 1_500;
+  /** A list that pages (`nextCursor`) is followed this far, so a name on a later page is still found. */
+  static MAX_PAGES = 5;
 
   /**
    * Case-insensitive "contains" over the names; names that start with the text come first, then
@@ -43,7 +45,8 @@ export class NameSearch {
 
   /**
    * Ask every scoped service that has a source, in parallel. The caller passes the services the
-   * signed-in account may use; nothing else is ever queried.
+   * signed-in account may use; nothing else is ever queried. A list that answers with `nextCursor`
+   * is followed for up to `MAX_PAGES` pages within the same timeout.
    * @param {string} text
    * @param {{ id: string, type: string, label: string }[]} services
    * @param {{ get?: (path: string, o: { signal: AbortSignal }) => Promise<any>, timeoutMs?: number }} [o]
@@ -56,8 +59,16 @@ export class NameSearch {
       const sep = src.list.includes('?') ? '&' : '?';
       const path = `/services/${encodeURIComponent(s.id)}/${s.type}/${src.list}${src.server ? `${sep}q=${encodeURIComponent(text.trim())}` : ''}`;
       try {
-        const r = await get(path, { signal: AbortSignal.timeout(timeoutMs) });
-        const items = NameSearch.match(/** @type {any[]} */ (r?.items ?? []), text, src.name);
+        const signal = AbortSignal.timeout(timeoutMs);
+        /** @type {any[]} */ const all = [];
+        /** @type {string|null} */ let cursor = null;
+        for (let page = 0; page < NameSearch.MAX_PAGES; page += 1) {
+          const r = await get(cursor ? `${path}${path.includes('?') ? '&' : '?'}cursor=${encodeURIComponent(cursor)}` : path, { signal });
+          all.push(...(r?.items ?? []));
+          cursor = typeof r?.nextCursor === 'string' && r.nextCursor ? r.nextCursor : null;
+          if (!cursor) break;
+        }
+        const items = NameSearch.match(all, text, src.name);
         return { sid: s.id, type: s.type, label: s.label, items: items.map((i) => ({ name: src.name(i), href: `/${s.type}/${s.id}/${src.page}/${encodeURIComponent(src.key(i))}` })) };
       } catch {
         return { sid: s.id, type: s.type, label: s.label, items: [] };

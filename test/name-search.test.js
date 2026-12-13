@@ -35,3 +35,31 @@ test('name search: asks only scoped services with a source, in parallel, passes 
   ], 'a failing service contributes nothing; groups keep the service order');
   assert.deepEqual(await NameSearch.query('', SERVICES, { get }), []);
 });
+
+test('name search: a list that pages is followed through nextCursor, up to MAX_PAGES, within the same timeout', async () => {
+  /** @type {string[]} */ const asked = [];
+  /** @type {AbortSignal[]} */ const signals = [];
+  const get = async (/** @type {string} */ path, /** @type {{ signal: AbortSignal }} */ o) => {
+    asked.push(path); signals.push(o.signal);
+    if (path.includes('/atc-queue/')) {
+      const cursor = new URL(`http://x${path}`).searchParams.get('cursor');
+      if (!cursor) return { items: [{ name: 'alpha' }], nextCursor: 'p2' };
+      if (cursor === 'p2') return { items: [{ name: 'emails.late' }], nextCursor: 'p3' };
+      return { items: [{ name: 'emails.last' }], nextCursor: null };
+    }
+    if (path.includes('/atc-flags/')) {
+      // Pages for ever: the follow stops at MAX_PAGES.
+      const n = Number(new URL(`http://x${path}`).searchParams.get('cursor') ?? 0);
+      return { items: [{ key: `e${n}` }], nextCursor: String(n + 1) };
+    }
+    return { items: [] };
+  };
+  const groups = await NameSearch.query('e', SERVICES, { get });
+  const queue = groups.find((g) => g.sid === 'queues-eu');
+  assert.deepEqual(queue?.items.map((i) => i.name), ['emails.last', 'emails.late'], 'names from the second and third page are found');
+  assert.deepEqual(asked.filter((p) => p.includes('/atc-queue/')), ['/services/queues-eu/atc-queue/queues', '/services/queues-eu/atc-queue/queues?cursor=p2', '/services/queues-eu/atc-queue/queues?cursor=p3']);
+  assert.equal(asked.filter((p) => p.includes('/atc-flags/')).length, NameSearch.MAX_PAGES, 'an endless list is cut off');
+  assert.equal(asked.filter((p) => p.includes('/atc-flags/')).at(-1), '/services/atc-flags/atc-flags/flags?limit=50&q=e&cursor=4');
+  const queueSignals = signals.filter((_, i) => asked[i].includes('/atc-queue/'));
+  assert.ok(queueSignals.every((sg) => sg === queueSignals[0]), 'one timeout covers every page of a service');
+});
