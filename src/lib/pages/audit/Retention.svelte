@@ -11,6 +11,7 @@
   import StatusBadge from '#lib/components/StatusBadge.svelte';
   import Time from '#lib/components/Time.svelte';
   import CopyButton from '#lib/components/CopyButton.svelte';
+  import RowMenu from '#lib/components/RowMenu.svelte';
   import RankedList from '#lib/components/RankedList.svelte';
   import Confirm from '#lib/components/Confirm.svelte';
   import HoldForm from './HoldForm.svelte';
@@ -116,11 +117,11 @@
           <thead><tr><th>{t('ev.source')}</th><th>{t('ev.holdRange')}</th><th class="hide-m">{t('ev.holdReason')}</th><th class="hide-m">{t('common.created')}</th>{#if session.isAdmin}<th></th>{/if}</tr></thead>
           <tbody>{#each holds as h (h.id)}
             <tr>
-              <td>{#if h.source}<code>{h.source}</code>{:else}<span class="muted">{t('ev.holdAllSources')}</span>{/if}<div class="xs faint mono">{h.id}</div></td>
+              <td>{#if h.source}<code>{h.source}</code>{:else}<span class="muted">{t('ev.holdAllSources')}</span>{/if}<div class="xs faint mono hide-m">{h.id}</div></td>
               <td class="small"><Time value={h.from} mode="absolute" /><div class="xs faint">→ <Time value={h.to} mode="absolute" /></div></td>
               <td class="hide-m small"><span class="truncate reason" title={h.reason}>{h.reason}</span></td>
               <td class="hide-m small nowrap"><Time value={h.createdAt} /><div class="xs faint mono">{h.createdBy}</div></td>
-              {#if session.isAdmin}<td class="right"><button class="btn sm" onclick={() => { releasing = h; }} disabled={busy}>{t('ev.holdRelease')}</button></td>{/if}
+              {#if session.isAdmin}<td class="right"><RowMenu label={t('common.actions')} items={[{ label: t('ev.holdRelease'), icon: 'unlock', danger: true, disabled: busy, run: () => { releasing = h; } }]} /></td>{/if}
             </tr>
           {/each}</tbody>
         </table></div>
@@ -171,7 +172,6 @@
   .stat-row { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
   .note { margin: 0; padding: 10px 16px 0; }
   .note0 { margin: 10px 0 0; }
-  .right { text-align: right; width: 1%; white-space: nowrap; }
   .reason { display: block; max-width: 280px; }
   .hash { max-width: 220px; display: block; }
   .tight { gap: 4px; }
