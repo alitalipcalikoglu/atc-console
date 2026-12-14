@@ -1,6 +1,6 @@
 <script>
   import { FormValidation } from '#lib/client/validation.js';
-  /** Create or edit a recurring export: name, cron (UTC), source, output options, the source's filters, completion e-mail and the enabled switch. */
+  /** Create or edit a recurring export: name, cron with its time zone, what to do with missed runs, source, output options, the source's filters, completion e-mail and the enabled switch. */
   import { untrack } from 'svelte';
   import FieldLabel from '#lib/components/FieldLabel.svelte';
   import HelpTip from '#lib/components/HelpTip.svelte';
@@ -9,16 +9,19 @@
   import ExportFilters from './ExportFilters.svelte';
   import ExportOutput from './ExportOutput.svelte';
   import { ExportOptions } from '#lib/client/export-options.js';
+  import { TimeZones } from '#lib/client/time-zones.js';
   import { useSession } from '#lib/client/session.svelte.js';
   import { t } from '#lib/client/i18n.svelte.js';
   const session = useSession();
-  /** @type {{ open: boolean, sources: any[], initial?: any, busy?: boolean, onsubmit: (body: Record<string, unknown>) => void, onclose: () => void }} */
-  let { open, sources, initial = null, busy = false, onsubmit, onclose } = $props();
+  /** @type {{ open: boolean, sources: any[], initial?: any, busy?: boolean, error?: any, onsubmit: (body: Record<string, unknown>) => void, onclose: () => void }} */
+  let { open, sources, initial = null, busy = false, error = null, onsubmit, onclose } = $props();
   const PRESETS = ['@hourly', '@daily', '@weekly', '@monthly'];
   /** @type {HTMLFormElement|undefined} */
   let formEl = $state();
   let name = $state('');
   let cron = $state('0 6 * * *');
+  let timezone = $state(TimeZones.local());
+  let catchUp = $state('none');
   let enabled = $state(true);
   let source = $state('');
   let format = $state('csv');
@@ -31,11 +34,12 @@
   $effect(() => {
     if (!open) return;
     untrack(() => {
-      name = initial?.name ?? ''; cron = initial?.cron ?? '0 6 * * *'; enabled = initial?.enabled ?? true; source = initial?.source ?? sources[0]?.id ?? '';
+      name = initial?.name ?? ''; cron = initial?.cron ?? '0 6 * * *'; timezone = initial?.timezone ?? TimeZones.local(); catchUp = initial?.catchUp ?? 'none'; enabled = initial?.enabled ?? true; source = initial?.source ?? sources[0]?.id ?? '';
       ({ format, picked, compress, bom, delimiter } = ExportOptions.state(initial));
       filters = { ...(initial?.filters ?? {}) }; email = initial?.notifyEmail ?? '';
     });
   });
+  const zones = $derived(TimeZones.list([timezone]));
   const spec = $derived(sources.find((s) => s.id === source));
   const missing = $derived(Object.entries(spec?.filters ?? {}).some(([n, f]) => /** @type {any} */ (f).required && !(filters[n] ?? '').trim()));
   /** @param {string} id */
@@ -44,7 +48,7 @@
     const f = Object.fromEntries(Object.entries(filters).map(([k, v]) => [k, v.trim()]).filter(([, v]) => v));
     const update = initial !== null;
     onsubmit({
-      cron: cron.trim(), source, enabled, filters: f,
+      cron: cron.trim(), timezone, catchUp, source, enabled, filters: f,
       ...ExportOptions.body({ format, columns: spec?.columns ?? [], picked, compress, bom, delimiter }, update),
       ...(name.trim() ? { name: name.trim() } : update ? { name: null } : {}),
       ...(email.trim() ? { notifyEmail: email.trim() } : update ? { notifyEmail: null } : {}),
@@ -59,7 +63,13 @@
       <div class="field"><FieldLabel for="sf-cron" help={t('help.ex.cron')}>{t('ex.cron')}</FieldLabel>
         <input id="sf-cron" class="input mono" bind:value={cron} required maxlength="100" placeholder="0 6 * * *" />
         <span class="row wrap presets">{#each PRESETS as p (p)}<button type="button" class="btn sm ghost mono" onclick={() => { cron = p; }}>{p}</button>{/each}</span>
-        <span class="hint">{t('ex.cronHint')}</span></div>
+        {#if error?.code === 'INVALID_CRON'}<span class="error">{t('ex.invalidCron')}</span>{:else}<span class="hint">{t('ex.cronHint')}</span>{/if}</div>
+      <div class="field"><FieldLabel for="sf-tz" help={t('help.ex.timezone')}>{t('ex.timezone')}</FieldLabel>
+        <select id="sf-tz" class="select mono" bind:value={timezone} aria-invalid={error?.code === 'INVALID_TIMEZONE' ? 'true' : undefined}>{#each zones as z (z)}<option value={z}>{z}</option>{/each}</select>
+        {#if error?.code === 'INVALID_TIMEZONE'}<span class="error">{t('ex.invalidTimezone')}</span>{/if}</div>
+      <div class="field"><FieldLabel for="sf-catchup" help={t('help.ex.catchUp')}>{t('ex.catchUp')}</FieldLabel>
+        <select id="sf-catchup" class="select" bind:value={catchUp}>{#each ['none', 'one', 'all'] as c (c)}<option value={c}>{t(`ex.catchUp.${c}`)}</option>{/each}</select>
+        <span class="hint">{t(`ex.catchUpHint.${catchUp}`)}</span></div>
       <div class="field"><span class="small field-label">{t('ex.enabled')}<HelpTip text={t('help.ex.enabled')} /></span><Switch checked={enabled} label={t('ex.enabled')} onchange={(next) => { enabled = next; }} /></div>
       <div class="field"><FieldLabel for="sf-source" help={t('help.ex.source')}>{t('ex.source')}</FieldLabel>
         <select id="sf-source" class="select" value={source} onchange={(e) => pickSource(/** @type {HTMLSelectElement} */ (e.currentTarget).value)}>{#each sources as s (s.id)}<option value={s.id}>{s.label} ({s.id}){s.personal ? ` · ${t('ex.personal')}` : ''}</option>{/each}</select></div>

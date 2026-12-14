@@ -81,8 +81,15 @@
 
   // ---- top subjects
   /** @type {number|null} */ let topWindow = $state(null);
-  const top = new Resource(() => api.get(`${base}/top?limit=10${topWindow ? `&window=${topWindow}` : ''}`));
-  const topItems = $derived(/** @type {{ subject: string, used: number }[]} */ (/** @type {any} */ (top.data)?.items ?? []));
+  /** @type {{ subject: string, used: number }[]} */ let topItems = $state([]);
+  /** @type {string|null} */ let topNext = $state(null);
+  let topMore = $state(false);
+  const topUrl = (/** @type {string|null} */ c) => `${base}/top?limit=10${topWindow ? `&window=${topWindow}` : ''}${c ? `&cursor=${encodeURIComponent(c)}` : ''}`;
+  const top = new Resource(async () => { const r = /** @type {any} */ (await api.get(topUrl(null))); topItems = r.items; topNext = r.nextCursor; return r; });
+  async function loadMoreTop() {
+    topMore = true;
+    try { const r = /** @type {any} */ (await api.get(topUrl(topNext))); topItems = [...topItems, ...r.items]; topNext = r.nextCursor; } catch (e) { toasts.error(e); } finally { topMore = false; }
+  }
 
   // ---- subject lookup
   let lookupInput = $state(route.url.searchParams.get('s') ?? '');
@@ -221,7 +228,8 @@
             {#snippet aside()}{#if x.limits.length > 1}<div class="seg" role="group">{#each x.limits as l (l.window)}<button aria-pressed={(topWindow ?? x.limits[0].window) === l.window} onclick={() => { topWindow = l.window; top.load(); }}>{LimitRows.split(l.window).n}{t(`rl.unit.${LimitRows.split(l.window).unit}`)}</button>{/each}</div>{/if}{/snippet}
             {#if top.error}<ErrorBox error={top.error} onretry={() => top.load()} />
             {:else if !top.loaded}<Skeleton rows={3} />
-            {:else}<RankedList items={topItems.map((it) => ({ id: it.subject, label: it.subject, mono: true, value: fmt.int(Math.round(it.used)), onclick: () => pick(it.subject), active: it.subject === subject }))} empty={t('rl.noTraffic')} />{/if}
+            {:else}<RankedList items={topItems.map((it) => ({ id: it.subject, label: it.subject, mono: true, value: fmt.int(Math.round(it.used)), onclick: () => pick(it.subject), active: it.subject === subject }))} empty={t('rl.noTraffic')} />
+              <LoadMore cursor={topNext} busy={topMore} onmore={loadMoreTop} />{/if}
           </Panel>
         </div>
 

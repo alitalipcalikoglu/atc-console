@@ -20,7 +20,7 @@ export class NameSearch {
     'atc-search': { list: 'indexes', server: false, name: (i) => i.name, key: (i) => i.name, page: 'indexes' },
     'atc-queue': { list: 'queues', server: false, name: (q) => q.name, key: (q) => q.name, page: 'queues' },
     'atc-content': { list: 'namespaces', server: false, name: (n) => n.name, key: (n) => n.name, page: 'namespaces' },
-    'atc-ratelimit': { list: 'policies', server: false, name: (p) => p.name, key: (p) => p.name, page: 'policies' },
+    'atc-ratelimit': { list: 'policies?limit=200', server: false, name: (p) => p.name, key: (p) => p.name, page: 'policies' },
     'atc-status': { list: 'monitors', server: false, name: (m) => m.name || m.id, key: (m) => m.id, page: 'monitors' },
   });
 

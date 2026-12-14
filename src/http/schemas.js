@@ -9,6 +9,8 @@ export class Schemas {
   static code = { type: 'string', pattern: '^[0-9]{6}$' };
   static adminId = { type: 'string', pattern: Ids.pattern('adm') };
   static id = { type: 'string', minLength: 1, maxLength: 128, pattern: '^[A-Za-z0-9_.:-]+$' };
+  /** Opaque service cursor: passed back verbatim, never built or parsed here. */
+  static cursor = { type: 'string', minLength: 1, maxLength: 512 };
   static sid = { type: 'string', pattern: '^[a-z0-9][a-z0-9-]*$', maxLength: 40 };
 
   /** @param {string[]} required @param {Record<string, object>} properties */
@@ -34,7 +36,7 @@ export class Schemas {
     properties: {
       status: { type: 'string', enum: ['scheduled', 'queued', 'processing', 'sent', 'failed', 'cancelled'] }, template: Schemas.notifyTemplateName, to: { type: 'string', format: 'email', maxLength: 254 },
       from: { type: 'string', format: 'date-time' }, to_date: { type: 'string', format: 'date-time' },
-      limit: { type: 'string', pattern: '^([1-9]|[1-9][0-9]|100)$' }, cursor: { type: 'string', maxLength: 128 },
+      limit: { type: 'string', pattern: '^([1-9]|[1-9][0-9]|100)$' }, cursor: Schemas.cursor,
     },
   };
   static notifyRetryMany = Schemas.body(['status'], { status: { type: 'string', enum: ['failed'] }, template: Schemas.notifyTemplateName, since: { type: 'string', format: 'date-time' }, limit: { type: 'integer', minimum: 1, maximum: 500 } });
@@ -49,7 +51,7 @@ export class Schemas {
   };
   static notifyTemplateCreate = Schemas.body(['name', 'description', 'content', 'sample'], { name: Schemas.notifyTemplateName, description: { type: 'string', minLength: 1, maxLength: 500 }, schema: { type: 'object' }, content: Schemas.notifyTemplateContent, sample: { type: 'object' } });
   static notifyTemplatePatch = { type: 'object', additionalProperties: false, minProperties: 1, properties: { description: { type: 'string', minLength: 1, maxLength: 500 }, schema: { type: 'object' }, content: Schemas.notifyTemplateContent, sample: { type: 'object' } } };
-  static notifySuppressionQuery = { type: 'object', additionalProperties: false, properties: { limit: { type: 'string', pattern: '^([1-9]|[1-9][0-9]|1[0-9][0-9]|200)$' }, cursor: { type: 'string', maxLength: 512 }, q: { type: 'string', maxLength: 254 } } };
+  static notifySuppressionQuery = { type: 'object', additionalProperties: false, properties: { limit: { type: 'string', pattern: '^([1-9]|[1-9][0-9]|1[0-9][0-9]|200)$' }, cursor: Schemas.cursor, q: { type: 'string', maxLength: 254 } } };
   static notifySuppression = Schemas.body(['email'], { email: { type: 'string', format: 'email', maxLength: 254 }, reason: { type: 'string', enum: ['hard_bounce', 'complaint', 'soft_bounce', 'unsubscribe', 'manual'] }, note: { type: 'string', maxLength: 500 } });
   static serviceIdSubParams = { type: 'object', properties: { sid: Schemas.sid, id: Schemas.id, sub: Schemas.id }, required: ['sid', 'id', 'sub'] };
   static mediaQuarantineParams = { type: 'object', properties: { sid: Schemas.sid, id: { type: 'string', pattern: Ids.pattern('qua') } }, required: ['sid', 'id'] };
@@ -57,7 +59,7 @@ export class Schemas {
   static mediaFilesQuery = {
     type: 'object', additionalProperties: false,
     properties: {
-      limit: { type: 'string', pattern: '^([1-9]|[1-9][0-9]|100)$' }, cursor: { type: 'string', maxLength: 200 }, owner: { type: 'string', pattern: '^[A-Za-z0-9_.-]{1,64}$' },
+      limit: { type: 'string', pattern: '^([1-9]|[1-9][0-9]|100)$' }, cursor: Schemas.cursor, owner: { type: 'string', pattern: '^[A-Za-z0-9_.-]{1,64}$' },
       deleted: { type: 'string', enum: ['true', 'false'] }, q: { type: 'string', minLength: 1, maxLength: 120 }, mime: { type: 'string', pattern: '^[a-z]+/[a-z0-9.+-]+$', maxLength: 100 },
       sha256: { type: 'string', pattern: '^[0-9a-f]{64}$' }, tag: Schemas.mediaTag,
     },
@@ -77,7 +79,7 @@ export class Schemas {
       targetType: { type: 'string', maxLength: 32 }, targetId: { type: 'string', maxLength: 128 }, ip: { type: 'string', maxLength: 45 }, requestId: { type: 'string', maxLength: 128 },
       from: { type: 'string', maxLength: 40 }, to: { type: 'string', maxLength: 40 },
       receivedFrom: { type: 'string', maxLength: 40 }, receivedTo: { type: 'string', maxLength: 40 }, order: { type: 'string', enum: ['seq', 'at'] },
-      limit: { type: 'string', pattern: '^([1-9]|[1-9][0-9]|1[0-9][0-9]|200)$' }, cursor: { type: 'string', maxLength: 200 },
+      limit: { type: 'string', pattern: '^([1-9]|[1-9][0-9]|1[0-9][0-9]|200)$' }, cursor: Schemas.cursor,
       format: { type: 'string', enum: ['ndjson', 'csv'] }, hours: { type: 'string', pattern: '^[0-9]{1,3}$' }, fromSeq: { type: 'string', pattern: '^[0-9]{1,16}$' }, toSeq: { type: 'string', pattern: '^[0-9]{1,16}$' },
     },
   };
@@ -85,7 +87,7 @@ export class Schemas {
     type: 'object', additionalProperties: false,
     properties: {
       q: { type: 'string', maxLength: 200 }, tag: { type: 'string', maxLength: 40 }, status: { type: 'string', enum: ['active', 'disabled', 'expired', 'exhausted'] },
-      createdBy: { type: 'string', maxLength: 64 }, domain: { type: 'string', minLength: 1, maxLength: 253 }, limit: { type: 'string', pattern: '^([1-9]|[1-9][0-9]|1[0-9][0-9]|200)$' }, cursor: { type: 'string', maxLength: 200 },
+      createdBy: { type: 'string', maxLength: 64 }, domain: { type: 'string', minLength: 1, maxLength: 253 }, limit: { type: 'string', pattern: '^([1-9]|[1-9][0-9]|1[0-9][0-9]|200)$' }, cursor: Schemas.cursor,
       days: { type: 'string', pattern: '^[0-9]{1,3}$' }, scale: { type: 'string', pattern: '^[0-9]{1,2}$' }, margin: { type: 'string', pattern: '^[0-8]$' },
     },
   };
@@ -109,13 +111,13 @@ export class Schemas {
   static shortlinkPatch = { type: 'object', additionalProperties: false, minProperties: 1, properties: { url: Schemas.shortlinkBody.url, permanent: Schemas.shortlinkBody.permanent, enabled: Schemas.shortlinkBody.enabled, expiresAt: Schemas.shortlinkBody.expiresAt, maxClicks: Schemas.shortlinkBody.maxClicks, tags: Schemas.shortlinkBody.tags, note: Schemas.shortlinkBody.note, ...Schemas.shortlinkOptions } };
   static shortlinkExportQuery = { type: 'object', additionalProperties: false, properties: { format: { type: 'string', enum: ['csv', 'ndjson'] }, from: { type: 'string', maxLength: 40 }, to: { type: 'string', maxLength: 40 } } };
   /** One batch: up to 500 links, each the same shape as a single create. */
-  static shortlinkBatch = Schemas.body(['links'], { links: { type: 'array', minItems: 1, maxItems: 500, items: Schemas.body(['url'], { url: Schemas.shortlinkBody.url, slug: Schemas.shortlinkBody.slug, permanent: Schemas.shortlinkBody.permanent, expiresAt: Schemas.shortlinkBody.expiresAt, maxClicks: Schemas.shortlinkBody.maxClicks, tags: Schemas.shortlinkBody.tags, note: Schemas.shortlinkBody.note }) } });
+  static shortlinkBatch = Schemas.body(['links'], { links: { type: 'array', minItems: 1, maxItems: 500, items: Schemas.shortlinkCreate } });
   static schedulerQuery = {
     type: 'object', additionalProperties: false,
     properties: {
       q: { type: 'string', maxLength: 120 }, tag: { type: 'string', maxLength: 40 }, enabled: { type: 'string', enum: ['true', 'false'] },
       status: { type: 'string', enum: ['pending', 'running', 'retrying', 'succeeded', 'failed', 'skipped', 'cancelled'] }, job: { type: 'string', maxLength: 80 },
-      limit: { type: 'string', pattern: '^([1-9]|[1-9][0-9]|1[0-9][0-9]|200)$' }, cursor: { type: 'string', maxLength: 80 },
+      limit: { type: 'string', pattern: '^([1-9]|[1-9][0-9]|1[0-9][0-9]|200)$' }, cursor: Schemas.cursor,
       cron: { type: 'string', maxLength: 100 }, timezone: { type: 'string', maxLength: 64 }, count: { type: 'string', pattern: '^([1-9]|[1-4][0-9]|50)$' },
     },
   };
@@ -136,7 +138,7 @@ export class Schemas {
     properties: {
       q: { type: 'string', maxLength: 120 }, status: { type: 'string', enum: ['active', 'paused', 'disabled', 'pending', 'running', 'retrying', 'succeeded', 'failed', 'cancelled'] },
       event: { type: 'string', maxLength: 120 }, type: { type: 'string', maxLength: 120 }, subscription: { type: 'string', pattern: Ids.pattern('sub') },
-      limit: { type: 'string', pattern: '^([1-9]|[1-9][0-9]|1[0-9][0-9]|200)$' }, cursor: { type: 'string', maxLength: 80 },
+      limit: { type: 'string', pattern: '^([1-9]|[1-9][0-9]|1[0-9][0-9]|200)$' }, cursor: Schemas.cursor,
     },
   };
   static webhookFields = {
@@ -150,7 +152,7 @@ export class Schemas {
     // Write-only receiver credential; the service answers with a summary (`secret: set`).
     auth: { type: ['object', 'null'], additionalProperties: false, required: ['type'], properties: { type: { type: 'string', enum: ['oauth2', 'bearer', 'basic'] }, tokenUrl: { type: 'string', minLength: 8, maxLength: 2048 }, clientId: { type: 'string', minLength: 1, maxLength: 200 }, clientSecret: { type: 'string', minLength: 1, maxLength: 1000 }, scope: { type: 'string', maxLength: 500 }, token: { type: 'string', minLength: 1, maxLength: 4096 }, username: { type: 'string', minLength: 1, maxLength: 200 }, password: { type: 'string', maxLength: 1000 } } },
   };
-  static webhookRedeliver = Schemas.body(['since'], { since: { type: 'string', minLength: 20, maxLength: 40 }, until: { type: 'string', minLength: 20, maxLength: 40 }, types: { type: 'array', minItems: 1, maxItems: 50, items: { type: 'string', minLength: 1, maxLength: 120 } }, limit: { type: 'integer', minimum: 1, maximum: 1000 }, cursor: { type: 'integer', minimum: 0 } });
+  static webhookRedeliver = Schemas.body(['since'], { since: { type: 'string', minLength: 20, maxLength: 40 }, until: { type: 'string', minLength: 20, maxLength: 40 }, types: { type: 'array', minItems: 1, maxItems: 50, items: { type: 'string', minLength: 1, maxLength: 120 } }, limit: { type: 'integer', minimum: 1, maximum: 1000 }, cursor: Schemas.cursor });
   static webhookCreate = Schemas.body(['name', 'url', 'events'], Schemas.webhookFields);
   static webhookPatch = { type: 'object', additionalProperties: false, minProperties: 1, properties: Schemas.webhookFields };
   static webhookReplay = Schemas.body(['from'], { from: { type: 'string', minLength: 20, maxLength: 40 }, to: { type: 'string', minLength: 20, maxLength: 40 } });
@@ -158,8 +160,14 @@ export class Schemas {
   static searchIndexFields = { description: { type: 'string', maxLength: 500 }, weights: { type: 'object', additionalProperties: false, properties: { title: { type: 'number' }, body: { type: 'number' }, tags: { type: 'number' } } }, facets: { type: 'array', maxItems: 20, items: { type: 'string', minLength: 1, maxLength: 64 } }, language: { type: 'string', enum: ['none', 'tr'] }, typoTolerance: { type: 'boolean' } };
   static searchIndexCreate = Schemas.body(['name'], { name: Schemas.searchName, ...Schemas.searchIndexFields });
   static searchIndexPatch = { type: 'object', additionalProperties: false, minProperties: 1, properties: Schemas.searchIndexFields };
-  static searchQuery = { type: 'object', additionalProperties: false, properties: { limit: { type: 'string', pattern: '^([1-9]|[1-9][0-9]|100)$' }, cursor: { type: 'string', maxLength: 1200 } } };
-  static searchBody = Schemas.body([], { q: { type: 'string', maxLength: 500 }, filters: { type: 'object', maxProperties: 20, additionalProperties: { type: 'array', maxItems: 50, items: { type: 'string', maxLength: 200 } } }, facets: { type: 'array', maxItems: 20, items: { type: 'string', maxLength: 64 } }, limit: { type: 'integer', minimum: 1, maximum: 100 }, cursor: { type: 'string', maxLength: 64 }, highlight: { type: 'boolean' }, sort: { type: 'string', enum: ['relevance', 'newest', 'oldest'] }, typo: { type: 'boolean' } });
+  static searchQuery = { type: 'object', additionalProperties: false, properties: { limit: { type: 'string', pattern: '^([1-9]|[1-9][0-9]|100)$' }, cursor: Schemas.cursor } };
+  /** Browse takes search's query grammar: `q`, `facets` and one `filter.<key>` per attribute (repeat it for whole values); never `sort` or `highlight`. */
+  static searchBrowseQuery = {
+    type: 'object', additionalProperties: false,
+    properties: { limit: { type: 'string', pattern: '^([1-9]|[1-9][0-9]|100)$' }, cursor: Schemas.cursor, q: { type: 'string', maxLength: 500 }, facets: { type: 'string', maxLength: 1000 } },
+    patternProperties: { '^filter\\..{1,64}$': { anyOf: [{ type: 'string', maxLength: 2000 }, { type: 'array', maxItems: 50, items: { type: 'string', maxLength: 2000 } }] } },
+  };
+  static searchBody = Schemas.body([], { q: { type: 'string', maxLength: 500 }, filters: { type: 'object', maxProperties: 20, additionalProperties: { type: 'array', maxItems: 50, items: { type: 'string', maxLength: 200 } } }, facets: { type: 'array', maxItems: 20, items: { type: 'string', maxLength: 64 } }, limit: { type: 'integer', minimum: 1, maximum: 100 }, cursor: Schemas.cursor, highlight: { type: 'boolean' }, sort: { type: 'string', enum: ['relevance', 'newest', 'oldest'] }, typo: { type: 'boolean' } });
   /** Whole-list replacements: the service stores exactly what is sent (`[]` empties the list). */
   static searchSynonyms = Schemas.body(['groups'], { groups: { type: 'array', maxItems: 1000, items: { type: 'array', minItems: 2, maxItems: 20, items: { type: 'string', minLength: 1, maxLength: 100 } } } });
   static searchStopwords = Schemas.body(['words'], { words: { type: 'array', maxItems: 1000, items: { type: 'string', minLength: 1, maxLength: 100 } } });
@@ -181,7 +189,8 @@ export class Schemas {
   static rlSubjectParams = { type: 'object', properties: { sid: Schemas.sid, id: Schemas.id, sub: Schemas.rlSubject }, required: ['sid', 'id', 'sub'] };
   static rlCheck = Schemas.body(['policy', 'subject'], { policy: Schemas.rlName, subject: Schemas.rlSubject, cost: { type: 'integer', minimum: 0, maximum: 1000000 }, peek: { type: 'boolean' } });
   static rlStatsQuery = { type: 'object', additionalProperties: false, properties: { hours: { type: 'string', pattern: '^([1-9]|[1-9][0-9]|[1-6][0-9][0-9]|7[0-1][0-9]|720)$' } } };
-  static rlTopQuery = { type: 'object', additionalProperties: false, properties: { window: { type: 'string', pattern: '^[1-9][0-9]{0,7}$' }, limit: { type: 'string', pattern: '^([1-9]|[1-9][0-9]|100)$' } } };
+  static rlTopQuery = { type: 'object', additionalProperties: false, properties: { window: { type: 'string', pattern: '^[1-9][0-9]{0,7}$' }, limit: { type: 'string', pattern: '^([1-9]|[1-9][0-9]|1[0-9][0-9]|200)$' }, cursor: Schemas.cursor } };
+  static rlPoliciesQuery = { type: 'object', additionalProperties: false, properties: { limit: { type: 'string', pattern: '^([1-9]|[1-9][0-9]|1[0-9][0-9]|200)$' }, cursor: Schemas.cursor } };
   static geoLang = { type: 'string', minLength: 2, maxLength: 35, pattern: '^[A-Za-z0-9-]+$' };
   static geoIpQuery = { type: 'object', additionalProperties: false, required: ['ip'], properties: { ip: { type: 'string', minLength: 2, maxLength: 64 }, lang: Schemas.geoLang } };
   static geoIpBatch = Schemas.body(['ips'], { ips: { type: 'array', minItems: 1, maxItems: 100, items: { type: 'string', minLength: 2, maxLength: 64 } }, lang: Schemas.geoLang });
@@ -194,7 +203,7 @@ export class Schemas {
   static geoReverseQuery = { type: 'object', additionalProperties: false, required: ['lat', 'lon'], properties: { lat: Schemas.geoCoord, lon: Schemas.geoCoord, collection: Schemas.rlName, limit: { type: 'string', pattern: '^([1-9]|10)$' } } };
   static geoTimezoneLocateQuery = { type: 'object', additionalProperties: false, required: ['lat', 'lon'], properties: { lat: Schemas.geoCoord, lon: Schemas.geoCoord, lang: Schemas.geoLang } };
   static geoCidrBatch = Schemas.body(['cidrs'], { cidrs: { type: 'array', minItems: 1, maxItems: 100, items: { type: 'string', minLength: 2, maxLength: 64 } }, lang: Schemas.geoLang });
-  static geoPlacesSearchQuery = { type: 'object', additionalProperties: false, required: ['q'], properties: { q: { type: 'string', minLength: 1, maxLength: 100 }, collection: Schemas.rlName, limit: { type: 'string', pattern: '^([1-9]|[1-9][0-9]|100)$' }, cursor: { type: 'string', minLength: 1, maxLength: 1200 } } };
+  static geoPlacesSearchQuery = { type: 'object', additionalProperties: false, required: ['q'], properties: { q: { type: 'string', minLength: 1, maxLength: 100 }, collection: Schemas.rlName, limit: { type: 'string', pattern: '^([1-9]|[1-9][0-9]|100)$' }, cursor: Schemas.cursor } };
   static geoCollectionCreate = Schemas.body(['name'], { name: Schemas.rlName, description: { type: 'string', maxLength: 500 } });
   static geoCollectionPatch = { type: 'object', additionalProperties: false, minProperties: 1, properties: { description: { type: 'string', maxLength: 500 } } };
   static geoPlaces = Schemas.body(['places'], { places: { type: 'array', minItems: 1, maxItems: 5000, items: { type: 'object', additionalProperties: false, required: ['id', 'name', 'lat', 'lng'], properties: { id: { type: 'string', minLength: 1, maxLength: 200 }, name: { type: 'string', maxLength: 200 }, lat: { type: 'number' }, lng: { type: 'number' }, attrs: { type: 'object', maxProperties: 50 } } } } });
@@ -208,26 +217,26 @@ export class Schemas {
   static contentKeyPut = Schemas.body([], { description: { type: 'string', maxLength: 500 }, values: { type: 'object', maxProperties: 500, additionalProperties: { anyOf: [{ type: 'string', maxLength: 100000 }, { type: 'null' }] } } });
   static contentImport = Schemas.body(['locale', 'strings'], { locale: Schemas.contentLocale, strings: { type: 'object' }, mode: { type: 'string', enum: ['merge', 'replace'] } });
   static contentImportQuery = { type: 'object', additionalProperties: false, properties: { dryRun: { type: 'string', enum: ['true', 'false'] } } };
-  static contentNamespacesQuery = { type: 'object', additionalProperties: false, properties: { limit: { type: 'string', pattern: '^([1-9]|[1-9][0-9]|[1-4][0-9][0-9]|500)$' }, cursor: Schemas.contentNs } };
+  static contentNamespacesQuery = { type: 'object', additionalProperties: false, properties: { limit: { type: 'string', pattern: '^([1-9]|[1-9][0-9]|[1-4][0-9][0-9]|500)$' }, cursor: Schemas.cursor } };
   static contentKey = { type: 'string', pattern: '^[a-z0-9][a-z0-9._-]{0,127}$' };
   static contentAssignee = { type: 'string', pattern: '^[A-Za-z0-9][A-Za-z0-9._@-]{0,63}$' };
-  static contentPageQuery = { type: 'object', additionalProperties: false, properties: { locale: Schemas.contentLocale, limit: { type: 'string', pattern: '^([1-9]|[1-9][0-9]|1[0-9][0-9]|200)$' }, cursor: { type: 'string', minLength: 1, maxLength: 512 } } };
+  static contentPageQuery = { type: 'object', additionalProperties: false, properties: { locale: Schemas.contentLocale, limit: { type: 'string', pattern: '^([1-9]|[1-9][0-9]|1[0-9][0-9]|200)$' }, cursor: Schemas.cursor } };
   static contentCommentParams = { type: 'object', properties: { sid: Schemas.sid, id: Schemas.contentNs, sub: Schemas.contentKey, third: { type: 'string', pattern: '^[1-9][0-9]{0,15}$' } }, required: ['sid', 'id', 'sub', 'third'] };
   static contentKeyParams = { type: 'object', properties: { sid: Schemas.sid, id: Schemas.contentNs, sub: Schemas.contentKey }, required: ['sid', 'id', 'sub'] };
   static contentComment = Schemas.body(['text'], { text: { type: 'string', minLength: 1, maxLength: 2000 }, mediaId: { type: 'string', pattern: '^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$' } });
   static contentMt = Schemas.body(['target'], { target: Schemas.contentLocale, overwrite: { type: 'boolean' } });
   static contentAssign = Schemas.body(['assignee'], { assignee: { anyOf: [Schemas.contentAssignee, { type: 'null' }] } });
   static contentReviewItemParams = { type: 'object', properties: { sid: Schemas.sid, id: Schemas.contentNs, sub: { type: 'string', pattern: '^[a-z0-9][a-z0-9._-]{0,127}:[A-Za-z0-9-]{2,35}$' } }, required: ['sid', 'id', 'sub'] };
-  static contentReviewsQuery = { type: 'object', additionalProperties: false, properties: { assignee: Schemas.contentAssignee, state: { type: 'string', enum: ['pending', 'approved', 'rejected'] }, namespace: Schemas.contentNs, limit: { type: 'string', pattern: '^([1-9]|[1-9][0-9]|1[0-9][0-9]|200)$' }, cursor: { type: 'string', minLength: 1, maxLength: 512 } } };
+  static contentReviewsQuery = { type: 'object', additionalProperties: false, properties: { assignee: Schemas.contentAssignee, state: { type: 'string', enum: ['pending', 'approved', 'rejected'] }, namespace: Schemas.contentNs, limit: { type: 'string', pattern: '^([1-9]|[1-9][0-9]|1[0-9][0-9]|200)$' }, cursor: Schemas.cursor } };
   static contentDiffParams = { type: 'object', properties: { sid: Schemas.sid, id: Schemas.contentNs, sub: { type: 'string', pattern: '^[1-9][0-9]{0,9}$' }, third: { type: 'string', pattern: '^[1-9][0-9]{0,9}$' } }, required: ['sid', 'id', 'sub', 'third'] };
   static contentTmQuery = { type: 'object', additionalProperties: false, required: ['q', 'source', 'target'], properties: { q: { type: 'string', minLength: 1, maxLength: 500 }, source: Schemas.contentLocale, target: Schemas.contentLocale, limit: { type: 'string', pattern: '^([1-9]|10)$' } } };
   static contentReview = Schemas.body(['items', 'decision'], { decision: { type: 'string', enum: ['approve', 'reject'] }, note: { type: 'string', maxLength: 500 }, items: { type: 'array', minItems: 1, maxItems: 500, items: { type: 'object', additionalProperties: false, required: ['key', 'locale'], properties: { key: { type: 'string', pattern: '^[a-z0-9][a-z0-9._-]{0,127}$' }, locale: Schemas.contentLocale, value: { type: 'string', maxLength: 1000000 } } } } });
   static contentPublish = Schemas.body([], { note: { type: 'string', maxLength: 500 } });
   static contentRollback = Schemas.body(['release'], { release: { type: 'integer', minimum: 1, maximum: 1000000000 }, note: { type: 'string', maxLength: 500 }, restoreDraft: { type: 'boolean' } });
-  static contentKeysQuery = { type: 'object', additionalProperties: false, properties: { q: { type: 'string', minLength: 1, maxLength: 120 }, missing: Schemas.contentLocale, review: { type: 'string', enum: ['pending', 'approved', 'rejected'] }, reviewLocale: Schemas.contentLocale, limit: { type: 'string', pattern: '^([1-9]|[1-9][0-9]|1[0-9][0-9]|200)$' }, cursor: { type: 'string', pattern: '^[a-z0-9][a-z0-9._-]{0,127}$' } } };
+  static contentKeysQuery = { type: 'object', additionalProperties: false, properties: { q: { type: 'string', minLength: 1, maxLength: 120 }, missing: Schemas.contentLocale, review: { type: 'string', enum: ['pending', 'approved', 'rejected'] }, reviewLocale: Schemas.contentLocale, limit: { type: 'string', pattern: '^([1-9]|[1-9][0-9]|1[0-9][0-9]|200)$' }, cursor: Schemas.cursor } };
   static contentExportQuery = { type: 'object', additionalProperties: false, properties: { source: { type: 'string', enum: ['draft', 'published'] }, format: { type: 'string', enum: ['flat', 'nested'] } } };
   static contentReleaseParams = { type: 'object', properties: { sid: Schemas.sid, id: Schemas.contentNs, sub: { type: 'string', pattern: '^[1-9][0-9]{0,9}$' } }, required: ['sid', 'id', 'sub'] };
-  static contentReleasesQuery = { type: 'object', additionalProperties: false, properties: { limit: { type: 'string', pattern: '^([1-9]|[1-9][0-9]|100)$' }, cursor: { type: 'string', pattern: '^[0-9]{1,10}$' } } };
+  static contentReleasesQuery = { type: 'object', additionalProperties: false, properties: { limit: { type: 'string', pattern: '^([1-9]|[1-9][0-9]|100)$' }, cursor: Schemas.cursor } };
   static exportId = { type: 'string', pattern: Ids.pattern('exp') };
   static exportParams = { type: 'object', properties: { sid: Schemas.sid, id: Schemas.exportId }, required: ['sid', 'id'] };
   static exportSource = { type: 'string', pattern: '^atc-[a-z][a-z0-9-]{0,30}$' };
@@ -239,11 +248,13 @@ export class Schemas {
   static exportCreate = Schemas.body(['source', 'format'], { source: Schemas.exportSource, format: Schemas.exportFormat, filters: Schemas.exportFilters, csv: Schemas.exportCsv, columns: Schemas.exportColumns, compress: Schemas.exportCompress, notifyEmail: Schemas.email });
   static exportScheduleId = { type: 'string', pattern: Ids.pattern('sch') };
   static exportScheduleParams = { type: 'object', properties: { sid: Schemas.sid, id: Schemas.exportScheduleId }, required: ['sid', 'id'] };
-  static exportScheduleCreate = Schemas.body(['cron', 'source', 'format'], { name: { type: 'string', minLength: 1, maxLength: 100 }, cron: { type: 'string', minLength: 1, maxLength: 100 }, enabled: { type: 'boolean' }, source: Schemas.exportSource, format: Schemas.exportFormat, filters: Schemas.exportFilters, csv: Schemas.exportCsv, columns: Schemas.exportColumns, compress: Schemas.exportCompress, notifyEmail: Schemas.email });
+  static exportTimezone = { type: 'string', minLength: 1, maxLength: 64, pattern: '^[A-Za-z][A-Za-z0-9_+/-]*$' };
+  static exportCatchUp = { type: 'string', enum: ['none', 'one', 'all'] };
+  static exportScheduleCreate = Schemas.body(['cron', 'timezone', 'catchUp', 'source', 'format'], { name: { type: 'string', minLength: 1, maxLength: 100 }, cron: { type: 'string', minLength: 1, maxLength: 100 }, timezone: Schemas.exportTimezone, catchUp: Schemas.exportCatchUp, enabled: { type: 'boolean' }, source: Schemas.exportSource, format: Schemas.exportFormat, filters: Schemas.exportFilters, csv: Schemas.exportCsv, columns: Schemas.exportColumns, compress: Schemas.exportCompress, notifyEmail: Schemas.email });
   /** Any subset of the create fields; `null` clears name, columns, compress and notifyEmail. */
-  static exportSchedulePatch = { type: 'object', additionalProperties: false, minProperties: 1, properties: { name: { type: ['string', 'null'], minLength: 1, maxLength: 100 }, cron: { type: 'string', minLength: 1, maxLength: 100 }, enabled: { type: 'boolean' }, source: Schemas.exportSource, format: Schemas.exportFormat, filters: Schemas.exportFilters, csv: Schemas.exportCsv, columns: { anyOf: [Schemas.exportColumns, { type: 'null' }] }, compress: { anyOf: [Schemas.exportCompress, { type: 'null' }] }, notifyEmail: { anyOf: [Schemas.email, { type: 'null' }] } } };
-  static exportScheduleListQuery = { type: 'object', additionalProperties: false, properties: { enabled: { type: 'string', enum: ['true', 'false'] }, source: Schemas.exportSource, limit: { type: 'string', pattern: '^([1-9]|[1-9][0-9]|100)$' }, cursor: { type: 'string', minLength: 1, maxLength: 512 } } };
-  static exportListQuery = { type: 'object', additionalProperties: false, properties: { status: { type: 'string', enum: ['queued', 'running', 'succeeded', 'failed', 'cancelled'] }, source: { type: 'string', pattern: '^atc-[a-z][a-z0-9-]{0,30}$' }, scheduleId: { type: 'string', pattern: Ids.pattern('sch') }, limit: { type: 'string', pattern: '^([1-9]|[1-9][0-9]|100)$' }, cursor: { type: 'string', minLength: 1, maxLength: 512 } } };
+  static exportSchedulePatch = { type: 'object', additionalProperties: false, minProperties: 1, properties: { name: { type: ['string', 'null'], minLength: 1, maxLength: 100 }, cron: { type: 'string', minLength: 1, maxLength: 100 }, timezone: Schemas.exportTimezone, catchUp: Schemas.exportCatchUp, enabled: { type: 'boolean' }, source: Schemas.exportSource, format: Schemas.exportFormat, filters: Schemas.exportFilters, csv: Schemas.exportCsv, columns: { anyOf: [Schemas.exportColumns, { type: 'null' }] }, compress: { anyOf: [Schemas.exportCompress, { type: 'null' }] }, notifyEmail: { anyOf: [Schemas.email, { type: 'null' }] } } };
+  static exportScheduleListQuery = { type: 'object', additionalProperties: false, properties: { enabled: { type: 'string', enum: ['true', 'false'] }, source: Schemas.exportSource, limit: { type: 'string', pattern: '^([1-9]|[1-9][0-9]|100)$' }, cursor: Schemas.cursor } };
+  static exportListQuery = { type: 'object', additionalProperties: false, properties: { status: { type: 'string', enum: ['queued', 'running', 'succeeded', 'failed', 'cancelled'] }, source: { type: 'string', pattern: '^atc-[a-z][a-z0-9-]{0,30}$' }, scheduleId: { type: 'string', pattern: Ids.pattern('sch') }, limit: { type: 'string', pattern: '^([1-9]|[1-9][0-9]|100)$' }, cursor: Schemas.cursor } };
   static renderName = { type: 'string', pattern: '^[a-z][a-z0-9-]{0,63}$' };
   static renderParams = { type: 'object', properties: { sid: Schemas.sid, id: Schemas.renderName }, required: ['sid', 'id'] };
   static renderVersionParams = { type: 'object', properties: { sid: Schemas.sid, id: Schemas.renderName, sub: { type: 'string', pattern: '^[1-9][0-9]{0,8}$' } }, required: ['sid', 'id', 'sub'] };
@@ -256,7 +267,7 @@ export class Schemas {
   /** Preview of a stored version: without `data` the service renders the version's own sample data. */
   static renderTemplatePreview = Schemas.body([], { version: { type: 'integer', minimum: 1 }, data: { type: 'object' }, pdfa: { type: 'boolean' } });
   static renderJobParams = { type: 'object', properties: { sid: Schemas.sid, id: { type: 'string', pattern: Ids.pattern('rnd') } }, required: ['sid', 'id'] };
-  static renderJobsQuery = { type: 'object', additionalProperties: false, properties: { status: { type: 'string', enum: ['queued', 'running', 'succeeded', 'failed', 'cancelled'] }, limit: { type: 'string', pattern: '^([1-9]|[1-9][0-9]|1[0-9][0-9]|200)$' }, cursor: { type: 'string', pattern: Ids.pattern('rnd') } } };
+  static renderJobsQuery = { type: 'object', additionalProperties: false, properties: { status: { type: 'string', enum: ['queued', 'running', 'succeeded', 'failed', 'cancelled'] }, limit: { type: 'string', pattern: '^([1-9]|[1-9][0-9]|1[0-9][0-9]|200)$' }, cursor: Schemas.cursor } };
   static renderJob = Schemas.body(['template'], { template: Schemas.renderName, version: { type: 'integer', minimum: 1 }, data: { type: 'object' }, filename: { type: 'string', minLength: 1, maxLength: 120 }, store: { type: 'boolean' }, pdfa: { type: 'boolean' } });
   static queueName = { type: 'string', pattern: '^[a-z][a-z0-9._-]{0,63}$' };
   static queueMessageId = { type: 'string', pattern: Ids.pattern('msg') };
@@ -266,22 +277,22 @@ export class Schemas {
   static auditExportQuery = { ...Schemas.auditQuery, properties: { ...Schemas.auditQuery.properties, limit: { type: 'string', pattern: '^[1-9][0-9]{0,6}$' } } };
   static auditHoldId = { type: 'string', pattern: Ids.pattern('hld') };
   static auditHoldParams = { type: 'object', properties: { sid: Schemas.sid, id: Schemas.auditHoldId }, required: ['sid', 'id'] };
-  static auditHoldsQuery = { type: 'object', additionalProperties: false, properties: { limit: { type: 'string', pattern: '^([1-9]|[1-9][0-9]|1[0-9][0-9]|200)$' }, cursor: { type: 'string', maxLength: 128 } } };
-  static auditAnchorsQuery = { type: 'object', additionalProperties: false, properties: { limit: { type: 'string', pattern: '^([1-9]|[1-9][0-9]|1[0-9][0-9]|200)$' }, cursor: { type: 'string', pattern: '^[1-9][0-9]{0,15}$' } } };
+  static auditHoldsQuery = { type: 'object', additionalProperties: false, properties: { limit: { type: 'string', pattern: '^([1-9]|[1-9][0-9]|1[0-9][0-9]|200)$' }, cursor: Schemas.cursor } };
+  static auditAnchorsQuery = { type: 'object', additionalProperties: false, properties: { limit: { type: 'string', pattern: '^([1-9]|[1-9][0-9]|1[0-9][0-9]|200)$' }, cursor: Schemas.cursor } };
   static auditHoldCreate = Schemas.body(['from', 'to', 'reason'], { source: { type: 'string', pattern: '^[A-Za-z0-9_-]{1,64}$' }, from: { type: 'string', format: 'date-time' }, to: { type: 'string', format: 'date-time' }, reason: { type: 'string', minLength: 1, maxLength: 500 } });
   static queuePut = { type: 'object', additionalProperties: false, properties: { description: { type: 'string', maxLength: 500 }, visibilitySec: { type: 'integer', minimum: 1, maximum: 43200 }, maxAttempts: { type: 'integer', minimum: 1, maximum: 100 }, backoffBaseSec: { type: 'integer', minimum: 0, maximum: 86400 }, backoffMaxSec: { type: 'integer', minimum: 0, maximum: 604800 }, paused: { type: 'boolean' }, defaultTtlSec: { type: 'integer', minimum: 0, maximum: 31536000 }, deadLetterQueue: { anyOf: [{ type: 'null' }, Schemas.queueName] }, maxDepth: { type: 'integer', minimum: 0, maximum: 100000000 }, push: { anyOf: [{ type: 'null' }, { type: 'object', additionalProperties: false, required: ['url'], properties: { url: { type: 'string', minLength: 8, maxLength: 2048 }, secret: { type: 'string', minLength: 32, maxLength: 256 }, concurrency: { type: 'integer', minimum: 1, maximum: 32 }, retry: { anyOf: [{ type: 'null' }, { type: 'object', additionalProperties: false, required: ['maxAttempts'], properties: { maxAttempts: { type: 'integer', minimum: 1, maximum: 100 }, backoffBaseSec: { type: 'integer', minimum: 0, maximum: 86400 }, backoffCapSec: { type: 'integer', minimum: 0, maximum: 604800 } } }] }, timeoutMs: { type: ['integer', 'null'], minimum: 500, maximum: 120000 } } }] } } };
   static queueDeleteQuery = { type: 'object', additionalProperties: false, properties: { force: { type: 'string', enum: ['true', 'false'] } } };
   static queuePurge = Schemas.body(['state'], { state: { type: 'string', enum: ['ready', 'dead', 'all'] } });
   static queueRedrive = { type: 'object', additionalProperties: false, properties: { ids: { type: 'array', minItems: 1, maxItems: 1000, items: Schemas.queueMessageId }, all: { const: true }, back: { type: 'boolean' } } };
   static queueEnqueue = Schemas.body(['body'], { body: {}, delaySec: { type: 'integer', minimum: 0, maximum: 1209600 }, priority: { type: 'integer', minimum: -100, maximum: 100 }, dedupeKey: { type: 'string', minLength: 1, maxLength: 200 }, ttlSec: { type: 'integer', minimum: 0, maximum: 31536000 } });
-  static queueMessagesQuery = { type: 'object', additionalProperties: false, properties: { state: { type: 'string', enum: ['ready', 'delayed', 'leased', 'dead'] }, limit: { type: 'string', pattern: '^([1-9]|[1-9][0-9]|1[0-9][0-9]|200)$' }, cursor: { type: 'string', pattern: '^[0-9]{1,15}$' } } };
+  static queueMessagesQuery = { type: 'object', additionalProperties: false, properties: { state: { type: 'string', enum: ['ready', 'delayed', 'leased', 'dead'] }, limit: { type: 'string', pattern: '^([1-9]|[1-9][0-9]|1[0-9][0-9]|200)$' }, cursor: Schemas.cursor } };
   static backupSource = { type: 'string', pattern: '^[a-z][a-z0-9-]{0,63}$' };
   static backupId = { type: 'string', pattern: Ids.pattern('bk') };
   static backupSourceParams = { type: 'object', properties: { sid: Schemas.sid, id: Schemas.backupSource }, required: ['sid', 'id'] };
   static backupParams = { type: 'object', properties: { sid: Schemas.sid, id: Schemas.backupId }, required: ['sid', 'id'] };
-  static backupListQuery = { type: 'object', additionalProperties: false, properties: { source: Schemas.backupSource, status: { type: 'string', enum: ['running', 'ok', 'failed'] }, limit: { type: 'string', pattern: '^([1-9]|[1-9][0-9]|100)$' }, cursor: { type: 'string', pattern: '^[0-9]{1,15}~bk_[0-9a-z]{6,12}[0-9a-f]{16}$' } } };
+  static backupListQuery = { type: 'object', additionalProperties: false, properties: { source: Schemas.backupSource, status: { type: 'string', enum: ['running', 'ok', 'failed'] }, limit: { type: 'string', pattern: '^([1-9]|[1-9][0-9]|100)$' }, cursor: Schemas.cursor } };
   static backupRestore = { type: 'object', additionalProperties: false, properties: { target: { type: 'string', pattern: '^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$' }, overwrite: { type: 'boolean' }, live: { type: 'boolean' }, confirm: { type: 'string', maxLength: 64 }, force: { type: 'boolean' }, from: { type: 'string', enum: ['local', 'media'] } } };
-  static backupWalQuery = { type: 'object', additionalProperties: false, properties: { limit: { type: 'string', pattern: '^([1-9]|[1-9][0-9]|100)$' }, cursor: { type: 'string', maxLength: 512 } } };
+  static backupWalQuery = { type: 'object', additionalProperties: false, properties: { limit: { type: 'string', pattern: '^([1-9]|[1-9][0-9]|100)$' }, cursor: Schemas.cursor } };
   static statusMonitorId = { type: 'string', pattern: '^[a-z0-9][a-z0-9-]{0,63}$' };
   static statusMonitorParams = { type: 'object', properties: { sid: Schemas.sid, id: Schemas.statusMonitorId }, required: ['sid', 'id'] };
   static statusMonitorPut = { type: 'object', additionalProperties: false, properties: { kind: { type: 'string', enum: ['http', 'tcp', 'tls', 'dns', 'heartbeat'] }, dnsType: { type: 'string', enum: ['A', 'AAAA', 'CNAME', 'MX', 'TXT', 'NS'] }, expectText: { type: ['string', 'null'], maxLength: 200 }, warnDays: { type: 'integer', minimum: 1, maximum: 365 }, graceSec: { type: 'integer', minimum: 0, maximum: 86400 }, rotateToken: { type: 'boolean' }, name: { type: 'string', minLength: 1, maxLength: 100 }, description: { type: 'string', maxLength: 500 }, url: { type: 'string', minLength: 1, maxLength: 2000 }, method: { type: 'string', enum: ['GET', 'HEAD'] }, intervalSec: { type: 'integer', minimum: 10, maximum: 86400 }, timeoutMs: { type: 'integer', minimum: 500, maximum: 60000 }, expectStatus: { type: 'array', minItems: 1, maxItems: 20, items: { type: 'integer', minimum: 100, maximum: 599 } }, failThreshold: { type: 'integer', minimum: 1, maximum: 20 }, public: { type: 'boolean' }, paused: { type: 'boolean' }, alerts: { type: ['object', 'null'], additionalProperties: false, properties: { emails: { type: 'array', maxItems: 10, items: { type: 'string', format: 'email', maxLength: 254 } }, webhookUrl: { type: ['string', 'null'], minLength: 1, maxLength: 2000 }, keepWebhook: { type: 'boolean' }, severity: { type: 'string', enum: ['all', 'down_only'] } } } } };
@@ -290,45 +301,45 @@ export class Schemas {
   static statusMaintenanceFields = { title: { type: 'string', minLength: 1, maxLength: 120 }, message: { type: 'string', maxLength: 1000 }, monitors: { type: ['array', 'null'], maxItems: 100, items: { type: 'string', pattern: '^[a-z0-9][a-z0-9-]{0,63}$' } }, startsAt: { type: 'string', format: 'date-time' }, endsAt: { type: 'string', format: 'date-time' }, recurrence: Schemas.statusRecurrence };
   static statusMaintenanceCreate = Schemas.body(['title', 'startsAt', 'endsAt'], Schemas.statusMaintenanceFields);
   static statusMaintenancePatch = { type: 'object', additionalProperties: false, minProperties: 1, properties: Schemas.statusMaintenanceFields };
-  static statusMaintenanceQuery = { type: 'object', additionalProperties: false, properties: { state: { type: 'string', enum: ['current', 'upcoming', 'past'] }, limit: { type: 'string', pattern: '^([1-9]|[1-9][0-9]|100)$' }, cursor: { type: 'string', maxLength: 100 } } };
+  static statusMaintenanceQuery = { type: 'object', additionalProperties: false, properties: { state: { type: 'string', enum: ['current', 'upcoming', 'past'] }, limit: { type: 'string', pattern: '^([1-9]|[1-9][0-9]|100)$' }, cursor: Schemas.cursor } };
   static statusPostmortem = Schemas.body(['postmortem'], { postmortem: { type: ['string', 'null'], maxLength: 20000 } });
   static statusIncidentParams = { type: 'object', properties: { sid: Schemas.sid, id: { type: 'string', pattern: Ids.pattern('inc') } }, required: ['sid', 'id'] };
   static statusIncidentUpdate = Schemas.body(['status', 'message'], { status: { type: 'string', enum: ['investigating', 'identified', 'monitoring', 'resolved'] }, message: { type: 'string', minLength: 1, maxLength: 2000 } });
   static statusSubscriberParams = { type: 'object', properties: { sid: Schemas.sid, id: { type: 'string', pattern: Ids.pattern('sub') } }, required: ['sid', 'id'] };
   static statusAlertId = { type: 'string', pattern: Ids.pattern('alr') };
   static statusAlertParams = { type: 'object', properties: { sid: Schemas.sid, id: Schemas.statusAlertId }, required: ['sid', 'id'] };
-  static statusAlertsQuery = { type: 'object', additionalProperties: false, properties: { state: { type: 'string', enum: ['open', 'acked'] }, limit: { type: 'string', pattern: '^([1-9]|[1-9][0-9]|100)$' }, cursor: { type: 'string', pattern: '^[0-9]{1,15}~alr_[0-9a-z]{6,12}[0-9a-f]{16}$' } } };
-  static statusChecksQuery = { type: 'object', additionalProperties: false, properties: { limit: { type: 'string', pattern: '^([1-9]|[1-9][0-9]|1[0-9][0-9]|200)$' }, cursor: { type: 'string', pattern: '^[0-9]{1,15}$' } } };
-  static statusIncidentsQuery = { type: 'object', additionalProperties: false, properties: { monitor: Schemas.statusMonitorId, state: { type: 'string', enum: ['open', 'closed'] }, limit: { type: 'string', pattern: '^([1-9]|[1-9][0-9]|100)$' }, cursor: { type: 'string', pattern: '^[0-9]{1,15}~inc_[0-9a-z]{6,12}[0-9a-f]{16}$' } } };
+  static statusAlertsQuery = { type: 'object', additionalProperties: false, properties: { state: { type: 'string', enum: ['open', 'acked'] }, limit: { type: 'string', pattern: '^([1-9]|[1-9][0-9]|100)$' }, cursor: Schemas.cursor } };
+  static statusChecksQuery = { type: 'object', additionalProperties: false, properties: { limit: { type: 'string', pattern: '^([1-9]|[1-9][0-9]|1[0-9][0-9]|200)$' }, cursor: Schemas.cursor } };
+  static statusIncidentsQuery = { type: 'object', additionalProperties: false, properties: { monitor: Schemas.statusMonitorId, state: { type: 'string', enum: ['open', 'closed'] }, limit: { type: 'string', pattern: '^([1-9]|[1-9][0-9]|100)$' }, cursor: Schemas.cursor } };
   static paymentId = { type: 'string', pattern: Ids.pattern('pay') };
   static paymentParams = { type: 'object', properties: { sid: Schemas.sid, id: Schemas.paymentId }, required: ['sid', 'id'] };
   static paymentReconcile = { type: 'object', additionalProperties: false, required: ['from', 'to'], properties: { from: { type: 'string', format: 'date-time' }, to: { type: 'string', format: 'date-time' }, repair: { type: 'boolean' } } };
   static paymentCustomerId = { type: 'string', pattern: Ids.pattern('cst') };
   static paymentCustomerParams = { type: 'object', properties: { sid: Schemas.sid, id: Schemas.paymentCustomerId }, required: ['sid', 'id'] };
   static paymentMethodParams = { type: 'object', properties: { sid: Schemas.sid, id: Schemas.paymentCustomerId, sub: { type: 'string', pattern: '^pm_[A-Za-z0-9]{6,64}$' } }, required: ['sid', 'id', 'sub'] };
-  static paymentCustomersQuery = { type: 'object', additionalProperties: false, properties: { email: { type: 'string', maxLength: 254 }, limit: { type: 'string', pattern: '^([1-9]|[1-9][0-9]|100)$' }, cursor: { type: 'string', pattern: '^[0-9]{1,15}~cst_[0-9a-z]{6,12}[0-9a-f]{16}$' } } };
-  static paymentPayoutsQuery = { type: 'object', additionalProperties: false, properties: { limit: { type: 'string', pattern: '^([1-9]|[1-9][0-9]|100)$' }, cursor: { type: 'string', pattern: '^[0-9]{1,15}~po_[A-Za-z0-9]{6,64}$' } } };
+  static paymentCustomersQuery = { type: 'object', additionalProperties: false, properties: { email: { type: 'string', maxLength: 254 }, limit: { type: 'string', pattern: '^([1-9]|[1-9][0-9]|100)$' }, cursor: Schemas.cursor } };
+  static paymentPayoutsQuery = { type: 'object', additionalProperties: false, properties: { limit: { type: 'string', pattern: '^([1-9]|[1-9][0-9]|100)$' }, cursor: Schemas.cursor } };
   /** Capture of an authorised payment: the browser sends one idempotency key per dialog, like a refund. */
   static paymentCapture = Schemas.body(['idempotencyKey'], { amount: { type: 'integer', minimum: 1, maximum: 99999999 }, idempotencyKey: { type: 'string', pattern: '^[A-Za-z0-9._:-]{8,255}$' } });
-  static paymentsQuery = { type: 'object', additionalProperties: false, properties: { status: { type: 'string', enum: ['pending', 'processing', 'requires_capture', 'succeeded', 'canceled', 'partially_refunded', 'refunded'] }, customer: Schemas.paymentCustomerId, email: { type: 'string', maxLength: 254 }, currency: { type: 'string', pattern: '^[A-Za-z]{3}$' }, minAmount: { type: 'string', pattern: '^[0-9]{1,9}$' }, maxAmount: { type: 'string', pattern: '^[0-9]{1,9}$' }, from: { type: 'string', maxLength: 40 }, to: { type: 'string', maxLength: 40 }, metaKey: { type: 'string', pattern: '^[A-Za-z0-9_.-]{1,40}$' }, metaValue: { type: 'string', maxLength: 500 }, limit: { type: 'string', pattern: '^([1-9]|[1-9][0-9]|100)$' }, cursor: { type: 'string', pattern: '^[0-9]{1,15}~pay_[0-9a-z]{6,12}[0-9a-f]{16}$' } } };
+  static paymentsQuery = { type: 'object', additionalProperties: false, properties: { status: { type: 'string', enum: ['pending', 'processing', 'requires_capture', 'succeeded', 'canceled', 'partially_refunded', 'refunded'] }, customer: Schemas.paymentCustomerId, email: { type: 'string', maxLength: 254 }, currency: { type: 'string', pattern: '^[A-Za-z]{3}$' }, minAmount: { type: 'string', pattern: '^[0-9]{1,9}$' }, maxAmount: { type: 'string', pattern: '^[0-9]{1,9}$' }, from: { type: 'string', maxLength: 40 }, to: { type: 'string', maxLength: 40 }, metaKey: { type: 'string', pattern: '^[A-Za-z0-9_.-]{1,40}$' }, metaValue: { type: 'string', maxLength: 500 }, limit: { type: 'string', pattern: '^([1-9]|[1-9][0-9]|100)$' }, cursor: Schemas.cursor } };
   static paymentRefund = Schemas.body(['idempotencyKey'], { amount: { type: 'integer', minimum: 1, maximum: 99999999 }, reason: { type: 'string', enum: ['duplicate', 'fraudulent', 'requested_by_customer'] }, idempotencyKey: { type: 'string', pattern: '^[A-Za-z0-9._:-]{8,255}$' } });
   static paymentDisputeParams = { type: 'object', properties: { sid: Schemas.sid, id: { type: 'string', pattern: '^(dp|du)_[A-Za-z0-9]{6,64}$' } }, required: ['sid', 'id'] };
-  static paymentDisputesQuery = { type: 'object', additionalProperties: false, properties: { status: { type: 'string', pattern: '^[a-z_]{2,40}$' }, open: { type: 'string', enum: ['true', 'false'] }, payment: Schemas.paymentId, limit: { type: 'string', pattern: '^([1-9]|[1-9][0-9]|100)$' }, cursor: { type: 'string', maxLength: 120 } } };
+  static paymentDisputesQuery = { type: 'object', additionalProperties: false, properties: { status: { type: 'string', pattern: '^[a-z_]{2,40}$' }, open: { type: 'string', enum: ['true', 'false'] }, payment: Schemas.paymentId, limit: { type: 'string', pattern: '^([1-9]|[1-9][0-9]|100)$' }, cursor: Schemas.cursor } };
   static paymentDisputeEvidence = Schemas.body(['evidence'], { evidence: { type: 'object', minProperties: 1, maxProperties: 18, additionalProperties: { type: 'string', maxLength: 20000 } }, submit: { type: 'boolean' } });
-  static paymentEventsQuery = { type: 'object', additionalProperties: false, properties: { limit: { type: 'string', pattern: '^([1-9]|[1-9][0-9]|100)$' }, cursor: { type: 'string', maxLength: 200 } } };
+  static paymentEventsQuery = { type: 'object', additionalProperties: false, properties: { limit: { type: 'string', pattern: '^([1-9]|[1-9][0-9]|100)$' }, cursor: Schemas.cursor } };
   static flagsQuery = {
     type: 'object', additionalProperties: false,
     properties: {
       q: { type: 'string', maxLength: 120 }, tag: { type: 'string', maxLength: 40 }, kind: { type: 'string', enum: ['boolean', 'string', 'number', 'json'] }, archived: { type: 'string', enum: ['true', 'false'] }, stale: { type: 'string', enum: ['true'] },
-      limit: { type: 'string', pattern: '^([1-9]|[1-9][0-9]|1[0-9][0-9]|200)$' }, cursor: { type: 'string', maxLength: 80 },
+      limit: { type: 'string', pattern: '^([1-9]|[1-9][0-9]|1[0-9][0-9]|200)$' }, cursor: Schemas.cursor,
     },
   };
-  static flagsSegmentsQuery = { type: 'object', additionalProperties: false, properties: { q: { type: 'string', minLength: 1, maxLength: 120 }, limit: { type: 'string', pattern: '^([1-9]|[1-9][0-9]|1[0-9][0-9]|200)$' }, cursor: { type: 'string', maxLength: 80 } } };
+  static flagsSegmentsQuery = { type: 'object', additionalProperties: false, properties: { q: { type: 'string', minLength: 1, maxLength: 120 }, limit: { type: 'string', pattern: '^([1-9]|[1-9][0-9]|1[0-9][0-9]|200)$' }, cursor: Schemas.cursor } };
   static flagsSegmentRules = { type: 'array', maxItems: 100, items: { type: 'object', additionalProperties: false, required: ['id', 'match'], properties: { id: { type: 'string', pattern: '^[a-z0-9][a-z0-9_-]{0,39}$' }, name: { type: 'string', maxLength: 120 }, match: { type: 'object' } } } };
   static flagsSegmentCreate = Schemas.body(['key'], { key: { type: 'string', pattern: '^[a-z0-9]+([.\\-_][a-z0-9]+)*$', maxLength: 80 }, description: { type: 'string', maxLength: 500 }, rules: Schemas.flagsSegmentRules });
   static flagsSegmentPatch = { type: 'object', additionalProperties: false, minProperties: 1, properties: { description: { type: 'string', maxLength: 500 }, rules: Schemas.flagsSegmentRules } };
   static flagsPrerequisites = { type: 'array', maxItems: 10, items: { type: 'object', additionalProperties: false, required: ['flagKey'], properties: { flagKey: { type: 'string', maxLength: 80 }, variation: { type: 'string', pattern: '^[a-z0-9][a-z0-9_-]{0,39}$' } } } };
-  static flagsChangesQuery = { type: 'object', additionalProperties: false, properties: { status: { type: 'string', enum: ['pending', 'approved', 'rejected', 'expired'] }, key: { type: 'string', maxLength: 80 }, limit: { type: 'string', pattern: '^([1-9]|[1-9][0-9]|100)$' }, cursor: { type: 'string', maxLength: 200 } } };
+  static flagsChangesQuery = { type: 'object', additionalProperties: false, properties: { status: { type: 'string', enum: ['pending', 'approved', 'rejected', 'expired'] }, key: { type: 'string', maxLength: 80 }, limit: { type: 'string', pattern: '^([1-9]|[1-9][0-9]|100)$' }, cursor: Schemas.cursor } };
   static flagsChangeParams = { type: 'object', properties: { sid: Schemas.sid, id: { type: 'string', pattern: Ids.pattern('chg') } }, required: ['sid', 'id'] };
   static flagsReject = { type: 'object', additionalProperties: false, properties: { note: { type: 'string', maxLength: 500 } } };
   static flagsEnv = { type: 'string', pattern: '^[a-z][a-z0-9-]{0,31}$' };
@@ -336,5 +347,5 @@ export class Schemas {
   static flagsPatch = { type: 'object', additionalProperties: false, minProperties: 1, properties: { description: { type: 'string', maxLength: 500 }, tags: { type: 'array', maxItems: 20, items: { type: 'string', minLength: 1, maxLength: 40 } }, archived: { type: 'boolean' }, reshuffle: { type: 'boolean' }, prerequisites: Schemas.flagsPrerequisites } };
   static flagsEnvPatch = { type: 'object', additionalProperties: false, minProperties: 1, properties: { enabled: { type: 'boolean' }, value: {}, offValue: {}, percentage: { type: 'integer', minimum: 0, maximum: 100 }, rules: { type: 'array', maxItems: 100 }, variations: { type: 'array', maxItems: 10, items: { type: 'object', additionalProperties: false, required: ['key', 'value', 'weight'], properties: { key: { type: 'string', pattern: '^[a-z0-9][a-z0-9_-]{0,39}$' }, value: {}, weight: { type: 'integer', minimum: 0, maximum: 100 } } } } } };
   static flagsEvaluate = Schemas.body(['env'], { env: Schemas.flagsEnv, context: { type: 'object', additionalProperties: false, properties: { userId: { type: 'string', maxLength: 128 }, email: { type: 'string', maxLength: 254 }, attrs: { type: 'object', maxProperties: 32, additionalProperties: { type: 'string', maxLength: 128 } } } }, keys: { type: 'array', maxItems: 200, items: { type: 'string', maxLength: 80 } } });
-  static paging = { type: 'object', additionalProperties: true, properties: { limit: { type: 'string', pattern: '^([1-9]|[1-9][0-9]|100)$' }, cursor: { type: 'string', maxLength: 200 }, status: { type: 'string', maxLength: 20 }, email: { type: 'string', maxLength: 254 }, action: { type: 'string', maxLength: 60 } } };
+  static paging = { type: 'object', additionalProperties: true, properties: { limit: { type: 'string', pattern: '^([1-9]|[1-9][0-9]|100)$' }, cursor: Schemas.cursor, status: { type: 'string', maxLength: 20 }, email: { type: 'string', maxLength: 254 }, action: { type: 'string', maxLength: 60 } } };
 }

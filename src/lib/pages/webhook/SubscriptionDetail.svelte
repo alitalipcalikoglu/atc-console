@@ -69,14 +69,14 @@
   let bulkSince = $state('');
   let bulkUntil = $state('');
   let bulkTypes = $state('');
-  /** @type {{ scanned: number, queued: number, skipped: number, nextCursor: number|null }|null} */ let bulkResult = $state(null);
+  /** @type {{ scanned: number, queued: number, skipped: number, nextCursor: string|null }|null} */ let bulkResult = $state(null);
   const bulkValid = $derived(Boolean(bulkSince) && !Number.isNaN(Date.parse(bulkSince)) && (!bulkUntil || Date.parse(bulkUntil) > Date.parse(bulkSince)));
-  /** @param {number|null} cursor */
+  /** @param {string|null} cursor */
   async function redeliverBulk(cursor) {
     const types = [...new Set(bulkTypes.split('\n').map((l) => l.trim()).filter(Boolean))];
     busy = true;
     try {
-      const r = /** @type {any} */ (await api.post(`${base}/redeliver`, { since: toIso(bulkSince), ...(bulkUntil ? { until: toIso(bulkUntil) } : {}), ...(types.length ? { types } : {}), limit: 1000, ...(cursor !== null ? { cursor } : {}) }));
+      const r = /** @type {any} */ (await api.post(`${base}/redeliver`, { since: toIso(bulkSince), ...(bulkUntil ? { until: toIso(bulkUntil) } : {}), ...(types.length ? { types } : {}), limit: 1000, ...(cursor ? { cursor } : {}) }));
       bulkResult = { scanned: (bulkResult?.scanned ?? 0) + r.scanned, queued: (bulkResult?.queued ?? 0) + r.queued, skipped: (bulkResult?.skipped ?? 0) + r.skipped, nextCursor: r.nextCursor ?? null };
       toasts.ok(t('wh.redeliveredBulk', { queued: r.queued, skipped: r.skipped, scanned: r.scanned }));
       bulkConfirm = false;

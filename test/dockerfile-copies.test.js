@@ -21,7 +21,7 @@ function copiedPaths() {
   return out;
 }
 
-/** Every local module reachable from the given entry files through static imports. */
+/** Every local module reachable from the given entry files through static imports. @param {string[]} entries */
 function reachable(entries) {
   const seen = new Set();
   const queue = [...entries];

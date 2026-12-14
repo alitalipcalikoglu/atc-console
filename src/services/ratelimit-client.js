@@ -17,8 +17,9 @@ export class RateLimitClient extends ServiceClient {
     return `/v1/policies/${encodeURIComponent(name)}`;
   }
 
-  listPolicies() {
-    return this.json('GET', '/v1/policies');
+  /** @param {{ limit?: number, cursor?: string }} q */
+  listPolicies(q) {
+    return this.json('GET', `/v1/policies?${RateLimitClient.params(q, ['limit', 'cursor'])}`);
   }
 
   /** @param {string} name */
@@ -46,9 +47,9 @@ export class RateLimitClient extends ServiceClient {
     return this.json('GET', `${RateLimitClient.#p(name)}/stats?${RateLimitClient.params(q, ['hours'])}`);
   }
 
-  /** @param {string} name @param {{ window?: number, limit?: number }} q */
+  /** @param {string} name @param {{ window?: number, limit?: number, cursor?: string }} q */
   top(name, q) {
-    return this.json('GET', `${RateLimitClient.#p(name)}/top?${RateLimitClient.params(q, ['window', 'limit'])}`);
+    return this.json('GET', `${RateLimitClient.#p(name)}/top?${RateLimitClient.params(q, ['window', 'limit', 'cursor'])}`);
   }
 
   /** @param {string} name @param {{ limit?: number, cursor?: string }} q */

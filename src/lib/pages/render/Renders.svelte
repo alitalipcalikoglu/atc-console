@@ -11,6 +11,7 @@
   import Time from '#lib/components/Time.svelte';
   import LoadMore from '#lib/components/LoadMore.svelte';
   import StatusBadge from '#lib/components/StatusBadge.svelte';
+  import EventBadge from './EventBadge.svelte';
   import HelpTip from '#lib/components/HelpTip.svelte';
   import { api } from '#lib/client/api.js';
   import { Resource } from '#lib/client/resource.svelte.js';
@@ -56,12 +57,13 @@
     {:else if !items.length}<Empty icon="file" title={t('rd.noJobs')} desc={t('rd.noJobsDesc')} />
     {:else}
       <div class="table-wrap"><table class="table">
-        <thead><tr><th>{t('rd.template')}</th><th>{t('common.status')}</th><th class="hide-m">{t('rd.filename')}</th><th class="num hide-m">{t('rd.pages')}</th><th>{t('common.created')}</th></tr></thead>
+        <thead><tr><th>{t('rd.template')}</th><th>{t('common.status')}</th><th class="hide-m">{t('rd.eventStatus')}</th><th class="hide-m">{t('rd.filename')}</th><th class="num hide-m">{t('rd.pages')}</th><th>{t('common.created')}</th></tr></thead>
         <tbody>
           {#each items as j (j.id)}
             <LinkRow href={`/atc-render/${sid}/renders/${j.id}`}>
               {#snippet primary()}<code>{j.template}</code> <span class="xs faint">v{j.version}</span><div class="xs faint mono">{j.id}</div>{/snippet}
               <td><StatusBadge status={j.status} label={t(`rd.status.${j.status}`)} /></td>
+              <td class="hide-m"><EventBadge status={j.eventStatus} /></td>
               <td class="hide-m small truncate" style="max-width:220px">{j.filename}{#if j.store} <span class="badge plain">media</span>{/if}</td>
               <td class="num hide-m">{j.pages === null ? '–' : fmt.int(j.pages)}</td>
               <td style="white-space:nowrap"><Time value={j.createdAt} /></td>

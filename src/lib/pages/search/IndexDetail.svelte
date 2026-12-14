@@ -46,7 +46,7 @@
   // ---- search state (query and filters live in the URL)
   let q = $state(route.url.searchParams.get('q') ?? '');
   let sort = $state(route.url.searchParams.get('sort') ?? 'relevance');
-  /** `search` ranks and filters; `browse` walks every document, newest first, by keyset cursor. */
+  /** `search` ranks; `browse` walks the documents (newest first, or by id when there is a query) by keyset cursor, with the same query, filters and facets. */
   let mode = $state(route.url.searchParams.get('mode') === 'browse' ? 'browse' : 'search');
   /** Per-query typo correction: empty follows the index setting. */
   let typo = $state(route.url.searchParams.get('typo') ?? '');
@@ -64,7 +64,7 @@
     if (!cursor) searching = true; else more = true;
     try {
       const r = /** @type {any} */ (mode === 'browse'
-        ? await api.get(`${base}/documents?limit=${PAGE}${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`)
+        ? await api.get(`${base}/documents?${SearchTools.browseQuery({ q, filters, facets: facetKeys, limit: PAGE, cursor })}`)
         : await api.post(`${base}/search`, { q: q.trim(), filters, facets: facetKeys, limit: PAGE, ...(cursor ? { cursor } : {}), highlight: true, sort, ...(typo ? { typo: typo === 'on' } : {}) }));
       if (mine !== seq) return;
       result = r; hits = cursor ? [...hits, ...r.items] : r.items; searchError = null;
@@ -168,11 +168,12 @@
         <div class="seg" role="group" aria-label={t('se.mode')}><button type="button" aria-pressed={mode === 'search'} onclick={() => { mode = 'search'; }}>{t('se.modeSearch')}</button><button type="button" aria-pressed={mode === 'browse'} onclick={() => { mode = 'browse'; }}>{t('se.modeBrowse')}</button></div><HelpTip text={t('help.se.mode')} />
       </div>
 
-      {#if mode === 'search'}
       <div class="row wrap" style="gap:10px;align-items:stretch">
         <input id="se-q" class="input grow" style="flex-basis:220px" type="search" placeholder={t('se.searchPlaceholder')} bind:value={q} aria-label={t('se.search')} /><HelpTip text={t('help.se.query')} for="se-q" />
-        <select id="se-sort" class="select" style="width:auto" bind:value={sort} aria-label={t('se.sort')}>{#each ['relevance', 'newest', 'oldest'] as s (s)}<option value={s}>{t(`se.sort.${s}`)}</option>{/each}</select><HelpTip text={t('help.se.sort')} for="se-sort" />
-        <select id="se-typo" class="select" style="width:auto" bind:value={typo} aria-label={t('se.typo')}><option value="">{t('se.typo.default')}</option><option value="on">{t('se.typo.on')}</option><option value="off">{t('se.typo.off')}</option></select><HelpTip text={t('help.se.typo')} for="se-typo" />
+        {#if mode === 'search'}
+          <select id="se-sort" class="select" style="width:auto" bind:value={sort} aria-label={t('se.sort')}>{#each ['relevance', 'newest', 'oldest'] as s (s)}<option value={s}>{t(`se.sort.${s}`)}</option>{/each}</select><HelpTip text={t('help.se.sort')} for="se-sort" />
+          <select id="se-typo" class="select" style="width:auto" bind:value={typo} aria-label={t('se.typo')}><option value="">{t('se.typo.default')}</option><option value="on">{t('se.typo.on')}</option><option value="off">{t('se.typo.off')}</option></select><HelpTip text={t('help.se.typo')} for="se-typo" />
+        {/if}
       </div>
       <FilterBuilder onadd={addFilter} />
       {#if rangeChips.length}
@@ -180,13 +181,12 @@
           {#each rangeChips as c (c.key + c.value)}<span class="badge plain"><span class="mono">{c.key}={c.value}</span> <button type="button" class="chip-x" aria-label={t('se.removeFilter')} title={t('se.removeFilter')} onclick={() => toggle(c.key, c.value)}><Icon name="x" size={12} /></button></span>{/each}
         </div>
       {/if}
-      {#if result?.corrected}
+      {#if mode === 'search' && result?.corrected}
         <Notice icon="search">{t('se.corrected', { to: result.corrected.to, from: result.corrected.from })}{#snippet actions()}<button class="btn sm" onclick={() => { typo = 'off'; }}>{t('se.searchExact')}</button>{/snippet}</Notice>
       {/if}
-      {/if}
 
-      <div class="layout {facetKeys.length && mode === 'search' ? 'two' : ''}">
-        {#if facetKeys.length && mode === 'search'}
+      <div class="layout {facetKeys.length ? 'two' : ''}">
+        {#if facetKeys.length}
           <Panel title={t('se.filters')} bodyClass="stack">
             {#snippet aside()}{#if activeFilters}<button class="btn ghost sm" onclick={() => { filters = {}; }}>{t('se.clearFilters')}</button>{/if}{/snippet}
             {#each facetKeys as key (key)}
@@ -199,7 +199,7 @@
             {/each}
           </Panel>
         {/if}
-        <Panel title={result ? t('se.resultCount', { n: fmt.int(result.total) }) : t('se.results')} flush>
+        <Panel title={result ? t(mode === 'browse' ? 'se.matchingCount' : 'se.resultCount', { n: fmt.int(result.total) }) : t('se.results')} flush>
           {#snippet aside()}{#if result?.query}<span class="xs faint mono truncate" style="max-width:260px" title={t('se.query')}>{result.query}</span>{/if}{/snippet}
           {#if searchError}<ErrorBox error={searchError} onretry={() => search()} />
           {:else if searching && !hits.length}<Skeleton rows={5} />

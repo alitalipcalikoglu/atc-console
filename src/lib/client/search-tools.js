@@ -12,6 +12,21 @@ export class SearchTools {
   static OPS = ['gte', 'lte', 'gt', 'lt', 'between', 'eq'];
   static RANGE = /^(gte|lte|gt|lt|between):/;
 
+  /**
+   * Query string of a browse request: the search query, one repeated `filter.<key>` per value (a repeated
+   * parameter carries whole values, so a comma inside one is literal), the facets to count, the page size and
+   * the cursor the service sent. Never `sort` or `highlight`: browse refuses them.
+   * @param {{ q: string, filters: Record<string, string[]>, facets: string[], limit: number, cursor?: string|null }} o
+   */
+  static browseQuery({ q, filters, facets, limit, cursor }) {
+    const p = new URLSearchParams({ limit: String(limit) });
+    if (q.trim()) p.set('q', q.trim());
+    if (facets.length) p.set('facets', facets.join(','));
+    for (const [key, values] of Object.entries(filters)) for (const v of values) p.append(`filter.${key}`, v);
+    if (cursor) p.set('cursor', cursor);
+    return p.toString();
+  }
+
   /** One group per line, entries comma-separated. @param {string[][]} groups */
   static groupsText(groups) {
     return groups.map((g) => g.join(', ')).join('\n');

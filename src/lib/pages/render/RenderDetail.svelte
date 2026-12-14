@@ -9,6 +9,7 @@
   import Time from '#lib/components/Time.svelte';
   import Confirm from '#lib/components/Confirm.svelte';
   import StatusBadge from '#lib/components/StatusBadge.svelte';
+  import EventBadge from './EventBadge.svelte';
   import AuditLink from '#lib/components/AuditLink.svelte';
   import { api } from '#lib/client/api.js';
   import { Resource } from '#lib/client/resource.svelte.js';
@@ -50,6 +51,7 @@
         <div class="row wrap head-row">
           <StatusBadge status={j.status} label={t(`rd.status.${j.status}`)} />
           {#if j.pdfa}<StatusBadge status="pdfa" />{/if}
+          <span class="row" style="gap:6px" title={t('rd.event.help')}><span class="xs faint">{t('rd.eventStatus')}</span><EventBadge status={j.eventStatus} /></span>
           <span class="mono xs faint">{j.id}</span>
         </div>
         {#if j.error}<p class="small danger-text no-margin"><strong>{j.error.code}</strong> · {j.error.message}</p>{/if}

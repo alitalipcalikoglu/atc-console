@@ -52,6 +52,7 @@
   let formOpen = $state(false);
   /** @type {any} */ let doomed = $state(null);
   let busy = $state(false);
+  /** @type {any} */ let formError = $state(null);
   /** @param {() => Promise<unknown>} fn @param {string} ok */
   async function run(fn, ok) {
     busy = true;
@@ -59,10 +60,16 @@
   }
   /** @param {Record<string, unknown>} body */
   async function save(body) {
-    const done = editing
-      ? await run(() => api.patch(`${base}/schedules/${editing.id}`, body), t('ex.scheduleSaved'))
-      : await run(() => api.post(`${base}/schedules`, body), t('ex.scheduleCreated'));
-    if (done) { formOpen = false; editing = null; await list.load(); }
+    formError = null;
+    busy = true;
+    try {
+      if (editing) await api.patch(`${base}/schedules/${editing.id}`, body); else await api.post(`${base}/schedules`, body);
+      toasts.ok(t(editing ? 'ex.scheduleSaved' : 'ex.scheduleCreated'));
+      formOpen = false; editing = null; await list.load();
+    } catch (e) {
+      // A bad cron or time zone is shown on its own field; anything else is a toast.
+      if (['INVALID_CRON', 'INVALID_TIMEZONE'].includes(/** @type {any} */ (e)?.code)) formError = e; else toasts.error(e);
+    } finally { busy = false; }
   }
   /** @param {any} s */
   const toggle = (s) => run(async () => { await api.patch(`${base}/schedules/${s.id}`, { enabled: !s.enabled }); await list.load(); }, t(s.enabled ? 'ex.schedulePaused' : 'ex.scheduleResumed'));
@@ -74,7 +81,7 @@
 
 <Page help={t('help.page.exportSchedules')} docs={sid} title={t('ex.schedules')} desc={svc?.label} back="/atc-export/{sid}">
   {#snippet actions()}
-    {#if session.isAdmin}<button class="btn primary" onclick={() => { editing = null; formOpen = true; }} aria-label={t('ex.createSchedule')} title={t('ex.createSchedule')}><Icon name="plus" size={16} /><span class="hide-m"> {t('ex.createSchedule')}</span></button>{/if}
+    {#if session.isAdmin}<button class="btn primary" onclick={() => { editing = null; formError = null; formOpen = true; }} aria-label={t('ex.createSchedule')} title={t('ex.createSchedule')}><Icon name="plus" size={16} /><span class="hide-m"> {t('ex.createSchedule')}</span></button>{/if}
     <button class="btn icon" onclick={() => list.load()} disabled={list.loading} aria-label={t('common.refresh')}><Icon name="refresh" size={16} /></button>
   {/snippet}
   <Panel title={t('ex.schedules')} flush>
@@ -89,9 +96,9 @@
         <thead><tr><th>{t('ex.schedule')}</th><th>{t('ex.cron')}</th><th>{t('common.status')}</th><th class="hide-m">{t('ex.nextRunAt')}</th><th class="hide-m">{t('ex.lastRun')}</th><th></th></tr></thead>
         <tbody>
           {#each items as s (s.id)}
-            <LinkRow onopen={() => { editing = s; formOpen = true; }}>
+            <LinkRow onopen={() => { editing = s; formError = null; formOpen = true; }}>
               {#snippet primary()}{s.name || labelOf(s.source)}<div class="xs faint">{labelOf(s.source)} · {ExportOptions.summary(s)}</div>{/snippet}
-              <td class="mono small nowrap">{s.cron}</td>
+              <td class="mono small nowrap">{s.cron}<div class="xs faint">{s.timezone} · {t(`ex.catchUp.${s.catchUp}`)}</div></td>
               <td><StatusBadge status={s.enabled ? 'active' : 'paused'} /></td>
               <td class="hide-m small">{#if s.nextRunAt}<Time value={s.nextRunAt} />{:else}–{/if}</td>
               <td class="hide-m small">{#if s.lastRunAt}<Time value={s.lastRunAt} />{#if s.lastJobId}<div class="xs"><a href="/atc-export/{sid}/exports/{s.lastJobId}">{t('ex.lastJob')}</a></div>{/if}{:else}–{/if}{#if s.lastError}<div class="xs danger-text" title={s.lastError}>{s.lastError}</div>{/if}<div class="xs faint">{t('ex.runs', { n: s.runs })} · <a href="/atc-export/{sid}?schedule={s.id}">{t('ex.viewJobs')}</a></div></td>
@@ -108,7 +115,7 @@
   </Panel>
 </Page>
 
-<ScheduleForm open={formOpen} sources={srcList} initial={editing} {busy} onsubmit={save} onclose={() => { formOpen = false; editing = null; }} />
+<ScheduleForm open={formOpen} sources={srcList} initial={editing} {busy} error={formError} onsubmit={save} onclose={() => { formOpen = false; editing = null; formError = null; }} />
 <Confirm open={doomed !== null} title={t('ex.deleteSchedule')} message={t('ex.deleteScheduleDesc')} danger typeWord={word(doomed)} confirmLabel={t('common.delete')} {busy} onconfirm={remove} oncancel={() => { doomed = null; }} />
 
 <style>

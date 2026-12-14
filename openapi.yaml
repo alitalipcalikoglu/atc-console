@@ -1276,7 +1276,7 @@ paths:
           schema: { type: string, pattern: '^([1-9]|[1-9][0-9]|100)$' }
         - name: cursor
           in: query
-          schema: { type: string, maxLength: 128 }
+          schema: { type: string, minLength: 1, maxLength: 512 }
       x-required-role: session
       x-stack-visibility: operator
       responses:
@@ -3761,6 +3761,45 @@ paths:
           $ref: "#/components/responses/Unreachable"
         default:
           $ref: "#/components/responses/DownstreamDefault"
+  /api/services/{sid}/atc-shortlink/info:
+    get:
+      operationId: atc-console.atc-shortlink.info.get
+      tags:
+        - atc-shortlink
+      summary: Hosts a short link may be served on.
+      description: >-
+        Typed pass-through to the **shortlink** service instance named by `sid` - console relays the `hosts`
+        of its `GET /v1/info`: every host a link may use, the main host first (a link stores that one as no
+        domain). The link create, edit and batch dialogs pick the domain from it.
+
+
+        Requires any signed-in session (`requireSession`); both `admin` and `viewer` may call it.
+      parameters:
+        - $ref: "#/components/parameters/SidParam"
+      x-required-role: session
+      x-stack-visibility: operator
+      responses:
+        "200":
+          description: The service's allowed hosts.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - hosts
+                properties:
+                  hosts:
+                    type: array
+                    items:
+                      type: string
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/ProxyNotFound"
+        "502":
+          $ref: "#/components/responses/Unreachable"
+        default:
+          $ref: "#/components/responses/DownstreamDefault"
   /api/services/{sid}/atc-shortlink/stats:
     get:
       operationId: atc-console.atc-shortlink.stats.get
@@ -6157,7 +6196,7 @@ paths:
         required: true
         content:
           application/json:
-            schema: {"type":"object","additionalProperties":false,"required":["since"],"properties":{"since":{"type":"string","minLength":20,"maxLength":40},"until":{"type":"string","minLength":20,"maxLength":40},"types":{"type":"array","minItems":1,"maxItems":50,"items":{"type":"string","minLength":1,"maxLength":120}},"limit":{"type":"integer","minimum":1,"maximum":1000},"cursor":{"type":"integer","minimum":0}}}
+            schema: {"type":"object","additionalProperties":false,"required":["since"],"properties":{"since":{"type":"string","minLength":20,"maxLength":40},"until":{"type":"string","minLength":20,"maxLength":40},"types":{"type":"array","minItems":1,"maxItems":50,"items":{"type":"string","minLength":1,"maxLength":120}},"limit":{"type":"integer","minimum":1,"maximum":1000},"cursor":{"type":"string","minLength":1,"maxLength":512}}}
       responses:
         "202":
           description: Accepted; webhook-out's own `{ scanned, queued, skipped, nextCursor }` body, relayed unchanged.
@@ -6959,16 +6998,20 @@ paths:
         hand-written, individually schema-validated and individually role-gated.
 
 
-        Of the accepted query parameters only `limit`, `cursor` are forwarded downstream; the rest belong to
-        the shared query schema this route reuses and are ignored here.
+        Takes the search query grammar (`q`, `facets`, `filter.<key>`) but never ranks, and accepts no `sort` or
+        `highlight`. The response carries `total` (the matching count), `facets` and `nextCursor`; send the same
+        `q` and filters with every `cursor`.
 
 
         Requires any signed-in session (`requireSession`); both `admin` and `viewer` may call it.
       parameters:
         - $ref: "#/components/parameters/SidParam"
         - $ref: "#/components/parameters/IdParam"
-        - $ref: "#/components/parameters/OffsetQ_limit"
-        - $ref: "#/components/parameters/OffsetQ_cursor"
+        - $ref: "#/components/parameters/SearchBrowseQ_limit"
+        - $ref: "#/components/parameters/SearchBrowseQ_cursor"
+        - $ref: "#/components/parameters/SearchBrowseQ_q"
+        - $ref: "#/components/parameters/SearchBrowseQ_facets"
+        - $ref: "#/components/parameters/SearchBrowseQ_filter"
       x-required-role: session
       x-stack-visibility: operator
       responses:
@@ -7441,6 +7484,8 @@ paths:
         Requires any signed-in session (`requireSession`); both `admin` and `viewer` may call it.
       parameters:
         - $ref: "#/components/parameters/SidParam"
+        - $ref: "#/components/parameters/RlPoliciesQ_limit"
+        - $ref: "#/components/parameters/RlPoliciesQ_cursor"
       x-required-role: session
       x-stack-visibility: operator
       responses:
@@ -7790,6 +7835,7 @@ paths:
         - $ref: "#/components/parameters/IdParam"
         - $ref: "#/components/parameters/RlTopQ_window"
         - $ref: "#/components/parameters/RlTopQ_limit"
+        - $ref: "#/components/parameters/RlTopQ_cursor"
       x-required-role: session
       x-stack-visibility: operator
       responses:
@@ -8003,7 +8049,7 @@ paths:
           schema: { type: string, pattern: "^([1-9]|[1-9][0-9]|100)$" }
         - name: cursor
           in: query
-          schema: { type: string, maxLength: 1200 }
+          schema: { type: string, minLength: 1, maxLength: 512 }
       x-required-role: session
       x-stack-visibility: operator
       responses:
@@ -8709,7 +8755,7 @@ paths:
           schema: { type: string, pattern: "^([1-9]|[1-9][0-9]|100)$" }
         - name: cursor
           in: query
-          schema: { type: string, minLength: 1, maxLength: 1200 }
+          schema: { type: string, minLength: 1, maxLength: 512 }
       x-required-role: session
       x-stack-visibility: operator
       responses:
@@ -9579,7 +9625,7 @@ paths:
         - name: cursor
           in: query
           required: false
-          schema: {"type":"string","pattern":"^[a-z][a-z0-9-]{0,63}$"}
+          schema: { type: string, minLength: 1, maxLength: 512 }
       x-required-role: session
       x-stack-visibility: operator
       responses:
@@ -9884,7 +9930,7 @@ paths:
         - name: cursor
           in: query
           required: false
-          schema: {"type":"string","pattern":"^[a-z0-9][a-z0-9._-]{0,127}$"}
+          schema: { type: string, minLength: 1, maxLength: 512 }
       x-required-role: session
       x-stack-visibility: operator
       responses:
@@ -10250,7 +10296,7 @@ paths:
         - name: cursor
           in: query
           required: false
-          schema: {"type":"string","pattern":"^[0-9]{1,10}$"}
+          schema: { type: string, minLength: 1, maxLength: 512 }
       x-required-role: session
       x-stack-visibility: operator
       responses:
@@ -10412,7 +10458,7 @@ paths:
         - name: cursor
           in: query
           required: false
-          schema: {"type":"string","minLength":1,"maxLength":512}
+          schema: { type: string, minLength: 1, maxLength: 512 }
         - name: scheduleId
           in: query
           required: false
@@ -10779,10 +10825,7 @@ paths:
             pattern: ^([1-9]|[1-9][0-9]|100)$
         - name: cursor
           in: query
-          schema:
-            type: string
-            minLength: 1
-            maxLength: 512
+          schema: { type: string, minLength: 1, maxLength: 512 }
       x-required-role: session
       x-stack-visibility: operator
       responses:
@@ -10820,7 +10863,7 @@ paths:
   
   
   
-        A 5-field cron in UTC plus the body of an export; personal-data sources need an admin key at the
+        A 5-field cron in an IANA `timezone`, a `catchUp` policy for runs missed while the service was down, plus the body of an export; personal-data sources need an admin key at the
         service. More schedules than the service allows: `429 QUOTA_EXCEEDED`.
   
   
@@ -10840,6 +10883,8 @@ paths:
               additionalProperties: false
               required:
                 - cron
+                - timezone
+                - catchUp
                 - source
                 - format
               properties:
@@ -10851,7 +10896,20 @@ paths:
                   type: string
                   minLength: 1
                   maxLength: 100
-                  description: 5 fields, UTC.
+                  description: 5 fields, evaluated in `timezone`.
+                timezone:
+                  type: string
+                  minLength: 1
+                  maxLength: 64
+                  pattern: ^[A-Za-z][A-Za-z0-9_+/-]*$
+                  description: IANA time zone the cron is evaluated in. An unknown one is `400 INVALID_TIMEZONE`.
+                catchUp:
+                  type: string
+                  enum:
+                    - none
+                    - one
+                    - all
+                  description: Runs missed while the service was down - skipped, run once, or one job each (the newest 100).
                 enabled:
                   type: boolean
                 source: *a1
@@ -11008,7 +11066,20 @@ paths:
                   type: string
                   minLength: 1
                   maxLength: 100
-                  description: 5 fields, UTC.
+                  description: 5 fields, evaluated in `timezone`.
+                timezone:
+                  type: string
+                  minLength: 1
+                  maxLength: 64
+                  pattern: ^[A-Za-z][A-Za-z0-9_+/-]*$
+                  description: IANA time zone the cron is evaluated in. An unknown one is `400 INVALID_TIMEZONE`.
+                catchUp:
+                  type: string
+                  enum:
+                    - none
+                    - one
+                    - all
+                  description: Runs missed while the service was down - skipped, run once, or one job each (the newest 100).
                 enabled:
                   type: boolean
                 source:
@@ -11823,7 +11894,7 @@ paths:
         - name: cursor
           in: query
           required: false
-          schema: {"type":"string","pattern":"^[0-9]{1,15}$"}
+          schema: { type: string, minLength: 1, maxLength: 512 }
       x-required-role: session
       x-stack-visibility: operator
       responses:
@@ -12112,7 +12183,7 @@ paths:
         - name: cursor
           in: query
           required: false
-          schema: {"type":"string","pattern":"^[0-9]{1,15}~bk_[0-9a-z]{6,12}[0-9a-f]{16}$"}
+          schema: { type: string, minLength: 1, maxLength: 512 }
       x-required-role: session
       x-stack-visibility: operator
       responses:
@@ -12604,7 +12675,7 @@ paths:
         - name: cursor
           in: query
           required: false
-          schema: {"type":"string","pattern":"^[0-9]{1,15}$"}
+          schema: { type: string, minLength: 1, maxLength: 512 }
       x-required-role: session
       x-stack-visibility: operator
       responses:
@@ -12656,7 +12727,7 @@ paths:
         - name: cursor
           in: query
           required: false
-          schema: {"type":"string","pattern":"^[0-9]{1,15}~inc_[0-9a-z]{6,12}[0-9a-f]{16}$"}
+          schema: { type: string, minLength: 1, maxLength: 512 }
       x-required-role: session
       x-stack-visibility: operator
       responses:
@@ -12776,7 +12847,7 @@ paths:
         - name: cursor
           in: query
           required: false
-          schema: {"type":"string","pattern":"^[0-9]{1,15}~pay_[0-9a-z]{6,12}[0-9a-f]{16}$"}
+          schema: { type: string, minLength: 1, maxLength: 512 }
       x-required-role: session
       x-stack-visibility: operator
       responses:
@@ -12991,7 +13062,7 @@ paths:
         - name: cursor
           in: query
           required: false
-          schema: {"type":"string","maxLength":200}
+          schema: { type: string, minLength: 1, maxLength: 512 }
       x-required-role: session
       x-stack-visibility: operator
       responses:
@@ -13039,7 +13110,7 @@ paths:
         - name: cursor
           in: query
           required: false
-          schema: {"type":"string","pattern":"^[0-9]{1,15}~alr_[0-9a-z]{6,12}[0-9a-f]{16}$"}
+          schema: { type: string, minLength: 1, maxLength: 512 }
       x-required-role: session
       x-stack-visibility: operator
       responses:
@@ -13375,7 +13446,7 @@ paths:
         - name: cursor
           in: query
           required: false
-          schema: {"type":"string","maxLength":512}
+          schema: { type: string, minLength: 1, maxLength: 512 }
         - name: q
           in: query
           required: false
@@ -13510,7 +13581,7 @@ paths:
         - name: cursor
           in: query
           required: false
-          schema: {"type":"string","maxLength":200}
+          schema: { type: string, minLength: 1, maxLength: 512 }
       x-required-role: session
       x-stack-visibility: operator
       responses:
@@ -13727,7 +13798,7 @@ paths:
         - name: cursor
           in: query
           required: false
-          schema: {"type":"string","maxLength":200}
+          schema: { type: string, minLength: 1, maxLength: 512 }
       x-required-role: session
       x-stack-visibility: operator
       responses:
@@ -13874,9 +13945,7 @@ paths:
         - name: cursor
           in: query
           required: false
-          schema:
-            type: string
-            maxLength: 100
+          schema: { type: string, minLength: 1, maxLength: 512 }
       x-required-role: session
       x-stack-visibility: operator
       responses:
@@ -14459,7 +14528,7 @@ paths:
         - name: cursor
           in: query
           required: false
-          schema: {"type":"string","maxLength":120}
+          schema: { type: string, minLength: 1, maxLength: 512 }
       x-required-role: session
       x-stack-visibility: operator
       responses:
@@ -14652,10 +14721,7 @@ paths:
             pattern: ^([1-9]|[1-9][0-9]|1[0-9][0-9]|200)$
         - name: cursor
           in: query
-          schema:
-            type: string
-            minLength: 1
-            maxLength: 512
+          schema: { type: string, minLength: 1, maxLength: 512 }
       x-required-role: session
       x-stack-visibility: operator
       responses:
@@ -14702,10 +14768,7 @@ paths:
             pattern: ^([1-9]|[1-9][0-9]|1[0-9][0-9]|200)$
         - name: cursor
           in: query
-          schema:
-            type: string
-            minLength: 1
-            maxLength: 512
+          schema: { type: string, minLength: 1, maxLength: 512 }
       x-required-role: session
       x-stack-visibility: operator
       responses:
@@ -15056,10 +15119,7 @@ paths:
             pattern: ^([1-9]|[1-9][0-9]|1[0-9][0-9]|200)$
         - name: cursor
           in: query
-          schema:
-            type: string
-            minLength: 1
-            maxLength: 512
+          schema: { type: string, minLength: 1, maxLength: 512 }
       x-required-role: session
       x-stack-visibility: operator
       responses:
@@ -15250,7 +15310,7 @@ paths:
         - name: cursor
           in: query
           required: false
-          schema: {"type":"string","pattern":"^rnd_[0-9a-z]{6,12}[0-9a-f]{16}$"}
+          schema: { type: string, minLength: 1, maxLength: 512 }
       x-required-role: session
       x-stack-visibility: operator
       responses:
@@ -15530,7 +15590,7 @@ paths:
         required: true
         content:
           application/json:
-            schema: {"type":"object","additionalProperties":false,"required":["links"],"properties":{"links":{"type":"array","minItems":1,"maxItems":500,"items":{"type":"object","additionalProperties":false,"required":["url"],"properties":{"url":{"type":"string","minLength":8,"maxLength":8192},"slug":{"type":"string","pattern":"^[A-Za-z0-9][A-Za-z0-9_-]{2,63}$"},"permanent":{"type":"boolean"},"expiresAt":{"type":"string","maxLength":40,"nullable":true},"maxClicks":{"type":"integer","minimum":1,"maximum":1000000000,"nullable":true},"tags":{"type":"array","maxItems":20,"items":{"type":"string","minLength":1,"maxLength":40}},"note":{"type":"string","maxLength":500,"nullable":true}}}}}}
+            schema: {"type":"object","additionalProperties":false,"required":["links"],"properties":{"links":{"type":"array","minItems":1,"maxItems":500,"items":{"type":"object","additionalProperties":false,"required":["url"],"properties":{"url":{"type":"string","minLength":8,"maxLength":8192},"slug":{"type":"string","pattern":"^[A-Za-z0-9][A-Za-z0-9_-]{2,63}$"},"permanent":{"type":"boolean"},"expiresAt":{"type":"string","maxLength":40,"nullable":true},"maxClicks":{"type":"integer","minimum":1,"maximum":1000000000,"nullable":true},"tags":{"type":"array","maxItems":20,"items":{"type":"string","minLength":1,"maxLength":40}},"note":{"type":"string","maxLength":500,"nullable":true},"utm":{"type":"string","enum":["passthrough","strip","fixed"]},"utmParams":{"anyOf":[{"type":"null"},{"type":"object","additionalProperties":false,"properties":{"utm_source":{"type":"string","minLength":1,"maxLength":200},"utm_medium":{"type":"string","minLength":1,"maxLength":200},"utm_campaign":{"type":"string","minLength":1,"maxLength":200},"utm_term":{"type":"string","minLength":1,"maxLength":200},"utm_content":{"type":"string","minLength":1,"maxLength":200},"utm_id":{"type":"string","minLength":1,"maxLength":200}}}]},"targets":{"anyOf":[{"type":"null"},{"type":"array","maxItems":20,"items":{"type":"object","additionalProperties":false,"required":["url"],"properties":{"url":{"type":"string","minLength":8,"maxLength":8192},"weight":{"type":"integer","minimum":1,"maximum":100},"match":{"type":"object","additionalProperties":false,"properties":{"country":{"oneOf":[{"type":"string","pattern":"^[A-Za-z]{2}$"},{"type":"array","minItems":1,"maxItems":50,"items":{"type":"string","pattern":"^[A-Za-z]{2}$"}}]},"device":{"oneOf":[{"type":"string","enum":["bot","mobile","desktop","other"]},{"type":"array","minItems":1,"maxItems":50,"items":{"type":"string","enum":["bot","mobile","desktop","other"]}}]},"lang":{"oneOf":[{"type":"string","pattern":"^[A-Za-z]{2,3}$"},{"type":"array","minItems":1,"maxItems":50,"items":{"type":"string","pattern":"^[A-Za-z]{2,3}$"}}]}}}}}}]},"domain":{"type":["string","null"],"maxLength":253},"password":{"type":["string","null"],"minLength":4,"maxLength":200},"interstitial":{"type":"boolean"},"webhookUrl":{"type":["string","null"],"maxLength":2048},"dedupe":{"type":"boolean"}}}}}}
       responses:
         "200":
           description: Pass-through of the shortlink service's own `POST /v1/links/batch` response body, relayed
@@ -15788,7 +15848,7 @@ paths:
         - name: cursor
           in: query
           required: false
-          schema: {"type":"string","pattern":"^[0-9]{1,15}~cst_[0-9a-z]{6,12}[0-9a-f]{16}$"}
+          schema: { type: string, minLength: 1, maxLength: 512 }
       x-required-role: session
       x-stack-visibility: operator
       responses:
@@ -15910,7 +15970,7 @@ paths:
         - name: cursor
           in: query
           required: false
-          schema: {"type":"string","pattern":"^[0-9]{1,15}~po_[A-Za-z0-9]{6,64}$"}
+          schema: { type: string, minLength: 1, maxLength: 512 }
       x-required-role: session
       x-stack-visibility: operator
       responses:
@@ -16120,7 +16180,7 @@ paths:
         - name: cursor
           in: query
           required: false
-          schema: {"type":"string","maxLength":512}
+          schema: { type: string, minLength: 1, maxLength: 512 }
       x-required-role: session
       x-stack-visibility: operator
       responses:
@@ -16211,7 +16271,7 @@ paths:
         - name: cursor
           in: query
           required: false
-          schema: {"type":"string","maxLength":128}
+          schema: { type: string, minLength: 1, maxLength: 512 }
       x-required-role: session
       x-stack-visibility: operator
       responses:
@@ -16344,7 +16404,7 @@ paths:
         - name: cursor
           in: query
           required: false
-          schema: {"type":"string","pattern":"^[1-9][0-9]{0,15}$"}
+          schema: { type: string, minLength: 1, maxLength: 512 }
       x-required-role: session
       x-stack-visibility: operator
       responses:
@@ -16437,9 +16497,7 @@ components:
     Paging_cursor:
       name: cursor
       in: query
-      schema:
-        type: string
-        maxLength: 200
+      schema: { type: string, minLength: 1, maxLength: 512 }
       description: Opaque keyset cursor from the previous page.
     Paging_status:
       name: status
@@ -16562,9 +16620,7 @@ components:
     AuditQ_cursor:
       name: cursor
       in: query
-      schema:
-        type: string
-        maxLength: 200
+      schema: { type: string, minLength: 1, maxLength: 512 }
     AuditQ_format:
       name: format
       in: query
@@ -16637,9 +16693,7 @@ components:
     ShortlinkQ_cursor:
       name: cursor
       in: query
-      schema:
-        type: string
-        maxLength: 200
+      schema: { type: string, minLength: 1, maxLength: 512 }
     ShortlinkQ_days:
       name: days
       in: query
@@ -16700,9 +16754,7 @@ components:
     FlagsQ_cursor:
       name: cursor
       in: query
-      schema:
-        type: string
-        maxLength: 80
+      schema: { type: string, minLength: 1, maxLength: 512 }
     SchedulerQ_q:
       name: q
       in: query
@@ -16751,9 +16803,7 @@ components:
     SchedulerQ_cursor:
       name: cursor
       in: query
-      schema:
-        type: string
-        maxLength: 80
+      schema: { type: string, minLength: 1, maxLength: 512 }
     SchedulerQ_cron:
       name: cron
       in: query
@@ -16822,9 +16872,7 @@ components:
     WebhookQ_cursor:
       name: cursor
       in: query
-      schema:
-        type: string
-        maxLength: 80
+      schema: { type: string, minLength: 1, maxLength: 512 }
     OffsetQ_limit:
       name: limit
       in: query
@@ -16835,9 +16883,7 @@ components:
       name: cursor
       in: query
       description: Opaque `nextCursor` of the previous page.
-      schema:
-        type: string
-        maxLength: 1200
+      schema: { type: string, minLength: 1, maxLength: 512 }
     RlStatsQ_hours:
       name: hours
       in: query
@@ -16855,7 +16901,53 @@ components:
       in: query
       schema:
         type: string
+        pattern: ^([1-9]|[1-9][0-9]|1[0-9][0-9]|200)$
+    RlTopQ_cursor:
+      name: cursor
+      in: query
+      description: Opaque `nextCursor` of the previous page of the ranking.
+      schema: { type: string, minLength: 1, maxLength: 512 }
+    RlPoliciesQ_limit:
+      name: limit
+      in: query
+      description: Page size, 1-200 (default 50).
+      schema:
+        type: string
+        pattern: ^([1-9]|[1-9][0-9]|1[0-9][0-9]|200)$
+    RlPoliciesQ_cursor:
+      name: cursor
+      in: query
+      description: Opaque `nextCursor` of the previous page.
+      schema: { type: string, minLength: 1, maxLength: 512 }
+    SearchBrowseQ_limit:
+      name: limit
+      in: query
+      schema:
+        type: string
         pattern: ^([1-9]|[1-9][0-9]|100)$
+    SearchBrowseQ_cursor:
+      name: cursor
+      in: query
+      description: Opaque `nextCursor` of the previous page; send the same `q` and filters with it.
+      schema: { type: string, minLength: 1, maxLength: 512 }
+    SearchBrowseQ_q:
+      name: q
+      in: query
+      description: Search text, same syntax as search. Matching documents come by id, unranked.
+      schema: { type: string, maxLength: 500 }
+    SearchBrowseQ_facets:
+      name: facets
+      in: query
+      description: Comma-separated attribute keys to count over the browsed set.
+      schema: { type: string, maxLength: 1000 }
+    SearchBrowseQ_filter:
+      name: filter.<key>
+      in: query
+      description: One parameter per attribute, as on search (`filter.color=red,blue`, `filter.price=between:100,500`). Repeat it to pass whole values.
+      schema:
+        anyOf:
+          - { type: string, maxLength: 2000 }
+          - { type: array, maxItems: 50, items: { type: string, maxLength: 2000 } }
     GeoIpQ_ip:
       name: ip
       in: query

@@ -17,6 +17,12 @@ export class ShortlinkClient extends ServiceClient {
     return this.json('GET', `/v1/links?${ShortlinkClient.params(q, ['q', 'tag', 'status', 'createdBy', 'domain', 'limit', 'cursor'])}`);
   }
 
+  /** Hosts a link may be served on, from the service's own `/v1/info` (main host first, which is a link's `domain: null`). */
+  async hosts() {
+    const info = /** @type {{ hosts: string[] }} */ (await this.json('GET', '/v1/info', { auth: 'none' }));
+    return { hosts: info.hosts };
+  }
+
   /** @param {{ links: object[] }} body */
   createLinks(body) {
     return this.json('POST', '/v1/links/batch', { body, timeoutMs: 60_000 });

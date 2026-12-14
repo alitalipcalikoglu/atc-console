@@ -66,9 +66,16 @@ export class SearchClient extends ServiceClient {
     return this.json('POST', `/v1/indexes/${encodeURIComponent(name)}/search`, { body });
   }
 
-  /** @param {string} name @param {{ limit?: number, cursor?: string }} q */
+  /**
+   * @param {string} name
+   * @param {{ limit?: number, cursor?: string, q?: string, facets?: string, filters?: Record<string, string|string[]> }} q
+   * `filters` is keyed by the full `filter.<key>` parameter name; an array repeats it.
+   */
   browse(name, q) {
-    return this.json('GET', `/v1/indexes/${encodeURIComponent(name)}/documents?${SearchClient.params(q, ['limit', 'cursor'])}`);
+    const { filters = {}, ...plain } = q;
+    const params = SearchClient.params(plain, ['limit', 'cursor', 'q', 'facets']);
+    for (const [key, value] of Object.entries(filters)) for (const v of Array.isArray(value) ? value : [value]) params.append(key, v);
+    return this.json('GET', `/v1/indexes/${encodeURIComponent(name)}/documents?${params}`);
   }
 
   /** @param {string} name @param {string} id */
