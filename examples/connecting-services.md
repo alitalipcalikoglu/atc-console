@@ -48,13 +48,13 @@ The overview card turns red ("Unreachable"), its navigation dot turns red, and i
 
 ## When a service rejects the console's key
 
-A service that answers `401`, or a generic `403` (`FORBIDDEN`, `UNAUTHORIZED`), to the console (its `apiKeyEnv` value is wrong, the key was rotated on one side only, or the service refuses the actor) is reported as `502 UPSTREAM_AUTH`, with `service` naming the entry and `upstreamCode` carrying the service's own code:
+A service that answers `401`, or a `403` with `INVALID_API_KEY` or `UNAUTHENTICATED`, to the console (its `apiKeyEnv` value is wrong or the key was rotated on one side only) is reported as `502 UPSTREAM_AUTH`, with `service` naming the entry and `upstreamCode` carrying the service's own code:
 
 ```json
 { "error": { "code": "UPSTREAM_AUTH", "message": "atc-flags rejected the console's credentials (401)", "service": "atc-flags", "upstreamCode": "UNAUTHORIZED" } }
 ```
 
-A `403` that carries the service's own domain code (a disabled live restore, a protected environment) is the service's decision and is relayed as it is. The admin's own session is untouched: the browser signs you out only on the console's `UNAUTHENTICATED` and `TOTP_REQUIRED` codes, never on a status relayed from a service. Fix the key in the console's environment (or the service's), then **Retry**.
+Every other `403` (`FORBIDDEN`, `UPSTREAM_REJECTED`, a domain code such as a disabled live restore or a protected environment) is the service's decision about the actor or the action and is relayed as a `403` with the service's code, message and `service`; the page shows the service's message. The admin's own session is untouched: the browser signs you out only on the console's `UNAUTHENTICATED` and `TOTP_REQUIRED` codes, never on a status relayed from a service. Fix the key in the console's environment (or the service's), then **Retry**.
 
 ## Behind the scenes
 

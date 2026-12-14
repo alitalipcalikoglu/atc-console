@@ -87,8 +87,8 @@ export class ApiRequest {
 }
 
 export class ApiResponse {
-  /** Generic authorization codes a service answers with when the console's key or actor is refused. */
-  static UPSTREAM_AUTH_CODES = new Set(['UNAUTHORIZED', 'UNAUTHENTICATED', 'FORBIDDEN', 'INVALID_API_KEY']);
+  /** Codes of a 403 that mean the console's own API key was refused (a 401 always means that). */
+  static UPSTREAM_AUTH_CODES = new Set(['UNAUTHENTICATED', 'INVALID_API_KEY']);
 
   static isServiceError(error: unknown): error is ServiceError {
     return error instanceof ServiceError || (
@@ -101,7 +101,7 @@ export class ApiResponse {
 
   static isUpstreamAuthFailure(error: ServiceError) {
     if (error.statusCode === 401) return true;
-    return error.statusCode === 403 && (ApiResponse.UPSTREAM_AUTH_CODES.has(error.code) || error.code === 'UPSTREAM_REJECTED');
+    return error.statusCode === 403 && ApiResponse.UPSTREAM_AUTH_CODES.has(error.code);
   }
 
   static error(error: unknown, log: { error: (...args: unknown[]) => void }) {
@@ -128,10 +128,12 @@ export class ApiResponse {
     }
     if (ApiResponse.isServiceError(error)) {
       const serviceError = error;
-      // A service that rejects the console's own key or actor is a misconfiguration between the two
-      // hosts, not the admin's session: it is reported as a bad upstream, never relayed as a 401 that
-      // would make the browser sign the admin out. A 403 with a domain code of its own (a disabled live
-      // restore, a protected environment) is the service's decision and is relayed as it is.
+      // A service that rejects the console's own key (a 401, or a 403 INVALID_API_KEY/UNAUTHENTICATED)
+      // is a misconfiguration between the two hosts, not the admin's session: it is reported as a bad
+      // upstream, never relayed as a 401 that would make the browser sign the admin out. Every other
+      // 403 (FORBIDDEN, UPSTREAM_REJECTED, a domain code such as a protected environment) is the
+      // service's decision about the actor or the action and is relayed as a 403 with its code,
+      // message and service.
       if (ApiResponse.isUpstreamAuthFailure(serviceError)) {
         return Response.json({
           error: {

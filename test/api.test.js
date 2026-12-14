@@ -1768,7 +1768,9 @@ test('v1.40: search synonyms, stop-words, optimize and integrity; content histor
   assert.equal((await t.app.inject({ method: 'POST', url: `${K}/comments`, headers: { cookie: viewer.cookie, ...CSRF }, payload: { text: 'x' } })).statusCode, 403);
   assert.equal((await t.app.inject({ method: 'DELETE', url: `${K}/comments/7`, headers: { cookie, ...CSRF } })).statusCode, 204);
   res = await t.app.inject({ method: 'DELETE', url: `${K}/comments/9`, headers: { cookie, ...CSRF } });
-  assert.deepEqual([res.statusCode, res.json().error.code], [502, 'UPSTREAM_AUTH'], 'a service 403 (not the comment\'s author) reaches the page as the console\'s upstream-auth error');
+  assert.equal(res.statusCode, 403, 'a service 403 (not the comment\'s author) is relayed as a 403');
+  assert.deepEqual([res.json().error.code, res.json().error.service], ['FORBIDDEN', 'atc-content']);
+  assert.equal(res.json().error.message, 'not the author', 'the service message reaches the page');
   assert.equal((await t.app.inject({ method: 'DELETE', url: `${K}/comments/abc`, headers: { cookie, ...CSRF } })).statusCode, 400);
   res = await t.app.inject({ method: 'POST', url: `${K}/mt`, headers: { cookie, ...CSRF }, payload: { target: 'tr' } });
   assert.deepEqual([res.statusCode, res.json().result], [201, 'added'], 'the service status is relayed');
