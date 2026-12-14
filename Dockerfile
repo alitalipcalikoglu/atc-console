@@ -26,7 +26,7 @@ COPY --from=build /app/build ./build
 COPY package.json openapi.yaml server.mjs ./
 # server.mjs and the production admin CLI deliberately share these server-side primitives.
 # Client/routes/build tooling stay in the build stage; only executable production source is copied.
-COPY src/config.js src/db.js src/maintenance.js src/rate-limiter.js ./src/
+COPY src/config.js src/db.js src/db-health.js src/maintenance.js src/rate-limiter.js ./src/
 COPY src/crypto ./src/crypto
 COPY src/domain ./src/domain
 COPY src/services ./src/services
