@@ -3,6 +3,7 @@
   /** Payments service home: provider state, totals, ledger balance, payments by status and recent webhook events. */
   import Page from '#lib/components/Page.svelte';
   import FieldLabel from '#lib/components/FieldLabel.svelte';
+  import CheckField from '#lib/components/CheckField.svelte';
   import HelpTip from '#lib/components/HelpTip.svelte';
   import Panel from '#lib/components/Panel.svelte';
   import Icon from '#lib/components/Icon.svelte';
@@ -176,7 +177,7 @@
       <div class="field"><FieldLabel for="rc-from" help={t('help.pm.from')}>{t('pm.from')}</FieldLabel><input id="rc-from" class="input" type="date" bind:value={rcFrom} /></div>
       <div class="field"><FieldLabel for="rc-to" help={t('help.pm.to')}>{t('pm.to')}</FieldLabel><input id="rc-to" class="input" type="date" bind:value={rcTo} /></div>
     </div>
-    <label class="checkbox small"><input id="rc-repair" type="checkbox" bind:checked={rcRepair} /> {t('pm.repair')}</label><HelpTip text={t('help.pm.repair')} for="rc-repair" />
+    <CheckField id="rc-repair" bind:checked={rcRepair} help={t('help.pm.repair')}>{t('pm.repair')}</CheckField>
     {#if rcResult}
       <p class="small no-margin">{t('pm.reconcileDone', { n: rcResult.checked, m: rcResult.mismatches.length })}{rcResult.repaired ? ` · ${t('pm.reconcileRepaired', { n: rcResult.repaired })}` : ''}</p>
       {#if rcResult.truncated}<p class="small warn-text no-margin">{t('pm.reconcileMore')}</p>{/if}

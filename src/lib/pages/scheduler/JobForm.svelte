@@ -5,6 +5,7 @@
    * schedule would recompute the next firing (and reject a one-shot that already fired).
    */
   import Dialog from '#lib/components/Dialog.svelte';
+  import CheckField from '#lib/components/CheckField.svelte';
   import HelpTip from '#lib/components/HelpTip.svelte';
   import FieldLabel from '#lib/components/FieldLabel.svelte';
   import { api } from '#lib/client/api.js';
@@ -152,7 +153,7 @@
       <div class="field"><FieldLabel for="jf-daf" help={t('help.sc.disableAfterFailures')}>{t('sc.disableAfterFailures')}</FieldLabel><input id="jf-daf" class="input" type="number" min="0" max="1000" bind:value={disableAfterFailures} placeholder={initial ? '' : t('wh.serverDefault')} /><span class="hint">{t('sc.zeroNever')}</span></div>
     </div>
     <div class="field"><FieldLabel for="jf-tags" help={t('help.sc.tags')}>{t('sl.tags')} <span class="faint">({t('sl.tagsHint')})</span></FieldLabel><input id="jf-tags" class="input" bind:value={tags} placeholder="reports, nightly" /></div>
-    {#if !initial}<label class="checkbox small"><input id="jf-enabled" type="checkbox" bind:checked={enabled} /> {t('sc.startEnabled')}</label><HelpTip text={t('help.sc.startEnabled')} for="jf-enabled" />{/if}
+    {#if !initial}<CheckField id="jf-enabled" bind:checked={enabled} help={t('help.sc.startEnabled')}>{t('sc.startEnabled')}</CheckField>{/if}
     <button type="submit" class="sr-only">ok</button>
   </form>
   {#snippet footer()}

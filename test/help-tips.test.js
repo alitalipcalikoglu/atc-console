@@ -82,3 +82,11 @@ test('help tips: every help key used in the source exists in English and Turkish
   assert.deepEqual(unused, [], 'help keys defined but never used');
   for (const k of en) assert.ok(HELP.en[k].trim() && HELP.tr[k].trim(), `${k} is empty`);
 });
+
+test('labelled checkboxes in pages use CheckField (the HelpTip sits on the checkbox line, never inside the label)', () => {
+  /** @type {string[]} */ const raw = [];
+  for (const file of svelteFiles(PAGES)) {
+    if (/<label[^>]*>[^<]*<input[^>]*type="checkbox"[^>]*\/>[^]*?<HelpTip/.test(markup(file).replace(/data-help-group/g, ''))) raw.push(file.slice(ROOT.length));
+  }
+  assert.deepEqual(raw, [], 'use CheckField instead of a hand-built checkbox row with a HelpTip');
+});

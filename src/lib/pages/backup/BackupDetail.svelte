@@ -1,6 +1,7 @@
 <script>
   /** One backup: file facts and checksum, download, verify, restore to a file or over the live database, delete. */
   import Page from '#lib/components/Page.svelte';
+  import CheckField from '#lib/components/CheckField.svelte';
   import HelpTip from '#lib/components/HelpTip.svelte';
   import FieldLabel from '#lib/components/FieldLabel.svelte';
   import Panel from '#lib/components/Panel.svelte';
@@ -174,11 +175,11 @@
     {#if mode === 'file'}
       <p class="small muted no-margin">{t('bk.toFileHint')}</p>
       <div class="field"><FieldLabel for="bk-target" help={t('help.bk.target')}>{t('bk.target')}</FieldLabel><input id="bk-target" class="input mono" bind:value={target} maxlength="128" aria-invalid={target && !targetOk ? 'true' : undefined} />{#if target && !targetOk}<span class="error">{t('bk.targetInvalid')}</span>{/if}</div>
-      <label class="checkbox small"><input id="bk-overwrite" type="checkbox" bind:checked={overwrite} /> {t('bk.overwrite')}</label><HelpTip text={t('help.bk.overwrite')} for="bk-overwrite" />
+      <CheckField id="bk-overwrite" bind:checked={overwrite} help={t('help.bk.overwrite')}>{t('bk.overwrite')}</CheckField>
     {:else}
       <p class="small danger-text no-margin">{t('bk.toLiveHint', { source: b?.source ?? '' })}</p>
       {#if ownerRunning}<Notice tone="warn" icon="alert">{t('bk.ownerRunning', { source: b?.source ?? '' })}</Notice>{/if}
-      <label class="checkbox small"><input id="bk-force" type="checkbox" bind:checked={force} /> {t('bk.force')}</label><HelpTip text={t('help.bk.force')} for="bk-force" />
+      <CheckField id="bk-force" bind:checked={force} help={t('help.bk.force')}>{t('bk.force')}</CheckField>
     {/if}
   </div>
   {#snippet footer()}

@@ -5,6 +5,7 @@
    * webhook and dedupe. State and body building live in `LinkSettings`; this renders them. The domain is
    * picked from the hosts the service itself reports in `/v1/info`; an empty choice is the main host.
    */
+  import CheckField from '#lib/components/CheckField.svelte';
   import HelpTip from '#lib/components/HelpTip.svelte';
   import FieldLabel from '#lib/components/FieldLabel.svelte';
   import Switch from '#lib/components/Switch.svelte';
@@ -29,7 +30,7 @@
 </div>
 <div class="field"><FieldLabel for="{p}-tags" help={t('help.sl.tags')}>{t('sl.tags')} <span class="faint">({t('sl.tagsHint')})</span></FieldLabel><input id="{p}-tags" class="input" bind:value={v.tags} placeholder="poster, 2026" /></div>
 <div class="field"><FieldLabel for="{p}-note" help={t('help.sl.note')}>{t('sl.note')} <span class="faint">({t('common.optional')})</span></FieldLabel><input id="{p}-note" class="input" bind:value={v.note} maxlength="500" /></div>
-<label class="row small" style="gap:10px;cursor:pointer"><input id="{p}-permanent" type="checkbox" bind:checked={v.permanent} /> <span>{t('sl.permanent')}<HelpTip text={t('help.sl.permanent')} for="{p}-permanent" /><br><span class="faint xs">{t('sl.permanentHint')}</span></span></label>
+<CheckField id="{p}-permanent" bind:checked={v.permanent} help={t('help.sl.permanent')} hint={t('sl.permanentHint')}>{t('sl.permanent')}</CheckField>
 
 <h3 class="subhead" style="margin:8px 0 0">{t('sl.utm')}</h3>
 <div class="field">

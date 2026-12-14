@@ -2,7 +2,7 @@
   import { FormValidation } from '#lib/client/validation.js';
   /** Create or edit a subscription. Editing sends only the fields that changed; the receiver credential is write-only and sent only when replaced or cleared. */
   import Dialog from '#lib/components/Dialog.svelte';
-  import HelpTip from '#lib/components/HelpTip.svelte';
+  import CheckField from '#lib/components/CheckField.svelte';
   import FieldLabel from '#lib/components/FieldLabel.svelte';
   import { WebhookFilter } from '#lib/client/webhook-filter.js';
   import { t } from '#lib/client/i18n.svelte.js';
@@ -87,7 +87,7 @@
       <div class="field"><FieldLabel for="sf-headers" help={t('help.wh.headers')}>{t('wh.headers')} <span class="faint">({t('common.optional')})</span></FieldLabel><textarea id="sf-headers" class="textarea mono" rows="4" bind:value={headers} placeholder="X-Tenant: shop-1" aria-invalid={parsedHeaders.error ? 'true' : undefined}></textarea>{#if parsedHeaders.error}<span class="error">{parsedHeaders.error}</span>{:else}<span class="hint">{t('wh.headersHint')}</span>{/if}</div>
     </div>
     <div class="subhead">{t('wh.policies')}</div>
-    <div class="field"><label class="row small" style="gap:6px"><input id="sf-retry-on" type="checkbox" bind:checked={retryOn} /> {t('wh.retryPolicy')}<HelpTip text={t('help.wh.retry')} for="sf-retry-on" /></label></div>
+    <div class="field"><CheckField id="sf-retry-on" bind:checked={retryOn} help={t('help.wh.retry')}>{t('wh.retryPolicy')}</CheckField></div>
     {#if retryOn}
       <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px">
         <div class="field"><FieldLabel for="sf-attempts" help={t('help.wh.maxAttempts')}>{t('wh.maxAttempts')}</FieldLabel><input id="sf-attempts" class="input" type="number" min="1" max="50" bind:value={maxAttempts} /></div>
@@ -123,7 +123,7 @@
         <div class="field"><FieldLabel for="sf-scope" help={t('help.wh.scope')}>{t('wh.scope')}</FieldLabel><input id="sf-scope" class="input mono" bind:value={scope} placeholder="webhooks:write" /></div>
       </div>
     {/if}
-    {#if !initial}<label class="checkbox small"><input id="sf-enabled" type="checkbox" bind:checked={enabled} /> {t('wh.startEnabled')}</label><HelpTip text={t('help.wh.startEnabled')} for="sf-enabled" />{/if}
+    {#if !initial}<CheckField id="sf-enabled" bind:checked={enabled} help={t('help.wh.startEnabled')}>{t('wh.startEnabled')}</CheckField>{/if}
     <button type="submit" class="sr-only">ok</button>
   </form>
   {#snippet footer()}

@@ -3,7 +3,7 @@
   /** Create a queue (name + settings) or edit an existing queue's settings. `queues` lists the names a dead-letter queue can be picked from. */
   import { untrack } from 'svelte';
   import FieldLabel from '#lib/components/FieldLabel.svelte';
-  import HelpTip from '#lib/components/HelpTip.svelte';
+  import CheckField from '#lib/components/CheckField.svelte';
   import Dialog from '#lib/components/Dialog.svelte';
   import { t } from '#lib/client/i18n.svelte.js';
   /** @type {{ open: boolean, initial?: any, busy?: boolean, queues?: string[], onsubmit: (name: string, body: Record<string, unknown>) => void, onclose: () => void }} */
@@ -64,7 +64,7 @@
       <div class="field"><FieldLabel for="qf-depth" help={t('help.qu.maxDepth')}>{t('qu.maxDepth')}</FieldLabel><input id="qf-depth" class="input" type="number" min="0" max="100000000" bind:value={maxDepth} /><span class="hint">{t('qu.maxDepthHint')}</span></div>
     </div>
     <div class="field"><FieldLabel for="qf-dlq" help={t('help.qu.deadLetterQueue')}>{t('qu.deadLetterQueue')}</FieldLabel><select id="qf-dlq" class="select mono" bind:value={deadLetterQueue}><option value="">{t('qu.dlqNone')}</option>{#each dlqOptions as n (n)}<option value={n}>{n}</option>{/each}</select><span class="hint">{t('qu.dlqHint')}</span></div>
-    <div class="field"><label class="row small" style="gap:6px"><input id="qf-push" type="checkbox" bind:checked={pushOn} /> {t('qu.push')}<HelpTip text={t('help.qu.push')} for="qf-push" /></label><span class="hint">{t('qu.pushHint')}</span></div>
+    <div class="field"><CheckField id="qf-push" bind:checked={pushOn} help={t('help.qu.push')}>{t('qu.push')}</CheckField><span class="hint">{t('qu.pushHint')}</span></div>
     {#if pushOn}
       <div class="field"><FieldLabel for="qf-push-url" help={t('help.qu.pushUrl')}>{t('qu.pushUrl')}</FieldLabel><input id="qf-push-url" class="input mono" bind:value={pushUrl} maxlength="2048" /></div>
       <div class="grid two-cols">
@@ -72,7 +72,7 @@
         <div class="field"><FieldLabel for="qf-push-conc" help={t('help.qu.pushConcurrency')}>{t('qu.pushConcurrency')}</FieldLabel><input id="qf-push-conc" class="input" type="number" min="1" max="32" bind:value={pushConcurrency} /></div>
         <div class="field"><FieldLabel for="qf-push-timeout" help={t('help.qu.pushTimeout')}>{t('qu.pushTimeout')}</FieldLabel><input id="qf-push-timeout" class="input" type="number" min="500" max="120000" step="500" bind:value={pushTimeoutMs} placeholder={t('wh.serverDefault')} /><span class="hint">{t('qu.pushTimeoutHint')}</span></div>
       </div>
-      <div class="field"><label class="row small" style="gap:6px"><input id="qf-push-retry" type="checkbox" bind:checked={pushRetryOn} /> {t('qu.pushRetry')}<HelpTip text={t('help.qu.pushRetry')} for="qf-push-retry" /></label><span class="hint">{t('qu.pushRetryHint')}</span></div>
+      <div class="field"><CheckField id="qf-push-retry" bind:checked={pushRetryOn} help={t('help.qu.pushRetry')}>{t('qu.pushRetry')}</CheckField><span class="hint">{t('qu.pushRetryHint')}</span></div>
       {#if pushRetryOn}
         <div class="grid two-cols">
           <div class="field"><FieldLabel for="qf-pr-att" help={t('help.qu.pushMaxAttempts')}>{t('qu.maxAttempts')}</FieldLabel><input id="qf-pr-att" class="input" type="number" min="1" max="100" bind:value={pushMaxAttempts} /></div>

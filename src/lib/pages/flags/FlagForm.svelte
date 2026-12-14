@@ -2,6 +2,7 @@
   import { FormValidation } from '#lib/client/validation.js';
   /** Create (key + kind + initial values + prerequisites) or edit (description, tags, prerequisites) dialog. */
   import Dialog from '#lib/components/Dialog.svelte';
+  import CheckField from '#lib/components/CheckField.svelte';
   import HelpTip from '#lib/components/HelpTip.svelte';
   import FieldLabel from '#lib/components/FieldLabel.svelte';
   import ValueInput from './ValueInput.svelte';
@@ -48,7 +49,7 @@
         <div class="field"><FieldLabel for="ff-on" help={t('help.fl.value')}>{t('fl.value')}</FieldLabel><ValueInput id="ff-on" {kind} {value} onchange={(v) => { value = v; }} /></div>
         <div class="field"><FieldLabel for="ff-off" help={t('help.fl.offValue')}>{t('fl.offValue')}</FieldLabel><ValueInput id="ff-off" {kind} value={offValue} onchange={(v) => { offValue = v; }} /></div>
       </div>
-      <label class="checkbox small"><input id="ff-enabled" type="checkbox" bind:checked={enabled} /> {t('fl.enableEverywhere')}</label><HelpTip text={t('help.fl.enableEverywhere')} for="ff-enabled" />
+      <CheckField id="ff-enabled" bind:checked={enabled} help={t('help.fl.enableEverywhere')}>{t('fl.enableEverywhere')}</CheckField>
     {/if}
     <div class="field"><FieldLabel for="ff-desc" help={t('help.fl.description')}>{t('fl.description')}</FieldLabel><input id="ff-desc" class="input" bind:value={description} maxlength="500" /></div>
     <div class="field"><FieldLabel for="ff-tags" help={t('help.fl.tags')}>{t('sl.tags')} <span class="faint">({t('sl.tagsHint')})</span></FieldLabel><input id="ff-tags" class="input" bind:value={tags} placeholder="checkout, q4" /></div>

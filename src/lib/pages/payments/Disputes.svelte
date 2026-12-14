@@ -2,7 +2,7 @@
   /** Payment disputes (chargebacks): deadlines, text evidence (save, then submit) and acceptance, each final step through Confirm. */
   import Page from '#lib/components/Page.svelte';
   import FieldLabel from '#lib/components/FieldLabel.svelte';
-  import HelpTip from '#lib/components/HelpTip.svelte';
+  import CheckField from '#lib/components/CheckField.svelte';
   import Panel from '#lib/components/Panel.svelte';
   import Icon from '#lib/components/Icon.svelte';
   import Empty from '#lib/components/Empty.svelte';
@@ -74,7 +74,7 @@
     <button class="btn icon" onclick={() => list.load()} aria-label={t('common.refresh')}><Icon name="refresh" size={16} /></button>
   {/snippet}
   <div class="row" style="margin-bottom:12px;flex-wrap:wrap;gap:8px">
-    <label class="row small" style="gap:6px"><input id="ds-open" type="checkbox" bind:checked={openOnly} /> {t('pm.dsOpenOnly')}</label><HelpTip text={t('help.pm.dsOpenOnly')} for="ds-open" />
+    <CheckField id="ds-open" bind:checked={openOnly} help={t('help.pm.dsOpenOnly')}>{t('pm.dsOpenOnly')}</CheckField>
     {#if payment}<span class="small muted">{t('pm.payment')}: <a class="mono" href="/atc-payments/{sid}/payments/{payment}">{payment}</a></span>{/if}
   </div>
   <Panel title={t('pm.disputes')} flush>
