@@ -98,7 +98,7 @@
           {#each items as s (s.key)}
             <tr>
               <td><code>{s.key}</code>{#if s.description}<div class="xs faint truncate" style="max-width:280px">{s.description}</div>{/if}</td>
-              <td class="hide-m small">{s.rules.length} {t('fl.rulesShort')}</td>
+              <td class="hide-m small">{t('fl.rulesCount', { n: s.rules.length })}</td>
               <td>{#if s.usedBy.length}<span class="row wrap" style="gap:4px">{#each s.usedBy as k (k)}<a class="badge plain" href="/atc-flags/{sid}/flags/{encodeURIComponent(k)}">{k}</a>{/each}</span>{:else}<span class="xs faint">{t('fl.notUsed')}</span>{/if}</td>
               <td class="hide-m small"><Time value={s.updatedAt} /></td>
               {#if session.isAdmin}<td style="text-align:right"><RowMenu items={[

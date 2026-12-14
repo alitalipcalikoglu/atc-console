@@ -13,6 +13,7 @@
   import CopyButton from '#lib/components/CopyButton.svelte';
   import RowMenu from '#lib/components/RowMenu.svelte';
   import StatusBadge from '#lib/components/StatusBadge.svelte';
+  import Notice from '#lib/components/Notice.svelte';
   import { api } from '#lib/client/api.js';
   import { Resource } from '#lib/client/resource.svelte.js';
   import { goto } from '$app/navigation';
@@ -54,9 +55,16 @@
   /** @type {'file'|'live'} */ let mode = $state('file');
   let target = $state('');
   let overwrite = $state(false);
+  /** Where the bytes come from: this service's own file, or the copy in atc-media. @type {'local'|'media'} */
+  let from = $state('local');
+  /** Live restores only: skip the running-owner check. */
+  let force = $state(false);
+  /** The service refused a live restore because the owning service answers (409 OWNER_RUNNING). */
+  let ownerRunning = $state(false);
   /** @type {'overwrite'|'live'|'delete'|null} */ let confirm = $state(null);
+  const hasMedia = $derived(b?.copy?.status === 'stored');
   const targetOk = $derived(/^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/.test(target));
-  function openRestore() { mode = 'file'; target = b ? `${b.source}-restored${b.format === 'tar.gz' ? '' : '.db'}` : ''; overwrite = false; restoreOpen = true; }
+  function openRestore() { mode = 'file'; target = b ? `${b.source}-restored${b.format === 'tar.gz' ? '' : '.db'}` : ''; overwrite = false; from = 'local'; force = false; ownerRunning = false; restoreOpen = true; }
   function submitRestore() {
     if (mode === 'live') { confirm = 'live'; return; }
     if (overwrite) { confirm = 'overwrite'; return; }
@@ -65,12 +73,28 @@
   async function restore() {
     busy = true;
     try {
-      const body = mode === 'live' ? { live: true, confirm: b.source } : { target, ...(overwrite ? { overwrite: true } : {}) };
+      const body = {
+        ...(mode === 'live' ? { live: true, confirm: b.source, ...(force ? { force: true } : {}) } : { target, ...(overwrite ? { overwrite: true } : {}) }),
+        ...(from === 'media' ? { from } : {}),
+      };
       const r = /** @type {any} */ (await api.post(`${base}/restore`, body));
       toasts.ok(r.live ? t('bk.restoredLive', { source: r.target }) : t('bk.restoredFile', { target: r.target }));
       restoreOpen = false; confirm = null;
       await res.load();
-    } catch (e) { toasts.error(e); confirm = null; } finally { busy = false; }
+    } catch (e) {
+      confirm = null;
+      if (/** @type {any} */ (e)?.code === 'OWNER_RUNNING') ownerRunning = true; else toasts.error(e);
+    } finally { busy = false; }
+  }
+
+  // ---- retry the copy to atc-media
+  async function retryCopy() {
+    busy = true;
+    try {
+      const r = /** @type {any} */ (await api.post(`${base}/copy`, {}));
+      if (r.backup?.copy?.status === 'stored') toasts.ok(t('bk.copyStored')); else toasts.error(new Error(t('bk.copyStillFailing', { error: r.backup?.copy?.lastError ?? '' })));
+      await res.load();
+    } catch (e) { toasts.error(e); } finally { busy = false; }
   }
   async function remove() {
     busy = true;
@@ -106,7 +130,7 @@
           <dt>{t('bk.started')}</dt><dd><Time value={b.startedAt} mode="absolute" /></dd>
           {#if b.durationMs !== null}<dt>{t('bk.duration')}</dt><dd>{fmt.ms(b.durationMs)}</dd>{/if}
           {#if b.file}<dt>{t('bk.file')}</dt><dd class="mono small truncate" title={b.file}>{b.file}</dd>{/if}
-          <dt>{t('bk.format')}</dt><dd>{b.format === 'tar.gz' ? t('bk.kindTree') : t('bk.kindSqlite')}{#if b.encrypted} · {t('bk.encrypted')}{/if}</dd>
+          <dt>{t('bk.format')}</dt><dd>{b.format === 'tar.gz' ? t('bk.kindTree') : t('bk.kindSqlite')}{#if b.encrypted}&nbsp;· {t('bk.encrypted')}{#if b.keyId}&nbsp;· {t('bk.keyId')} <code>{b.keyId}</code>{/if}{/if}</dd>
           {#if b.size !== null}<dt>{t('bk.size')}</dt><dd>{fmt.bytes(b.size)}{#if b.pages !== null}{` · ${t('bk.pages', { n: fmt.int(b.pages) })}`}{/if}</dd>{/if}
           {#if b.sha256}<dt>SHA-256</dt><dd class="row sha"><span class="mono small truncate" title={b.sha256}>{b.sha256}</span><CopyButton text={b.sha256} /></dd>{/if}
           {#if b.verified !== null}<dt>{t('bk.verified')}</dt><dd><span class="row wrap tight"><StatusBadge status={b.verified ? 'ok' : 'failed'} label={b.verified ? t('bk.intact') : t('bk.damaged')} /><span class="small"><Time value={b.verifiedAt} /></span></span></dd>{/if}
@@ -115,12 +139,32 @@
           {#if b.media}<dt>{t('bk.media')}</dt><dd class="small">{#if b.media.fileId}<code>{b.media.fileId}</code>{:else}<span class="danger-text">{b.media.error}</span>{/if}</dd>{/if}
         </dl>
       </Panel>
+
+      {#if b.copy}
+        <Panel title={t('bk.mediaCopy')}>
+          {#snippet aside()}
+            <StatusBadge status={b.copy.status} />
+            {#if session.isAdmin && usable && b.copy.status !== 'stored'}<button class="btn sm" onclick={retryCopy} disabled={busy} aria-label={t('bk.retryCopy')} title={t('bk.retryCopy')}><Icon name="refresh" size={14} /><span class="hide-m"> {t('bk.retryCopy')}</span></button>{/if}
+          {/snippet}
+          {#if b.copy.lastError}<p class="small danger-text no-margin desc-line">{b.copy.lastError}</p>{/if}
+          <dl class="kv">
+            <dt>{t('bk.copyAttempts')}</dt><dd>{fmt.int(b.copy.attempts)}</dd>
+            {#if b.copy.mediaId}<dt>{t('bk.copyMediaId')}</dt><dd><code>{b.copy.mediaId}</code></dd>{/if}
+            {#if b.copy.nextAttemptAt && b.copy.status === 'pending'}<dt>{t('bk.copyNext')}</dt><dd><Time value={b.copy.nextAttemptAt} /></dd>{/if}
+          </dl>
+        </Panel>
+      {/if}
     </div>
   {/if}
 </Page>
 
 <Dialog help={t('help.dialog.bkRestore')} open={restoreOpen} title={t('bk.restore')} onclose={() => { restoreOpen = false; }}>
   <div class="stack">
+    {#if hasMedia}
+      <div class="field"><span class="small label-text">{t('bk.from')}<HelpTip text={t('help.bk.from')} /></span>
+        <div class="seg"><button aria-pressed={from === 'local'} onclick={() => { from = 'local'; }}>{t('bk.fromLocal')}</button><button aria-pressed={from === 'media'} onclick={() => { from = 'media'; }}>{t('bk.fromMedia')}</button></div>
+      </div>
+    {/if}
     {#if b?.format !== 'tar.gz'}
       <div class="seg">
         <button aria-pressed={mode === 'file'} onclick={() => { mode = 'file'; }}>{t('bk.toFile')}</button>
@@ -133,6 +177,8 @@
       <label class="checkbox small"><input id="bk-overwrite" type="checkbox" bind:checked={overwrite} /> {t('bk.overwrite')}</label><HelpTip text={t('help.bk.overwrite')} for="bk-overwrite" />
     {:else}
       <p class="small danger-text no-margin">{t('bk.toLiveHint', { source: b?.source ?? '' })}</p>
+      {#if ownerRunning}<Notice tone="warn" icon="alert">{t('bk.ownerRunning', { source: b?.source ?? '' })}</Notice>{/if}
+      <label class="checkbox small"><input id="bk-force" type="checkbox" bind:checked={force} /> {t('bk.force')}</label><HelpTip text={t('help.bk.force')} for="bk-force" />
     {/if}
   </div>
   {#snippet footer()}
@@ -142,7 +188,7 @@
 </Dialog>
 
 <Confirm open={confirm === 'overwrite'} title={t('bk.overwriteTitle')} message={t('bk.overwriteDesc', { target })} danger confirmLabel={t('bk.restore')} {busy} onconfirm={restore} oncancel={() => { confirm = null; }} />
-<Confirm open={confirm === 'live'} title={t('bk.liveTitle')} message={t('bk.liveDesc', { source: b?.source ?? '' })} danger typeWord={b?.source} confirmLabel={t('bk.restore')} {busy} onconfirm={restore} oncancel={() => { confirm = null; }} />
+<Confirm open={confirm === 'live'} title={force ? t('bk.forceTitle') : t('bk.liveTitle')} message={force ? t('bk.forceDesc', { source: b?.source ?? '' }) : t('bk.liveDesc', { source: b?.source ?? '' })} danger typeWord={b?.source} confirmLabel={t('bk.restore')} {busy} onconfirm={restore} oncancel={() => { confirm = null; }} />
 <Confirm open={confirm === 'delete'} title={t('bk.deleteTitle')} message={t('bk.deleteDesc')} danger typeWord={b?.source} confirmLabel={t('common.delete')} {busy} onconfirm={remove} oncancel={() => { confirm = null; }} />
 
 <style>
@@ -150,4 +196,5 @@
   .no-margin { margin: 0; }
   .desc-line { margin-bottom: 10px; }
   .sha { min-width: 0; gap: 6px; }
+  .label-text { color: var(--text-2); font-weight: 550; display: inline-flex; align-items: center; gap: 2px; }
 </style>

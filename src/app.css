@@ -213,8 +213,9 @@ mark { background: color-mix(in srgb, var(--accent) 22%, transparent); color: in
 
 /* Preformatted result block (JSON values, response bodies) inside cards and definition lists. */
 .result { margin: 0; padding: 8px 10px; background: var(--surface-2); border-radius: var(--radius-sm); font-family: var(--mono); font-size: .8rem; white-space: pre-wrap; word-break: break-word; max-height: 240px; overflow: auto; }
-.kv { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; font-size: .9rem; }
-.kv dt { color: var(--text-3); } .kv dd { margin: 0; min-width: 0; word-break: break-word; }
+/* The label column is as wide as its longest label up to 45%; a longer label wraps instead of squeezing the value column. */
+.kv { display: grid; grid-template-columns: fit-content(45%) minmax(0, 1fr); gap: 6px 16px; font-size: .9rem; }
+.kv dt { color: var(--text-3); overflow-wrap: anywhere; } .kv dd { margin: 0; min-width: 0; word-break: break-word; }
 .dropzone { border: 2px dashed var(--border-strong); border-radius: var(--radius); padding: 28px; text-align: center; color: var(--text-2); transition: border-color .12s, background .12s; }
 .dropzone.active { border-color: var(--accent); background: var(--accent-soft); }
 .thumb { width: 100%; aspect-ratio: 1; object-fit: cover; background: var(--surface-2); border-radius: var(--radius-sm); display: block; }

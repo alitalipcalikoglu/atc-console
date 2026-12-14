@@ -43,6 +43,8 @@
   const count = (/** @type {string} */ s) => items.filter((m) => m.state === s).length;
   const names = $derived(new Map(items.map((m) => [m.id, m.name])));
   const svc = $derived(services.get(sid));
+  /** The public RSS feed: under the public address's /status route when there is one, else the service itself. */
+  const feedHref = $derived(svc ? (svc.publicUrl ? `${svc.publicUrl}/status/feed.xml` : `${svc.url}/feed.xml`) : null);
   /** @param {number|null} v */
   const pct = (v) => (v === null ? '–' : `${v.toFixed(v === 100 ? 0 : 2)}%`);
   /** @type {string|null} */ let pingPath = $state(null);
@@ -72,6 +74,7 @@
 <Page help={t('help.page.status')} docs={sid} title={svc?.label ?? t('stx.title')} desc={t('stx.desc')}>
   {#snippet actions()}
     <AutoRefresh {sid} />
+    {#if feedHref}<a class="btn" href={feedHref} target="_blank" rel="noopener noreferrer" aria-label={t('stx.rss')} title={t('stx.rss')}><Icon name="rss" size={16} /><span class="hide-m"> {t('stx.rss')}</span></a>{/if}
     <a class="btn" href="/atc-status/{sid}/maintenance" aria-label={t('stx.maintenance')} title={t('stx.maintenance')}><Icon name="settings" size={16} /><span class="hide-m"> {t('stx.maintenance')}</span></a>
     {#if session.isAdmin}<button class="btn primary" onclick={() => { createOpen = true; }} aria-label={t('stx.create')} title={t('stx.create')}><Icon name="plus" size={16} /><span class="hide-m"> {t('stx.create')}</span></button>{/if}
     <button class="btn icon" onclick={refreshNow} disabled={service.inFlight} aria-label={t('common.refresh')}><Icon name="refresh" size={16} /></button>
@@ -97,7 +100,7 @@
             {#each alerts as a (a.id)}
               <tr>
                 <td><StatusBadge status={a.severity} label={t(`stx.sev.${a.severity}`)} /></td>
-                <td><span class="truncate cause">{a.title}</span><div class="xs faint mono truncate cause" title={a.message}>{a.message}{#if a.count > 1} · {t('stx.alertTimes', { n: fmt.int(a.count) })}{/if}</div></td>
+                <td><span class="truncate cause">{a.title}</span><div class="xs faint mono truncate cause" title={a.message}>{a.message}{#if a.count > 1}&nbsp;· {t('stx.alertTimes', { n: fmt.int(a.count) })}{/if}</div></td>
                 <td class="hide-m small nowrap"><Time value={a.lastAt} /></td>
                 {#if session.isAdmin}<td class="actions"><button class="btn sm" onclick={() => { ackTarget = a; }} aria-label={t('stx.alertAck')} title={t('stx.alertAck')}><Icon name="check" size={14} /><span class="hide-m"> {t('stx.alertAck')}</span></button></td>{/if}
               </tr>
@@ -135,7 +138,7 @@
             {#each items as m (m.id)}
               <LinkRow href={`/atc-status/${sid}/monitors/${m.id}`}>
                 {#snippet primary()}<span class="row wrap tight">{m.name}{#if m.public}<StatusBadge status="public" label={t('stx.public')} />{/if}</span><div class="xs faint mono truncate url">{m.kind === 'heartbeat' ? t('stx.k.heartbeat') : m.kind === 'http' ? m.url : `${t(`stx.k.${m.kind}`)} · ${m.url}`}</div>{/snippet}
-                <td><StatusBadge status={m.state} label={t(`stx.s.${m.state}`)} /></td>
+                <td><StatusBadge status={m.state} label={t(`stx.s.${m.state}`)} />{#if m.warning}<div class="xs faint">{#if m.certExpiresAt}{t('stx.certExpires')} <Time value={m.certExpiresAt} mode="absolute" />{:else}{m.warning}{/if}</div>{/if}</td>
                 <td class="hide-m small">{pct(m.uptime24h)}</td>
                 <td class="hide-m small">{m.lastCheck?.ok ? `${fmt.int(m.lastCheck.latencyMs)} ms` : '–'}</td>
                 <td class="hide-m small nowrap">{#if m.lastCheck}<Time value={m.lastCheck.at} />{:else}–{/if}</td>

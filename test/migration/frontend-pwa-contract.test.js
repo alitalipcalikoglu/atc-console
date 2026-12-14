@@ -31,13 +31,13 @@ before(async () => {
 });
 after(async () => consoleApp.close());
 
-test('final frontend gate: filesystem pages own exactly the frozen 62 browser patterns', () => {
+test('final frontend gate: filesystem pages own exactly the frozen 63 browser patterns', () => {
   const actual = svelteKitPagePatterns();
-  assert.equal(actual.length, 62);
+  assert.equal(actual.length, 63);
   assert.deepEqual(actual.sort(), [...expectedRoutes].sort());
 });
 
-test('all 62 representative routes load directly through adapter-node', async () => {
+test('all 63 representative routes load directly through adapter-node', async () => {
   for (const pattern of expectedRoutes) {
     const response = await fetch(`${consoleApp.origin}${materialize(pattern)}`, { headers: pattern === '/login' ? {} : { cookie }, redirect: 'manual' });
     assert.equal(response.status, 200, pattern);

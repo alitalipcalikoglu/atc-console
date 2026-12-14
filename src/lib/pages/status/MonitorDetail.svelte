@@ -13,6 +13,7 @@
   import LoadMore from '#lib/components/LoadMore.svelte';
   import RowMenu from '#lib/components/RowMenu.svelte';
   import StatusBadge from '#lib/components/StatusBadge.svelte';
+  import Notice from '#lib/components/Notice.svelte';
   import MonitorForm from './MonitorForm.svelte';
   import PingToken from './PingToken.svelte';
   import Dialog from '#lib/components/Dialog.svelte';
@@ -67,6 +68,20 @@
     busy = true;
     try { await api.post(`${svcBase}/incidents/${updating}/updates`, { status: updStatus, message: updMessage.trim() }); toasts.ok(t('stx.updPosted')); updating = null; await loadIncidents(null); } catch (e) { toasts.error(e); } finally { busy = false; }
   }
+  // Post-mortem: plain public text, shown on the status page and in the feed once the incident is resolved, so saving asks first.
+  /** @type {any|null} */ let writing = $state(null);
+  let postmortem = $state('');
+  let confirmPostmortem = $state(false);
+  /** @param {any} i */
+  function openPostmortem(i) { writing = i; postmortem = i.postmortem ?? ''; }
+  async function savePostmortem() {
+    if (!writing) return;
+    busy = true;
+    try {
+      await api.patch(`${svcBase}/incidents/${encodeURIComponent(writing.id)}`, { postmortem: postmortem.trim() ? postmortem : null });
+      toasts.ok(t(postmortem.trim() ? 'stx.pmSaved' : 'stx.pmCleared')); confirmPostmortem = false; writing = null; await loadIncidents(null);
+    } catch (e) { toasts.error(e); confirmPostmortem = false; } finally { busy = false; }
+  }
   let editOpen = $state(false);
   let confirmDelete = $state(false);
   let confirmRotate = $state(false);
@@ -117,10 +132,11 @@
     <div class="stack">
       <div class="grid stat-row">
         <Stat label={t('stx.state')} value={t(`stx.s.${m.state}`)} tone={m.state === 'down' ? 'danger' : m.state === 'degraded' ? 'warn' : ''} sub={d.openIncident ? `${t('stx.downSince')} ${fmt.relative(d.openIncident.openedAt)}` : m.lastCheck ? `${m.lastCheck.status ?? '–'} · ${m.lastCheck.ok ? `${fmt.int(m.lastCheck.latencyMs)} ms` : t('stx.failedShort')}` : undefined} />
-        <Stat label={t('stx.uptime24h')} value={pct(d.uptime['24h'].uptime)} sub={d.uptime['24h'].avgMs === null ? undefined : t('stx.avg', { ms: fmt.int(d.uptime['24h'].avgMs) })} />
-        <Stat label={t('stx.uptime7d')} value={pct(d.uptime['7d'].uptime)} />
-        <Stat label={t('stx.uptime30d')} value={pct(d.uptime['30d'].uptime)} />
+        <Stat label={t('stx.uptime24h')} value={pct(d.uptime['24h'].uptime)} sub={[d.uptime['24h'].avgMs === null ? null : t('stx.avg', { ms: fmt.int(d.uptime['24h'].avgMs) }), t('stx.uptimeNote')].filter(Boolean).join(' · ')} />
+        <Stat label={t('stx.uptime7d')} value={pct(d.uptime['7d'].uptime)} sub={t('stx.uptimeNote')} />
+        <Stat label={t('stx.uptime30d')} value={pct(d.uptime['30d'].uptime)} sub={d.uptime['30d'].basis === 'incidents' ? `${t('stx.uptimeNote')} · ${t('stx.basisIncidents')}` : t('stx.uptimeNote')} />
       </div>
+      {#if m.warning}<Notice tone="warn" icon="alert">{m.warning}{#if m.certExpiresAt}&nbsp;· {t('stx.certExpires')} <Time value={m.certExpiresAt} mode="absolute" />{/if}</Notice>{/if}
       <Panel title={t('stx.settings')}>
         {#snippet aside()}<span class="row wrap tight">{#if m.public}<StatusBadge status="public" label={t('stx.public')} />{/if}{#if m.origin === 'env'}<StatusBadge status="default" label={t('stx.seeded')} />{/if}</span>{/snippet}
         {#if m.description}<p class="no-margin desc-line">{m.description}</p>{/if}
@@ -136,9 +152,11 @@
           {/if}
           {#if m.kind === 'http'}<dt>{t('stx.expect')}</dt><dd class="mono small">{m.expectStatus.join(', ')}</dd>{/if}
           {#if m.expectText}<dt>{t('stx.expectText')}</dt><dd class="mono small">{m.expectText}</dd>{/if}
-          {#if m.kind === 'tls'}<dt>{t('stx.warnDays')}</dt><dd>{m.warnDays}</dd>{/if}
+          {#if m.kind === 'tls'}<dt>{t('stx.warnDays')}</dt><dd>{m.warnDays ?? t('stx.warnDefault')}</dd>{/if}
+          {#if m.kind === 'tls' && m.certExpiresAt}<dt>{t('stx.certExpires')}</dt><dd><span class="row wrap tight"><Time value={m.certExpiresAt} mode="absolute" />{#if m.warning}<StatusBadge status="warning" label={t('stx.certWarning')} />{/if}</span></dd>{/if}
           {#if m.kind === 'dns'}<dt>{t('stx.dnsType')}</dt><dd class="mono">{m.dnsType}</dd>{/if}
           <dt>{t('stx.threshold')}</dt><dd>{m.failThreshold}</dd>
+          <dt>{t('stx.routeTitle')}</dt><dd class="small">{#if m.alerts}{m.alerts.emails.length ? m.alerts.emails.join(', ') : t('stx.routeGlobalEmails')} · {t(`stx.routeSev.${m.alerts.severity}`)} · <StatusBadge status={m.alerts.webhookSet ? 'on' : 'off'} label={m.alerts.webhookSet ? t('stx.routeWebhookOn') : t('stx.routeWebhookOff')} />{:else}<span class="muted">{t('stx.routeGlobal')}</span>{/if}</dd>
           <dt>{t('stx.nextCheck')}</dt><dd>{#if m.nextCheckAt}<Time value={m.nextCheckAt} />{:else}–{/if}</dd>
           <dt>{t('stx.createdBy')}</dt><dd class="mono small">{m.createdBy}</dd>
         </dl>
@@ -170,7 +188,7 @@
         {#if !incidents.length}<Empty icon="check" title={t('stx.noIncidents')} />
         {:else}
           <div class="table-wrap"><table class="table">
-            <thead><tr><th>{t('stx.opened')}</th><th>{t('stx.state')}</th><th>{t('stx.duration')}</th><th class="hide-m">{t('stx.cause')}</th><th></th></tr></thead>
+            <thead><tr><th>{t('stx.opened')}</th><th>{t('stx.state')}</th><th>{t('stx.duration')}</th><th class="hide-m">{t('stx.cause')}</th><th class="hide-m">{t('stx.pm')}</th><th></th></tr></thead>
             <tbody>
               {#each incidents as i (i.id)}
                 <tr>
@@ -178,7 +196,11 @@
                   <td><StatusBadge status={i.state} label={t(`stx.i.${i.state}`)} />{#if i.notifyError}<div class="xs danger-text truncate err" title={i.notifyError}>{i.notifyError}</div>{/if}</td>
                   <td class="small">{fmt.duration(i.durationSec)}</td>
                   <td class="hide-m small"><span class="truncate err" title={i.cause}>{i.cause}</span></td>
-                  <td>{#if session.isAdmin && i.state === 'open'}<button class="btn sm" disabled={busy} onclick={() => { updating = i.id; updStatus = 'investigating'; updMessage = ''; }}>{t('stx.updPost')}</button>{/if}</td>
+                  <td class="hide-m">{#if i.postmortem}<StatusBadge status={i.state === 'closed' ? 'published' : 'draft'} label={i.state === 'closed' ? t('stx.pmPublished') : t('stx.pmWaiting')} />{:else}<span class="faint">–</span>{/if}</td>
+                  <td class="actions">{#if session.isAdmin}<RowMenu label={t('common.actions')} items={[
+                    ...(i.state === 'open' ? [{ label: t('stx.updPost'), icon: 'plus', run: () => { updating = i.id; updStatus = 'investigating'; updMessage = ''; } }] : []),
+                    { label: i.postmortem ? t('stx.pmEdit') : t('stx.pmWrite'), icon: 'file', run: () => openPostmortem(i) },
+                  ]} />{/if}</td>
                 </tr>
               {/each}
             </tbody>
@@ -197,6 +219,14 @@
   </div>
   {#snippet footer()}<button class="btn" onclick={() => { updating = null; }} disabled={busy}>{t('common.cancel')}</button><button class="btn primary" onclick={postUpdate} disabled={busy || !updMessage.trim()}>{t('stx.updPost')}</button>{/snippet}
 </Dialog>
+<Dialog help={t('help.dialog.statusPostmortem')} open={writing !== null} title={t('stx.pm')} onclose={() => { writing = null; }} wide>
+  <div class="stack">
+    <p class="small muted no-margin">{t('stx.pmDesc')}</p>
+    <div class="field"><FieldLabel for="pm-text" help={t('help.stx.pmText')}>{t('stx.pmText')}</FieldLabel><textarea id="pm-text" class="input" rows="12" maxlength="20000" bind:value={postmortem}></textarea><span class="hint">{t('stx.pmCount', { n: fmt.int(postmortem.length), max: fmt.int(20000) })}</span></div>
+  </div>
+  {#snippet footer()}<button class="btn" onclick={() => { writing = null; }} disabled={busy}>{t('common.cancel')}</button><button class="btn primary" onclick={() => { confirmPostmortem = true; }} disabled={busy || postmortem === (writing?.postmortem ?? '')}>{postmortem.trim() ? t('stx.pmPublish') : t('stx.pmClear')}</button>{/snippet}
+</Dialog>
+<Confirm open={confirmPostmortem} title={postmortem.trim() ? t('stx.pmPublish') : t('stx.pmClear')} message={postmortem.trim() ? t('stx.pmPublishDesc') : t('stx.pmClearDesc')} confirmLabel={postmortem.trim() ? t('stx.pmPublish') : t('stx.pmClear')} danger={!postmortem.trim()} {busy} onconfirm={savePostmortem} oncancel={() => { confirmPostmortem = false; }} />
 <PingToken path={pingPath} onclose={() => { pingPath = null; }} />
 <Confirm open={confirmRotate} title={t('stx.rotateTitle')} message={t('stx.rotateDesc')} danger confirmLabel={t('stx.rotate')} {busy} onconfirm={rotate} oncancel={() => { confirmRotate = false; }} />
 <MonitorForm open={editOpen} initial={m} {busy} onsubmit={save} onclose={() => { editOpen = false; }} />
@@ -208,4 +238,5 @@
   .no-margin { margin: 0; }
   .desc-line { margin-bottom: 10px; }
   .err { display: block; max-width: 280px; }
+  .actions { text-align: right; width: 1%; white-space: nowrap; }
 </style>

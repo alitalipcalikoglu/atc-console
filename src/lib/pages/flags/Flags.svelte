@@ -85,7 +85,7 @@
   }
   const svc = $derived(services.get(sid));
   /** @param {any} f @param {string} env */
-  const summary = (f, env) => { const s = f.environments?.[env]; if (!s) return ''; const parts = []; if (s.rules?.length) parts.push(`${s.rules.length} ${t('fl.rulesShort')}`); if (s.percentage < 100) parts.push(`${s.percentage}%`); return parts.join(' · '); };
+  const summary = (f, env) => { const s = f.environments?.[env]; if (!s) return ''; const parts = []; if (s.rules?.length) parts.push(t('fl.rulesCount', { n: s.rules.length })); if (s.percentage < 100) parts.push(`${s.percentage}%`); return parts.join(' · '); };
 </script>
 
 <Page help={t('help.page.flags')} docs={sid} title={svc?.label ?? t('fl.title')} desc={t('fl.desc')}>

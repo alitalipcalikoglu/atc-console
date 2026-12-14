@@ -60,5 +60,6 @@
   "/atc-payments/:sid/customers/:id",
   "/atc-payments/:sid/payouts",
   "/atc-content/:sid/reviews",
-  "/atc-export/:sid/schedules"
+  "/atc-export/:sid/schedules",
+  "/atc-audit/:sid/retention"
 ]

@@ -5,6 +5,7 @@
   import HelpTip from '#lib/components/HelpTip.svelte';
   import FieldLabel from '#lib/components/FieldLabel.svelte';
   import Dialog from '#lib/components/Dialog.svelte';
+  import StatusBadge from '#lib/components/StatusBadge.svelte';
   import { t } from '#lib/client/i18n.svelte.js';
   /** @type {{ open: boolean, initial?: any, busy?: boolean, onsubmit: (id: string, body: Record<string, unknown>) => void, onclose: () => void }} */
   let { open, initial = null, busy = false, onsubmit, onclose } = $props();
@@ -25,6 +26,12 @@
   let graceSec = $state(60);
   let failThreshold = $state(2);
   let isPublic = $state(false);
+  // Own alert routing. The webhook URL may carry a token, so it is write-only: the form knows only whether one is set.
+  let routeOn = $state(false);
+  let emails = $state('');
+  /** @type {'all'|'down_only'} */ let severity = $state('all');
+  let webhookUrl = $state('');
+  let removeWebhook = $state(false);
   $effect(() => {
     if (!open) return;
     untrack(() => {
@@ -33,6 +40,7 @@
       method = initial?.method ?? 'GET'; intervalSec = initial?.intervalSec ?? 60; timeoutMs = initial?.timeoutMs ?? 5000;
       expect = (initial?.expectStatus ?? [200]).join(', '); expectText = initial?.expectText ?? ''; warnDays = initial?.warnDays ?? 14; graceSec = initial?.graceSec ?? 60;
       failThreshold = initial?.failThreshold ?? 2; isPublic = initial?.public ?? false; dnsType = initial?.dnsType ?? 'A';
+      routeOn = Boolean(initial?.alerts); emails = (initial?.alerts?.emails ?? []).join(', '); severity = initial?.alerts?.severity ?? 'all'; webhookUrl = ''; removeWebhook = false;
     });
   });
   const seeded = $derived(initial?.origin === 'env');
@@ -41,7 +49,11 @@
   const statusesOk = $derived(kind !== 'http' || (statuses.length > 0 && statuses.length <= 20 && statuses.every((n) => Number.isInteger(n) && n >= 100 && n <= 599)));
   const urlOk = $derived(heartbeat || (kind === 'dns' ? /^[A-Za-z0-9]([A-Za-z0-9-]{0,62}\.)*[A-Za-z0-9-]{1,63}\.?$/.test(url.trim()) : /^https?:\/\/[^\s/]+/.test(url.trim())));
   const textOk = $derived(!expectText || method === 'GET');
-  const valid = $derived((initial || /^[a-z0-9][a-z0-9-]{0,63}$/.test(id.trim())) && (seeded || urlOk) && statusesOk && textOk && intervalSec >= 10 && (heartbeat || (timeoutMs >= 500 && timeoutMs <= intervalSec * 1000)) && failThreshold >= 1);
+  const webhookSet = $derived(Boolean(initial?.alerts?.webhookSet));
+  const emailList = $derived(emails.split(/[\s,;]+/).filter(Boolean));
+  const emailsOk = $derived(!routeOn || (emailList.length <= 10 && emailList.every((e) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e) && e.length <= 254)));
+  const webhookOk = $derived(!routeOn || !webhookUrl.trim() || /^https?:\/\/[^\s/]+/.test(webhookUrl.trim()));
+  const valid = $derived((initial || /^[a-z0-9][a-z0-9-]{0,63}$/.test(id.trim())) && (seeded || urlOk) && statusesOk && textOk && emailsOk && webhookOk && intervalSec >= 10 && (heartbeat || (timeoutMs >= 500 && timeoutMs <= intervalSec * 1000)) && failThreshold >= 1);
   function submit() {
     /** @type {Record<string, unknown>} */
     const body = { name: name.trim() || (initial ? initial.name : id.trim()), description: description.trim(), intervalSec: Number(intervalSec), failThreshold: Number(failThreshold), public: isPublic };
@@ -54,6 +66,14 @@
       if (kind === 'dns') body.dnsType = dnsType;
       if (!seeded) body.url = url.trim();
     }
+    if (routeOn) {
+      /** @type {Record<string, unknown>} */
+      const alerts = { emails: emailList, severity };
+      if (webhookUrl.trim()) alerts.webhookUrl = webhookUrl.trim();
+      else if (webhookSet && removeWebhook) alerts.webhookUrl = null;
+      else if (webhookSet) alerts.keepWebhook = true;
+      body.alerts = alerts;
+    } else if (initial?.alerts) body.alerts = null;
     onsubmit(initial ? initial.id : id.trim(), body);
   }
 </script>
@@ -86,6 +106,18 @@
       <div class="field"><FieldLabel for="mf-text" help={t('help.st.expectText')}>{t('stx.expectText')}</FieldLabel><input id="mf-text" class="input" bind:value={expectText} maxlength="200" aria-invalid={!textOk ? 'true' : undefined} /><span class="hint">{t('stx.expectTextHint')}</span></div>
     {/if}
     <label class="checkbox small"><input id="mf-public" type="checkbox" bind:checked={isPublic} /> {t('stx.publicHint')}</label><HelpTip text={t('help.st.public')} for="mf-public" />
+    <label class="checkbox small"><input id="mf-route" type="checkbox" bind:checked={routeOn} /> {t('stx.routeOwn')}</label><HelpTip text={t('help.st.route')} for="mf-route" />
+    {#if routeOn}
+      <div class="stack route">
+        <div class="field"><FieldLabel for="mf-emails" help={t('help.st.routeEmails')}>{t('stx.routeEmails')}</FieldLabel><input id="mf-emails" class="input mono" bind:value={emails} placeholder="ops@example.com, oncall@example.com" aria-invalid={emailsOk ? undefined : 'true'} /><span class="hint">{emailsOk ? t('stx.routeEmailsHint') : t('stx.routeEmailsInvalid')}</span></div>
+        <div class="field"><FieldLabel for="mf-sev" help={t('help.st.routeSeverity')}>{t('stx.routeSeverity')}</FieldLabel><select id="mf-sev" class="select" bind:value={severity}><option value="all">{t('stx.routeSev.all')}</option><option value="down_only">{t('stx.routeSev.down_only')}</option></select></div>
+        <div class="field"><FieldLabel for="mf-hook" help={t('help.st.routeWebhook')}>{t('stx.routeWebhook')}</FieldLabel>
+          <input id="mf-hook" class="input mono" type="password" autocomplete="off" bind:value={webhookUrl} placeholder={webhookSet ? t('stx.routeWebhookKeep') : 'https://hooks.example.com/status'} aria-invalid={webhookOk ? undefined : 'true'} />
+          <span class="hint row wrap tight"><StatusBadge status={webhookSet ? 'on' : 'off'} label={webhookSet ? t('stx.secretSet') : t('stx.secretNotSet')} /> {t('stx.routeWebhookHint')}</span>
+        </div>
+        {#if webhookSet}<label class="checkbox small"><input id="mf-hook-rm" type="checkbox" bind:checked={removeWebhook} disabled={Boolean(webhookUrl.trim())} /> {t('stx.routeWebhookRemove')}</label><HelpTip text={t('help.st.routeWebhookRemove')} for="mf-hook-rm" />{/if}
+      </div>
+    {/if}
     <button type="submit" class="sr-only">ok</button>
   </form>
   {#snippet footer()}
@@ -95,6 +127,8 @@
 </Dialog>
 
 <style>
+  .route { padding: 12px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface-2); }
+  .tight { gap: 6px; }
   .two-cols { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
   .three-cols { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; }
 </style>

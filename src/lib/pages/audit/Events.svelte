@@ -25,6 +25,8 @@
   import { services } from '#lib/client/services.svelte.js';
   import { Fmt } from '#lib/client/format.js';
   import { FilterTimer } from '#lib/client/filter-timer.js';
+  import { AuditExport } from '#lib/client/audit-export.js';
+  import CopyButton from '#lib/components/CopyButton.svelte';
   import { t, i18n } from '#lib/client/i18n.svelte.js';
   import { toasts } from '#lib/client/toast.svelte.js';
   /** @type {{ sid: string }} */
@@ -36,18 +38,20 @@
   const HOURS = 24;
   const OUTCOMES = ['', 'success', 'failure', 'denied'];
   /** Filter names as the audit service understands them; every one is also a URL query parameter. */
-  const KEYS = /** @type {const} */ (['actionPrefix', 'outcome', 'source', 'actorType', 'actorId', 'targetType', 'targetId', 'requestId', 'ip', 'from', 'to']);
+  const KEYS = /** @type {const} */ (['actionPrefix', 'outcome', 'source', 'actorType', 'actorId', 'targetType', 'targetId', 'requestId', 'ip', 'from', 'to', 'receivedFrom', 'receivedTo', 'order']);
   /** @type {Record<string, string>} */
   let f = $state(Object.fromEntries(KEYS.map((k) => [k, route.url.searchParams.get(k) ?? ''])));
   let showFilters = $state(KEYS.some((k) => k !== 'actionPrefix' && k !== 'outcome' && f[k]));
-  const active = $derived(KEYS.filter((k) => f[k]).length);
+  /** Filters that narrow the result; the sort order does not. */
+  const active = $derived(KEYS.filter((k) => f[k] && k !== 'order').length);
+  const TIMES = ['from', 'to', 'receivedFrom', 'receivedTo'];
   /** Query string for the service call; datetime-local values become ISO. @param {string} [cursor] */
   function qs(cursor) {
     const p = new URLSearchParams();
     for (const k of KEYS) {
       const v = f[k].trim();
       if (!v) continue;
-      p.set(k, k === 'from' || k === 'to' ? new Date(v).toISOString() : v);
+      p.set(k, TIMES.includes(k) ? new Date(v).toISOString() : v);
     }
     p.set('limit', '50');
     if (cursor) p.set('cursor', cursor);
@@ -88,10 +92,25 @@
     } catch (e) { toasts.error(e); } finally { verifying = false; }
   }
 
-  // Export: plain download link through the console (cookie auth), format chosen in a dialog.
+  // Export: the dialog fetches one page through the console and saves it; the service's continuation cursor comes back
+  // in the X-Next-Cursor header, so a long log is exported page by page ("resume from cursor").
   let exportOpen = $state(false);
-  let format = $state('ndjson');
-  const exportHref = $derived(`/api/services/${sid}/atc-audit/events/export?${qs().replace(/&?limit=50/, '')}${qs() === 'limit=50' ? '' : '&'}format=${format}`);
+  let format = $state(/** @type {'ndjson'|'csv'} */ ('ndjson'));
+  let exportRows = $state(AuditExport.DEFAULT_ROWS);
+  let resume = $state('');
+  let exporting = $state(false);
+  /** @type {{ rows: number, nextCursor: string, asked: number, name: string }|null} */ let exported = $state(null);
+  /** The events page's own filters, without paging. */
+  const exportFilters = $derived.by(() => { const p = new URLSearchParams(qs()); p.delete('limit'); p.delete('cursor'); p.delete('order'); if (f.order) p.set('order', f.order); return p; });
+  async function runExport() {
+    exporting = true; exported = null;
+    try {
+      const rows = Math.max(1, Math.floor(Number(exportRows) || AuditExport.DEFAULT_ROWS));
+      const page = await AuditExport.fetchPage(AuditExport.url(sid, exportFilters, { format, rows, cursor: resume.trim() || undefined }), format);
+      AuditExport.save(page.blob, page.name);
+      exported = { rows: page.rows, nextCursor: page.nextCursor, asked: rows, name: page.name };
+    } catch (e) { toasts.error(e); } finally { exporting = false; }
+  }
 
   const svc = $derived(services.get(sid));
   const m = $derived(summary.data?.summary);
@@ -103,6 +122,7 @@
 <Page help={t('help.page.audit')} docs={sid} title={svc?.label ?? t('ev.title')} desc={t('ev.desc')}>
   {#snippet actions()}
     <AutoRefresh {sid} />
+    <a class="btn" href="/atc-audit/{sid}/retention" aria-label={t('ev.retention')} title={t('ev.retention')}><Icon name="lock" size={16} /><span class="hide-m"> {t('ev.retention')}</span></a>
     <button class="btn" onclick={verify} disabled={verifying} aria-label={t('ev.verify')} title={t('ev.verify')}><Icon name="shield" size={16} /><span class="hide-m"> {verifying ? t('ev.verifying') : t('ev.verify')}</span></button>
     <button class="btn" onclick={() => { exportOpen = true; }} aria-label={t('ev.export')} title={t('ev.export')}><Icon name="download" size={16} /><span class="hide-m"> {t('ev.export')}</span></button>
     <button class="btn icon" onclick={refreshNow} disabled={service.inFlight} aria-label={t('common.refresh')}><Icon name="refresh" size={16} /></button>
@@ -159,6 +179,9 @@
         <div class="field"><FieldLabel for="f-ip" help={t('help.audit.ip')}>{t('common.ip')}</FieldLabel><input id="f-ip" class="input" bind:value={f.ip} /></div>
         <div class="field"><FieldLabel for="f-from" help={t('help.audit.from')}>{t('ev.from')}</FieldLabel><input id="f-from" class="input" type="datetime-local" bind:value={f.from} /></div>
         <div class="field"><FieldLabel for="f-to" help={t('help.audit.to')}>{t('ev.to')}</FieldLabel><input id="f-to" class="input" type="datetime-local" bind:value={f.to} /></div>
+        <div class="field"><FieldLabel for="f-rfrom" help={t('help.audit.receivedFrom')}>{t('ev.receivedFrom')}</FieldLabel><input id="f-rfrom" class="input" type="datetime-local" bind:value={f.receivedFrom} /></div>
+        <div class="field"><FieldLabel for="f-rto" help={t('help.audit.receivedTo')}>{t('ev.receivedTo')}</FieldLabel><input id="f-rto" class="input" type="datetime-local" bind:value={f.receivedTo} /></div>
+        <div class="field"><FieldLabel for="f-order" help={t('help.audit.order')}>{t('ev.order')}</FieldLabel><select id="f-order" class="select" bind:value={f.order}><option value="">{t('ev.order.seq')}</option><option value="at">{t('ev.order.at')}</option></select></div>
         <div class="field" style="justify-content:end"><button class="btn" onclick={clearFilters} disabled={!active}><Icon name="x" size={14} /> {t('ev.clear')}</button></div>
       </div>
     {/if}
@@ -190,11 +213,27 @@
 <Dialog help={t('help.dialog.auditExport')} open={exportOpen} title={t('ev.exportTitle')} onclose={() => { exportOpen = false; }}>
   <p class="small muted" style="margin-bottom:12px">{t('ev.exportDesc')}</p>
   <p class="small" style="margin-bottom:12px">{active ? t('ev.activeFilters', { n: active }) : t('ev.noFilters')}</p>
-  <div class="field"><FieldLabel for="fmt" help={t('help.audit.format')}>{t('ev.format')}</FieldLabel>
-    <select id="fmt" class="select" bind:value={format}><option value="ndjson">NDJSON</option><option value="csv">CSV</option></select></div>
+  <div class="stack">
+    <div class="field"><FieldLabel for="fmt" help={t('help.audit.format')}>{t('ev.format')}</FieldLabel>
+      <select id="fmt" class="select" bind:value={format}><option value="ndjson">NDJSON</option><option value="csv">CSV</option></select></div>
+    <div class="field"><FieldLabel for="exp-rows" help={t('help.audit.exportRows')}>{t('ev.exportRows')}</FieldLabel>
+      <input id="exp-rows" class="input" type="number" min="1" max="1000000" step="1" bind:value={exportRows} /></div>
+    <div class="field"><FieldLabel for="exp-cursor" help={t('help.audit.exportCursor')}>{t('ev.exportResume')}</FieldLabel>
+      <input id="exp-cursor" class="input mono" bind:value={resume} maxlength="128" placeholder={t('ev.exportFromStart')} autocomplete="off" /></div>
+    {#if exported}
+      <div class="export-result" role="status">
+        <p class="small no-margin">{t('ev.exportDone', { n: fmt.int(exported.rows), name: exported.name })}</p>
+        {#if exported.nextCursor && exported.rows >= exported.asked}
+          <p class="small muted no-margin">{t('ev.exportMore')}</p>
+          <div class="row"><code class="mono small truncate grow" title={exported.nextCursor}>{exported.nextCursor}</code><CopyButton text={exported.nextCursor} />
+            <button class="btn sm" onclick={() => { resume = exported?.nextCursor ?? ''; exported = null; }}>{t('ev.exportContinue')}</button></div>
+        {:else}<p class="small muted no-margin">{t('ev.exportEnd')}</p>{/if}
+      </div>
+    {/if}
+  </div>
   {#snippet footer()}
-    <button class="btn" onclick={() => { exportOpen = false; }}>{t('common.cancel')}</button>
-    <a class="btn primary" href={exportHref} download onclick={() => { exportOpen = false; }}><Icon name="download" size={16} /> {t('ev.download')}</a>
+    <button class="btn" onclick={() => { exportOpen = false; }}>{t('common.close')}</button>
+    <button class="btn primary" onclick={runExport} disabled={exporting}><Icon name="download" size={16} /> {exporting ? t('common.loading') : t('ev.download')}</button>
   {/snippet}
 </Dialog>
 
@@ -203,5 +242,7 @@
   .btn.primary .count { background: #fff; color: var(--accent); }
   .filters { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px; padding: 14px 20px; border-bottom: 1px solid var(--border); background: var(--surface-2); }
   .filters > * { min-width: 0; }
+  .export-result { display: grid; gap: 8px; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface-2); }
+  .export-result p { margin: 0; }
   @media (max-width: 900px) { .filters { padding: 12px 14px; } }
 </style>

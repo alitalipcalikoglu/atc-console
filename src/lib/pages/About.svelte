@@ -4,11 +4,14 @@
   import Icon from '#lib/components/Icon.svelte';
   import Skeleton from '#lib/components/Skeleton.svelte';
   import ErrorBox from '#lib/components/ErrorBox.svelte';
+  import ConsoleDatabase from './ConsoleDatabase.svelte';
   import { api } from '#lib/client/api.js';
   import { Resource } from '#lib/client/resource.svelte.js';
   import { t } from '#lib/client/i18n.svelte.js';
 
   /** @typedef {{ id: string, type: string, label: string, url: string, ok: boolean, data?: Record<string, unknown>, error?: string }} AboutItem */
+  /** @type {{ reload: () => void }|undefined} */
+  let database = $state();
   const list = new Resource(() => /** @type {Promise<{ items: AboutItem[] }>} */ (api.get('/services/about')));
   $effect(() => { list.load(); });
   const items = $derived(/** @type {{ items: AboutItem[] }|null} */ (list.data)?.items ?? []);
@@ -20,7 +23,7 @@
 </script>
 
 <Page help={t('help.page.about')} title={t('about.title')} desc={t('about.desc')}>
-  {#snippet actions()}<button class="btn ghost icon sm" onclick={() => list.load()} disabled={list.loading} aria-label={t('common.refresh')} title={t('common.refresh')}><Icon name="refresh" size={14} /></button>{/snippet}
+  {#snippet actions()}<button class="btn ghost icon sm" onclick={() => { list.load(); database?.reload(); }} disabled={list.loading} aria-label={t('common.refresh')} title={t('common.refresh')}><Icon name="refresh" size={14} /></button>{/snippet}
   <Panel title={t('about.title')} flush>
     {#if list.error}<ErrorBox error={list.error} onretry={() => list.load()} />
     {:else if !list.loaded}<Skeleton rows={4} />
@@ -48,4 +51,6 @@
       </table></div>
     {/if}
   </Panel>
+  <div style="height:20px"></div>
+  <ConsoleDatabase bind:this={database} />
 </Page>
