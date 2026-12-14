@@ -1306,7 +1306,7 @@ paths:
           schema: { type: string, pattern: '^([1-9]|[1-9][0-9]|100)$' }
         - name: cursor
           in: query
-          schema: { type: string, minLength: 1, maxLength: 512 }
+          schema: { type: string, minLength: 1, maxLength: 4096 }
       x-required-role: session
       x-stack-visibility: operator
       responses:
@@ -8079,7 +8079,7 @@ paths:
           schema: { type: string, pattern: "^([1-9]|[1-9][0-9]|100)$" }
         - name: cursor
           in: query
-          schema: { type: string, minLength: 1, maxLength: 512 }
+          schema: { type: string, minLength: 1, maxLength: 4096 }
       x-required-role: session
       x-stack-visibility: operator
       responses:
@@ -8785,7 +8785,7 @@ paths:
           schema: { type: string, pattern: "^([1-9]|[1-9][0-9]|100)$" }
         - name: cursor
           in: query
-          schema: { type: string, minLength: 1, maxLength: 512 }
+          schema: { type: string, minLength: 1, maxLength: 4096 }
       x-required-role: session
       x-stack-visibility: operator
       responses:
@@ -9655,7 +9655,7 @@ paths:
         - name: cursor
           in: query
           required: false
-          schema: { type: string, minLength: 1, maxLength: 512 }
+          schema: { type: string, minLength: 1, maxLength: 4096 }
       x-required-role: session
       x-stack-visibility: operator
       responses:
@@ -9960,7 +9960,7 @@ paths:
         - name: cursor
           in: query
           required: false
-          schema: { type: string, minLength: 1, maxLength: 512 }
+          schema: { type: string, minLength: 1, maxLength: 4096 }
       x-required-role: session
       x-stack-visibility: operator
       responses:
@@ -10326,7 +10326,7 @@ paths:
         - name: cursor
           in: query
           required: false
-          schema: { type: string, minLength: 1, maxLength: 512 }
+          schema: { type: string, minLength: 1, maxLength: 4096 }
       x-required-role: session
       x-stack-visibility: operator
       responses:
@@ -10488,7 +10488,7 @@ paths:
         - name: cursor
           in: query
           required: false
-          schema: { type: string, minLength: 1, maxLength: 512 }
+          schema: { type: string, minLength: 1, maxLength: 4096 }
         - name: scheduleId
           in: query
           required: false
@@ -10855,7 +10855,7 @@ paths:
             pattern: ^([1-9]|[1-9][0-9]|100)$
         - name: cursor
           in: query
-          schema: { type: string, minLength: 1, maxLength: 512 }
+          schema: { type: string, minLength: 1, maxLength: 4096 }
       x-required-role: session
       x-stack-visibility: operator
       responses:
@@ -11924,7 +11924,7 @@ paths:
         - name: cursor
           in: query
           required: false
-          schema: { type: string, minLength: 1, maxLength: 512 }
+          schema: { type: string, minLength: 1, maxLength: 4096 }
       x-required-role: session
       x-stack-visibility: operator
       responses:
@@ -12213,7 +12213,7 @@ paths:
         - name: cursor
           in: query
           required: false
-          schema: { type: string, minLength: 1, maxLength: 512 }
+          schema: { type: string, minLength: 1, maxLength: 4096 }
       x-required-role: session
       x-stack-visibility: operator
       responses:
@@ -12705,7 +12705,7 @@ paths:
         - name: cursor
           in: query
           required: false
-          schema: { type: string, minLength: 1, maxLength: 512 }
+          schema: { type: string, minLength: 1, maxLength: 4096 }
       x-required-role: session
       x-stack-visibility: operator
       responses:
@@ -12757,7 +12757,7 @@ paths:
         - name: cursor
           in: query
           required: false
-          schema: { type: string, minLength: 1, maxLength: 512 }
+          schema: { type: string, minLength: 1, maxLength: 4096 }
       x-required-role: session
       x-stack-visibility: operator
       responses:
@@ -12877,7 +12877,7 @@ paths:
         - name: cursor
           in: query
           required: false
-          schema: { type: string, minLength: 1, maxLength: 512 }
+          schema: { type: string, minLength: 1, maxLength: 4096 }
       x-required-role: session
       x-stack-visibility: operator
       responses:
@@ -13092,7 +13092,7 @@ paths:
         - name: cursor
           in: query
           required: false
-          schema: { type: string, minLength: 1, maxLength: 512 }
+          schema: { type: string, minLength: 1, maxLength: 4096 }
       x-required-role: session
       x-stack-visibility: operator
       responses:
@@ -13140,7 +13140,7 @@ paths:
         - name: cursor
           in: query
           required: false
-          schema: { type: string, minLength: 1, maxLength: 512 }
+          schema: { type: string, minLength: 1, maxLength: 4096 }
       x-required-role: session
       x-stack-visibility: operator
       responses:
@@ -13476,7 +13476,7 @@ paths:
         - name: cursor
           in: query
           required: false
-          schema: { type: string, minLength: 1, maxLength: 512 }
+          schema: { type: string, minLength: 1, maxLength: 4096 }
         - name: q
           in: query
           required: false
@@ -13611,7 +13611,7 @@ paths:
         - name: cursor
           in: query
           required: false
-          schema: { type: string, minLength: 1, maxLength: 512 }
+          schema: { type: string, minLength: 1, maxLength: 4096 }
       x-required-role: session
       x-stack-visibility: operator
       responses:
@@ -13828,7 +13828,7 @@ paths:
         - name: cursor
           in: query
           required: false
-          schema: { type: string, minLength: 1, maxLength: 512 }
+          schema: { type: string, minLength: 1, maxLength: 4096 }
       x-required-role: session
       x-stack-visibility: operator
       responses:
@@ -13975,7 +13975,7 @@ paths:
         - name: cursor
           in: query
           required: false
-          schema: { type: string, minLength: 1, maxLength: 512 }
+          schema: { type: string, minLength: 1, maxLength: 4096 }
       x-required-role: session
       x-stack-visibility: operator
       responses:
@@ -14558,7 +14558,7 @@ paths:
         - name: cursor
           in: query
           required: false
-          schema: { type: string, minLength: 1, maxLength: 512 }
+          schema: { type: string, minLength: 1, maxLength: 4096 }
       x-required-role: session
       x-stack-visibility: operator
       responses:
@@ -14751,7 +14751,7 @@ paths:
             pattern: ^([1-9]|[1-9][0-9]|1[0-9][0-9]|200)$
         - name: cursor
           in: query
-          schema: { type: string, minLength: 1, maxLength: 512 }
+          schema: { type: string, minLength: 1, maxLength: 4096 }
       x-required-role: session
       x-stack-visibility: operator
       responses:
@@ -14798,7 +14798,7 @@ paths:
             pattern: ^([1-9]|[1-9][0-9]|1[0-9][0-9]|200)$
         - name: cursor
           in: query
-          schema: { type: string, minLength: 1, maxLength: 512 }
+          schema: { type: string, minLength: 1, maxLength: 4096 }
       x-required-role: session
       x-stack-visibility: operator
       responses:
@@ -15149,7 +15149,7 @@ paths:
             pattern: ^([1-9]|[1-9][0-9]|1[0-9][0-9]|200)$
         - name: cursor
           in: query
-          schema: { type: string, minLength: 1, maxLength: 512 }
+          schema: { type: string, minLength: 1, maxLength: 4096 }
       x-required-role: session
       x-stack-visibility: operator
       responses:
@@ -15340,7 +15340,7 @@ paths:
         - name: cursor
           in: query
           required: false
-          schema: { type: string, minLength: 1, maxLength: 512 }
+          schema: { type: string, minLength: 1, maxLength: 4096 }
       x-required-role: session
       x-stack-visibility: operator
       responses:
@@ -15878,7 +15878,7 @@ paths:
         - name: cursor
           in: query
           required: false
-          schema: { type: string, minLength: 1, maxLength: 512 }
+          schema: { type: string, minLength: 1, maxLength: 4096 }
       x-required-role: session
       x-stack-visibility: operator
       responses:
@@ -16000,7 +16000,7 @@ paths:
         - name: cursor
           in: query
           required: false
-          schema: { type: string, minLength: 1, maxLength: 512 }
+          schema: { type: string, minLength: 1, maxLength: 4096 }
       x-required-role: session
       x-stack-visibility: operator
       responses:
@@ -16210,7 +16210,7 @@ paths:
         - name: cursor
           in: query
           required: false
-          schema: { type: string, minLength: 1, maxLength: 512 }
+          schema: { type: string, minLength: 1, maxLength: 4096 }
       x-required-role: session
       x-stack-visibility: operator
       responses:
@@ -16301,7 +16301,7 @@ paths:
         - name: cursor
           in: query
           required: false
-          schema: { type: string, minLength: 1, maxLength: 512 }
+          schema: { type: string, minLength: 1, maxLength: 4096 }
       x-required-role: session
       x-stack-visibility: operator
       responses:
@@ -16434,7 +16434,7 @@ paths:
         - name: cursor
           in: query
           required: false
-          schema: { type: string, minLength: 1, maxLength: 512 }
+          schema: { type: string, minLength: 1, maxLength: 4096 }
       x-required-role: session
       x-stack-visibility: operator
       responses:
@@ -16527,7 +16527,7 @@ components:
     Paging_cursor:
       name: cursor
       in: query
-      schema: { type: string, minLength: 1, maxLength: 512 }
+      schema: { type: string, minLength: 1, maxLength: 4096 }
       description: Opaque keyset cursor from the previous page.
     Paging_status:
       name: status
@@ -16650,7 +16650,7 @@ components:
     AuditQ_cursor:
       name: cursor
       in: query
-      schema: { type: string, minLength: 1, maxLength: 512 }
+      schema: { type: string, minLength: 1, maxLength: 4096 }
     AuditQ_format:
       name: format
       in: query
@@ -16723,7 +16723,7 @@ components:
     ShortlinkQ_cursor:
       name: cursor
       in: query
-      schema: { type: string, minLength: 1, maxLength: 512 }
+      schema: { type: string, minLength: 1, maxLength: 4096 }
     ShortlinkQ_days:
       name: days
       in: query
@@ -16784,7 +16784,7 @@ components:
     FlagsQ_cursor:
       name: cursor
       in: query
-      schema: { type: string, minLength: 1, maxLength: 512 }
+      schema: { type: string, minLength: 1, maxLength: 4096 }
     SchedulerQ_q:
       name: q
       in: query
@@ -16833,7 +16833,7 @@ components:
     SchedulerQ_cursor:
       name: cursor
       in: query
-      schema: { type: string, minLength: 1, maxLength: 512 }
+      schema: { type: string, minLength: 1, maxLength: 4096 }
     SchedulerQ_cron:
       name: cron
       in: query
@@ -16902,7 +16902,7 @@ components:
     WebhookQ_cursor:
       name: cursor
       in: query
-      schema: { type: string, minLength: 1, maxLength: 512 }
+      schema: { type: string, minLength: 1, maxLength: 4096 }
     OffsetQ_limit:
       name: limit
       in: query
@@ -16913,7 +16913,7 @@ components:
       name: cursor
       in: query
       description: Opaque `nextCursor` of the previous page.
-      schema: { type: string, minLength: 1, maxLength: 512 }
+      schema: { type: string, minLength: 1, maxLength: 4096 }
     RlStatsQ_hours:
       name: hours
       in: query
@@ -16936,7 +16936,7 @@ components:
       name: cursor
       in: query
       description: Opaque `nextCursor` of the previous page of the ranking.
-      schema: { type: string, minLength: 1, maxLength: 512 }
+      schema: { type: string, minLength: 1, maxLength: 4096 }
     RlPoliciesQ_limit:
       name: limit
       in: query
@@ -16948,7 +16948,7 @@ components:
       name: cursor
       in: query
       description: Opaque `nextCursor` of the previous page.
-      schema: { type: string, minLength: 1, maxLength: 512 }
+      schema: { type: string, minLength: 1, maxLength: 4096 }
     SearchBrowseQ_limit:
       name: limit
       in: query
@@ -16959,7 +16959,7 @@ components:
       name: cursor
       in: query
       description: Opaque `nextCursor` of the previous page; send the same `q` and filters with it.
-      schema: { type: string, minLength: 1, maxLength: 512 }
+      schema: { type: string, minLength: 1, maxLength: 4096 }
     SearchBrowseQ_q:
       name: q
       in: query

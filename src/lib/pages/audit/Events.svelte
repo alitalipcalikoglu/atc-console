@@ -219,7 +219,7 @@
     <div class="field"><FieldLabel for="exp-rows" help={t('help.audit.exportRows')}>{t('ev.exportRows')}</FieldLabel>
       <input id="exp-rows" class="input" type="number" min="1" max="1000000" step="1" bind:value={exportRows} /></div>
     <div class="field"><FieldLabel for="exp-cursor" help={t('help.audit.exportCursor')}>{t('ev.exportResume')}</FieldLabel>
-      <input id="exp-cursor" class="input mono" bind:value={resume} maxlength="512" placeholder={t('ev.exportFromStart')} autocomplete="off" /></div>
+      <input id="exp-cursor" class="input mono" bind:value={resume} maxlength="4096" placeholder={t('ev.exportFromStart')} autocomplete="off" /></div>
     {#if exported}
       <div class="export-result" role="status">
         <p class="small no-margin">{t('ev.exportDone', { n: fmt.int(exported.rows), name: exported.name })}</p>

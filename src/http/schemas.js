@@ -10,7 +10,7 @@ export class Schemas {
   static adminId = { type: 'string', pattern: Ids.pattern('adm') };
   static id = { type: 'string', minLength: 1, maxLength: 128, pattern: '^[A-Za-z0-9_.:-]+$' };
   /** Opaque service cursor: passed back verbatim, never built or parsed here. */
-  static cursor = { type: 'string', minLength: 1, maxLength: 512 };
+  static cursor = { type: 'string', minLength: 1, maxLength: 4096 };
   static sid = { type: 'string', pattern: '^[a-z0-9][a-z0-9-]*$', maxLength: 40 };
 
   /** @param {string[]} required @param {Record<string, object>} properties */

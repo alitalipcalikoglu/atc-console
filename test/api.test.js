@@ -997,7 +997,7 @@ test('search: indexes, search, browse, upsert, document, clear, delete (audited)
   assert.equal(res.statusCode, 200, res.body);
   assert.deepEqual([res.json().total, res.json().items[0].highlights.title, res.json().query], [1, '<mark>x</mark>', 'kırmızı']);
   assert.equal(seen.at(-1)?.url, '/v1/indexes/products/search');
-  assert.equal((await t.app.inject({ method: 'POST', url: '/api/services/atc-search/atc-search/indexes/products/search', headers: { cookie, ...CSRF }, payload: { q: 'x', cursor: 'x'.repeat(513) } })).statusCode, 400, 'cursor bound');
+  assert.equal((await t.app.inject({ method: 'POST', url: '/api/services/atc-search/atc-search/indexes/products/search', headers: { cookie, ...CSRF }, payload: { q: 'x', cursor: 'x'.repeat(4097) } })).statusCode, 400, 'cursor bound');
   res = await t.app.inject({ url: '/api/services/atc-search/atc-search/indexes/products/documents?limit=20&cursor=bzo0MA', headers: { cookie } });
   assert.equal(seen.at(-1)?.url, '/v1/indexes/products/documents?limit=20&cursor=bzo0MA');
   assert.equal(res.json().total, 1);
@@ -1532,7 +1532,7 @@ test('payments: list, detail, sync, cancel, refund with an idempotency key heade
   assert.equal(seen.at(-1)?.url, `/v1/payments?status=requires_capture&customer=${C}`);
   assert.equal((await t.app.inject({ url: `${B}/customers?email=ada@example.com`, headers: { cookie: viewer.cookie } })).json().items[0].id, C);
   assert.equal(seen.at(-1)?.url, '/v1/customers?email=ada%40example.com');
-  assert.equal((await t.app.inject({ url: `${B}/customers?cursor=${'x'.repeat(513)}`, headers: { cookie } })).statusCode, 400);
+  assert.equal((await t.app.inject({ url: `${B}/customers?cursor=${'x'.repeat(4097)}`, headers: { cookie } })).statusCode, 400);
   res = await t.app.inject({ url: `${B}/customers/${C}`, headers: { cookie: viewer.cookie } });
   assert.deepEqual([res.json().customer.email, res.json().methods[0].last4], ['ada@example.com', '4242'], 'the customer and its live methods in one answer');
   assert.equal((await t.app.inject({ url: `${B}/customers/cus_1`, headers: { cookie } })).statusCode, 400, 'only this platform\'s customer ids');
@@ -1846,12 +1846,12 @@ test('v1.40: search synonyms, stop-words, optimize and integrity; content histor
 
 test('v1.42: opaque cursors pass through, paged policies and top, browse query grammar, shortlink hosts, string redeliver cursor', async () => {
   const { cookie } = await signIn(t);
-  const long = 'x'.repeat(512);
+  const long = 'x'.repeat(4096);
   const R = '/api/services/atc-ratelimit/atc-ratelimit';
   seen.length = 0;
   let res = await t.app.inject({ url: `${R}/policies?limit=50&cursor=${long}`, headers: { cookie } });
   assert.deepEqual([res.statusCode, seen.at(-1)?.url], [200, `/v1/policies?limit=50&cursor=${long}`]);
-  assert.equal((await t.app.inject({ url: `${R}/policies?cursor=${long}x`, headers: { cookie } })).statusCode, 400, 'cursor over 512');
+  assert.equal((await t.app.inject({ url: `${R}/policies?cursor=${long}x`, headers: { cookie } })).statusCode, 400, 'cursor over 4096');
   assert.equal((await t.app.inject({ url: `${R}/policies?sort=name`, headers: { cookie } })).statusCode, 400, 'unknown parameter');
   res = await t.app.inject({ url: `${R}/policies/api/top?limit=10&cursor=abc_-9`, headers: { cookie } });
   assert.deepEqual([res.statusCode, seen.at(-1)?.url], [200, '/v1/policies/api/top?limit=10&cursor=abc_-9']);
