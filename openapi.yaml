@@ -16367,7 +16367,7 @@ paths:
           $ref: "#/components/responses/DownstreamDefault"
   /api/health:
     get:
-      operationId: atc-console.health.get
+      operationId: atc-console.database.health
       tags:
         - console
       summary: "The console's own database: size, log size and last checkpoint."
