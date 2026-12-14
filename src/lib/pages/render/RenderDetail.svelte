@@ -31,6 +31,19 @@
     busy = true;
     try { await api.post(`${base}/cancel`, {}); toasts.ok(t('rd.jobCancelled')); confirm = false; await res.load(); } catch (err) { toasts.error(err); } finally { busy = false; }
   }
+  const stored = $derived(j?.status === 'succeeded' && j.result?.fileId && session.isAdmin);
+  let opening = $state(false);
+  /** Signs a fresh media URL and opens it in a new tab; the tab is opened first so the click still counts as a user gesture. */
+  async function openPdf() {
+    opening = true;
+    const tab = window.open('', '_blank');
+    if (tab) tab.opener = null;
+    try {
+      const { url } = await api.get(`${base}/url`);
+      if (tab) tab.location.href = url; else window.open(url, '_blank', 'noopener');
+      await res.load();
+    } catch (err) { tab?.close(); toasts.error(err); } finally { opening = false; }
+  }
   const downloadable = $derived(j?.status === 'succeeded' && j.result?.download && session.isAdmin);
 </script>
 
@@ -39,7 +52,7 @@
     <AuditLink targetId={id} />
     <!-- Streamed through the console's relay; the browser never talks to the render service. -->
     {#if downloadable}<a class="btn primary" href="/api/services/{encodeURIComponent(sid)}/atc-render/renders/{encodeURIComponent(id)}/pdf" download={j.filename}><Icon name="download" size={16} /><span class="hide-m"> {t('rd.downloadPdf')}</span></a>{/if}
-    {#if j?.status === 'succeeded' && j.result?.url && session.isAdmin}<a class="btn" href={j.result.url} target="_blank" rel="noopener"><Icon name="image" size={16} /><span class="hide-m"> {t('rd.openInMedia')}</span></a>{/if}
+    {#if stored}<button class="btn" onclick={openPdf} disabled={opening}><Icon name="image" size={16} /><span class="hide-m"> {t('rd.openPdf')}</span></button>{/if}
     {#if (j?.status === 'queued' || j?.status === 'running') && session.isAdmin}<button class="btn danger" onclick={() => { confirm = true; }} disabled={busy}><Icon name="x" size={16} /><span class="hide-m"> {t('rd.cancelJob')}</span></button>{/if}
     <button class="btn icon" onclick={() => res.load()} aria-label={t('common.refresh')}><Icon name="refresh" size={16} /></button>
   {/snippet}

@@ -15529,6 +15529,54 @@ paths:
           $ref: "#/components/responses/Unreachable"
         default:
           $ref: "#/components/responses/DownstreamDefault"
+  /api/services/{sid}/atc-render/renders/{id}/url:
+    get:
+      operationId: atc-console.atc-render.jobs.url
+      tags:
+        - atc-render
+      summary: "Sign a fresh media URL for a stored job PDF."
+      description: >-
+        Typed pass-through to the **render** service instance named by `sid` — console relays this to its `GET
+        /v1/renders/{id}/url`. For a succeeded job whose PDF is kept in atc-media the service signs a new
+        short-lived URL (valid `DOWNLOAD_TTL_SEC`); the job page opens it in a new tab. `409` (`JOB_NOT_READY`,
+        `INVALID_STATE` when the PDF is kept in the render service: use `/pdf`) is relayed as is. There is no
+        generic proxy anywhere in console: this route is hand-written, individually schema-validated and
+        individually role-gated.
+
+
+        **Requires the `admin` role** (`requireAdmin`): a signed-in `viewer` gets `403 FORBIDDEN`.
+
+
+        Recorded in console's own activity log (`GET /api/audit`) as `atc-render.job.url`.
+      parameters:
+        - $ref: "#/components/parameters/SidParam"
+        - $ref: "#/components/parameters/IdParam"
+      x-required-role: admin
+      x-stack-visibility: operator
+      responses:
+        "200":
+          description: The signed URL, relayed unchanged from the render service.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [fileId, url, expiresAt]
+                properties:
+                  fileId: { type: string }
+                  url: { type: string, format: uri }
+                  expiresAt: { type: [string, "null"], format: date-time }
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/ProxyNotFound"
+        "502":
+          $ref: "#/components/responses/Unreachable"
+        default:
+          $ref: "#/components/responses/DownstreamDefault"
   /api/services/{sid}/atc-render/templates/{id}/preview:
     post:
       operationId: atc-console.atc-render.templates.preview

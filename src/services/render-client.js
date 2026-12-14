@@ -99,6 +99,11 @@ export class RenderClient extends ServiceClient {
     return this.json('POST', `/v1/renders/${RenderClient.seg(id)}/cancel`);
   }
 
+  /** A freshly signed media URL of a stored job PDF. @param {string} id */
+  renderUrl(id) {
+    return this.json('GET', `/v1/renders/${RenderClient.seg(id)}/url`);
+  }
+
   /** The finished PDF of a job, for relaying. @param {string} id @returns {Promise<Response>} */
   async renderPdf(id) {
     const res = await this.request('GET', `/v1/renders/${RenderClient.seg(id)}/pdf`, { headers: { accept: 'application/pdf, application/json' } });

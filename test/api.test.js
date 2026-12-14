@@ -73,6 +73,7 @@ const fake = createServer((req, res) => {
       if (p === '/v1/renders' && req.method === 'POST') return json(202, { job: job({ status: 'queued', result: null, pages: null, bytes: null, filename: JSON.parse(body).filename ?? 'invoice-v2' }) });
       if (p === `/v1/renders/${RJ}` && req.method === 'GET') return json(200, { job: job({}) });
       if (p === `/v1/renders/${RJ}/cancel`) return json(200, { job: job({ status: 'cancelled', result: null }) });
+      if (p === `/v1/renders/${RJ}/url`) return json(200, { fileId: 'fil_1', url: 'https://media.example/dl/fil_1?sig=abc', expiresAt: '2026-10-16T01:00:00.000Z' });
       if (p === `/v1/renders/${RJ}/pdf`) return res.writeHead(200, { 'content-type': 'application/pdf', 'content-length': '8', 'content-disposition': 'attachment; filename="inv-7.pdf"' }).end('%PDF-1.3');
       if (p === '/v1/render/preview') {
         const b = JSON.parse(body);
@@ -1243,8 +1244,12 @@ test('render: templates, versions, preview relay (attachment, sandbox, validatio
   res = await t.app.inject({ url: `${B}/renders/${RJ}/pdf`, headers: { cookie } });
   assert.deepEqual([res.statusCode, res.body, res.headers['content-type'], res.headers['content-disposition'], res.headers['content-security-policy'], res.headers['cache-control']], [200, '%PDF-1.3', 'application/pdf', 'attachment; filename="inv-7.pdf"', "default-src 'none'; sandbox", 'no-store']);
   assert.equal((await t.app.inject({ url: `${B}/renders/${RJ}/pdf`, headers: { cookie: viewer.cookie } })).statusCode, 403, 'downloads are admin only');
+  res = await t.app.inject({ url: `${B}/renders/${RJ}/url`, headers: { cookie } });
+  assert.deepEqual([res.statusCode, res.json().fileId, res.json().url, res.json().expiresAt], [200, 'fil_1', 'https://media.example/dl/fil_1?sig=abc', '2026-10-16T01:00:00.000Z'], 'the signed URL is relayed');
+  assert.equal((await t.app.inject({ url: `${B}/renders/${RJ}/url`, headers: { cookie: viewer.cookie } })).statusCode, 403, 'signing is admin only');
+  assert.equal((await t.app.inject({ url: `${B}/renders/not-an-id/url`, headers: { cookie } })).statusCode, 400);
   const log = await t.app.inject({ url: '/api/audit?action=atc-render.', headers: { cookie } });
-  assert.deepEqual(log.json().items.map((/** @type {any} */ e) => e.action), ['atc-render.job.download', 'atc-render.job.cancel', 'atc-render.job.create', 'atc-render.template.delete', 'atc-render.document.preview', 'atc-render.version.create', 'atc-render.template.update', 'atc-render.template.create']);
+  assert.deepEqual(log.json().items.map((/** @type {any} */ e) => e.action), ['atc-render.job.url', 'atc-render.job.download', 'atc-render.job.cancel', 'atc-render.job.create', 'atc-render.template.delete', 'atc-render.document.preview', 'atc-render.version.create', 'atc-render.template.update', 'atc-render.template.create']);
 });
 
 test('acting admin: X-Actor carries the signed-in username to content, export, render and flags only; document routes take 2 MiB', async () => {
