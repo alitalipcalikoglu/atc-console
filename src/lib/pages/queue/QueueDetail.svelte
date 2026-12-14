@@ -237,6 +237,5 @@
   .desc-line { margin-bottom: 10px; }
   .body { display: block; max-width: 360px; }
   .err { display: block; max-width: 220px; }
-  .right { text-align: right; }
   .three-cols { grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 12px; }
 </style>

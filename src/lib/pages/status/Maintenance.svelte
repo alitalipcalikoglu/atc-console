@@ -180,7 +180,6 @@
 <Confirm open={removing !== null} title={removing?.kind === 'window' ? t('stx.mntDelete') : t('stx.subRemove')} message={removing ? t(removing.kind === 'window' ? (removing.series ? 'stx.mntDeleteSeriesDesc' : 'stx.mntDeleteDesc') : 'stx.subRemoveDesc', { name: removing.label }) : ''} danger confirmLabel={removing?.kind === 'window' ? t('common.delete') : t('stx.subRemove')} {busy} onconfirm={remove} oncancel={() => { removing = null; }} />
 
 <style>
-  .right { text-align: right; width: 1%; white-space: nowrap; }
   .wtitle { display: block; max-width: 240px; }
   .email { display: block; max-width: 260px; }
 </style>

@@ -191,7 +191,6 @@
   .field-label { font-weight: 550; color: var(--text-2); }
   .no-margin { margin: 0; }
   .note { max-width: 200px; }
-  .right { text-align: right; }
   .problems { border: 1px solid var(--danger); border-radius: var(--radius-sm); padding: 10px 12px; }
   .problems ul { padding-left: 18px; margin-top: 6px; }
 </style>

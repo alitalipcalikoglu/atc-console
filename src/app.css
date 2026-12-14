@@ -79,16 +79,13 @@ kbd { font-family: var(--mono); font-size: .75rem; border: 1px solid var(--borde
 .btn.danger.solid { background: var(--danger); border-color: var(--danger); color: #fff; }
 .btn.ghost { border-color: transparent; background: transparent; }
 .btn.ghost:hover { background: var(--surface-2); }
-.btn.sm { min-height: 30px; padding: 0 10px; font-size: .875rem; }
-.btn.icon { padding: 0; width: 36px; } .btn.icon.sm { width: 30px; }
-/* Small controls keep their visual size; the pseudo element extends the tap target to 36 px. */
-.btn.sm, .seg button { position: relative; }
+.btn.sm { min-height: 36px; padding: 0 10px; font-size: .875rem; }
+.btn.icon { padding: 0; width: 36px; } .btn.icon.sm { width: 36px; }
+/* Small controls keep their density through padding and font size, never through a height under 36 px; segmented buttons extend the tap target with a pseudo element. */
 /* Inline separator between short facts: "latency · uptime · refreshed". */
 .sep::before { content: " · "; white-space: pre; }
-.btn.sm::before, .seg button::before { content: ""; position: absolute; inset: -3px; }
 /* A native select cannot grow through a pseudo element, so the small variant keeps the full tap height. */
 .select.sm { min-height: 36px; }
-.seg button::before { inset: -4px 0; }
 .btn svg { width: 18px; height: 18px; flex: none; }
 
 /* Forms */
@@ -134,6 +131,8 @@ table.table { width: 100%; border-collapse: collapse; font-size: .9rem; }
 .table tbody tr.clickable { cursor: pointer; }
 .table tbody tr.clickable:hover { background: var(--surface-2); }
 .table td.num, .table th.num { text-align: right; font-variant-numeric: tabular-nums; }
+/* Trailing action cell of a row (a row menu or one button): shrinks to its content and stays visible on phones. */
+.table td.right, .table th.right { text-align: right; width: 1%; white-space: nowrap; }
 
 /* Skeleton & states */
 /* Invisible for the first 400 ms (the space stays reserved), so a fast response replaces it without a flash. */
@@ -201,12 +200,12 @@ table.table { width: 100%; border-collapse: collapse; font-size: .9rem; }
 .stat .sub { font-size: .8rem; color: var(--text-2); margin-top: 2px; }
 
 /* Tabs & segmented */
-.seg { display: inline-flex; padding: 3px; background: var(--surface-2); border-radius: var(--radius-sm); gap: 2px; max-width: 100%; overflow-x: auto; scrollbar-width: none; flex: 0 1 auto; }
+.seg { display: inline-flex; padding: 2px; background: var(--surface-2); border-radius: var(--radius-sm); gap: 2px; max-width: 100%; overflow-x: auto; scrollbar-width: none; flex: 0 1 auto; }
 .seg::-webkit-scrollbar { display: none; }
 .seg button { flex: none; }
 /* Mobile: segmented controls may scroll; the same right-edge fade as tables hints at it. */
 @media (max-width: 900px) { .seg { background: linear-gradient(to left, var(--surface-2) 40%, transparent) right / 28px 100% no-repeat local, linear-gradient(to left, color-mix(in srgb, var(--text) 12%, transparent), transparent 14px) right / 100% 100% no-repeat scroll, var(--surface-2); } }
-.seg button { border: 0; background: transparent; padding: 5px 12px; border-radius: 5px; color: var(--text-2); cursor: pointer; font-weight: 550; font-size: .875rem; }
+.seg button { border: 0; background: transparent; min-height: 36px; padding: 0 12px; border-radius: 5px; color: var(--text-2); cursor: pointer; font-weight: 550; font-size: .875rem; }
 .seg button[aria-pressed="true"] { background: var(--surface); color: var(--text); box-shadow: var(--shadow); }
 /* Search highlights: the search service wraps hits in <mark>, everything else escaped. */
 mark { background: color-mix(in srgb, var(--accent) 22%, transparent); color: inherit; border-radius: 3px; padding: 0 1px; }
@@ -216,6 +215,8 @@ mark { background: color-mix(in srgb, var(--accent) 22%, transparent); color: in
 /* The label column is as wide as its longest label up to 45%; a longer label wraps instead of squeezing the value column. */
 .kv { display: grid; grid-template-columns: fit-content(45%) minmax(0, 1fr); gap: 6px 16px; font-size: .9rem; }
 .kv dt { color: var(--text-3); overflow-wrap: anywhere; } .kv dd { margin: 0; min-width: 0; word-break: break-word; }
+/* Narrow screens: label above value, so a long label never squeezes the value column. */
+@media (max-width: 480px) { .kv { grid-template-columns: minmax(0, 1fr); gap: 0; } .kv dt { margin-top: 8px; font-size: .8rem; } .kv dt:first-child { margin-top: 0; } }
 .dropzone { border: 2px dashed var(--border-strong); border-radius: var(--radius); padding: 28px; text-align: center; color: var(--text-2); transition: border-color .12s, background .12s; }
 .dropzone.active { border-color: var(--accent); background: var(--accent-soft); }
 .thumb { width: 100%; aspect-ratio: 1; object-fit: cover; background: var(--surface-2); border-radius: var(--radius-sm); display: block; }
