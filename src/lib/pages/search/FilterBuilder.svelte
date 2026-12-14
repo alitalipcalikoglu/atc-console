@@ -21,16 +21,16 @@
 </script>
 
 <form {@attach FormValidation.attach} class="row wrap fb" onsubmit={(e) => { e.preventDefault(); add(); }}>
-  <input id="se-fb-key" class="input mono fb-key" bind:value={key} maxlength="64" placeholder="price" aria-label={t('se.filterKey')} /><HelpTip text={t('help.se.filterKey')} for="se-fb-key" />
-  <select id="se-fb-op" class="select fb-op" bind:value={op} aria-label={t('se.filterOp')}>{#each SearchTools.OPS as o (o)}<option value={o}>{t(`se.op.${o}`)}</option>{/each}</select><HelpTip text={t('help.se.filterOp')} for="se-fb-op" />
-  <input id="se-fb-a" class="input fb-val" inputmode={op === 'eq' ? 'text' : 'decimal'} bind:value={a} maxlength="200" placeholder={op === 'between' ? t('se.from') : t('se.value')} aria-label={t('se.value')} />
-  {#if op === 'between'}<input id="se-fb-b" data-help-group="se-fb-a" class="input fb-val" inputmode="decimal" bind:value={b} maxlength="200" placeholder={t('se.to')} aria-label={t('se.to')} />{/if}<HelpTip text={t('help.se.filterValue')} for="se-fb-a" />
-  <button type="submit" class="btn sm" disabled={!value || !keyOk}><Icon name="plus" size={14} /> {t('se.addFilter')}</button>
+  <input id="se-fb-key" data-help-group="se-fb" class="input mono fb-key" bind:value={key} maxlength="64" placeholder="price" aria-label={t('se.filterKey')} />
+  <select id="se-fb-op" data-help-group="se-fb" class="select fb-op" bind:value={op} aria-label={t('se.filterOp')}>{#each SearchTools.OPS as o (o)}<option value={o}>{t(`se.op.${o}`)}</option>{/each}</select>
+  <input id="se-fb-a" data-help-group="se-fb" class="input fb-val" inputmode={op === 'eq' ? 'text' : 'decimal'} bind:value={a} maxlength="200" placeholder={op === 'between' ? t('se.from') : t('se.value')} aria-label={t('se.value')} />
+  {#if op === 'between'}<input id="se-fb-b" data-help-group="se-fb" class="input fb-val" inputmode="decimal" bind:value={b} maxlength="200" placeholder={t('se.to')} aria-label={t('se.to')} />{/if}
+  <span class="fb-act"><button type="submit" class="btn sm" disabled={!value || !keyOk}><Icon name="plus" size={14} /> {t('se.addFilter')}</button><HelpTip text={t('help.se.filterRow')} for="se-fb" /></span>
 </form>
 
 <style>
   .fb { gap: 8px; align-items: center; }
-  .fb-key { width: 130px; }
-  .fb-op { width: auto; }
-  .fb-val { width: 110px; }
+  .fb-key, .fb-val { flex: 1 1 110px; width: auto; min-width: 0; max-width: 200px; }
+  .fb-op { flex: 0 1 auto; width: auto; }
+  .fb-act { display: inline-flex; align-items: center; gap: 2px; }
 </style>
