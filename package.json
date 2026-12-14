@@ -1,6 +1,6 @@
 {
   "name": "@atc-web/atc-console",
-  "version": "1.41.0",
+  "version": "1.42.0",
   "private": true,
   "description": "Admin console for the atc-web services: one SvelteKit web app (adapter-node, PWA) to watch and operate every atc-web service",
   "license": "MIT",
