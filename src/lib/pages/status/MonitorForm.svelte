@@ -1,8 +1,9 @@
 <script>
   import { FormValidation } from '#lib/client/validation.js';
+  import { AlertWebhook } from '#lib/client/alert-webhook.js';
   /** Create a monitor (kind, id + settings) or edit one. A seeded monitor's URL is fixed by MONITOR_SEEDS; the kind is fixed once created. */
   import { untrack } from 'svelte';
-  import HelpTip from '#lib/components/HelpTip.svelte';
+  import CheckField from '#lib/components/CheckField.svelte';
   import FieldLabel from '#lib/components/FieldLabel.svelte';
   import Dialog from '#lib/components/Dialog.svelte';
   import StatusBadge from '#lib/components/StatusBadge.svelte';
@@ -52,7 +53,7 @@
   const webhookSet = $derived(Boolean(initial?.alerts?.webhookSet));
   const emailList = $derived(emails.split(/[\s,;]+/).filter(Boolean));
   const emailsOk = $derived(!routeOn || (emailList.length <= 10 && emailList.every((e) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e) && e.length <= 254)));
-  const webhookOk = $derived(!routeOn || !webhookUrl.trim() || /^https?:\/\/[^\s/]+/.test(webhookUrl.trim()));
+  const webhookOk = $derived(!routeOn || AlertWebhook.valid(webhookUrl));
   const valid = $derived((initial || /^[a-z0-9][a-z0-9-]{0,63}$/.test(id.trim())) && (seeded || urlOk) && statusesOk && textOk && emailsOk && webhookOk && intervalSec >= 10 && (heartbeat || (timeoutMs >= 500 && timeoutMs <= intervalSec * 1000)) && failThreshold >= 1);
   function submit() {
     /** @type {Record<string, unknown>} */
@@ -105,17 +106,18 @@
     {#if kind === 'http'}
       <div class="field"><FieldLabel for="mf-text" help={t('help.st.expectText')}>{t('stx.expectText')}</FieldLabel><input id="mf-text" class="input" bind:value={expectText} maxlength="200" aria-invalid={!textOk ? 'true' : undefined} /><span class="hint">{t('stx.expectTextHint')}</span></div>
     {/if}
-    <label class="checkbox small"><input id="mf-public" type="checkbox" bind:checked={isPublic} /> {t('stx.publicHint')}</label><HelpTip text={t('help.st.public')} for="mf-public" />
-    <label class="checkbox small"><input id="mf-route" type="checkbox" bind:checked={routeOn} /> {t('stx.routeOwn')}</label><HelpTip text={t('help.st.route')} for="mf-route" />
+    <CheckField id="mf-public" bind:checked={isPublic} help={t('help.st.public')}>{t('stx.publicHint')}</CheckField>
+    <CheckField id="mf-route" bind:checked={routeOn} help={t('help.st.route')}>{t('stx.routeOwn')}</CheckField>
     {#if routeOn}
       <div class="stack route">
         <div class="field"><FieldLabel for="mf-emails" help={t('help.st.routeEmails')}>{t('stx.routeEmails')}</FieldLabel><input id="mf-emails" class="input mono" bind:value={emails} placeholder="ops@example.com, oncall@example.com" aria-invalid={emailsOk ? undefined : 'true'} /><span class="hint">{emailsOk ? t('stx.routeEmailsHint') : t('stx.routeEmailsInvalid')}</span></div>
         <div class="field"><FieldLabel for="mf-sev" help={t('help.st.routeSeverity')}>{t('stx.routeSeverity')}</FieldLabel><select id="mf-sev" class="select" bind:value={severity}><option value="all">{t('stx.routeSev.all')}</option><option value="down_only">{t('stx.routeSev.down_only')}</option></select></div>
         <div class="field"><FieldLabel for="mf-hook" help={t('help.st.routeWebhook')}>{t('stx.routeWebhook')}</FieldLabel>
           <input id="mf-hook" class="input mono" type="password" autocomplete="off" bind:value={webhookUrl} placeholder={webhookSet ? t('stx.routeWebhookKeep') : 'https://hooks.example.com/status'} aria-invalid={webhookOk ? undefined : 'true'} />
+          {#if !webhookOk}<span class="error">{t('stx.routeWebhookHttps')}</span>{/if}
           <span class="hint row wrap tight"><StatusBadge status={webhookSet ? 'on' : 'off'} label={webhookSet ? t('stx.secretSet') : t('stx.secretNotSet')} /> {t('stx.routeWebhookHint')}</span>
         </div>
-        {#if webhookSet}<label class="checkbox small"><input id="mf-hook-rm" type="checkbox" bind:checked={removeWebhook} disabled={Boolean(webhookUrl.trim())} /> {t('stx.routeWebhookRemove')}</label><HelpTip text={t('help.st.routeWebhookRemove')} for="mf-hook-rm" />{/if}
+        {#if webhookSet}<CheckField id="mf-hook-rm" bind:checked={removeWebhook} help={t('help.st.routeWebhookRemove')} disabled={Boolean(webhookUrl.trim())}>{t('stx.routeWebhookRemove')}</CheckField>{/if}
       </div>
     {/if}
     <button type="submit" class="sr-only">ok</button>
