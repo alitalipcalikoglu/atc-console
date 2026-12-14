@@ -8,6 +8,7 @@
   import Confirm from '#lib/components/Confirm.svelte';
   import StatusBadge from '#lib/components/StatusBadge.svelte';
   import { api } from '#lib/client/api.js';
+  import { SchedulerRuns } from '#lib/client/scheduler-runs.js';
   import { Resource } from '#lib/client/resource.svelte.js';
   import { useSession } from '#lib/client/session.svelte.js';
   const session = useSession();
@@ -21,8 +22,7 @@
   const res = new Resource(() => api.get(base));
   $effect(() => { res.load(); });
   const r = $derived(/** @type {any} */ (res.data)?.run);
-  /** Queued and retrying runs cancel at once; a running one is asked to stop (the worker aborts the call) unless already asked. */
-  const cancellable = $derived(Boolean(r) && (r.status === 'pending' || r.status === 'retrying' || (r.status === 'running' && !r.cancelRequested)));
+  const cancellable = $derived(SchedulerRuns.cancellable(r));
   let busy = $state(false);
   let confirm = $state(false);
   async function cancel() {

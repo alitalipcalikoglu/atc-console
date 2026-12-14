@@ -12,6 +12,7 @@
   import LoadMore from '#lib/components/LoadMore.svelte';
   import StatusBadge from '#lib/components/StatusBadge.svelte';
   import JobForm from './JobForm.svelte';
+  import RunCancel from './RunCancel.svelte';
   import { api } from '#lib/client/api.js';
   import { Resource } from '#lib/client/resource.svelte.js';
   import { goto } from '$app/navigation';
@@ -116,7 +117,7 @@
         {#if !allRuns.length}<Empty icon="history" title={t('sc.noRuns')} />
         {:else}
           <div class="table-wrap"><table class="table">
-            <thead><tr><th>#</th><th>{t('common.status')}</th><th>{t('sc.scheduledFor')}</th><th class="hide-m">{t('sc.started')}</th><th class="hide-m">{t('sc.trigger')}</th><th>{t('sc.duration')}</th><th class="hide-m">HTTP</th><th class="hide-m">{t('sc.error')}</th></tr></thead>
+            <thead><tr><th>#</th><th>{t('common.status')}</th><th>{t('sc.scheduledFor')}</th><th class="hide-m">{t('sc.started')}</th><th class="hide-m">{t('sc.trigger')}</th><th>{t('sc.duration')}</th><th class="hide-m">HTTP</th><th class="hide-m">{t('sc.error')}</th>{#if session.isAdmin}<th></th>{/if}</tr></thead>
             <tbody>
               {#each allRuns as r (r.id)}
                 <LinkRow href={`/atc-scheduler/${sid}/runs/${r.id}`} primaryClass="mono small">
@@ -128,6 +129,7 @@
                   <td class="small">{fmt.ms(r.durationMs)}</td>
                   <td class="hide-m mono small">{r.httpStatus ?? '–'}</td>
                   <td class="hide-m xs faint truncate" style="max-width:240px" title={r.error ?? ''}>{r.error ?? ''}</td>
+                  {#if session.isAdmin}<td class="right"><RunCancel {sid} run={r} ondone={() => res.load()} /></td>{/if}
                 </LinkRow>
               {/each}
             </tbody>

@@ -40,7 +40,7 @@ Actions in the app bar: **Run now** (queues a manual run; refused with `RUN_ACTI
 
 Status, trigger, attempt counter; job link, scheduled slot, start, finish and duration, next attempt while retrying, HTTP status, the error of the latest attempt and the first kilobyte of the response. The **Attempts** panel lists every attempt with its own duration, status and error.
 
-**Cancel run** appears for queued and retrying runs (confirmation; a running attempt cannot be interrupted).
+**Cancel run** (admin, always with a confirmation) is offered for `pending`, `retrying` and `running` runs, on the run page and in the row menu (⋯) of the run lists of the service page and the job page. A pending or retrying run ends `cancelled` at once; a running one is asked to stop (the worker aborts its HTTP call) and shows *cancel requested* until it ends.
 
 ## Recorded in the console log
 

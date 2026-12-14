@@ -20,6 +20,7 @@
   import Confirm from '#lib/components/Confirm.svelte';
   import FieldLabel from '#lib/components/FieldLabel.svelte';
   import JobForm from './JobForm.svelte';
+  import RunCancel from './RunCancel.svelte';
   import { poller } from '#lib/client/poller.svelte.js';
   import { api } from '#lib/client/api.js';
   import { Resource } from '#lib/client/resource.svelte.js';
@@ -192,7 +193,7 @@
       {:else if !runItems.length}<Empty icon="history" title={t('sc.noRuns')} />
       {:else}
         <div class="table-wrap"><table class="table">
-          <thead><tr><th>#</th><th>{t('sc.job')}</th><th>{t('common.status')}</th><th>{t('sc.scheduledFor')}</th><th class="hide-m">{t('sc.trigger')}</th><th class="hide-m">{t('sc.duration')}</th><th class="hide-m">HTTP</th></tr></thead>
+          <thead><tr><th>#</th><th>{t('sc.job')}</th><th>{t('common.status')}</th><th>{t('sc.scheduledFor')}</th><th class="hide-m">{t('sc.trigger')}</th><th class="hide-m">{t('sc.duration')}</th><th class="hide-m">HTTP</th>{#if session.isAdmin}<th></th>{/if}</tr></thead>
           <tbody>
             {#each runItems as r (r.id)}
               <LinkRow href={`/atc-scheduler/${sid}/runs/${r.id}`} primaryClass="mono small">
@@ -203,6 +204,7 @@
                 <td class="hide-m small">{t(`sc.trigger.${r.trigger}`)}</td>
                 <td class="hide-m small">{fmt.ms(r.durationMs)}</td>
                 <td class="hide-m mono small">{r.httpStatus ?? '–'}</td>
+                {#if session.isAdmin}<td class="right"><RunCancel {sid} run={r} ondone={() => runs.load()} /></td>{/if}
               </LinkRow>
             {/each}
           </tbody>
