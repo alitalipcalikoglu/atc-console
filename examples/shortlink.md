@@ -61,7 +61,8 @@ The link form adds, beyond the destination:
 
 - **UTM**: pass through, strip, or fixed (up to six `utm_*` values).
 - **Targeting**: rows of destination, country, device, language and weight. Visitors matching several rows are split by weight; the link's own URL serves everyone else. The detail page shows clicks per target and the country ranking.
-- **Host**: empty means the main host. The console cannot list the service's allowed hosts (no endpoint exposes `PUBLIC_HOSTS`), so the field suggests hosts already in use and the service answers `DOMAIN_NOT_ALLOWED` for others. The list page gets a host filter and a per-host panel once more than one host serves links.
+- **Batch create** takes one destination per line (a second word is the wanted code) and shares every other single-create setting (expiry, click limit, tags, note, redirect kind, UTM, targets, host, password, interstitial, click webhook, dedupe) across the lines; the result table lists each line's code or error.
+- **Host**: a select over the hosts the service reports in `GET /v1/info` (relayed as `GET /api/services/:id/atc-shortlink/info`); the first entry is the main host, which a link stores as no domain. A stale host on an old link stays selectable so an edit does not drop it. The list page gets a host filter and a per-host panel once more than one host serves links.
 - **Password** (write-only; on edit choose keep, change or remove), **interstitial page**, **click webhook URL** (HTTPS; the service answers `WEBHOOKS_DISABLED` when it has no secret).
 - **Reuse an existing link** (create only): when a link with the same URL and options exists the service answers 200 with `deduplicated: true` and the console opens that link instead.
 - **Export clicks** (detail page): CSV or NDJSON, optional from/until, streamed through `GET .../links/:code/clicks/export?format=&from=&to=`.

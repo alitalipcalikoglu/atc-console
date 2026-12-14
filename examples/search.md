@@ -21,7 +21,7 @@ The index page has a **Search tuning** panel. The **typo tolerance** switch sets
 - A search for `kirmzi` with typo tolerance on is answered as `kirmizi`; the notice above the results says so and offers **Search exactly as typed**.
 - Field queries (`title:kot`, `-tags:eski`) go straight into the search box; an unknown field is a 400 shown as a toast.
 - Numeric ranges: under the search box pick a field, an operator (`>=`, `<=`, `>`, `<`, between, equals) and a value, then **Add filter**; the chip `price=gte:1000` can be removed again.
-- **Browse** (next to Search) lists the documents in order with a cursor and **Load more**, without ranking.
+- **Browse** (next to Search) lists the matching documents without ranking: newest first, or by id when there is a query. It takes the same query box, facet checkboxes and filter builder as Search (never sort, highlight or typo), shows the matching count and pages with **Load more**; changing the query or a filter starts again from the first page.
 - Under ⋯: **Check integrity** (the result shows as a status badge on the index card) and **Optimize** (confirmation; merges the full-text segments). Both need an **admin** console key at the search service (`SEARCH_API_KEYS=atc-console:<key>:admin`); with a lesser key the console shows a 502 `UPSTREAM_AUTH`.
 
 Console log: `atc-search.index.synonyms`, `atc-search.index.stopwords`, `atc-search.index.optimize`, `atc-search.index.integrity`.

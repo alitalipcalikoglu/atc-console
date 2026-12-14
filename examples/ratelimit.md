@@ -12,7 +12,7 @@ The header shows the description, the windows and who created the policy. Four s
 
 **Look up a subject**: type an identifier (or click one in *Top consumers* or *Overrides*) to see, per window, what is left, what is used and when the window resets, plus a badge when the subject is blocked or has an override. Admins can **Add override** / **Edit override** for that subject and **Reset usage** (confirmation), which removes the subject's counters so the next request starts from zero.
 
-**Top consumers** lists the subjects with the highest usage right now in one window of the policy (switch windows with the segment control).
+**Top consumers** lists the subjects with the highest usage right now in one window of the policy (switch windows with the segment control; **Load more** continues the ranking, and the policy list pages the same way).
 
 **Overrides** lists the subjects with custom limits or a block, with note and expiry (expired ones are marked until the service's cleanup removes them). Per row: **Edit override**, **Delete override** (confirmation; the subject returns to the policy limits, its usage is kept).
 

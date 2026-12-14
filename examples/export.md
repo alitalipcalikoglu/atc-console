@@ -20,7 +20,7 @@ An NDJSON export with no rows succeeds without a file; the page says so instead 
 
 The export form offers **CSV**, **NDJSON** and **XLSX**, a **Columns** picker (tick the columns, optionally rename the header; none ticked exports all), **Compress (gzip)** for CSV and NDJSON, and for CSV a delimiter and a byte order mark switch. The job page shows the format with its options, the columns, the schedule that created it, and the delivery state of the completion event (`sent` or `failed`) when a completion webhook is configured.
 
-**Schedules** (app bar of the export page) lists recurring exports: cron (UTC; presets `@hourly`, `@daily`, `@weekly`, `@monthly`), next and last run, run count and the last error. Create or edit with the same options as a job, pause or resume from the row menu, delete with the schedule name typed. **Jobs** on a row opens the export list filtered to that schedule.
+**Schedules** (app bar of the export page) lists recurring exports: cron with its time zone and missed-run policy (presets `@hourly`, `@daily`, `@weekly`, `@monthly`), next and last run, run count and the last error. Create or edit with the same options as a job plus a **Time zone** (IANA select over the browser's zones, default the browser's own; an unknown one comes back as `INVALID_TIMEZONE` under the field) and **Missed runs** (`none` skip, `one` run once, `all` one job per missed run, newest 100), pause or resume from the row menu, delete with the schedule name typed. **Jobs** on a row opens the export list filtered to that schedule.
 
 Console log: `atc-export.schedule.create`, `atc-export.schedule.update`, `atc-export.schedule.delete`.
 

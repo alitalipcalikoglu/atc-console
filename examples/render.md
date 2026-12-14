@@ -24,7 +24,7 @@ Previews accept up to 2 MiB through the console (other console requests stay at 
 
 From a template page, ⋯ → **Queue render** opens a dialog: file name (optional), whether the PDF goes to atc-media as a private file, and the data JSON (pre-filled with the editor's sample data). The job is queued with the template's latest version pinned and its page opens.
 
-The job page shows state, pages, size, where the PDF lives, template and version, times and the error of a failed job. App bar: **Download PDF** (admin; streamed through `GET /api/services/<sid>/atc-render/renders/<id>/pdf`, an attachment, sandboxed, never cached), **Open in media** for stored jobs (the short-lived signed link), **Cancel job** (admin, confirmation) while the job is still queued; a running job finishes. **Audit** opens the audit events about the job.
+The job page shows state, pages, size, where the PDF lives, template and version, times, the completion-event delivery (`Event`: sent, failed, pending or off) and the error of a failed job. The job list shows the same badge. App bar: **Download PDF** (admin; streamed through `GET /api/services/<sid>/atc-render/renders/<id>/pdf`, an attachment, sandboxed, never cached), **Open in media** for stored jobs (the short-lived signed link), **Cancel job** (admin, confirmation) while the job is still queued; a running job finishes. **Audit** opens the audit events about the job.
 
 ## Cancel, PDF/A, sample data and page numbers (v1.40)
 
