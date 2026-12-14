@@ -76,7 +76,7 @@ export async function testRuntime({ urls, env = {}, dbPath = ':memory:' } = {}) 
   const hasher = new PasswordHasher({ logN: 14 });
   const clock = { now: Date.now() };
   const auth = new ConsoleAuth({
-    admins, sessions, audit, hasher, keyring, strictSealing: AdminStore.hasFullySealed(db), log: silentLog,
+    admins, sessions, audit, hasher, keyring, log: silentLog,
     options: { sessionTtlMs: config.sessionTtlMin * 60_000, sessionIdleMs: config.sessionIdleMin * 60_000, loginMaxFailures: config.loginMaxFailures, lockoutMs: config.loginLockoutMin * 60_000, totpIssuer: 'test console' },
     now: () => clock.now,
   });

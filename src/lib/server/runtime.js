@@ -64,7 +64,6 @@ export class ConsoleRuntime {
         audit: this.audit,
         hasher: this.hasher,
         keyring,
-        strictSealing: AdminStore.hasFullySealed(this.db),
         log: this.log.child({ component: 'auth' }),
         options: {
           sessionTtlMs: config.sessionTtlMin * 60_000,

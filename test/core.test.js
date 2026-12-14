@@ -66,10 +66,10 @@ test('AdminStore: create, lookup, lockout, TOTP enrolment flags, admin count', (
 
   admins.setTotpSecret(a.id, 'SECRET');
   const stored = admins.byId(a.id)?.totp_secret;
-  assert.ok(stored && SecretBox.isSealed(stored), 'stored sealed, not plaintext');
+  assert.ok(stored && SecretBox.peekKeyId(stored) === keyring.currentId, 'stored sealed under the current key');
   assert.equal(keyring.open(/** @type {string} */ (stored)), 'SECRET');
   assert.equal(admins.byId(a.id)?.totp_enabled_at, null, 'enrolling, not enabled');
-  assert.throws(() => new AdminStore(db, null).setTotpSecret(a.id, 'X'), /TotpKeyring/, 'without a keyring, enrolment refuses rather than storing plaintext');
+  assert.throws(() => new AdminStore(db, null).setTotpSecret(a.id, 'X'), /TotpKeyring/, 'without a keyring, enrolment refuses: a secret is only ever stored sealed');
   assert.equal(admins.enableTotp(a.id, 30), true);
   assert.equal(admins.byId(a.id)?.totp_enabled_at, 30);
   admins.disableTotp(a.id);

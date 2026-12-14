@@ -289,6 +289,18 @@ paths:
                 $ref: "#/components/schemas/ErrorEnvelope"
         "429":
           $ref: "#/components/responses/RateLimited"
+        "500":
+          description: "`TOTP_SECRET_CORRUPT` — the stored secret does not open with the configured keys (not a sealed value, unknown key, or tampered)."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "503":
+          description: "`TOTP_UNAVAILABLE` — `SECRETS_KEY` is not configured, so the sealed secret cannot be opened."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
   /api/session:
     get:
       operationId: atc-console.session.get
@@ -557,6 +569,18 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorEnvelope"
+        "500":
+          description: "`TOTP_SECRET_CORRUPT` — the stored secret does not open with the configured keys (not a sealed value, unknown key, or tampered)."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "503":
+          description: "`TOTP_UNAVAILABLE` — `SECRETS_KEY` is not configured, so the sealed secret cannot be opened."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
   /api/me/totp/disable:
     post:
       operationId: atc-console.me.totp.disable
@@ -614,7 +638,13 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorEnvelope"
         "500":
-          description: "`TOTP_SECRET_CORRUPT` — the stored secret could not be unsealed with the configured keys."
+          description: "`TOTP_SECRET_CORRUPT` — the stored secret does not open with the configured keys (not a sealed value, unknown key, or tampered)."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "503":
+          description: "`TOTP_UNAVAILABLE` — `SECRETS_KEY` is not configured, so the sealed secret cannot be opened."
           content:
             application/json:
               schema:

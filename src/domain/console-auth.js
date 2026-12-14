@@ -1,4 +1,3 @@
-import { SecretBox } from '@atc-web/atc-service-core/secrets';
 import { Totp } from '../crypto/totp.js';
 /** @import { AdminStore } from '../store/admin-store.js' */
 import { ConsoleError } from './errors.js';
@@ -31,43 +30,38 @@ export class ConsoleAuth {
    * @param {PasswordHasher} deps.hasher
    * @param {TotpKeyring|null} deps.keyring
    *   Opens a sealed `totp_secret` for verification (current key, or previous during a rotation).
-   *   `null` when `SECRETS_KEY` is not configured — verification then works only for admins whose
-   *   secret is still plaintext (not yet sealed); a sealed admin's TOTP step throws
-   *   `TOTP_UNAVAILABLE` instead of silently failing as a wrong code. Enrollment (`startTotp`) needs
-   *   no keyring here — `AdminStore.setTotpSecret` seals on write and enforces this itself.
-   * @param {boolean} [deps.strictSealing] Set once `AdminStore.reseal` has ever confirmed every
-   *   `totp_secret` is sealed under the current key (Stage 4.1 — see `AdminStore.hasFullySealed`).
-   *   Once true, a plaintext `totp_secret` found on a later read is corruption, not a tolerated
-   *   pre-migration state — `#totpSecret` then throws `TOTP_SECRET_CORRUPT` instead of using it.
+   *   `null` when `SECRETS_KEY` is not configured — enrolment and the TOTP step then throw
+   *   `TOTP_UNAVAILABLE` instead of silently failing as a wrong code.
    * @param {Logger} deps.log
    * @param {{ sessionTtlMs: number, sessionIdleMs: number, loginMaxFailures: number, lockoutMs: number, totpIssuer: string }} deps.options
    * @param {() => number} [deps.now]
    */
-  constructor({ admins, sessions, audit, hasher, keyring, strictSealing = false, log, options, now = Date.now }) {
+  constructor({ admins, sessions, audit, hasher, keyring, log, options, now = Date.now }) {
     this.admins = admins;
     this.sessions = sessions;
     this.audit = audit;
     this.hasher = hasher;
     this.keyring = keyring;
-    this.strictSealing = strictSealing;
     this.log = log;
     this.options = options;
     this.now = now;
   }
 
   /**
-   * Plaintext TOTP secret for verification — transparent whether the stored value is sealed (current or previous key) or, before this database's first successful
-   * {@link AdminStore.reseal}, still plaintext. @param {AdminRow} admin @returns {string|null}
+   * The TOTP secret for verification, opened from its sealed column value (current key, or previous
+   * during a rotation). A value that does not open with the configured keys — not a sealed value,
+   * an unknown key, or a tampered one — is `TOTP_SECRET_CORRUPT`, never treated as a usable secret.
+   * @param {AdminRow} admin @returns {string|null}
    */
   #totpSecret(admin) {
     const raw = admin.totp_secret;
     if (raw === null) return null;
-    if (!SecretBox.isSealed(raw)) {
-      if (this.strictSealing) throw new ConsoleError('TOTP_SECRET_CORRUPT', 'stored TOTP secret is plaintext in a database that has already completed sealing — refusing to use it');
-      return raw;
-    }
     if (!this.keyring) throw new ConsoleError('TOTP_UNAVAILABLE', 'SECRETS_KEY is required to verify this account\'s two-factor code, but is not configured');
-    return this.keyring.open(raw);
+    try {
+      return this.keyring.open(raw);
+    } catch {
+      throw new ConsoleError('TOTP_SECRET_CORRUPT', 'stored TOTP secret does not open with the configured keys');
+    }
   }
 
   /**

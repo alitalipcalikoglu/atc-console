@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { Database } from '../src/db.js';
 
-test('Stage 4.1 migration v1 -> v2: an existing database gains totp_seal_state on upgrade, with its v1 admins intact', () => {
+test('migration v1 -> v2: an existing database gains totp_seal_state on upgrade, with its v1 admins intact', () => {
   const dir = mkdtempSync(join(tmpdir(), 'console-db-v1v2-'));
   const path = join(dir, 'console.db');
   try {
@@ -23,7 +23,7 @@ test('Stage 4.1 migration v1 -> v2: an existing database gains totp_seal_state o
     const v2 = new V2Only(path);
     assert.equal(v2.schemaVersion, 2);
     assert.equal(/** @type {any} */ (v2.prepare("SELECT email FROM admins WHERE id = 'a1'").get()).email, 'a@b.co', 'v1 admin survived the upgrade');
-    assert.equal(/** @type {any} */ (v2.prepare("SELECT COUNT(*) n FROM totp_seal_state").get()).n, 0, 'totp_seal_state exists, empty (AdminStore.reseal sets it, not the migration itself)');
+    assert.equal(/** @type {any} */ (v2.prepare("SELECT COUNT(*) n FROM totp_seal_state").get()).n, 0, 'totp_seal_state exists, empty');
     v2.prepare(`INSERT INTO totp_seal_state (id, fully_sealed_at) VALUES (1, 1000)`).run();
     assert.equal(/** @type {any} */ (v2.prepare("SELECT COUNT(*) n FROM totp_seal_state").get()).n, 1);
     v2.close();
@@ -76,7 +76,10 @@ test('migration v4 -> v5: admin UUIDs become adm_ ids everywhere, sessions end',
     v4.prepare(`INSERT INTO audit (admin_id, admin_username, action, at) VALUES (?, 'ayse', 'login.succeeded', 1)`).run(old);
     v4.close();
 
-    const v5 = new Database(path);
+    class V5Only extends Database {
+      static MIGRATIONS = Database.MIGRATIONS.slice(0, 5);
+    }
+    const v5 = new V5Only(path);
     assert.equal(v5.schemaVersion, 5);
     const id = /** @type {any} */ (v5.prepare('SELECT id FROM admins').get()).id;
     assert.equal(id, 'adm_4c56abd68977fec552e4523f');
@@ -85,6 +88,28 @@ test('migration v4 -> v5: admin UUIDs become adm_ ids everywhere, sessions end',
     assert.equal(/** @type {any} */ (v5.prepare('SELECT count(*) AS n FROM sessions').get()).n, 0, 'everyone signs in again');
     assert.deepEqual(v5.prepare('PRAGMA foreign_key_check').all(), []);
     v5.close();
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('migration v5 -> v6: totp_seal_state is dropped, admins and their sealed secrets are kept', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'console-db-v5v6-'));
+  const path = join(dir, 'console.db');
+  try {
+    class V5Only extends Database {
+      static MIGRATIONS = Database.MIGRATIONS.slice(0, 5);
+    }
+    const v5 = new V5Only(path);
+    v5.prepare(`INSERT INTO admins (id, username, name, password_hash, role, totp_secret, created_at, updated_at) VALUES ('adm_1', 'ayse', 'A', 'h', 'admin', 'v2.k.i.c.t', 0, 0)`).run();
+    v5.prepare('INSERT INTO totp_seal_state (id, fully_sealed_at) VALUES (1, 1000)').run();
+    v5.close();
+
+    const v6 = new Database(path);
+    assert.equal(v6.schemaVersion, 6);
+    assert.equal(v6.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'totp_seal_state'").get(), undefined);
+    assert.equal(/** @type {any} */ (v6.prepare("SELECT totp_secret FROM admins WHERE id = 'adm_1'").get()).totp_secret, 'v2.k.i.c.t');
+    v6.close();
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

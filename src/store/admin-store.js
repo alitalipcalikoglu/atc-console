@@ -1,6 +1,5 @@
 import { Ids } from '@atc-web/atc-service-core/ids';
 import { ConfigError } from '@atc-web/atc-service-core/config';
-import { SecretBox } from '@atc-web/atc-service-core/secrets';
 
 /** @typedef {import('../db.js').Database} Database */
 /** @typedef {import('../types.js').AdminRow} AdminRow */
@@ -13,10 +12,9 @@ export class AdminStore {
 
   /**
    * @param {Database} db
-   * @param {TotpKeyring|null} [keyring] Seals `totp_secret` on write (Stage 4/4.1). `null` when
-   *   `SECRETS_KEY` is not configured — {@link setTotpSecret} then refuses (new enrollment always
-   *   needs a key to seal into; there is no plaintext fallback for a *new* secret, only for one
-   *   already stored before this option existed — see {@link reseal}).
+   * @param {TotpKeyring|null} [keyring] Seals `totp_secret` on write with the current key. `null`
+   *   when `SECRETS_KEY` is not configured — {@link setTotpSecret} then refuses: a TOTP secret is
+   *   only ever stored sealed.
    */
   constructor(db, keyring = null) {
     this.keyring = keyring;
@@ -47,26 +45,18 @@ export class AdminStore {
   }
 
   /**
-   * Startup migration/rotation pass, safe and idempotent to call on every start. Three things a row
-   * can need:
-   * - **plaintext → current key** (Stage 4, upgrading from before sealing existed at all), or
-   * - **sealed under a *different* key (under the previous key) →
-   *   current key** (Stage 4.1, completing or continuing a `SECRETS_KEY` rotation) —
+   * Start-up key rotation pass, safe and idempotent to call on every start. Every `totp_secret` is
+   * a sealed value; a row sealed under the previous key (a `SECRETS_KEY` rotation in progress) is
+   * opened and resealed under the current key. A row already under the current key is left
+   * untouched, so a second run is a no-op.
    *
-   * both go through the same "decrypt with whatever key can, re-seal with the current key" path.
-   * A row already sealed under the current key needs nothing and is left untouched.
+   * All or nothing: every row that needs it is resealed in one transaction, or (any row fails to
+   * open) none is — the next start retries in full.
    *
-   * Runs the actual writes in one transaction: every eligible row is resealed, or (a decrypt
-   * failure partway, or a crash) none of them are — a failed attempt is retried in full, from
-   * scratch, on the next start. Once nothing is left needing resealing — including a database that
-   * never had a TOTP secret at all — {@link totp_seal_state} is marked (idempotently; never unset),
-   * which is what makes a plaintext row found *after* this point a corruption signal rather than a
-   * tolerated migration state — see {@link hasFullySealed} and `ConsoleAuth`'s `strictSealing`.
-   *
-   * Fails fast with `ConfigError` (refuses to start) when a row needs resealing but `keyring` is
-   * `null`, or a sealed row names a key that is neither the configured current nor previous key —
-   * the service must not silently keep serving an unsealed/unrotatable secret, generate a new one,
-   * or drop the old one; the only safe move is to stop and say exactly which rows and why.
+   * Refuses to start (`ConfigError`, naming the rows) when a row needs resealing but `keyring` is
+   * `null`, or a row cannot be opened with the configured keys (sealed under a key that is neither
+   * `SECRETS_KEY` nor `SECRETS_PREVIOUS_KEY`, tampered, or not a sealed value at all). The service
+   * never keeps serving, regenerates or drops a secret it cannot read.
    * @param {Database} db
    * @param {TotpKeyring|null} keyring
    * @returns {number} rows resealed
@@ -76,44 +66,36 @@ export class AdminStore {
       db.prepare(`SELECT id, totp_secret FROM admins WHERE totp_secret IS NOT NULL`).all()
     );
     const needsReseal = rows.filter((r) => !(keyring && keyring.isCurrent(r.totp_secret)));
-    if (needsReseal.length > 0) {
-      if (!keyring) {
-        throw new ConfigError(
-          `${needsReseal.length} existing TOTP secret(s) need SECRETS_KEY to seal (or reseal to the current key) — ` +
-          'set SECRETS_KEY (openssl rand -hex 32) and restart; the service will not start leaving them as they are.',
-        );
-      }
-      /** @type {{ id: string, sealed: string }[]} */
-      const resealedRows = [];
-      /** @type {string[]} */
-      const failed = [];
-      for (const row of needsReseal) {
-        try {
-          const plaintext = SecretBox.isSealed(row.totp_secret) ? keyring.open(row.totp_secret) : row.totp_secret;
-          resealedRows.push({ id: row.id, sealed: keyring.seal(plaintext) });
-        } catch {
-          failed.push(row.id);
-        }
-      }
-      if (failed.length > 0) {
-        throw new ConfigError(
-          `cannot reseal ${failed.length} TOTP secret(s) to the current key — they are sealed under a key that is ` +
-          'neither SECRETS_KEY nor SECRETS_PREVIOUS_KEY. Set SECRETS_PREVIOUS_KEY to whichever key last sealed them, ' +
-          'restart to complete the reseal, then it can be removed.',
-        );
-      }
-      const update = db.prepare(`UPDATE admins SET totp_secret = ? WHERE id = ?`);
-      db.transaction(() => {
-        for (const { id, sealed } of resealedRows) update.run(sealed, id);
-      });
+    if (needsReseal.length === 0) return 0;
+    if (!keyring) {
+      throw new ConfigError(
+        `SECRETS_KEY is required: ${needsReseal.length} admin(s) have a sealed TOTP secret (${needsReseal.map((r) => r.id).join(', ')}) — ` +
+        'set SECRETS_KEY to the key that sealed them and restart.',
+      );
     }
-    db.prepare(`INSERT OR IGNORE INTO totp_seal_state (id, fully_sealed_at) VALUES (1, ?)`).run(Date.now());
-    return needsReseal.length;
-  }
-
-  /** Whether {@link reseal} has ever confirmed every `totp_secret` sealed under the current key. @param {Database} db */
-  static hasFullySealed(db) {
-    return db.prepare(`SELECT 1 FROM totp_seal_state WHERE id = 1`).get() !== undefined;
+    /** @type {{ id: string, sealed: string }[]} */
+    const resealedRows = [];
+    /** @type {string[]} */
+    const failed = [];
+    for (const row of needsReseal) {
+      try {
+        resealedRows.push({ id: row.id, sealed: keyring.seal(keyring.open(row.totp_secret)) });
+      } catch {
+        failed.push(row.id);
+      }
+    }
+    if (failed.length > 0) {
+      throw new ConfigError(
+        `cannot reseal ${failed.length} TOTP secret(s) to the current key (${failed.join(', ')}) — they do not open with ` +
+        'SECRETS_KEY or SECRETS_PREVIOUS_KEY. Set SECRETS_PREVIOUS_KEY to whichever key last sealed them, ' +
+        'restart to complete the reseal, then it can be removed.',
+      );
+    }
+    const update = db.prepare(`UPDATE admins SET totp_secret = ? WHERE id = ?`);
+    db.transaction(() => {
+      for (const { id, sealed } of resealedRows) update.run(sealed, id);
+    });
+    return resealedRows.length;
   }
 
   /**

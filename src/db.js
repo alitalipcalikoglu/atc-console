@@ -53,6 +53,7 @@ export class Database extends CoreDatabase {
     CREATE INDEX audit_at ON audit (at);
     CREATE INDEX audit_admin ON audit (admin_id, at DESC);
     `,
+    // v2 is kept verbatim (applied migrations are never rewritten); v6 drops this table.
     `
     -- Stage 4.1: a one-way ratchet, set once AdminStore.reseal() has confirmed every totp_secret is
     -- sealed under the current key (including a database that never had any TOTP secret at all —
@@ -90,6 +91,10 @@ export class Database extends CoreDatabase {
     UPDATE audit SET admin_id = (SELECT new FROM _admin_ids WHERE old = admin_id) WHERE admin_id IN (SELECT old FROM _admin_ids);
     UPDATE admins SET id = (SELECT new FROM _admin_ids WHERE old = admins.id) WHERE id IN (SELECT old FROM _admin_ids);
     DROP TABLE _admin_ids;
+    `,
+    `
+    -- Every totp_secret is sealed; there is no plaintext migration state left to track.
+    DROP TABLE totp_seal_state;
     `,
   ];
 }

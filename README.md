@@ -137,41 +137,32 @@ authenticated encryption — not a hand-rolled cipher). The key comes from `SECR
 bytes hex) and is never stored in the database; a leaked database file alone reveals no TOTP secret.
 `Totp.verify`'s comparison and timing (constant-time, ±1 step window) are unchanged — the seal/open
 step happens entirely outside that function, at the point the secret is written or read, so
-verification behaves exactly as it always did once it has the plaintext secret.
+verification behaves exactly as it always did once it has the opened secret.
 
 Sealed values use `v2.<keyId>.<iv>.<ciphertext>.<tag>`: the value carries its own key id, so
 `TotpKeyring` (`src/crypto/totp-keyring.js`) opens it with exactly the current or previous key it
 names, and rejects anything else.
 
-**Existing plaintext rows** (from before sealing existed at all) are re-sealed automatically, once,
-on the first start after upgrading: `AdminStore.reseal()` runs before the server starts accepting
-requests, finds every `totp_secret` not already sealed under the current key, and seals (or reseals)
-it in one transaction — either every eligible row is sealed or (a crash mid-way, or one row this
-config genuinely cannot decrypt) none are, retried in full on the next start either way. If any row
-needs sealing and `SECRETS_KEY` is not set, or a row is sealed under a key that is neither
-`SECRETS_KEY` nor `SECRETS_PREVIOUS_KEY`, **the service refuses to start** with a `ConfigError`
-naming the count and what to do — it does not start with those secrets left as they are, and it does
-not generate a new secret or drop the old one to work around a missing key. `SECRETS_KEY` is
-otherwise optional: a fresh install with no admin ever enrolled needs it only once someone calls
-`POST /api/me/totp/start` (enrolment refuses with `TOTP_UNAVAILABLE` if the key isn't set then).
-
-**Once fully sealed, plaintext is no longer tolerated.** The first time `reseal()` finds nothing left
-to seal (including immediately, on a database that never had a TOTP secret at all), it marks the
-database as fully sealed (`totp_seal_state`, a one-way marker — never unset). Before that point, a
-plaintext `totp_secret` is a normal, expected pre-migration state. After it, a plaintext
-`totp_secret` — which should be structurally impossible through this service's own write path — is
-treated as corruption: `TOTP_SECRET_CORRUPT` (500), not silently used as a valid secret. This closes
-off plaintext as a permanent "compatibility" format that a bug or a bypassed write path could quietly
-rely on forever.
+**Every TOTP secret is sealed.** Enrolment seals the secret with the current key the moment it is
+stored, and every read goes through `TotpKeyring`; there is no plaintext form. `SECRETS_KEY` is
+required whenever any admin has a TOTP secret: if one exists and `SECRETS_KEY` is not set, **the
+service refuses to start** with a `ConfigError` naming the admin ids. On a fresh install with no
+enrolled admin it is needed only once someone calls `POST /api/me/totp/start` (enrolment refuses
+with `TOTP_UNAVAILABLE` (503) if the key is not set then). A stored value that does not open with
+the configured keys (not a sealed value, sealed under an unknown key, or tampered) fails the TOTP
+step with `TOTP_SECRET_CORRUPT` (500); it is never used as a secret.
 
 ### Rotating `SECRETS_KEY`
 
-Unlike Stage 4, rotation **is** supported — no admin needs to disable and re-enrol TOTP.
+Rotation is supported online — no admin needs to disable and re-enrol TOTP.
 
 1. Generate a new key: `openssl rand -hex 32`. Call it K2; the currently configured `SECRETS_KEY` is K1.
 2. Set `SECRETS_KEY=<K2>` and `SECRETS_PREVIOUS_KEY=<K1>`, restart the console.
-3. On that start, `AdminStore.reseal()` runs automatically: every `totp_secret` sealed under K1 (or
-   still plaintext, if any) is resealed under K2, in one transaction. TOTP verification keeps
+3. On that start, `AdminStore.reseal()` runs automatically, before the server accepts requests:
+   every `totp_secret` sealed under K1 is resealed under K2, in one transaction — every row or none.
+   A row that opens with neither key stops the start with a `ConfigError` naming that row; nothing
+   is changed, generated or dropped. A row already under K2 is left untouched, so a restart is a
+   no-op. TOTP verification keeps
    working throughout — a value not yet resealed still opens via `SECRETS_PREVIOUS_KEY` in the
    meantime; nothing about this is disruptive to a signed-in admin mid-rotation.
 4. Confirm the reseal completed: `GET /api/me` or any TOTP verification exercises the code path, or
@@ -196,8 +187,7 @@ the time, not necessarily today's `SECRETS_KEY`. Keep a retired key (K1, etc.) a
 snapshot taken before you removed it from live config, for exactly as long as you might restore that
 snapshot — once a key is gone from *both* live config and your backup's own records, a TOTP secret
 sealed only under it is unrecoverable from that backup, by design (that is what "removed" means for a
-symmetric key). This is not a new risk unique to rotation: it is the same fact Stage 4 already stated
-for a single key, extended to "whichever key was current when that backup's data was sealed."
+symmetric key). The same holds for a single key that was never rotated.
 
 ## PWA
 

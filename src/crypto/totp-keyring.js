@@ -2,7 +2,7 @@ import { SecretBox } from '@atc-web/atc-service-core/secrets';
 
 /**
  * Current-plus-previous key rotation for TOTP secrets, built on top of core's single-key
- * `SecretBox` (Stage 4.1) — the keyring itself, and the reseal orchestration in `AdminStore.reseal`,
+ * `SecretBox` — the keyring itself, and the reseal orchestration in `AdminStore.reseal`,
  * are console-specific and deliberately stay out of service-core (see its README: "core is a
  * generic primitive, not a domain framework").
  *
@@ -37,9 +37,9 @@ export class TotpKeyring {
   }
 
   /**
-   * Open a sealed value under the key its id names. Fail-closed: a value without a key id, or naming
-   * a key that is neither the current nor the previous key, throws — it is never tried against the
-   * wrong key "just in case".
+   * Open a sealed value under the key its id names. Fail-closed: a value without a key id (a `v1.`
+   * value, or anything that is not a sealed value at all), or naming a key that is neither the
+   * current nor the previous key, throws — it is never tried against the wrong key "just in case".
    * @param {string} sealed
    */
   open(sealed) {
@@ -50,8 +50,13 @@ export class TotpKeyring {
     throw new Error(`sealed value was sealed under key "${keyId}", which is neither the configured current ("${this.currentId}") nor previous ("${this.previousId ?? 'none'}") key`);
   }
 
-  /** True when `sealed` is already under the current key — {@link AdminStore.reseal} skips these. @param {string} sealed */
-  isCurrent(sealed) {
-    return SecretBox.isSealed(sealed) && SecretBox.peekKeyId(sealed) === this.currentId;
+  /**
+   * True when `value` is sealed under the current key — {@link AdminStore.reseal} skips these.
+   * `SecretBox.peekKeyId` returns `null` (never throws) for a `v1.` value or anything that is not a
+   * sealed value, so those are simply not current.
+   * @param {string} value
+   */
+  isCurrent(value) {
+    return SecretBox.peekKeyId(value) === this.currentId;
   }
 }

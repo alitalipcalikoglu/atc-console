@@ -18,14 +18,14 @@ import { silentLog } from './helpers.js';
 
 const key1 = randomBytes(32);
 
-/** @param {import('../src/db.js').Database} db @param {TotpKeyring|null} keyring @param {boolean} [strictSealing] */
-function fullAuth(db, keyring, strictSealing = false) {
+/** @param {import('../src/db.js').Database} db @param {TotpKeyring|null} keyring */
+function fullAuth(db, keyring) {
   const admins = new AdminStore(db, keyring);
   const sessions = new SessionStore(db);
   const audit = new AuditStore(db);
   const hasher = new PasswordHasher({ logN: 14 });
   return new ConsoleAuth({
-    admins, sessions, audit, hasher, keyring, strictSealing, log: silentLog,
+    admins, sessions, audit, hasher, keyring, log: silentLog,
     options: { sessionTtlMs: 3_600_000, sessionIdleMs: 3_600_000, loginMaxFailures: 5, lockoutMs: 60_000, totpIssuer: 'test' },
   });
 }
@@ -40,91 +40,71 @@ test('seal/unseal round trip through the real enrolment and verification path', 
   const { secret } = auth.startTotp(admin);
   const stored = /** @type {string} */ (admins.byId(admin.id)?.totp_secret);
   assert.notEqual(stored, secret, 'the raw column is sealed, not the plaintext secret');
-  assert.equal(SecretBox.isSealed(stored), true);
+  assert.equal(SecretBox.peekKeyId(stored), keyring.currentId, 'sealed under the current key');
   assert.equal(keyring.open(stored), secret, 'opening it recovers the exact enrolled secret');
 });
 
-test('migration: plaintext rows from before Stage 4 are re-sealed at startup, idempotently, without ever losing or regenerating the secret', () => {
-  const dir = mkdtempSync(join(tmpdir(), 'console-totp-migrate-'));
-  const path = join(dir, 'console.db');
-  try {
-    // Simulate a pre-Stage-4 database: write totp_secret in plaintext, bypassing AdminStore's seal.
-    const db1 = new Database(path);
-    const admins1 = new AdminStore(db1, null);
-    const admin = admins1.create({ username: 'legacy', name: 'Legacy', passwordHash: 'h', role: 'admin' }, 1000);
-    db1.prepare('UPDATE admins SET totp_secret = ? WHERE id = ?').run('LEGACYSECRETXYZ', admin.id);
-    db1.close();
-
-    const keyring = new TotpKeyring({ current: key1 });
-    const db2 = new Database(path);
-    const resealed = AdminStore.reseal(db2, keyring);
-    assert.equal(resealed, 1);
-    assert.equal(AdminStore.hasFullySealed(db2), true);
-    const admins2 = new AdminStore(db2, keyring);
-    const sealedNow = /** @type {string} */ (admins2.byId(admin.id)?.totp_secret);
-    assert.equal(SecretBox.isSealed(sealedNow), true);
-    assert.equal(keyring.open(sealedNow), 'LEGACYSECRETXYZ', 'exact original secret preserved, not regenerated');
-
-    // Idempotent: running it again finds nothing left to reseal.
-    assert.equal(AdminStore.reseal(db2, keyring), 0);
-    db2.close();
-  } finally {
-    rmSync(dir, { recursive: true, force: true });
-  }
-});
-
-test('migration refuses to start (ConfigError) when plaintext rows exist and SECRETS_KEY is missing -- never silently keeps plaintext or drops the secret', () => {
-  const dir = mkdtempSync(join(tmpdir(), 'console-totp-nokey-'));
+test('reseal refuses to start (ConfigError naming the row) when a totp_secret is not a sealed value -- it is never sealed as if it were a plaintext secret', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'console-totp-unsealed-'));
   const path = join(dir, 'console.db');
   try {
     const db1 = new Database(path);
-    const admins1 = new AdminStore(db1, null);
-    const admin = admins1.create({ username: 'legacy2', name: 'Legacy2', passwordHash: 'h', role: 'admin' }, 1000);
-    db1.prepare('UPDATE admins SET totp_secret = ? WHERE id = ?').run('STILLPLAINTEXT', admin.id);
+    const admin = new AdminStore(db1, null).create({ username: 'raw', name: 'Raw', passwordHash: 'h', role: 'admin' }, 1000);
+    db1.prepare('UPDATE admins SET totp_secret = ? WHERE id = ?').run('NOTSEALED', admin.id);
     db1.close();
 
     const db2 = new Database(path);
-    assert.throws(() => AdminStore.reseal(db2, null), ConfigError);
-    // Refused -- the row is exactly as it was, not silently left running, not dropped, not regenerated.
+    assert.throws(
+      () => AdminStore.reseal(db2, new TotpKeyring({ current: key1 })),
+      (/** @type {any} */ e) => e instanceof ConfigError && e.message.includes(admin.id),
+    );
     const raw = /** @type {any} */ (db2.prepare('SELECT totp_secret FROM admins WHERE id = ?').get(admin.id)).totp_secret;
-    assert.equal(raw, 'STILLPLAINTEXT');
-    assert.equal(AdminStore.hasFullySealed(db2), false, 'the ratchet never flips on a refused reseal');
+    assert.equal(raw, 'NOTSEALED', 'left exactly as it was, not sealed, dropped or regenerated');
     db2.close();
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
 });
 
-test('migration is a no-op (no ConfigError even without a keyring) when there is nothing to reseal, and it still marks the database fully sealed', () => {
+test('reseal refuses to start (ConfigError naming the row) when a sealed secret exists and SECRETS_KEY is missing', () => {
+  const db = new Database(':memory:');
+  const admins = new AdminStore(db, new TotpKeyring({ current: key1 }));
+  const admin = admins.create({ username: 'a', name: 'A', passwordHash: 'h', role: 'admin' }, 1000);
+  admins.setTotpSecret(admin.id, 'SEALED', 1000);
+  assert.throws(
+    () => AdminStore.reseal(db, null),
+    (/** @type {any} */ e) => e instanceof ConfigError && /SECRETS_KEY/.test(e.message) && e.message.includes(admin.id),
+  );
+});
+
+test('reseal is a no-op (no ConfigError even without a keyring) when no admin has a TOTP secret', () => {
   const db = new Database(':memory:');
   assert.equal(AdminStore.reseal(db, null), 0, 'a fresh install with zero TOTP rows never demands SECRETS_KEY');
-  assert.equal(AdminStore.hasFullySealed(db), true, 'nothing to reseal counts as fully sealed too');
 });
 
-test('a legacy plaintext secret still verifies with no keyring configured, before the first successful reseal -- an incomplete migration never locks anyone out', () => {
+test('a totp_secret that is not a sealed value fails the TOTP step with TOTP_SECRET_CORRUPT, never verifies as a secret', () => {
   const db = new Database(':memory:');
-  const admins = new AdminStore(db, null);
-  const admin = admins.create({ username: 'a', name: 'A', passwordHash: 'h', role: 'admin' }, 1000);
-  db.prepare('UPDATE admins SET totp_secret = ?, totp_enabled_at = ? WHERE id = ?').run('PLAINLEGACY', 500, admin.id);
+  const keyring = new TotpKeyring({ current: key1 });
+  const admin = new AdminStore(db, keyring).create({ username: 'a', name: 'A', passwordHash: 'h', role: 'admin' }, 1000);
+  db.prepare('UPDATE admins SET totp_secret = ?, totp_enabled_at = ? WHERE id = ?').run('PLAINVALUE', 500, admin.id);
 
-  const auth = fullAuth(db, null, false); // strictSealing false: this database has never completed a reseal
-  const now = Date.now();
-  const step = Math.floor(now / 1000 / 30);
-  const code = Totp.code('PLAINLEGACY', step);
+  const auth = fullAuth(db, keyring);
+  const code = Totp.code('PLAINVALUE', Math.floor(Date.now() / 1000 / 30));
   const session = { id: 's1', admin_id: admin.id, totp_pending: 1 };
-  assert.doesNotThrow(() => auth.completeTotp(/** @type {any} */ (session), code, { ip: null, userAgent: null }));
+  assert.throws(
+    () => auth.completeTotp(/** @type {any} */ (session), code, { ip: null, userAgent: null }),
+    (/** @type {any} */ err) => err.code === 'TOTP_SECRET_CORRUPT' && err.statusCode === 500,
+  );
 });
 
-test('after a successful reseal, a plaintext totp_secret is treated as corruption (TOTP_SECRET_CORRUPT), not a tolerated migration state', () => {
+test('a secret sealed under an unconfigured key fails the TOTP step with TOTP_SECRET_CORRUPT, not a raw error', () => {
   const db = new Database(':memory:');
-  const admins = new AdminStore(db, null);
+  const admins = new AdminStore(db, new TotpKeyring({ current: randomBytes(32) }));
   const admin = admins.create({ username: 'a', name: 'A', passwordHash: 'h', role: 'admin' }, 1000);
-  AdminStore.reseal(db, null); // nothing to reseal yet -- marks fully sealed
-  assert.equal(AdminStore.hasFullySealed(db), true);
-  // Something (a bug, a bypassed write path) leaves a plaintext secret after that point.
-  db.prepare('UPDATE admins SET totp_secret = ?, totp_enabled_at = ? WHERE id = ?').run('SHOULDNOTBEHERE', 500, admin.id);
+  admins.setTotpSecret(admin.id, 'OTHERKEY', 1000);
+  admins.enableTotp(admin.id, 1000);
 
-  const auth = fullAuth(db, null, true); // strictSealing true
+  const auth = fullAuth(db, new TotpKeyring({ current: key1 }));
   const session = { id: 's1', admin_id: admin.id, totp_pending: 1 };
   assert.throws(
     () => auth.completeTotp(/** @type {any} */ (session), '123456', { ip: null, userAgent: null }),
@@ -148,7 +128,7 @@ test('a sealed secret throws TOTP_UNAVAILABLE (not a wrong-code failure) when th
   );
 });
 
-test('enrolment refuses (does not silently store plaintext) when SECRETS_KEY is not configured', () => {
+test('enrolment refuses (TOTP_UNAVAILABLE, nothing written) when SECRETS_KEY is not configured', () => {
   const db = new Database(':memory:');
   const admins = new AdminStore(db, null);
   const admin = admins.create({ username: 'a', name: 'A', passwordHash: 'h', role: 'admin' }, 1000);

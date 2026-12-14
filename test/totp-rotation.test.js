@@ -34,6 +34,9 @@ test('TotpKeyring.isCurrent: true only for a v2 value whose embedded id matches 
   assert.equal(keyring.isCurrent(new SecretBox(K1).seal('x')), false, 'v1, no id at all');
   const previousBox = new SecretBox(K1, { keyId: SecretBox.keyId(K1) });
   assert.equal(keyring.isCurrent(previousBox.seal('x')), false, 'v2 but under the previous key');
+  for (const notSealed of ['', 'NOTSEALED', 'v2.', 'v2']) {
+    assert.equal(keyring.isCurrent(notSealed), false, `"${notSealed}" is not a sealed value: false, never a throw`);
+  }
 });
 
 // ---------------------------------------------------------------- The required end-to-end scenario
@@ -95,7 +98,7 @@ test('2. required previous key missing: a row sealed under an old key that confi
   // "Restart" with K2 current and NO previous configured -- K1 (needed to decrypt the existing row) is gone.
   assert.throws(
     () => AdminStore.reseal(db, new TotpKeyring({ current: K2 })),
-    (/** @type {any} */ e) => e instanceof ConfigError && /SECRETS_PREVIOUS_KEY/.test(e.message),
+    (/** @type {any} */ e) => e instanceof ConfigError && /SECRETS_PREVIOUS_KEY/.test(e.message) && e.message.includes(admin.id),
   );
   const raw = /** @type {any} */ (db.prepare('SELECT totp_secret FROM admins WHERE id = ?').get(admin.id)).totp_secret;
   assert.equal(raw, sealedRow, 'untouched by the refused reseal');
@@ -108,7 +111,7 @@ test('3. unknown key id: a v2 value naming a key id that matches neither current
   assert.throws(() => keyring.open(sealed), /neither the configured current .* nor previous/);
 });
 
-test('4. malformed ciphertext: garbage in the totp_secret column that merely looks sealed is refused, not treated as either plaintext or valid ciphertext', () => {
+test('4. malformed ciphertext: garbage in the totp_secret column that merely looks sealed is refused', () => {
   const keyring = new TotpKeyring({ current: K1 });
   assert.throws(() => keyring.open('v2.deadbeefdeadbeef.not.valid.base64url!!'));
   assert.throws(() => keyring.open('v1.short'));
@@ -149,7 +152,6 @@ test('7. partial reseal failure: one row fails to decrypt (unknown key), no row 
   const badAfter = /** @type {any} */ (db.prepare('SELECT totp_secret FROM admins WHERE id = ?').get(bad.id)).totp_secret;
   assert.equal(goodAfter, goodBefore, 'the row that COULD have been resealed was left untouched too -- the whole batch is one transaction');
   assert.equal(badAfter, foreignSealed);
-  assert.equal(AdminStore.hasFullySealed(db), false);
 });
 
 test('8. restart during/after a successful reseal: re-running reseal (simulating a restart right after, or a retried start) is a clean no-op, not a double-encrypt or an error', () => {
@@ -168,9 +170,9 @@ test('8. restart during/after a successful reseal: re-running reseal (simulating
   assert.equal(rotating.open(sealedTwice), 'X');
 });
 
-// ---------------------------------------------------------------- Never: new secret, plaintext-as-valid, auth bypass
+// ---------------------------------------------------------------- Never: new secret, unsealed-as-valid, auth bypass
 
-test('none of the failure paths above ever produced a NEW secret, treated ciphertext as plaintext, or returned success from a failed open', () => {
+test('none of the failure paths above ever produced a NEW secret, accepted an unsealed value, or returned success from a failed open', () => {
   // Re-assert the invariant explicitly, cheaply, over the exact primitives used above: SecretBox
   // and TotpKeyring never have a code path that returns a value on failure -- every failure mode is
   // a thrown exception, never a fallback return.
