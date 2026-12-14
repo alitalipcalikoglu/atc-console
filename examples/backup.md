@@ -20,6 +20,14 @@ App bar (admin, OK backups only):
 - **Restore**: choose *To a file* (a plain file name in the backup service's restore folder; *Replace an existing file* asks for confirmation) or *Live database* (danger: type the source id to confirm). The backup service refuses live restores unless `ALLOW_LIVE_RESTORE=true`; stop the source service first and start it afterwards. A safety backup is taken before the live file is replaced.
 - ⋯: **Verify** (re-hashes the file and runs the SQLite integrity check; the result is shown on the page) and **Delete** (typed confirmation with the source id; the file and its media copy go).
 
-## Recorded in the console log
+## Media copy, reconcile, re-encrypt and WAL (v1.41)
 
-`atc-backup.backup.create` (source, status), `atc-backup.backup.download`, `atc-backup.backup.verify` (checksumOk, integrity), `atc-backup.backup.restore` (live, target, safetyBackupId), `atc-backup.backup.delete`.
+- **Media copy** panel on the backup page: the copy to atc-media as a badge (pending, stored, failed), attempts, the last error and when the next attempt runs. **Retry now** (admin, not while stored) runs the copy at once. The key id that encrypted the file is shown too.
+- **Restore from** *Local file* or *Media copy* (offered only when the copy is stored): restore works even when the local file is gone. **Force** (live restores) overrides the owner-running check; without it a running owner answers `409 OWNER_RUNNING`, shown as a notice, not an error toast. Forced restores need their own confirmation text.
+- Backups list, app bar menu: **Reconcile** compares the backup records with atc-media and lists missing and orphaned copies (nothing is deleted); disabled when the service has no media. **Re-encrypt all** (danger confirm) re-encrypts every backup with the active key and reports done, skipped and failed. Both need a backup key that is not limited to one source (`403` otherwise).
+- **WAL segments** panel (choose a source): the shipped segments, newest first. A source with WAL shipping off answers `409 INVALID_STATE`, shown as an empty state.
+
+Pitfall: the key the console uses for atc-backup must have the `admin` role and no source scope, or reconcile and re-encrypt are refused.
+
+
+`atc-backup.backup.create` (source, status), `atc-backup.backup.download`, `atc-backup.backup.verify` (checksumOk, integrity), `atc-backup.backup.restore` (live, target, from, forced, safetyBackupId), `atc-backup.backup.copy`, `atc-backup.copies.reconcile`, `atc-backup.keys.rekey`, `atc-backup.backup.delete`.

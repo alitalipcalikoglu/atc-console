@@ -50,4 +50,8 @@ JSON lines. `Authorization` and `Cookie` are redacted. Watch for `login.failed` 
 sqlite3 data/console.db ".backup 'console-$(date +%F).db'"
 ```
 
+`GET /api/health` (signed-in) reports the database file, its size, the write-ahead log size, page counts and the last checkpoint; the About page shows it. **Checkpoint** (admin without a service scope, confirmed, recorded as `console.db.checkpoint`) folds the log back in and truncates it. The console does not back up `console.db` itself: the atc-backup `atc-console` source does, through the stack's `DB_FILES` map.
+
+During shutdown, requests that slip past the listener are answered `503 SHUTTING_DOWN` with `Retry-After: 5` and `Connection: close`, never a 500.
+
 The database holds admins (with password hashes and TOTP secrets), sessions and the audit log. Treat backups as secrets.

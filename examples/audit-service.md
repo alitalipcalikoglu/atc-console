@@ -51,6 +51,16 @@ The page and its overview card refresh on the service's own schedule (`polling` 
 | `GET /api/services/:id/atc-audit/stats?hours=24` | window aggregates |
 | `GET /api/services/:id/atc-audit/chain/head` | `{ seq, hash }` |
 | `GET /api/services/:id/atc-audit/chain/verify?fromSeq&toSeq` | recompute; audited |
-| `GET /api/services/:id/atc-audit/events/export?format=csv&…` | streamed download inside a sandboxed CSP; audited |
+| `GET /api/services/:id/atc-audit/events/export?format=csv&limit=&cursor=&…` | streamed download inside a sandboxed CSP; `X-Next-Cursor` forwarded; audited |
+| `GET/POST /api/services/:id/atc-audit/holds`, `DELETE …/holds/:holdId` | legal holds; writes are admin only and audited |
+| `GET /api/services/:id/atc-audit/chain/anchors` | signed anchors |
+
+## v1.41: filters, export pages, retention page
+
+- Extra filters: **Received from / before** (the audit service's own receive time, which a writer cannot choose) and **Order**: *Ingestion order* (default) or *Event time*.
+- **Export** is a dialog: format, **rows per page** and an optional **resume cursor**. The file downloads through the console; when the page was full, the dialog shows the continuation cursor (from the `X-Next-Cursor` response header, since a trailer cannot be read by the browser) with a copy button and **Continue from this cursor**, which repeats the export with the same filters from where it ended. The service caps rows at its `EXPORT_MAX_ROWS`.
+- **Retention** page (app bar button): retention days, legal holds, events held, kept longer, expired but kept, and per-source retention; **Legal holds** (admin: add with source, range and reason; release with the hold id typed to confirm); the **chain** panel shows the last scheduled self-check (ok or failed, time, seq) and the **signed anchors** list with a per-anchor JSON download that can be verified with the service's public key.
+
+Pitfall: adding and releasing holds needs the console's audit key to have the `admin` role (`readwrite` is refused with `403`).
 
 Viewers can do everything on this page: all of it is reading. Errors from the service (`UPSTREAM_UNREACHABLE`, `RANGE_TOO_LARGE`, …) show in an error box with **Retry**.

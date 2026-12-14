@@ -23,6 +23,16 @@ For admins the same page lists the status page's e-mail subscribers (confirmed a
 
 On a monitor page every open incident has **Post update** (admin): a status (investigating, cause identified, monitoring the fix, resolved) and a message. The update appears on the public status page and is mailed to confirmed subscribers; *resolved* closes the incident.
 
-## Recorded in the console log
+## v1.41: maintenance, post-mortems, alert routing, certificates, digests
 
-`atc-status.monitor.upsert` (created, settings), `atc-status.monitor.check` (ok), `atc-status.monitor.delete`, `atc-status.maintenance.create` (start, end), `atc-status.maintenance.delete`, `atc-status.incident.update` (status), `atc-status.subscriber.delete`.
+- **Maintenance page**: a state filter (all, current, upcoming, past; kept in the URL) with paging. Each window has **Edit** (only the changed fields are sent), **End now** (sets the end to now) and **Delete**. A window can **repeat** every day, week or month for 2 to 1000 occurrences or until a date; the window must be no longer than its period (1, 7 or 28 days) and at most 30 days. Editing or deleting a series asks whether it affects the whole series.
+- **Post-mortem** on an incident (monitor page, per-incident menu, admin): plain text up to 20 000 characters, shown on the public status page once the incident is resolved. Publishing and clearing both ask for confirmation.
+- **Alert routing** in the monitor form: extra recipient emails (up to 10), a webhook URL and a severity (*all* or *down only*, which also drops recovery mails and certificate warnings). The webhook URL is a secret: the console never sends it to the browser, the form only shows *set* or *not set*, leaving the field empty keeps it, typing replaces it, *Remove* clears it, and the console log records only that a webhook is set.
+- **Certificates and uptime**: TLS monitors show the certificate expiry and a warning notice before it; the 30-day uptime tiles say whether maintenance was excluded. A new **degraded** state exists for monitors that answer but trip a warning.
+- **Subscribers** carry the monitors they follow (all by default) and a digest (none, daily, weekly); click a row for the read-only detail.
+- **RSS**: the Monitors page has an RSS link to the public feed (`/status/feed.xml`, or `/feed.xml` on the service itself when no public URL is set).
+
+Pitfall: the maintenance list answers `{ items, nextCursor }` since service v1.41; a console older than that cannot read it.
+
+
+`atc-status.monitor.upsert` (created, settings), `atc-status.monitor.check` (ok), `atc-status.monitor.delete`, `atc-status.maintenance.create` (start, end), `atc-status.maintenance.update`, `atc-status.maintenance.delete`, `atc-status.incident.postmortem` (length only), `atc-status.incident.update` (status), `atc-status.subscriber.delete`.
