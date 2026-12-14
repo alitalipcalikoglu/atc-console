@@ -369,7 +369,10 @@ try {
   assert.equal(storage.caches.flatMap(({ urls }) => urls).some((url) => new URL(url).pathname.startsWith('/api')), false);
   console.log('M7 browser: narrow viewport and browser storage audit OK');
 
+  // Desktop width on purpose: under 900 px the page actions live in the row menu, and the headless default window is narrower.
+  await cdp.send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
   await navigate('/account');
+  await waitJs(`document.querySelector('.page-actions button') !== null`, 'account page actions');
   await evaluate(`document.querySelector('.page-actions button').click()`);
   await waitJs(`document.querySelector('[role="dialog"]') !== null`, 'logout confirmation');
   await evaluate(`document.querySelector('.dialog-foot button:last-child').click()`);
