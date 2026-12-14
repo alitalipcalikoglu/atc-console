@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { RequestContext } from '@atc-web/atc-service-core/request-context';
 import { TraceContext } from '@atc-web/atc-service-core/trace';
 import type { Handle } from '@sveltejs/kit/hooks';
+import { ConsoleError } from './domain/errors.js';
 import { ApiResponse } from '#lib/server/api.js';
 import { AuthRequest, CSRF_HEADER } from '#lib/server/auth.js';
 import { OperationalResponse } from '#lib/server/operational.js';
@@ -17,15 +18,18 @@ const clientIp = (event: Parameters<Handle>[0]['event'], trustProxy: boolean) =>
   return event.request.headers.get('x-forwarded-for')?.split(',').at(-1)?.trim() || direct;
 };
 
+/** The answer to every request while the console stops: 503, a retry hint and no keep-alive. */
+const drained = (config: Parameters<typeof OperationalResponse.json>[0]) => {
+  const response = OperationalResponse.json(config, { error: { code: 'SHUTTING_DOWN', message: 'the console is shutting down' } }, 503);
+  response.headers.set('connection', 'close');
+  response.headers.set('retry-after', String(Runtime.RETRY_AFTER_SEC));
+  return response;
+};
+
 export const handle: Handle = async ({ event, resolve }) => {
   const current = Runtime.peek();
-  if (Runtime.isStopping(current)) {
-    // SIGTERM arrived: the listener is closing, requests that still reach us are told to go elsewhere.
-    const response = OperationalResponse.json(current.config, { error: { code: 'SHUTTING_DOWN', message: 'the console is shutting down' } }, 503);
-    response.headers.set('connection', 'close');
-    response.headers.set('retry-after', '5');
-    return response;
-  }
+  // SIGTERM arrived: the listener is closing, requests that still reach us are told to go elsewhere.
+  if (Runtime.isStopping(current)) return drained(current.config);
   const runtime = current;
   const trace = TraceContext.forRequest(event.request.headers.get('traceparent'), runtime.config.trustProxy);
   const context = new RequestContext({ requestId: randomUUID(), trace });
@@ -52,6 +56,8 @@ export const handle: Handle = async ({ event, resolve }) => {
     try {
       response = await resolve(event);
     } catch (error) {
+      // A request that began before SIGTERM and reached `Runtime.get()` after it gets the same answer, not a 500.
+      if (error instanceof ConsoleError && error.code === 'SHUTTING_DOWN') return drained(runtime.config);
       if (!event.url.pathname.startsWith('/api/')) throw error;
       response = ApiResponse.error(error, runtime.log);
     }

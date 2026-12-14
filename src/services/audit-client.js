@@ -5,7 +5,7 @@ export class AuditClient extends ServiceClient {
   static EXPORT_TIMEOUT_MS = 600_000;
 
   /** Query parameters forwarded verbatim to the audit service's filters. */
-  static FILTERS = /** @type {const} */ (['source', 'action', 'actionPrefix', 'outcome', 'actorType', 'actorId', 'targetType', 'targetId', 'ip', 'requestId', 'from', 'to']);
+  static FILTERS = /** @type {const} */ (['source', 'action', 'actionPrefix', 'outcome', 'actorType', 'actorId', 'targetType', 'targetId', 'ip', 'requestId', 'from', 'to', 'receivedFrom', 'receivedTo', 'order']);
 
   /**
    * @param {Record<string, string|number|undefined>} q
@@ -33,6 +33,15 @@ export class AuditClient extends ServiceClient {
     return this.json('GET', `/v1/stats${hours ? `?hours=${hours}` : ''}`);
   }
 
+  /** @param {Record<string, string|number|undefined>} q */
+  holds(q) { return this.json('GET', `/v1/holds?${AuditClient.params(q, ['limit', 'cursor'])}`); }
+  /** @param {{ source?: string, from: string, to: string, reason: string }} body */
+  createHold(body) { return this.json('POST', '/v1/holds', { body }); }
+  /** @param {string} id */
+  deleteHold(id) { return this.json('DELETE', `/v1/holds/${encodeURIComponent(id)}`); }
+  /** Signed chain anchors, newest first. @param {Record<string, string|number|undefined>} q */
+  anchors(q) { return this.json('GET', `/v1/chain/anchors?${AuditClient.params(q, ['limit', 'cursor'])}`); }
+
   chainHead() {
     return this.json('GET', '/v1/chain/head');
   }
@@ -44,12 +53,13 @@ export class AuditClient extends ServiceClient {
   }
 
   /**
-   * Streaming export; the caller pipes the response body through.
+   * Streaming export; the caller pipes the response body through. With `limit` the continuation cursor
+   * comes back as a plain `X-Next-Cursor` header (a trailer is not readable by `fetch`).
    * @param {Record<string, string|undefined>} q
    * @param {'ndjson'|'csv'} format
    */
   export(q, format) {
-    const p = AuditClient.params(q, AuditClient.FILTERS);
+    const p = AuditClient.params(q, [...AuditClient.FILTERS, 'limit', 'cursor']);
     p.set('format', format);
     return this.request('GET', `/v1/events/export?${p}`, { timeoutMs: AuditClient.EXPORT_TIMEOUT_MS });
   }

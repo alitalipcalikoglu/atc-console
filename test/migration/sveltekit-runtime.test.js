@@ -49,6 +49,11 @@ test('M2 runtime shutdown stops maintenance and closes resources idempotently', 
   runtime.beginShutdown();
   runtime.beginShutdown();
   assert.equal(runtime.maintenance.timer, null);
+  // A request that passed the hook before SIGTERM must answer 503 with Retry-After, never an unhandled 500.
+  assert.throws(() => Runtime.get(), (error) => {
+    const e = /** @type {any} */ (error);
+    return e.code === 'SHUTTING_DOWN' && e.statusCode === 503 && e.details?.retryAfterSec === Runtime.RETRY_AFTER_SEC;
+  });
   await runtime.finishShutdown();
   await runtime.finishShutdown();
   assert.equal(runtime.state, 'stopped');

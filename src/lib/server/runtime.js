@@ -2,9 +2,11 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { ConsoleLogger } from '@atc-web/atc-service-core/log';
 import { Config } from '../../config.js';
+import { ConsoleError } from '../../domain/errors.js';
 import { PasswordHasher } from '../../crypto/password.js';
 import { TotpKeyring } from '../../crypto/totp-keyring.js';
 import { Database } from '../../db.js';
+import { DbHealth } from '../../db-health.js';
 import { ConsoleAuth } from '../../domain/console-auth.js';
 import { AdminService } from '../../domain/admin-service.js';
 import { AuditEvents } from '../../domain/audit-events.js';
@@ -54,6 +56,7 @@ export class ConsoleRuntime {
       this.admins = new AdminStore(this.db, keyring);
       this.sessions = new SessionStore(this.db);
       this.audit = new AuditStore(this.db);
+      this.dbHealth = new DbHealth({ db: this.db, audit: this.audit });
       this.hasher = new PasswordHasher({ logN: config.scryptLogN });
       this.auth = new ConsoleAuth({
         admins: this.admins,
@@ -165,6 +168,9 @@ export class ConsoleRuntime {
 
 /** Process-wide access to the single runtime instance. */
 export class Runtime {
+  /** What a request that arrives while the console stops is told to wait. */
+  static RETRY_AFTER_SEC = 5;
+
   static #holder() {
     const globalState = /** @type {any} */ (globalThis);
     if (!globalState[RUNTIME_STATE]) globalState[RUNTIME_STATE] = { runtime: null, initializations: 0 };
@@ -188,7 +194,7 @@ export class Runtime {
 
   static get() {
     const runtime = Runtime.initialize();
-    if (Runtime.isStopping(runtime)) throw new Error('runtime is shutting down');
+    if (Runtime.isStopping(runtime)) throw new ConsoleError('SHUTTING_DOWN', 'the console is shutting down', { retryAfterSec: Runtime.RETRY_AFTER_SEC });
     return runtime;
   }
 

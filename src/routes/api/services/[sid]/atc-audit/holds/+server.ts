@@ -1,0 +1,4 @@
+import { AuditClient, Schemas } from '#lib/server/m4-contract.js';
+import { jsonRoute, record, type JsonObject } from '#lib/server/m4.js';
+export const GET = jsonRoute({ auth: 'session', params: Schemas.serviceParams, query: Schemas.auditHoldsQuery, handler: ({ runtime, params, query }) => runtime.clients.get(params.sid, AuditClient).holds(query as Record<string, string | undefined>) });
+export const POST = jsonRoute({ auth: 'admin', params: Schemas.serviceParams, body: Schemas.auditHoldCreate, status: 201, handler: async (context) => { const output = await context.runtime.clients.get(context.params.sid, AuditClient).createHold(context.body) as JsonObject; record(context, 'atc-audit.hold.create', output.hold?.id ?? null, { service: context.params.sid, source: context.body.source ?? null, from: context.body.from, to: context.body.to }); return output; } });

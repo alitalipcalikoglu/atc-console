@@ -1,3 +1,4 @@
 import { StatusClient, Schemas } from '#lib/server/m4-contract.js';
 import { jsonRoute, record } from '#lib/server/m4.js';
+export const PATCH = jsonRoute({ auth: 'admin', params: Schemas.statusMaintenanceParams, body: Schemas.statusMaintenancePatch, handler: async (context) => { const output = await context.runtime.clients.get(context.params.sid, StatusClient).updateMaintenance(context.params.id, context.body); record(context, 'atc-status.maintenance.update', context.params.id, { service: context.params.sid, fields: Object.keys(context.body) }); return output; } });
 export const DELETE = jsonRoute({ auth: 'admin', params: Schemas.statusMaintenanceParams, status: 204, handler: async (context) => { await context.runtime.clients.get(context.params.sid, StatusClient).deleteMaintenance(context.params.id); record(context, 'atc-status.maintenance.delete', context.params.id, { service: context.params.sid }); } });

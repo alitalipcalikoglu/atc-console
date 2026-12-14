@@ -2833,6 +2833,9 @@ paths:
         - $ref: "#/components/parameters/AuditQ_requestId"
         - $ref: "#/components/parameters/AuditQ_from"
         - $ref: "#/components/parameters/AuditQ_to"
+        - $ref: "#/components/parameters/AuditQ_receivedFrom"
+        - $ref: "#/components/parameters/AuditQ_receivedTo"
+        - $ref: "#/components/parameters/AuditQ_order"
         - $ref: "#/components/parameters/AuditQ_limit"
         - $ref: "#/components/parameters/AuditQ_cursor"
         - $ref: "#/components/parameters/AuditQ_format"
@@ -2894,6 +2897,9 @@ paths:
         - $ref: "#/components/parameters/AuditQ_requestId"
         - $ref: "#/components/parameters/AuditQ_from"
         - $ref: "#/components/parameters/AuditQ_to"
+        - $ref: "#/components/parameters/AuditQ_receivedFrom"
+        - $ref: "#/components/parameters/AuditQ_receivedTo"
+        - $ref: "#/components/parameters/AuditQ_order"
         - $ref: "#/components/parameters/AuditQ_limit"
         - $ref: "#/components/parameters/AuditQ_cursor"
         - $ref: "#/components/parameters/AuditQ_format"
@@ -3006,6 +3012,9 @@ paths:
         - $ref: "#/components/parameters/AuditQ_requestId"
         - $ref: "#/components/parameters/AuditQ_from"
         - $ref: "#/components/parameters/AuditQ_to"
+        - $ref: "#/components/parameters/AuditQ_receivedFrom"
+        - $ref: "#/components/parameters/AuditQ_receivedTo"
+        - $ref: "#/components/parameters/AuditQ_order"
         - $ref: "#/components/parameters/AuditQ_limit"
         - $ref: "#/components/parameters/AuditQ_cursor"
         - $ref: "#/components/parameters/AuditQ_format"
@@ -3106,6 +3115,9 @@ paths:
         - $ref: "#/components/parameters/AuditQ_requestId"
         - $ref: "#/components/parameters/AuditQ_from"
         - $ref: "#/components/parameters/AuditQ_to"
+        - $ref: "#/components/parameters/AuditQ_receivedFrom"
+        - $ref: "#/components/parameters/AuditQ_receivedTo"
+        - $ref: "#/components/parameters/AuditQ_order"
         - $ref: "#/components/parameters/AuditQ_limit"
         - $ref: "#/components/parameters/AuditQ_cursor"
         - $ref: "#/components/parameters/AuditQ_format"
@@ -12264,7 +12276,7 @@ paths:
         required: true
         content:
           application/json:
-            schema: {"type":"object","additionalProperties":false,"properties":{"target":{"type":"string","pattern":"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$"},"overwrite":{"type":"boolean"},"live":{"type":"boolean"},"confirm":{"type":"string","maxLength":64}}}
+            schema: {"type":"object","additionalProperties":false,"properties":{"target":{"type":"string","pattern":"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$"},"overwrite":{"type":"boolean"},"live":{"type":"boolean"},"confirm":{"type":"string","maxLength":64},"force":{"type":"boolean"},"from":{"type":"string","enum":["local","media"]}}}
       responses:
         "200":
           description: Pass-through of the backup service's own `POST /v1/backups/{id}/restore` response body, relayed
@@ -12468,7 +12480,7 @@ paths:
         required: true
         content:
           application/json:
-            schema: {"type":"object","additionalProperties":false,"properties":{"kind":{"type":"string","enum":["http","tcp","tls","heartbeat"]},"expectText":{"type":["string","null"],"maxLength":200},"warnDays":{"type":"integer","minimum":1,"maximum":365},"graceSec":{"type":"integer","minimum":0,"maximum":86400},"rotateToken":{"type":"boolean"},"name":{"type":"string","minLength":1,"maxLength":100},"description":{"type":"string","maxLength":500},"url":{"type":"string","minLength":8,"maxLength":2000,"pattern":"^https?://"},"method":{"type":"string","enum":["GET","HEAD"]},"intervalSec":{"type":"integer","minimum":10,"maximum":86400},"timeoutMs":{"type":"integer","minimum":500,"maximum":60000},"expectStatus":{"type":"array","minItems":1,"maxItems":20,"items":{"type":"integer","minimum":100,"maximum":599}},"failThreshold":{"type":"integer","minimum":1,"maximum":20},"public":{"type":"boolean"},"paused":{"type":"boolean"}}}
+            schema: {"type":"object","additionalProperties":false,"properties":{"kind":{"type":"string","enum":["http","tcp","tls","dns","heartbeat"]},"dnsType":{"type":"string","enum":["A","AAAA","CNAME","MX","TXT","NS"]},"expectText":{"type":["string","null"],"maxLength":200},"warnDays":{"type":"integer","minimum":1,"maximum":365},"graceSec":{"type":"integer","minimum":0,"maximum":86400},"rotateToken":{"type":"boolean"},"name":{"type":"string","minLength":1,"maxLength":100},"description":{"type":"string","maxLength":500},"url":{"type":"string","minLength":1,"maxLength":2000},"method":{"type":"string","enum":["GET","HEAD"]},"intervalSec":{"type":"integer","minimum":10,"maximum":86400},"timeoutMs":{"type":"integer","minimum":500,"maximum":60000},"expectStatus":{"type":"array","minItems":1,"maxItems":20,"items":{"type":"integer","minimum":100,"maximum":599}},"failThreshold":{"type":"integer","minimum":1,"maximum":20},"public":{"type":"boolean"},"paused":{"type":"boolean"},"alerts":{"type":["object","null"],"additionalProperties":false,"properties":{"emails":{"type":"array","maxItems":10,"items":{"type":"string","format":"email","maxLength":254}},"webhookUrl":{"type":["string","null"],"minLength":1,"maxLength":2000},"keepWebhook":{"type":"boolean"},"severity":{"type":"string","enum":["all","down_only"]}}}}}
       responses:
         "200":
           description: Pass-through of the status service's own `PUT /v1/monitors/{id}` response body, relayed
@@ -13833,7 +13845,7 @@ paths:
       operationId: atc-console.atc-status.maintenance.list
       tags:
         - atc-status
-      summary: "Current, planned and past maintenance windows."
+      summary: "One page of maintenance windows, optionally by state."
       description: >-
         Typed pass-through to the **status** service instance named by `sid` — console relays this to its `GET
         /v1/maintenance`. There is no generic proxy anywhere in console: this route is hand-written,
@@ -13841,8 +13853,30 @@ paths:
 
 
         Requires any signed-in session (`requireSession`); both `admin` and `viewer` may call it.
+
+
+        Answers `{ items, nextCursor }` (v1.41; the former `{ current, past }` shape is gone). `state` is one of
+        `current`, `upcoming`, `past`; without it every window, newest start first.
       parameters:
         - $ref: "#/components/parameters/SidParam"
+        - name: state
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [current, upcoming, past]
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: string
+            pattern: ^([1-9]|[1-9][0-9]|100)$
+        - name: cursor
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 100
       x-required-role: session
       x-stack-visibility: operator
       responses:
@@ -13888,7 +13922,7 @@ paths:
         required: true
         content:
           application/json:
-            schema: {"type":"object","additionalProperties":false,"required":["title","startsAt","endsAt"],"properties":{"title":{"type":"string","minLength":1,"maxLength":120},"message":{"type":"string","maxLength":1000},"monitors":{"type":["array","null"],"maxItems":100,"items":{"type":"string","pattern":"^[a-z0-9][a-z0-9-]{0,63}$"}},"startsAt":{"type":"string","format":"date-time"},"endsAt":{"type":"string","format":"date-time"}}}
+            schema: {"type":"object","additionalProperties":false,"required":["title","startsAt","endsAt"],"properties":{"title":{"type":"string","minLength":1,"maxLength":120},"message":{"type":"string","maxLength":1000},"monitors":{"type":["array","null"],"maxItems":100,"items":{"type":"string","pattern":"^[a-z0-9][a-z0-9-]{0,63}$"}},"startsAt":{"type":"string","format":"date-time"},"endsAt":{"type":"string","format":"date-time"},"recurrence":{"type":["object","null"],"additionalProperties":false,"required":["every"],"properties":{"every":{"type":"string","enum":["day","week","month"]},"count":{"type":"integer","minimum":2,"maximum":1000},"until":{"type":"string","format":"date-time"}}}}}
       responses:
         "201":
           description: Pass-through of the status service's own `POST /v1/maintenance` response body, relayed
@@ -13911,6 +13945,54 @@ paths:
         default:
           $ref: "#/components/responses/DownstreamDefault"
   /api/services/{sid}/atc-status/maintenance/{id}:
+    patch:
+      operationId: atc-console.atc-status.maintenance.update
+      tags:
+        - atc-status
+      summary: "Change a maintenance window that has not ended."
+      description: >-
+        Typed pass-through to the **status** service instance named by `sid` — console relays this to its `PATCH /v1/maintenance/{id}`. There is no generic proxy anywhere in console: this route is hand-written,
+        individually schema-validated and individually role-gated.
+
+
+        **Requires the `admin` role** (`requireAdmin`): a signed-in `viewer` gets `403 FORBIDDEN`.
+
+
+        Recorded in console's own activity log (`GET /api/audit`).
+
+
+        Omitted fields keep their value. `endsAt` at or before now on an active window ends it now. An ended window is `409 INVALID_STATE`.
+      parameters:
+        - $ref: "#/components/parameters/SidParam"
+        - $ref: "#/components/parameters/IdParam"
+        - $ref: "#/components/parameters/CsrfHeader"
+      x-required-role: admin
+      x-stack-visibility: operator
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {"type":"object","additionalProperties":false,"minProperties":1,"properties":{"title":{"type":"string","minLength":1,"maxLength":120},"message":{"type":"string","maxLength":1000},"monitors":{"type":["array","null"],"maxItems":100,"items":{"type":"string","pattern":"^[a-z0-9][a-z0-9-]{0,63}$"}},"startsAt":{"type":"string","format":"date-time"},"endsAt":{"type":"string","format":"date-time"},"recurrence":{"type":["object","null"],"additionalProperties":false,"required":["every"],"properties":{"every":{"type":"string","enum":["day","week","month"]},"count":{"type":"integer","minimum":2,"maximum":1000},"until":{"type":"string","format":"date-time"}}}}}
+      responses:
+        "200":
+          description: Pass-through of the status service's own `PATCH /v1/maintenance/{id}` response body, relayed unchanged. See the status service's own OpenAPI document for the authoritative body.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PassThrough"
+          x-stack-contract-confidence: low
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/ProxyNotFound"
+        "502":
+          $ref: "#/components/responses/Unreachable"
+        default:
+          $ref: "#/components/responses/DownstreamDefault"
     delete:
       operationId: atc-console.atc-status.maintenance.delete
       tags:
@@ -15886,6 +15968,449 @@ paths:
           $ref: "#/components/responses/Unreachable"
         default:
           $ref: "#/components/responses/DownstreamDefault"
+  /api/services/{sid}/atc-backup/backups/{id}/copy:
+    post:
+      operationId: atc-console.atc-backup.backups.copy
+      tags:
+        - atc-backup
+      summary: "Retry the copy of a backup to atc-media now."
+      description: >-
+        Typed pass-through to the **backup** service instance named by `sid` — console relays this to its `POST /v1/backups/{id}/copy`. There is no generic proxy anywhere in console: this route is hand-written,
+        individually schema-validated and individually role-gated.
+
+
+        **Requires the `admin` role** (`requireAdmin`): a signed-in `viewer` gets `403 FORBIDDEN`.
+
+
+        Recorded in console's own activity log (`GET /api/audit`).
+      parameters:
+        - $ref: "#/components/parameters/SidParam"
+        - $ref: "#/components/parameters/IdParam"
+        - $ref: "#/components/parameters/CsrfHeader"
+      x-required-role: admin
+      x-stack-visibility: operator
+      responses:
+        "200":
+          description: Pass-through of the backup service's own `POST /v1/backups/{id}/copy` response body, relayed unchanged. See the backup service's own OpenAPI document for the authoritative body.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PassThrough"
+          x-stack-contract-confidence: low
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/ProxyNotFound"
+        "502":
+          $ref: "#/components/responses/Unreachable"
+        default:
+          $ref: "#/components/responses/DownstreamDefault"
+  /api/services/{sid}/atc-backup/reconcile:
+    post:
+      operationId: atc-console.atc-backup.reconcile
+      tags:
+        - atc-backup
+      summary: "Compare the backup records with atc-media."
+      description: >-
+        Typed pass-through to the **backup** service instance named by `sid` — console relays this to its `POST /v1/reconcile`. There is no generic proxy anywhere in console: this route is hand-written,
+        individually schema-validated and individually role-gated.
+
+
+        **Requires the `admin` role** (`requireAdmin`): a signed-in `viewer` gets `403 FORBIDDEN`.
+
+
+        Recorded in console's own activity log (`GET /api/audit`).
+
+
+        Needs a backup key that is not limited to one source. Deletes nothing on either side.
+      parameters:
+        - $ref: "#/components/parameters/SidParam"
+        - $ref: "#/components/parameters/CsrfHeader"
+      x-required-role: admin
+      x-stack-visibility: operator
+      responses:
+        "200":
+          description: Pass-through of the backup service's own `POST /v1/reconcile` response body, relayed unchanged. See the backup service's own OpenAPI document for the authoritative body.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PassThrough"
+          x-stack-contract-confidence: low
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/ProxyNotFound"
+        "502":
+          $ref: "#/components/responses/Unreachable"
+        default:
+          $ref: "#/components/responses/DownstreamDefault"
+  /api/services/{sid}/atc-backup/rekey:
+    post:
+      operationId: atc-console.atc-backup.rekey
+      tags:
+        - atc-backup
+      summary: "Re-encrypt every backup with the active key."
+      description: >-
+        Typed pass-through to the **backup** service instance named by `sid` — console relays this to its `POST /v1/rekey`. There is no generic proxy anywhere in console: this route is hand-written,
+        individually schema-validated and individually role-gated.
+
+
+        **Requires the `admin` role** (`requireAdmin`): a signed-in `viewer` gets `403 FORBIDDEN`.
+
+
+        Recorded in console's own activity log (`GET /api/audit`).
+
+
+        Needs a backup key that is not limited to one source. Irreversible without the old key.
+      parameters:
+        - $ref: "#/components/parameters/SidParam"
+        - $ref: "#/components/parameters/CsrfHeader"
+      x-required-role: admin
+      x-stack-visibility: operator
+      responses:
+        "200":
+          description: Pass-through of the backup service's own `POST /v1/rekey` response body, relayed unchanged. See the backup service's own OpenAPI document for the authoritative body.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PassThrough"
+          x-stack-contract-confidence: low
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/ProxyNotFound"
+        "502":
+          $ref: "#/components/responses/Unreachable"
+        default:
+          $ref: "#/components/responses/DownstreamDefault"
+  /api/services/{sid}/atc-backup/sources/{id}/wal:
+    get:
+      operationId: atc-console.atc-backup.sources.wal
+      tags:
+        - atc-backup
+      summary: "Shipped WAL segments of a source, newest first."
+      description: >-
+        Typed pass-through to the **backup** service instance named by `sid` — console relays this to its `GET /v1/sources/{id}/wal`. There is no generic proxy anywhere in console: this route is hand-written,
+        individually schema-validated and individually role-gated.
+
+
+        Requires any signed-in session (`requireSession`); both `admin` and `viewer` may call it.
+
+
+        `409 INVALID_STATE` when WAL shipping is off for the source.
+      parameters:
+        - $ref: "#/components/parameters/SidParam"
+        - $ref: "#/components/parameters/IdParam"
+        - name: limit
+          in: query
+          required: false
+          schema: {"type":"string","pattern":"^([1-9]|[1-9][0-9]|100)$"}
+        - name: cursor
+          in: query
+          required: false
+          schema: {"type":"string","maxLength":512}
+      x-required-role: session
+      x-stack-visibility: operator
+      responses:
+        "200":
+          description: Pass-through of the backup service's own `GET /v1/sources/{id}/wal` response body, relayed unchanged. See the backup service's own OpenAPI document for the authoritative body.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PassThrough"
+          x-stack-contract-confidence: low
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/ProxyNotFound"
+        "502":
+          $ref: "#/components/responses/Unreachable"
+        default:
+          $ref: "#/components/responses/DownstreamDefault"
+  /api/services/{sid}/atc-status/incidents/{id}:
+    patch:
+      operationId: atc-console.atc-status.incidents.postmortem
+      tags:
+        - atc-status
+      summary: "Set or clear the public post-mortem of an incident."
+      description: >-
+        Typed pass-through to the **status** service instance named by `sid` — console relays this to its `PATCH /v1/incidents/{id}`. There is no generic proxy anywhere in console: this route is hand-written,
+        individually schema-validated and individually role-gated.
+
+
+        **Requires the `admin` role** (`requireAdmin`): a signed-in `viewer` gets `403 FORBIDDEN`.
+
+
+        Recorded in console's own activity log (`GET /api/audit`).
+
+
+        Plain text up to 20 000 characters, shown publicly once the incident is resolved. This route accepts bodies up to 128 KiB.
+      parameters:
+        - $ref: "#/components/parameters/SidParam"
+        - $ref: "#/components/parameters/IdParam"
+        - $ref: "#/components/parameters/CsrfHeader"
+      x-required-role: admin
+      x-stack-visibility: operator
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {"type":"object","additionalProperties":false,"required":["postmortem"],"properties":{"postmortem":{"type":["string","null"],"maxLength":20000}}}
+      responses:
+        "200":
+          description: Pass-through of the status service's own `PATCH /v1/incidents/{id}` response body, relayed unchanged. See the status service's own OpenAPI document for the authoritative body.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PassThrough"
+          x-stack-contract-confidence: low
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/ProxyNotFound"
+        "502":
+          $ref: "#/components/responses/Unreachable"
+        default:
+          $ref: "#/components/responses/DownstreamDefault"
+  /api/services/{sid}/atc-audit/holds:
+    get:
+      operationId: atc-console.atc-audit.holds.list
+      tags:
+        - atc-audit
+      summary: "Legal holds, newest first."
+      description: >-
+        Typed pass-through to the **audit** service instance named by `sid` — console relays this to its `GET /v1/holds`. There is no generic proxy anywhere in console: this route is hand-written,
+        individually schema-validated and individually role-gated.
+
+
+        Requires any signed-in session (`requireSession`); both `admin` and `viewer` may call it.
+      parameters:
+        - $ref: "#/components/parameters/SidParam"
+        - name: limit
+          in: query
+          required: false
+          schema: {"type":"string","pattern":"^([1-9]|[1-9][0-9]|1[0-9][0-9]|200)$"}
+        - name: cursor
+          in: query
+          required: false
+          schema: {"type":"string","maxLength":128}
+      x-required-role: session
+      x-stack-visibility: operator
+      responses:
+        "200":
+          description: Pass-through of the audit service's own `GET /v1/holds` response body, relayed unchanged. See the audit service's own OpenAPI document for the authoritative body.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PassThrough"
+          x-stack-contract-confidence: low
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/ProxyNotFound"
+        "502":
+          $ref: "#/components/responses/Unreachable"
+        default:
+          $ref: "#/components/responses/DownstreamDefault"
+    post:
+      operationId: atc-console.atc-audit.holds.create
+      tags:
+        - atc-audit
+      summary: "Place a legal hold."
+      description: >-
+        Typed pass-through to the **audit** service instance named by `sid` — console relays this to its `POST /v1/holds`. There is no generic proxy anywhere in console: this route is hand-written,
+        individually schema-validated and individually role-gated.
+
+
+        **Requires the `admin` role** (`requireAdmin`): a signed-in `viewer` gets `403 FORBIDDEN`.
+
+
+        Recorded in console's own activity log (`GET /api/audit`).
+
+
+        Needs an audit key with the `admin` role.
+      parameters:
+        - $ref: "#/components/parameters/SidParam"
+        - $ref: "#/components/parameters/CsrfHeader"
+      x-required-role: admin
+      x-stack-visibility: operator
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {"type":"object","additionalProperties":false,"required":["from","to","reason"],"properties":{"source":{"type":"string","pattern":"^[A-Za-z0-9_-]{1,64}$"},"from":{"type":"string","format":"date-time"},"to":{"type":"string","format":"date-time"},"reason":{"type":"string","minLength":1,"maxLength":500}}}
+      responses:
+        "201":
+          description: Pass-through of the audit service's own `POST /v1/holds` response body, relayed unchanged. See the audit service's own OpenAPI document for the authoritative body.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PassThrough"
+          x-stack-contract-confidence: low
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/ProxyNotFound"
+        "502":
+          $ref: "#/components/responses/Unreachable"
+        default:
+          $ref: "#/components/responses/DownstreamDefault"
+  /api/services/{sid}/atc-audit/holds/{id}:
+    delete:
+      operationId: atc-console.atc-audit.holds.delete
+      tags:
+        - atc-audit
+      summary: "Release a legal hold."
+      description: >-
+        Typed pass-through to the **audit** service instance named by `sid` — console relays this to its `DELETE /v1/holds/{id}`. There is no generic proxy anywhere in console: this route is hand-written,
+        individually schema-validated and individually role-gated.
+
+
+        **Requires the `admin` role** (`requireAdmin`): a signed-in `viewer` gets `403 FORBIDDEN`.
+
+
+        Recorded in console's own activity log (`GET /api/audit`).
+
+
+        Irreversible for the events it protected: the next retention run may delete them.
+      parameters:
+        - $ref: "#/components/parameters/SidParam"
+        - $ref: "#/components/parameters/IdParam"
+        - $ref: "#/components/parameters/CsrfHeader"
+      x-required-role: admin
+      x-stack-visibility: operator
+      responses:
+        "200":
+          description: Pass-through of the audit service's own `DELETE /v1/holds/{id}` response body, relayed unchanged. See the audit service's own OpenAPI document for the authoritative body.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PassThrough"
+          x-stack-contract-confidence: low
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/ProxyNotFound"
+        "502":
+          $ref: "#/components/responses/Unreachable"
+        default:
+          $ref: "#/components/responses/DownstreamDefault"
+  /api/services/{sid}/atc-audit/chain/anchors:
+    get:
+      operationId: atc-console.atc-audit.chain.anchors
+      tags:
+        - atc-audit
+      summary: "Signed chain anchors, newest first."
+      description: >-
+        Typed pass-through to the **audit** service instance named by `sid` — console relays this to its `GET /v1/chain/anchors`. There is no generic proxy anywhere in console: this route is hand-written,
+        individually schema-validated and individually role-gated.
+
+
+        Requires any signed-in session (`requireSession`); both `admin` and `viewer` may call it.
+      parameters:
+        - $ref: "#/components/parameters/SidParam"
+        - name: limit
+          in: query
+          required: false
+          schema: {"type":"string","pattern":"^([1-9]|[1-9][0-9]|1[0-9][0-9]|200)$"}
+        - name: cursor
+          in: query
+          required: false
+          schema: {"type":"string","pattern":"^[1-9][0-9]{0,15}$"}
+      x-required-role: session
+      x-stack-visibility: operator
+      responses:
+        "200":
+          description: Pass-through of the audit service's own `GET /v1/chain/anchors` response body, relayed unchanged. See the audit service's own OpenAPI document for the authoritative body.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PassThrough"
+          x-stack-contract-confidence: low
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/ProxyNotFound"
+        "502":
+          $ref: "#/components/responses/Unreachable"
+        default:
+          $ref: "#/components/responses/DownstreamDefault"
+  /api/health:
+    get:
+      operationId: atc-console.health.get
+      tags:
+        - console
+      summary: "The console's own database: size, log size and last checkpoint."
+      description: >-
+        Requires any signed-in session. Answers `{ status, version, database: { file, bytes, walBytes, pageCount,
+        freePages, lastCheckpoint } }`. The public liveness and readiness probes stay `/health` and `/ready`.
+      x-required-role: session
+      x-stack-visibility: operator
+      responses:
+        "200":
+          description: Done.
+          content:
+            application/json:
+              schema:
+                type: object
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+  /api/maintenance/checkpoint:
+    post:
+      operationId: atc-console.maintenance.checkpoint
+      tags:
+        - console
+      summary: "Fold the console database's write-ahead log back in and truncate it."
+      description: >-
+        **Requires the `admin` role**, and an account that is not limited to some services (`403 FORBIDDEN`
+        otherwise). Runs `PRAGMA wal_checkpoint(TRUNCATE)`; answers `{ busy, walFrames, checkpointedFrames, database }`
+        (`busy: 1` means a reader kept it from finishing). Recorded in console's own activity log as
+        `console.db.checkpoint`. The file itself is backed up by atc-backup's `atc-console` source.
+      parameters:
+        - $ref: "#/components/parameters/CsrfHeader"
+      x-required-role: admin
+      x-stack-visibility: operator
+      responses:
+        "200":
+          description: Done.
+          content:
+            application/json:
+              schema:
+                type: object
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
 components:
   securitySchemes:
     SessionCookie:
@@ -16009,6 +16534,25 @@ components:
       schema:
         type: string
         maxLength: 40
+    AuditQ_receivedFrom:
+      name: receivedFrom
+      in: query
+      schema:
+        type: string
+        maxLength: 40
+    AuditQ_receivedTo:
+      name: receivedTo
+      in: query
+      schema:
+        type: string
+        maxLength: 40
+    AuditQ_order:
+      name: order
+      in: query
+      description: "`seq` (default, ingestion order) or `at` (event time)."
+      schema:
+        type: string
+        enum: [seq, at]
     AuditQ_limit:
       name: limit
       in: query

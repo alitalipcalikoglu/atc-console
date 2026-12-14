@@ -19,6 +19,7 @@ export class ConsoleError extends Error {
     INVALID_ARGUMENT: 400,
     LAST_ADMIN: 409,
     RATE_LIMITED: 429,
+    SHUTTING_DOWN: 503,
   };
 
   /**

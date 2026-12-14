@@ -43,7 +43,13 @@ const fake = createServer((req, res) => {
     if (p === '/v1/disputes') return json(200, { items: [{ id: 'dp_1Abcdef', status: 'needs_response' }], nextCursor: null });
     if (p === '/v1/disputes/dp_1Abcdef/evidence') return json(200, { dispute: { id: 'dp_1Abcdef', status: JSON.parse(body).submit ? 'under_review' : 'needs_response' } });
     if (p === '/v1/disputes/dp_1Abcdef/accept') return json(200, { dispute: { id: 'dp_1Abcdef', status: 'lost' } });
-    if (p === '/v1/maintenance' && req.method === 'GET') return json(200, { current: [], past: [] });
+    if (p === '/v1/maintenance' && req.method === 'GET') return json(200, { items: [], nextCursor: null });
+    if (p === '/v1/maintenance/mnt_mv8abcde0123456789abcdef' && req.method === 'PATCH') return json(200, { maintenance: { id: 'mnt_mv8abcde0123456789abcdef', ...JSON.parse(body) } });
+    if (p === '/v1/incidents/inc_mv8abcde0123456789abcdef' && req.method === 'PATCH') return json(200, { incident: { id: 'inc_mv8abcde0123456789abcdef', postmortem: JSON.parse(body).postmortem } });
+    if (p === '/v1/holds' && req.method === 'GET') return json(200, { items: [{ id: 'hld_mv8abcde0123456789abcdef', source: null, from: '2026-01-01T00:00:00.000Z', to: '2026-02-01T00:00:00.000Z', reason: 'case 7' }], nextCursor: null });
+    if (p === '/v1/holds' && req.method === 'POST') return json(201, { hold: { id: 'hld_mv8abcde0123456789abcdef', ...JSON.parse(body) } });
+    if (p === '/v1/holds/hld_mv8abcde0123456789abcdef' && req.method === 'DELETE') return json(200, { hold: { id: 'hld_mv8abcde0123456789abcdef', releasedAt: '2026-12-14T00:00:00.000Z' } });
+    if (p === '/v1/chain/anchors') return json(200, { items: [{ seq: 40, hash: 'ab'.repeat(32), at: '2026-12-01T00:00:00.000Z', keyId: 'k1', signature: 'sig' }], nextCursor: null });
     if (p === '/v1/maintenance' && req.method === 'POST') return json(201, { maintenance: { id: 'mnt_mv8abcde0123456789abcdef', ...JSON.parse(body) } });
     if (p === '/v1/maintenance/mnt_mv8abcde0123456789abcdef' && req.method === 'DELETE') return res.writeHead(204).end();
     if (p === '/v1/incidents/inc_mv8abcde0123456789abcdef/updates') return json(201, { incident: { id: 'inc_mv8abcde0123456789abcdef' }, updates: [JSON.parse(body)] });
@@ -101,7 +107,7 @@ const fake = createServer((req, res) => {
       const I = 'inc_mv8abcde0123456789abcdef';
       if (p === '/v1/stats') return json(200, { monitors: 3, up: 2, down: 1, degraded: 0, unknown: 0, paused: 0, openIncidents: 1, incidents24h: 2, notify: true });
       if (p === '/v1/monitors') return json(200, { items: [MON] });
-      if (p === '/v1/monitors/shop' && req.method === 'GET') return json(200, { monitor: MON, uptime: { '24h': { checks: 10, uptime: 90, avgMs: 12 } }, openIncident: null });
+      if (p === '/v1/monitors/shop' && req.method === 'GET') return json(200, { monitor: { ...MON, alerts: { emails: ['ops@example.com'], webhookUrl: 'https://hooks.example.com/SECRET-TOKEN', severity: 'all' } }, uptime: { '24h': { checks: 10, uptime: 90, avgMs: 12 } }, openIncident: null });
       if (p === '/v1/monitors/shop' && req.method === 'PUT') return json(200, { created: false, monitor: { ...MON, ...JSON.parse(body) } });
       if (p === '/v1/monitors/shop' && req.method === 'DELETE') return res.writeHead(204).end();
       if (p === '/v1/monitors/shop/check') return json(200, { check: { ok: false, status: 503, latencyMs: 30, error: 'unexpected status 503' }, monitor: MON });
@@ -120,6 +126,10 @@ const fake = createServer((req, res) => {
       if (p === `/v1/backups/${K}` && req.method === 'GET') return json(200, { backup: BK });
       if (p === `/v1/backups/${K}` && req.method === 'DELETE') return res.writeHead(204).end();
       if (p === `/v1/backups/${K}/verify`) return json(200, { backup: BK, checksumOk: true, integrity: 'ok' });
+      if (p === `/v1/backups/${K}/copy`) return json(202, { backup: { ...BK, copy: { status: 'pending', attempts: 0 } } });
+      if (p === '/v1/reconcile') return json(200, { checked: 5, missing: [], orphans: [], requeued: 0 });
+      if (p === '/v1/rekey') return json(200, { rekeyed: 5, skipped: 0, failed: 0, keyId: 'k2' });
+      if (p === '/v1/sources/atc-auth/wal') return json(200, { items: [{ name: '0000000100000001', size: 1024, at: '2026-12-01T00:00:00.000Z' }], nextCursor: null });
       if (p === `/v1/backups/${K}/drill`) return json(200, { backup: BK, ok: true, detail: { integrity: 'ok', tables: { users: 3 } } });
       if (p === `/v1/backups/${K}/restore`) { const b = JSON.parse(body); return b.live ? json(403, { error: { code: 'LIVE_RESTORE_DISABLED', message: 'live restores are disabled' } }) : json(200, { backup: BK, live: false, target: b.target, size: 4096, sha256: BK.sha256, safetyBackupId: null }); }
       if (p === `/v1/backups/${K}/download`) return res.writeHead(200, { 'content-type': 'application/vnd.sqlite3', 'content-length': '16', 'content-disposition': `attachment; filename="${BK.file}"`, 'x-checksum-sha256': BK.sha256 }).end('SQLite format 3\0');
@@ -182,7 +192,7 @@ const fake = createServer((req, res) => {
     if (p === '/v1/uploads') return json(201, { token: 'TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT', uploadUrl: 'https://media/v1/uploads/TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT', chunked: JSON.parse(body || '{}').totalBytes ? { totalBytes: 2000, chunkSize: 1000, chunkCount: 2 } : null });
     if (p === '/v1/events' && req.method === 'GET' && String(req.headers.authorization).endsWith('h'.repeat(40))) return json(200, { items: [{ id: 'evt_0000000000000001', type: 'order.paid' }], nextCursor: null });
     if (p === '/v1/events' && req.method === 'GET') return json(200, { items: [{ id: 'e1', seq: 42, action: 'atc-auth.login', outcome: 'failure', source: 'atc-auth' }], nextCursor: null });
-    if (p === '/v1/events/export') return res.writeHead(200, { 'content-type': 'text/html', 'content-disposition': 'attachment; filename="../../evil name<script>.csv"' }).end('{"seq":1}\n{"seq":2}\n');
+    if (p === '/v1/events/export') return res.writeHead(200, { ...(String(req.url).includes('limit=2') ? { 'x-next-cursor': 'cur_2' } : {}), 'content-type': 'text/html', 'content-disposition': 'attachment; filename="../../evil name<script>.csv"' }).end('{"seq":1}\n{"seq":2}\n');
     if (p === '/v1/events/e1') return json(200, { event: { id: 'e1', seq: 42, action: 'atc-auth.login', meta: { k: 1 } } });
     if (p === '/media/csv') return res.writeHead(200, { 'content-type': 'text/csv', 'content-length': '12', 'content-disposition': `attachment; filename="auth-export.csv"; filename*=UTF-8''auth-export%20%C3%A7.csv` }).end("id,name\r\n1,a\r\n".slice(0, 12));
     if (p === '/media/evil') return res.writeHead(200, { 'content-type': 'text/html', 'content-disposition': 'attachment; filename="../../x"; <b>.html"' }).end('<script>alert(1)</script>');
@@ -1366,6 +1376,119 @@ test('status: monitors, check now, checks, incidents, edit, delete (audited, adm
   assert.equal((await t.app.inject({ method: 'DELETE', url: `${B}/monitors/shop`, headers: { cookie, ...CSRF } })).statusCode, 204);
   const log = await t.app.inject({ url: '/api/audit?action=atc-status.', headers: { cookie } });
   assert.deepEqual(log.json().items.map((/** @type {any} */ e) => e.action), ['atc-status.monitor.delete', 'atc-status.alert.ack', 'atc-status.monitor.check', 'atc-status.monitor.upsert']);
+});
+
+test('v1.41 backup: copy, reconcile, rekey, WAL and restore options (audited, admin only)', async () => {
+  const { cookie } = await signIn(t);
+  const viewer = await signIn(t, { username: 'viewer41a', role: 'viewer' });
+  seen.length = 0;
+  const B = '/api/services/atc-backup/atc-backup';
+  const K = 'bk_mv8abcde0123456789abcdef';
+  for (const [method, url] of [['POST', `${B}/backups/${K}/copy`], ['POST', `${B}/reconcile`], ['POST', `${B}/rekey`]]) {
+    assert.equal((await t.app.inject({ method: /** @type {'POST'} */ (method), url, headers: { cookie: viewer.cookie, ...CSRF } })).statusCode, 403, `${url} is admin only`);
+  }
+  assert.equal((await t.app.inject({ method: 'POST', url: `${B}/backups/${K}/copy`, headers: { cookie, ...CSRF } })).json().backup.copy.status, 'pending');
+  assert.equal((await t.app.inject({ method: 'POST', url: `${B}/reconcile`, headers: { cookie, ...CSRF } })).json().checked, 5);
+  assert.equal((await t.app.inject({ method: 'POST', url: `${B}/rekey`, headers: { cookie, ...CSRF } })).json().rekeyed, 5);
+  let res = await t.app.inject({ url: `${B}/sources/atc-auth/wal?limit=10`, headers: { cookie: viewer.cookie } });
+  assert.deepEqual([res.statusCode, res.json().items[0].name, seen.at(-1)?.url], [200, '0000000100000001', '/v1/sources/atc-auth/wal?limit=10']);
+  assert.equal((await t.app.inject({ url: `${B}/sources/Bad/wal`, headers: { cookie } })).statusCode, 400);
+  assert.equal((await t.app.inject({ url: `${B}/sources/atc-auth/wal?limit=0`, headers: { cookie } })).statusCode, 400);
+  res = await t.app.inject({ method: 'POST', url: `${B}/backups/${K}/restore`, headers: { cookie, ...CSRF }, payload: { target: 'x.db', from: 'media' } });
+  assert.equal(res.statusCode, 200, res.body);
+  assert.deepEqual(JSON.parse(String(seen.at(-1)?.body)), { target: 'x.db', from: 'media' }, 'from reaches the service');
+  assert.equal((await t.app.inject({ method: 'POST', url: `${B}/backups/${K}/restore`, headers: { cookie, ...CSRF }, payload: { target: 'x.db', from: 'tape' } })).statusCode, 400);
+  assert.equal((await t.app.inject({ method: 'POST', url: `${B}/backups/${K}/restore`, headers: { cookie, ...CSRF }, payload: { target: 'x.db', force: 'yes' } })).statusCode, 400);
+  const log = await t.app.inject({ url: '/api/audit?action=atc-backup.', headers: { cookie } });
+  const actions = log.json().items.map((/** @type {any} */ e) => e.action);
+  for (const a of ['atc-backup.backup.copy', 'atc-backup.copies.reconcile', 'atc-backup.keys.rekey', 'atc-backup.backup.restore']) assert.ok(actions.includes(a), `${a} in ${actions}`);
+});
+
+test('v1.41 status: maintenance page + edit, post-mortem, monitor alert routing without leaking the webhook', async () => {
+  const { cookie } = await signIn(t);
+  const viewer = await signIn(t, { username: 'viewer41b', role: 'viewer' });
+  seen.length = 0;
+  const B = '/api/services/atc-status/atc-status';
+  const M = 'mnt_mv8abcde0123456789abcdef';
+  const I = 'inc_mv8abcde0123456789abcdef';
+  let res = await t.app.inject({ url: `${B}/maintenance?state=upcoming&limit=20`, headers: { cookie: viewer.cookie } });
+  assert.deepEqual([res.statusCode, res.json().nextCursor, seen.at(-1)?.url], [200, null, '/v1/maintenance?state=upcoming&limit=20']);
+  assert.equal((await t.app.inject({ url: `${B}/maintenance?state=gone`, headers: { cookie } })).statusCode, 400);
+  assert.equal((await t.app.inject({ method: 'PATCH', url: `${B}/maintenance/${M}`, headers: { cookie: viewer.cookie, ...CSRF }, payload: { title: 'x' } })).statusCode, 403);
+  assert.equal((await t.app.inject({ method: 'PATCH', url: `${B}/maintenance/${M}`, headers: { cookie, ...CSRF }, payload: { bogus: 1 } })).statusCode, 400);
+  assert.equal((await t.app.inject({ method: 'PATCH', url: `${B}/maintenance/${M}`, headers: { cookie, ...CSRF }, payload: { title: 'DB window' } })).json().maintenance.title, 'DB window');
+  res = await t.app.inject({ method: 'POST', url: `${B}/maintenance`, headers: { cookie, ...CSRF }, payload: { title: 'Weekly', startsAt: '2030-01-01T00:00:00.000Z', endsAt: '2030-01-01T01:00:00.000Z', recurrence: { every: 'week', count: 4 } } });
+  assert.deepEqual([res.statusCode, JSON.parse(String(seen.at(-1)?.body)).recurrence], [201, { every: 'week', count: 4 }]);
+  assert.equal((await t.app.inject({ method: 'POST', url: `${B}/maintenance`, headers: { cookie, ...CSRF }, payload: { title: 'Weekly', startsAt: '2030-01-01T00:00:00.000Z', endsAt: '2030-01-01T01:00:00.000Z', recurrence: { every: 'week', count: 1 } } })).statusCode, 400, 'count is 2..1000');
+  assert.equal((await t.app.inject({ method: 'PATCH', url: `${B}/incidents/${I}`, headers: { cookie: viewer.cookie, ...CSRF }, payload: { postmortem: 'x' } })).statusCode, 403);
+  assert.equal((await t.app.inject({ method: 'PATCH', url: `${B}/incidents/${I}`, headers: { cookie, ...CSRF }, payload: { postmortem: 'x'.repeat(20001) } })).statusCode, 400);
+  const big = await t.app.inject({ method: 'PATCH', url: `${B}/incidents/${I}`, headers: { cookie, ...CSRF }, payload: { postmortem: 'é'.repeat(70_000) } });
+  assert.equal(big.statusCode, 413, 'a body over 128 KiB is rejected before it reaches the service');
+  assert.equal((await t.app.inject({ method: 'PATCH', url: `${B}/incidents/${I}`, headers: { cookie, ...CSRF }, payload: { postmortem: 'Root cause: disk full.' } })).json().incident.postmortem, 'Root cause: disk full.');
+
+  // The webhook URL is a secret: it never leaves the console, and an edit keeps it unless replaced.
+  res = await t.app.inject({ url: `${B}/monitors/shop`, headers: { cookie: viewer.cookie } });
+  assert.deepEqual([res.json().monitor.alerts.webhookSet, 'webhookUrl' in res.json().monitor.alerts], [true, false]);
+  assert.ok(!res.body.includes('SECRET-TOKEN'), 'GET redacts the webhook URL');
+  seen.length = 0;
+  res = await t.app.inject({ method: 'PUT', url: `${B}/monitors/shop`, headers: { cookie, ...CSRF }, payload: { alerts: { emails: ['a@example.com'], severity: 'down_only', keepWebhook: true } } });
+  assert.equal(res.statusCode, 200, res.body);
+  assert.deepEqual(JSON.parse(String(seen.at(-1)?.body)).alerts, { emails: ['a@example.com'], severity: 'down_only', webhookUrl: 'https://hooks.example.com/SECRET-TOKEN' }, 'keepWebhook re-sends the stored URL');
+  assert.ok(!res.body.includes('SECRET-TOKEN'), 'PUT response redacts it too');
+  assert.equal((await t.app.inject({ method: 'PUT', url: `${B}/monitors/shop`, headers: { cookie, ...CSRF }, payload: { alerts: { severity: 'loud' } } })).statusCode, 400, 'severity is all or down_only');
+  const log = await t.app.inject({ url: '/api/audit?action=atc-status.', headers: { cookie } });
+  assert.ok(!JSON.stringify(log.json()).includes('SECRET-TOKEN') && !JSON.stringify(log.json()).includes('hooks.example.com'), 'the activity log never holds the webhook URL');
+  const actions = log.json().items.map((/** @type {any} */ e) => e.action);
+  for (const a of ['atc-status.maintenance.update', 'atc-status.incident.postmortem', 'atc-status.monitor.upsert']) assert.ok(actions.includes(a), `${a} in ${actions}`);
+});
+
+test('v1.41 audit: legal holds, anchors, received-time filters, paged export with a cursor header (audited, admin only)', async () => {
+  const { cookie } = await signIn(t);
+  const viewer = await signIn(t, { username: 'viewer41c', role: 'viewer' });
+  seen.length = 0;
+  const B = '/api/services/atc-audit/atc-audit';
+  const H = 'hld_mv8abcde0123456789abcdef';
+  assert.equal((await t.app.inject({ url: `${B}/holds`, headers: { cookie: viewer.cookie } })).json().items[0].id, H);
+  assert.equal((await t.app.inject({ url: `${B}/chain/anchors?limit=5`, headers: { cookie: viewer.cookie } })).json().items[0].seq, 40);
+  assert.equal(seen.at(-1)?.url, '/v1/chain/anchors?limit=5');
+  const hold = { source: 'atc-auth', from: '2026-01-01T00:00:00.000Z', to: '2026-02-01T00:00:00.000Z', reason: 'case 7' };
+  assert.equal((await t.app.inject({ method: 'POST', url: `${B}/holds`, headers: { cookie: viewer.cookie, ...CSRF }, payload: hold })).statusCode, 403);
+  assert.equal((await t.app.inject({ method: 'POST', url: `${B}/holds`, headers: { cookie, ...CSRF }, payload: { ...hold, reason: '' } })).statusCode, 400);
+  assert.equal((await t.app.inject({ method: 'POST', url: `${B}/holds`, headers: { cookie, ...CSRF }, payload: { ...hold, extra: 1 } })).statusCode, 400);
+  assert.equal((await t.app.inject({ method: 'POST', url: `${B}/holds`, headers: { cookie, ...CSRF }, payload: hold })).statusCode, 201);
+  assert.equal((await t.app.inject({ method: 'DELETE', url: `${B}/holds/${H}`, headers: { cookie: viewer.cookie, ...CSRF } })).statusCode, 403);
+  assert.equal((await t.app.inject({ method: 'DELETE', url: `${B}/holds/${H}`, headers: { cookie, ...CSRF } })).json().hold.id, H);
+  await t.app.inject({ url: `${B}/events?receivedFrom=2026-01-01T00:00:00.000Z&order=at`, headers: { cookie } });
+  assert.equal(seen.at(-1)?.url, '/v1/events?receivedFrom=2026-01-01T00%3A00%3A00.000Z&order=at');
+  assert.equal((await t.app.inject({ url: `${B}/events?order=random`, headers: { cookie } })).statusCode, 400);
+  let res = await t.app.inject({ url: `${B}/events/export?format=ndjson&limit=2&cursor=cur_1`, headers: { cookie } });
+  assert.deepEqual([res.statusCode, res.headers['x-next-cursor']], [200, 'cur_2'], 'the continuation cursor is a plain response header');
+  assert.match(String(seen.at(-1)?.url), /limit=2/);
+  assert.match(String(seen.at(-1)?.url), /cursor=cur_1/);
+  assert.equal((await t.app.inject({ url: `${B}/events/export?limit=0`, headers: { cookie } })).statusCode, 400);
+  assert.equal((await t.app.inject({ url: `${B}/events/export?limit=abc`, headers: { cookie } })).statusCode, 400);
+  res = await t.app.inject({ url: '/api/audit?action=atc-audit.', headers: { cookie } });
+  const actions = res.json().items.map((/** @type {any} */ e) => e.action);
+  for (const a of ['atc-audit.hold.create', 'atc-audit.hold.delete']) assert.ok(actions.includes(a), `${a} in ${actions}`);
+});
+
+test('v1.41 console: /api/health reports the database and the checkpoint is admin only, unscoped only and audited', async () => {
+  const { cookie } = await signIn(t);
+  const viewer = await signIn(t, { username: 'viewer41d', role: 'viewer' });
+  assert.equal((await t.app.inject({ url: '/api/health' })).statusCode, 401);
+  let res = await t.app.inject({ url: '/api/health', headers: { cookie: viewer.cookie } });
+  assert.equal(res.statusCode, 200, res.body);
+  assert.deepEqual([res.json().status, typeof res.json().database.bytes, res.json().database.lastCheckpoint], ['ok', 'number', null]);
+  assert.equal((await t.app.inject({ method: 'POST', url: '/api/maintenance/checkpoint', headers: { cookie: viewer.cookie, ...CSRF }, payload: {} })).statusCode, 403);
+  assert.equal((await t.app.inject({ method: 'POST', url: '/api/maintenance/checkpoint', headers: { cookie }, payload: {} })).statusCode, 403, 'CSRF header required');
+  res = await t.app.inject({ method: 'POST', url: '/api/maintenance/checkpoint', headers: { cookie, ...CSRF }, payload: {} });
+  assert.equal(res.statusCode, 200, res.body);
+  assert.equal(res.json().database.lastCheckpoint.by, 'root');
+  await t.adminService.create({ username: 'scoped41', name: 'Scoped', password: ADMIN_PASSWORD, role: 'admin', services: ['atc-auth'] }, null, { ip: null, userAgent: null });
+  const scoped = await signIn(t, { username: 'scoped41' });
+  assert.equal((await t.app.inject({ method: 'POST', url: '/api/maintenance/checkpoint', headers: { cookie: scoped.cookie, ...CSRF }, payload: {} })).statusCode, 403, 'a scoped account cannot checkpoint');
+  const log = await t.app.inject({ url: '/api/audit?action=console.db.', headers: { cookie } });
+  assert.deepEqual(log.json().items.map((/** @type {any} */ e) => e.action), ['console.db.checkpoint']);
 });
 
 test('payments: list, detail, sync, cancel, refund with an idempotency key header, webhook events (audited, admin only)', async () => {

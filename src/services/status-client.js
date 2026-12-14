@@ -15,11 +15,44 @@ export class StatusClient extends ServiceClient {
     return p;
   }
 
-  monitors() { return this.json('GET', '/v1/monitors'); }
+  /**
+   * A monitor as the browser sees it: the alert webhook URL may carry a token, so it never leaves the console.
+   * `alerts.webhookSet` says whether one is configured.
+   * @param {any} m
+   */
+  static redact(m) {
+    if (!m?.alerts) return m;
+    const { webhookUrl, ...rest } = m.alerts;
+    return { ...m, alerts: { ...rest, webhookSet: Boolean(webhookUrl) } };
+  }
+
+  async monitors() {
+    const r = /** @type {any} */ (await this.json('GET', '/v1/monitors'));
+    return { ...r, items: r.items.map(StatusClient.redact) };
+  }
   /** @param {string} id */
-  monitor(id) { return this.json('GET', `/v1/monitors/${StatusClient.seg(id)}`); }
-  /** @param {string} id @param {object} body */
-  putMonitor(id, body) { return this.json('PUT', `/v1/monitors/${StatusClient.seg(id)}`, { body }); }
+  async monitor(id) {
+    const r = /** @type {any} */ (await this.json('GET', `/v1/monitors/${StatusClient.seg(id)}`));
+    return { ...r, monitor: StatusClient.redact(r.monitor) };
+  }
+  /**
+   * `alerts.keepWebhook` keeps the monitor's current webhook URL (the service replaces the whole route, and the
+   * browser never learns the URL); an explicit `webhookUrl` replaces it, `null` removes it.
+   * @param {string} id @param {Record<string, any>} body
+   */
+  async putMonitor(id, body) {
+    let sent = body;
+    if (body.alerts && typeof body.alerts === 'object') {
+      const { keepWebhook, ...alerts } = body.alerts;
+      if (keepWebhook && alerts.webhookUrl === undefined) {
+        const current = /** @type {any} */ (await this.json('GET', `/v1/monitors/${StatusClient.seg(id)}`));
+        if (current.monitor.alerts?.webhookUrl) alerts.webhookUrl = current.monitor.alerts.webhookUrl;
+      }
+      sent = { ...body, alerts };
+    }
+    const r = /** @type {any} */ (await this.json('PUT', `/v1/monitors/${StatusClient.seg(id)}`, { body: sent }));
+    return r?.monitor ? { ...r, monitor: StatusClient.redact(r.monitor) } : r;
+  }
   /** @param {string} id */
   deleteMonitor(id) { return this.json('DELETE', `/v1/monitors/${StatusClient.seg(id)}`); }
   /** A check runs up to its 60 s timeout. @param {string} id */
@@ -34,7 +67,12 @@ export class StatusClient extends ServiceClient {
   ackAlert(id) { return this.json('POST', `/v1/alerts/${StatusClient.seg(id)}/ack`); }
   /** @param {string} id @param {{ status: string, message: string }} body */
   postIncidentUpdate(id, body) { return this.json('POST', `/v1/incidents/${StatusClient.seg(id)}/updates`, { body }); }
-  maintenance() { return this.json('GET', '/v1/maintenance'); }
+  /** One page of windows: `{ items, nextCursor }`. @param {Record<string, string|number|undefined>} [q] */
+  maintenance(q = {}) { return this.json('GET', `/v1/maintenance?${StatusClient.params(q, ['state', 'limit', 'cursor'])}`); }
+  /** @param {string} id @param {object} body */
+  updateMaintenance(id, body) { return this.json('PATCH', `/v1/maintenance/${StatusClient.seg(id)}`, { body }); }
+  /** Public text, shown once the incident is resolved. @param {string} id @param {string|null} postmortem */
+  setPostmortem(id, postmortem) { return this.json('PATCH', `/v1/incidents/${StatusClient.seg(id)}`, { body: { postmortem } }); }
   /** @param {object} body */
   createMaintenance(body) { return this.json('POST', '/v1/maintenance', { body }); }
   /** @param {string} id */

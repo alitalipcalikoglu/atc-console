@@ -16,6 +16,7 @@ export class AuditStore {
       insert: db.prepare(`INSERT INTO audit (admin_id, admin_username, action, target, meta, ip, at) VALUES (?, ?, ?, ?, ?, ?, ?)`),
       list: db.prepare(`SELECT ${C} FROM audit WHERE id < ? ORDER BY id DESC LIMIT ?`),
       listByAction: db.prepare(`SELECT ${C} FROM audit WHERE id < ? AND action LIKE ? ORDER BY id DESC LIMIT ?`),
+      lastOf: db.prepare(`SELECT ${C} FROM audit WHERE action = ? ORDER BY id DESC LIMIT 1`),
       purge: db.prepare(`DELETE FROM audit WHERE at < ?`),
     };
   }
@@ -58,6 +59,11 @@ export class AuditStore {
       beforeId = chunk[chunk.length - 1].id;
     }
     return out;
+  }
+
+  /** The newest entry of one exact action, or null. @param {string} action @returns {AuditRow|null} */
+  lastOf(action) {
+    return /** @type {AuditRow|undefined} */ (this.stmt.lastOf.get(action)) ?? null;
   }
 
   /** @param {number} before */

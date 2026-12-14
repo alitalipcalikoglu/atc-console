@@ -4,6 +4,8 @@ import { ServiceClient, ServiceError } from './client.js';
 export class BackupClient extends ServiceClient {
   /** Backups, verifies and restores wait for the file work; downloads stream whole databases. */
   static LONG_MS = 300_000;
+  /** A re-encryption reads and writes every stored backup. */
+  static REKEY_MS = 600_000;
 
   /** @param {string} s */
   static seg(s) { return encodeURIComponent(s); }
@@ -27,6 +29,18 @@ export class BackupClient extends ServiceClient {
   drill(id) { return this.json('POST', `/v1/backups/${BackupClient.seg(id)}/drill`, { timeoutMs: BackupClient.LONG_MS }); }
   /** @param {string} id @param {object} body */
   restore(id, body) { return this.json('POST', `/v1/backups/${BackupClient.seg(id)}/restore`, { body, timeoutMs: BackupClient.LONG_MS }); }
+  /** Retry the copy to atc-media now. @param {string} id */
+  copy(id) { return this.json('POST', `/v1/backups/${BackupClient.seg(id)}/copy`, { timeoutMs: BackupClient.LONG_MS }); }
+  /** Compare the records with atc-media; deletes nothing. */
+  reconcile() { return this.json('POST', '/v1/reconcile', { timeoutMs: BackupClient.LONG_MS }); }
+  /** Re-encrypt every backup with the active key; one backup at a time, so it can take long. */
+  rekey() { return this.json('POST', '/v1/rekey', { timeoutMs: BackupClient.REKEY_MS }); }
+  /** Shipped WAL segments of a source. @param {string} id @param {Record<string, string|number|undefined>} q */
+  wal(id, q) {
+    const p = new URLSearchParams();
+    for (const k of ['limit', 'cursor']) if (q[k] !== undefined && q[k] !== '') p.set(k, String(q[k]));
+    return this.json('GET', `/v1/sources/${BackupClient.seg(id)}/wal?${p}`);
+  }
   /** @param {string} id */
   remove(id) { return this.json('DELETE', `/v1/backups/${BackupClient.seg(id)}`); }
   stats() { return this.json('GET', '/v1/stats'); }
