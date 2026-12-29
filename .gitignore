@@ -6,3 +6,4 @@ services.json
 .DS_Store
 .svelte-kit/
 /build/
+*.atc-tmp-*
