@@ -149,8 +149,10 @@ deployment model this service is built for.
 
 - Every proxied service down at once: the console itself still serves the UI and its own
   authentication; every service page shows "unreachable".
-- Audit service down while forwarding is configured: the console's own log entries queue in the
-  forwarder's in-memory buffer (≤5000) and are dropped, oldest first, if it stays down long enough
+- Audit service down, or refusing the console's key or URL (401, 403, 404, redirect), while forwarding
+  is configured: the console's own log entries queue in the forwarder's in-memory buffer (≤5000) and
+  are dropped, oldest first, only when it is full; a refusal is logged on every attempt (5 s to 5 min
+  apart). An entry the audit service finds invalid is dropped alone
   — the console's *local* audit log (its own `audit` table) is unaffected either way.
 - Process killed without SIGTERM: any buffered-but-unsent audit-forwarding events for the console's
   own log are lost (not written anywhere durable before being sent; there is no outbox).

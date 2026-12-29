@@ -14,7 +14,8 @@ const fake = createServer((req, res) => {
   req.resume();
   req.on('end', () => {
     const url = new URL(req.url ?? '/', 'http://fake.test');
-    seen.push({ path: url.pathname, headers: req.headers });
+    // The console's audit batches leave on a timer, so they would land between a call and the assertion on it.
+    if (url.pathname !== '/v1/events/batch') seen.push({ path: url.pathname, headers: req.headers });
     const json = (/** @type {unknown} */ data) => res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify(data));
     if (url.pathname === '/health' || url.pathname === '/ready') return res.writeHead(200).end('{"status":"ok"}');
     if (url.pathname === '/v1/indexes') {

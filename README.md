@@ -239,7 +239,7 @@ Scenario walkthroughs for every feature live in [examples/](examples/README.md).
 
 ## Forwarding the console log to the audit service
 
-When an `atc-audit` service is configured in `services.json` with a key that has the write role, every console log entry (sign-ins, admin management, every write done through the console) is also sent to it as `console.<action>` with the admin as actor and the affected entity as target, so one hash-chained history covers the services and the people operating them. Forwarding is buffered and never slows down the console; the entries stay in the console's own log regardless.
+When an `atc-audit` service is configured in `services.json` with a key that has the write role, every console log entry (sign-ins, admin management, every write done through the console) is also sent to it as `atc-console.<action>` with the admin as actor and the affected entity as target, so one hash-chained history covers the services and the people operating them. Forwarding is buffered in memory (at most 5 000 entries, then the oldest is dropped) and never slows down the console. While the audit service is down, or refuses the console (`401`, `403`, `404`, a redirect), the entries wait and the log shows an error per attempt, 5 s to 5 min apart; an entry the audit service finds invalid is dropped alone. The entries stay in the console's own log regardless.
 
 ## Scaling model
 

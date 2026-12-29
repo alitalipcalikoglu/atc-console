@@ -6,7 +6,7 @@ export const POST = jsonRoute({
   auth: 'admin', params: Schemas.serviceParams, body: Schemas.notifyRetryMany,
   handler: async (context) => {
     const output = await context.runtime.clients.get(context.params.sid, NotifyClient).retryMany(context.body as { status: 'failed' });
-    record(context, 'atc-notify.message.retryMany', null, { service: context.params.sid, template: context.body.template ?? null, since: context.body.since ?? null, retried: (output as JsonObject)?.retried ?? null });
+    record(context, 'atc-notify.message.retry_many', null, { service: context.params.sid, template: context.body.template ?? null, since: context.body.since ?? null, retried: (output as JsonObject)?.retried ?? null });
     return output;
   },
 });

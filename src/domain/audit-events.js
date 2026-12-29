@@ -1,7 +1,7 @@
 /** @typedef {import('@atc-web/atc-service-core/audit').AuditEvent} AuditEvent */
 
 /**
- * Maps console log entries onto audit-service events: `console.<action>` with the admin as actor.
+ * Maps console log entries onto audit-service events: `atc-console.<action>` with the admin as actor.
  * The target type is taken from the action (`atc-ratelimit.policy.create` → `policy`), the target id is
  * the entry's target. Sign-in failures and lockouts are failures.
  */

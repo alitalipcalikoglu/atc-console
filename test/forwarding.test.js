@@ -5,7 +5,7 @@ import { AuditEvents } from '../src/domain/audit-events.js';
 import { AuditClient } from '@atc-web/atc-service-core/audit';
 import { AuditStore } from '../src/store/audit-store.js';
 
-test('console log entries are forwarded as console.* audit events', () => {
+test('console log entries are forwarded as atc-console.* audit events', () => {
   const store = new AuditStore(new Database(':memory:'));
   const client = new AuditClient({ target: { url: 'http://audit.test', apiKey: 'a'.repeat(40) }, logger: { warn() {}, error() {} } });
   store.onRecord = (e, at) => { client.record(AuditEvents.fromLogEntry(e, at)); };

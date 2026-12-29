@@ -7,7 +7,7 @@ import { ADMIN_PASSWORD, CSRF, servicesEnv, signIn, testConsole } from './helper
 
 const PACKAGE_VERSION = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version;
 
-/** Fake service answering the endpoints the console uses; records every request. */
+/** Fake service answering the endpoints the console uses; records every request except the console's own audit batches: a timer sends those, so they would land between a call and the assertion on it. */
 /** @type {{ method: string|undefined, url: string|undefined, headers: import('node:http').IncomingHttpHeaders, body: string }[]} */
 const seen = [];
 const fake = createServer((req, res) => {
@@ -15,9 +15,10 @@ const fake = createServer((req, res) => {
   req.on('data', (c) => chunks.push(c));
   req.on('end', () => {
     const body = Buffer.concat(chunks).toString();
-    seen.push({ method: req.method, url: req.url, headers: req.headers, body });
     const p = (req.url ?? '').split('?')[0];
+    if (p !== '/v1/events/batch') seen.push({ method: req.method, url: req.url, headers: req.headers, body });
     const json = (/** @type {number} */ status, /** @type {unknown} */ data) => res.writeHead(status, { 'content-type': 'application/json' }).end(JSON.stringify(data));
+    if (p === '/v1/events/batch') return json(201, { accepted: JSON.parse(body).events.length, duplicates: 0 });
     if (p === '/health') return res.writeHead(200).end('{"status":"ok"}');
     if (p === '/ready') return res.writeHead(200).end('{"status":"ok"}');
     if (p === '/v1/info') return json(200, { service: 'fake', version: '1.2.3', apiVersion: 'v1', capabilities: ['x'], schemaVersion: 4, serviceCore: '1.10.0', hosts: ['s.example.com', 'go.example.com'] });
@@ -530,7 +531,7 @@ test('notify: list filters are forwarded and validated; cancel, bulk retry and t
 
   const audit = await t.app.inject({ url: '/api/audit?action=atc-notify.', headers: { cookie: admin.cookie } });
   const actions = audit.json().items.map((/** @type {any} */ e) => [e.action, e.target]);
-  assert.deepEqual(actions.slice(0, 5), [['atc-notify.template.delete', 'welcome'], ['atc-notify.template.update', 'welcome'], ['atc-notify.template.create', 'welcome'], ['atc-notify.message.retryMany', null], ['atc-notify.message.cancel', 'm1']]);
+  assert.deepEqual(actions.slice(0, 5), [['atc-notify.template.delete', 'welcome'], ['atc-notify.template.update', 'welcome'], ['atc-notify.template.create', 'welcome'], ['atc-notify.message.retry_many', null], ['atc-notify.message.cancel', 'm1']]);
   assert.equal(audit.json().items[3].meta.retried, 3, 'the bulk retry records how many messages notify re-queued');
 });
 
@@ -1547,7 +1548,7 @@ test('payments: list, detail, sync, cancel, refund with an idempotency key heade
   assert.equal((await t.app.inject({ url: `${B}/payouts?limit=50`, headers: { cookie: viewer.cookie } })).json().items[0].status, 'paid');
   assert.equal((await t.app.inject({ url: `${B}/balance`, headers: { cookie: viewer.cookie } })).json().currencies[0].delta, -10);
   const log37 = await t.app.inject({ url: '/api/audit?action=atc-payments.&limit=2', headers: { cookie } });
-  assert.deepEqual(log37.json().items.map((/** @type {any} */ e) => e.action), ['atc-payments.paymentMethod.detach', 'atc-payments.payment.capture']);
+  assert.deepEqual(log37.json().items.map((/** @type {any} */ e) => e.action), ['atc-payments.payment_method.detach', 'atc-payments.payment.capture']);
 });
 
 test('v1.29 routes: approvals, quarantine, disputes, maintenance, subscribers, incident updates, review (audited, admin only)', async () => {
@@ -1741,7 +1742,6 @@ test('v1.40: search synonyms, stop-words, optimize and integrity; content histor
   const { cookie } = await signIn(t);
   const viewer = await signIn(t, { username: 'viewer40', role: 'viewer' });
   seen.length = 0;
-  // Audit forwarding to the fake is asynchronous: look for the request to the service, not for the last one seen.
   const last = (/** @type {string} */ prefix) => [...seen].reverse().find((r) => String(r.url).startsWith(prefix));
   // ---- search
   const S = '/api/services/atc-search/atc-search/indexes/products';

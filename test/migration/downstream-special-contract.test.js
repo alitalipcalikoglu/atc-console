@@ -20,7 +20,8 @@ const downstream = createServer((req, res) => {
   const url = new URL(req.url ?? '/', 'http://downstream.test');
   /** @type {SeenRequest} */
   const entry = { method: req.method ?? '', url: req.url ?? '', headers: { ...req.headers }, chunks: [], body: null };
-  seen.push(entry);
+  // The console's audit batches leave on a timer, so they would land between a call and the assertion on it.
+  if (url.pathname !== '/v1/events/batch') seen.push(entry);
 
   if (url.pathname === '/files/file-1/thumb' || url.pathname === '/files/file-1/original') {
     req.resume();
