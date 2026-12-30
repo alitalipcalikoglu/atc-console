@@ -5,7 +5,7 @@
  */
 import { spawn } from 'node:child_process';
 
-const RUNS = ['verify-sveltekit-m7-browser.mjs', 'verify-console-ui.mjs', 'verify-console-pages.mjs'];
+const RUNS = ['verify-components.mjs', 'verify-sveltekit-m7-browser.mjs', 'verify-console-ui.mjs', 'verify-console-pages.mjs'];
 const started = performance.now();
 const results = await Promise.all(RUNS.map((name) => new Promise((done) => {
   const child = spawn(process.execPath, ['--disable-warning=ExperimentalWarning', `scripts/${name}`], { stdio: ['ignore', 'pipe', 'pipe'] });
