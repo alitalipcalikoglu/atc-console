@@ -25,7 +25,7 @@ Two panels below the list: deliveries across all subscribers (status filter, sub
 
 Badges (status, last delivery, consecutive failures), an explanation when the subscription was disabled automatically, then URL with copy button, patterns, headers, last delivery, the rotation grace note while a previous secret is still valid, creator and update time. Below, its deliveries with **Load more**.
 
-Actions in the app bar: **Send test** (queues a `webhook.test` event for this subscriber only), **Edit** (only changed fields are sent; "No changes." otherwise; a receiver URL on another origin drops the stored credential and the custom headers unless you set them in the same edit, and a message names what was dropped), **Pause** (confirmation explains that new events are not queued while paused) / **Resume**, and under ⋯: **Replay** (a dialog with a from/to window; queues matching events again), **Rotate secret** (confirmation, then the new secret in the one-time dialog with the grace deadline), **Delete** (typed confirmation).
+Actions in the app bar: **Send test** (queues a `webhook.test` event for this subscriber only), **Edit** (only changed fields are sent; "No changes." otherwise; a receiver URL on another origin drops the stored credential and the custom headers unless you set them in the same edit, and a message names what was dropped), **Pause** (confirmation explains that new events are not queued while paused) / **Resume**, and under ⋯: **Replay** (a dialog with a from/to window; queues matching events again, up to 1000 scanned per step, with **Continue** while more remain), **Rotate secret** (confirmation, then the new secret in the one-time dialog with the grace deadline), **Delete** (typed confirmation).
 
 ## The delivery page
 

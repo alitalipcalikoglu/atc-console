@@ -85,6 +85,7 @@
           <dt>{t('sl.createdBy')}</dt><dd class="mono small">{j.createdBy}</dd>
           <dt>{t('common.created')}</dt><dd><Time value={j.createdAt} mode="absolute" /></dd>
           <dt>{t('ex.started')}</dt><dd>{#if j.startedAt}<Time value={j.startedAt} />{:else}–{/if}</dd>
+          {#if j.retryAt}<dt>{t('rd.retryAt')}</dt><dd><Time value={j.retryAt} /></dd>{/if}
           <dt>{t('ex.finished')}</dt><dd>{#if j.finishedAt}<Time value={j.finishedAt} />{:else}–{/if}</dd>
         </dl>
       </Panel>

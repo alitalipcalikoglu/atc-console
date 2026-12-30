@@ -321,7 +321,7 @@ const fake = createServer((req, res) => {
     if (p === '/v1/subscriptions/sub_mv8abcde0000000000000001' && req.method === 'DELETE') return res.writeHead(204).end();
     if (p === '/v1/subscriptions/sub_mv8abcde0000000000000001/rotate') return json(200, { subscription: { id: 'sub_mv8abcde0000000000000001' }, secret: 'whsec_new', previousValidUntil: '2026-09-18T10:00:00.000Z' });
     if (p === '/v1/subscriptions/sub_mv8abcde0000000000000001/test') return json(202, { event: { id: 'evt_0000000000000009', type: 'webhook.test' }, delivery: { id: 9, status: 'pending' } });
-    if (p === '/v1/subscriptions/sub_mv8abcde0000000000000001/replay') return json(202, { queued: 3 });
+    if (p === '/v1/subscriptions/sub_mv8abcde0000000000000001/replay') return json(202, { scanned: 1000, queued: 3, nextCursor: 'eyJzZXEiOjF9' });
     if (p === '/v1/deliveries' && req.method === 'GET') return json(200, { items: [{ id: 8, status: 'failed' }, { id: 7, status: 'succeeded' }], nextCursor: null });
     if (p === '/v1/deliveries/8' && req.method === 'GET') return json(200, { delivery: { id: 8, status: 'retrying', attempts: [] } });
     if (p === '/v1/deliveries/8/redeliver') return json(202, { delivery: { id: 10, status: 'pending' } });
@@ -960,9 +960,10 @@ test('webhook-out: subscriptions, secret on create, detail with deliveries, rota
   assert.equal(res.json().secret, 'whsec_new');
   res = await t.app.inject({ method: 'POST', url: '/api/services/webhooks/atc-webhook-out/subscriptions/sub_mv8abcde0000000000000001/test', headers: { cookie, ...CSRF } });
   assert.equal(res.statusCode, 202, res.body);
-  res = await t.app.inject({ method: 'POST', url: '/api/services/webhooks/atc-webhook-out/subscriptions/sub_mv8abcde0000000000000001/replay', headers: { cookie, ...CSRF }, payload: { from: '2026-09-17T08:00:00Z' } });
+  res = await t.app.inject({ method: 'POST', url: '/api/services/webhooks/atc-webhook-out/subscriptions/sub_mv8abcde0000000000000001/replay', headers: { cookie, ...CSRF }, payload: { from: '2026-09-17T08:00:00Z', limit: 1000, cursor: 'eyJzZXEiOjB9' } });
   assert.equal(res.statusCode, 202, res.body);
-  assert.equal(res.json().queued, 3);
+  assert.deepEqual([res.json().queued, res.json().nextCursor], [3, 'eyJzZXEiOjF9']);
+  assert.deepEqual(JSON.parse(String(seen.at(-1)?.body)), { from: '2026-09-17T08:00:00Z', limit: 1000, cursor: 'eyJzZXEiOjB9' }, 'paging reaches the service');
   res = await t.app.inject({ url: '/api/services/webhooks/atc-webhook-out/deliveries?status=failed&subscription=sub_mv8abcde0000000000000001&limit=10', headers: { cookie } });
   assert.equal(seen.at(-1)?.url, '/v1/deliveries?status=failed&subscription=sub_mv8abcde0000000000000001&limit=10');
   assert.equal(res.json().items.length, 2);
@@ -979,7 +980,7 @@ test('webhook-out: subscriptions, secret on create, detail with deliveries, rota
   assert.equal((await t.app.inject({ method: 'DELETE', url: '/api/services/webhooks/atc-webhook-out/subscriptions/sub_mv8abcde0000000000000001', headers: { cookie, ...CSRF } })).statusCode, 204);
   const log = await t.app.inject({ url: '/api/audit?action=atc-webhook-out.', headers: { cookie } });
   assert.deepEqual(log.json().items.map((/** @type {any} */ e) => e.action).slice(0, 8), ['atc-webhook-out.subscription.delete', 'atc-webhook-out.delivery.cancel', 'atc-webhook-out.delivery.redeliver', 'atc-webhook-out.subscription.replay', 'atc-webhook-out.subscription.test', 'atc-webhook-out.subscription.rotate', 'atc-webhook-out.subscription.update', 'atc-webhook-out.subscription.create']);
-  assert.deepEqual(log.json().items[3].meta, { service: 'webhooks', from: '2026-09-17T08:00:00Z', queued: 3 });
+  assert.deepEqual(log.json().items[3].meta, { service: 'webhooks', from: '2026-09-17T08:00:00Z', limit: 1000, cursor: 'eyJzZXEiOjB9', queued: 3 });
   assert.equal((await t.app.inject({ url: '/api/services/atc-flags/atc-webhook-out/subscriptions', headers: { cookie } })).statusCode, 404, 'wrong service type');
 });
 

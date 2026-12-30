@@ -54,6 +54,7 @@
   let replayOpen = $state(false);
   let replayFrom = $state('');
   let replayTo = $state('');
+  /** Pages queued so far, with the cursor of the next one. @type {{ scanned: number, queued: number, nextCursor: string|null }|null} */ let replayResult = $state(null);
   /** @type {string|null} */ let secret = $state(null);
   /** @type {string|null} */ let secretUntil = $state(null);
   /** @param {Record<string, unknown>} patch */
@@ -95,7 +96,13 @@
   /** Local datetime input → ISO; the window end is optional. */
   const toIso = (/** @type {string} */ v) => (v ? new Date(v).toISOString() : undefined);
   const replayValid = $derived(Boolean(replayFrom) && !Number.isNaN(Date.parse(replayFrom)) && (!replayTo || Date.parse(replayTo) > Date.parse(replayFrom)));
-  const replay = () => run(async () => { const r = /** @type {any} */ (await api.post(`${base}/replay`, { from: toIso(replayFrom), ...(replayTo ? { to: toIso(replayTo) } : {}) })); toasts.ok(t('wh.replayed', { n: r.queued })); replayOpen = false; }, null);
+  /** One page of the window; the dialog stays open while more events remain. @param {string|null} cursor */
+  const replay = (cursor) => run(async () => {
+    const r = /** @type {any} */ (await api.post(`${base}/replay`, { from: toIso(replayFrom), ...(replayTo ? { to: toIso(replayTo) } : {}), limit: 1000, ...(cursor ? { cursor } : {}) }));
+    replayResult = { scanned: (replayResult?.scanned ?? 0) + r.scanned, queued: (replayResult?.queued ?? 0) + r.queued, nextCursor: r.nextCursor ?? null };
+    toasts.ok(t('wh.replayed', { n: r.queued }));
+    if (replayResult.nextCursor === null) replayOpen = false;
+  }, null);
   const headerCount = $derived(s ? Object.keys(s.headers ?? {}).length : 0);
 </script>
 
@@ -107,7 +114,7 @@
       {#if s.status === 'active'}<button class="btn" onclick={() => { confirm = 'pause'; }} disabled={busy}><Icon name="pause" size={16} /><span class="hide-m"> {t('wh.pause')}</span></button>
       {:else}<button class="btn" onclick={resume} disabled={busy}><Icon name="check" size={16} /><span class="hide-m"> {t('wh.resume')}</span></button>{/if}
       <RowMenu label={t('common.actions')} items={[
-        { label: t('wh.replay'), icon: 'history', run: () => { replayFrom = ''; replayTo = ''; replayOpen = true; } },
+        { label: t('wh.replay'), icon: 'history', run: () => { replayFrom = ''; replayTo = ''; replayResult = null; replayOpen = true; } },
         { label: t('wh.redeliverBulk'), icon: 'undo', run: () => { bulkSince = ''; bulkUntil = ''; bulkTypes = ''; bulkResult = null; bulkOpen = true; } },
         { label: t('wh.rotate'), icon: 'key', run: () => { confirm = 'rotate'; } },
         { label: t('wh.delete'), icon: 'trash', danger: true, run: () => { confirm = 'delete'; } },
@@ -156,12 +163,14 @@
 <Dialog help={t('help.dialog.whReplay')} open={replayOpen} title={t('wh.replay')} onclose={() => { replayOpen = false; }}>
   <p class="small muted" style="margin:0 0 12px">{t('wh.replayDesc')}</p>
   <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px">
-    <div class="field"><FieldLabel for="rp-from" help={t('help.wh.replayFrom')}>{t('wh.replayFrom')}</FieldLabel><input id="rp-from" class="input" type="datetime-local" bind:value={replayFrom} required /></div>
-    <div class="field"><FieldLabel for="rp-to" help={t('help.wh.replayTo')}>{t('wh.replayTo')} <span class="faint">({t('common.optional')})</span></FieldLabel><input id="rp-to" class="input" type="datetime-local" bind:value={replayTo} /><span class="hint">{t('wh.replayToHint')}</span></div>
+    <div class="field"><FieldLabel for="rp-from" help={t('help.wh.replayFrom')}>{t('wh.replayFrom')}</FieldLabel><input id="rp-from" class="input" type="datetime-local" bind:value={replayFrom} required disabled={replayResult !== null} /></div>
+    <div class="field"><FieldLabel for="rp-to" help={t('help.wh.replayTo')}>{t('wh.replayTo')} <span class="faint">({t('common.optional')})</span></FieldLabel><input id="rp-to" class="input" type="datetime-local" bind:value={replayTo} disabled={replayResult !== null} /><span class="hint">{t('wh.replayToHint')}</span></div>
   </div>
+  {#if replayResult}<p class="small" style="margin:12px 0 0">{t('wh.replayProgress', { queued: replayResult.queued, scanned: replayResult.scanned })} {t('wh.redeliverMore')}</p>{/if}
   {#snippet footer()}
-    <button class="btn" onclick={() => { replayOpen = false; }} disabled={busy}>{t('common.cancel')}</button>
-    <button class="btn primary" onclick={replay} disabled={busy || !replayValid}>{t('wh.replay')}</button>
+    <button class="btn" onclick={() => { replayOpen = false; }} disabled={busy}>{t(replayResult === null ? 'common.cancel' : 'common.close')}</button>
+    {#if replayResult === null}<button class="btn primary" onclick={() => replay(null)} disabled={busy || !replayValid}>{t('wh.replay')}</button>
+    {:else}<button class="btn primary" onclick={() => replay(replayResult?.nextCursor ?? null)} disabled={busy}>{t('wh.continue')}</button>{/if}
   {/snippet}
 </Dialog>
 <Dialog help={t('help.dialog.whRedeliver')} open={bulkOpen} title={t('wh.redeliverBulk')} onclose={() => { bulkOpen = false; }}>

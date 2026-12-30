@@ -155,7 +155,7 @@ export class Schemas {
   static webhookRedeliver = Schemas.body(['since'], { since: { type: 'string', minLength: 20, maxLength: 40 }, until: { type: 'string', minLength: 20, maxLength: 40 }, types: { type: 'array', minItems: 1, maxItems: 50, items: { type: 'string', minLength: 1, maxLength: 120 } }, limit: { type: 'integer', minimum: 1, maximum: 1000 }, cursor: Schemas.cursor });
   static webhookCreate = Schemas.body(['name', 'url', 'events'], Schemas.webhookFields);
   static webhookPatch = { type: 'object', additionalProperties: false, minProperties: 1, properties: Schemas.webhookFields };
-  static webhookReplay = Schemas.body(['from'], { from: { type: 'string', minLength: 20, maxLength: 40 }, to: { type: 'string', minLength: 20, maxLength: 40 } });
+  static webhookReplay = Schemas.body(['from'], { from: { type: 'string', minLength: 20, maxLength: 40 }, to: { type: 'string', minLength: 20, maxLength: 40 }, limit: { type: 'integer', minimum: 1, maximum: 1000 }, cursor: Schemas.cursor });
   static searchName = { type: 'string', pattern: '^[a-z0-9]+([.\\-_][a-z0-9]+)*$', maxLength: 80 };
   static searchIndexFields = { description: { type: 'string', maxLength: 500 }, weights: { type: 'object', additionalProperties: false, properties: { title: { type: 'number' }, body: { type: 'number' }, tags: { type: 'number' } } }, facets: { type: 'array', maxItems: 20, items: { type: 'string', minLength: 1, maxLength: 64 } }, language: { type: 'string', enum: ['none', 'tr'] }, typoTolerance: { type: 'boolean' } };
   static searchIndexCreate = Schemas.body(['name'], { name: Schemas.searchName, ...Schemas.searchIndexFields });
