@@ -215,7 +215,7 @@ try {
   await navigate('/atc-status/atc-status/monitors/shop-health');
   await waitJs(`document.querySelector('header [aria-haspopup=menu]') !== null && document.querySelector('.stat-row') !== null`, 'monitor on a phone', 15_000);
   await Wait.until(() => evaluate(`(() => { if (!document.querySelector('[role=menu]')) document.querySelector('header [aria-haspopup=menu]').click(); return [...document.querySelectorAll('[role=menu] [role=menuitem]')].length === 3; })()`), 'every action in one menu');
-  const menu = await evaluate(`[...document.querySelectorAll('[role=menu] button')].map((b) => { const r = b.getBoundingClientRect(); return { label: b.innerText.trim() || b.getAttribute('aria-label'), nested: b.matches('[aria-haspopup]'), inside: r.left >= 0 && r.right <= innerWidth && r.height >= 36, r: [r.left, r.right, r.height, innerWidth] }; })`);
+  const menu = await evaluate(`[...document.querySelectorAll('[role=menu] button')].map((b) => { const r = b.getBoundingClientRect(); return { label: b.innerText.trim() || b.getAttribute('aria-label'), nested: b.matches('[aria-haspopup]'), inside: r.left >= 0 && r.right <= innerWidth && r.height > 35.5 /* 36 may be measured as 35.99998 */, r: [r.left, r.right, r.height, innerWidth] }; })`);
   assert.ok(menu.every((b) => b.label && !b.nested && b.inside), JSON.stringify(menu));
   await screenshot('07-monitor-menu-phone');
   const remove = await evaluate(`(() => { const r = [...document.querySelectorAll('[role=menuitem].danger')][0].getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()`);
