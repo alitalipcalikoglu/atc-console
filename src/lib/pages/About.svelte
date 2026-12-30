@@ -53,6 +53,6 @@
       </table></div>
     {/if}
   </Panel>
-  <div style="height:20px"></div>
+  <div class="spacer"></div>
   <ConsoleDatabase bind:this={database} />
 </Page>

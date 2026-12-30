@@ -44,12 +44,12 @@
       <div class="field"><FieldLabel for="ck-key" help={t('help.ct.key')}>{t('ct.key')}</FieldLabel><input id="ck-key" class="input mono" bind:value={key} required maxlength="128" pattern={'[a-z0-9][a-z0-9._\\-]{0,127}'} placeholder="cart.items" /><span class="hint">{t('ct.keyHint')}</span></div>
     {/if}
     <div class="field"><FieldLabel for="ck-desc" help={t('help.ct.keyDescription')}>{t('ct.description')}</FieldLabel><input id="ck-desc" class="input" bind:value={description} maxlength="500" /></div>
-    <p class="xs faint" style="margin:0">{t('ct.placeholdersHint', { p: placeholders.length ? placeholders.map((p) => `{${p}}`).join(' ') : t('ct.noPlaceholders') })} {t('ct.emptyMeansNone')}</p>
+    <p class="xs faint">{t('ct.placeholdersHint', { p: placeholders.length ? placeholders.map((p) => `{${p}}`).join(' ') : t('ct.noPlaceholders') })} {t('ct.emptyMeansNone')}</p>
     {#each locales as l (l)}
       <div class="field"><FieldLabel for="ck-{l}" help={t('help.ct.value')}>{l}{#if l === ns.defaultLocale}<span class="faint note">({t('ct.default')})</span>{/if}{#if entry?.mismatched?.includes(l)}<span class="danger-text xs note">· {t('ct.mismatch')}</span>{/if}</FieldLabel>
         <textarea id="ck-{l}" class="textarea" rows="2" bind:value={values[l]} maxlength="100000"></textarea>
         {#if entry?.review?.[l]}{@const r = entry.review[l]}
-          <div class="row xs" style="gap:6px;flex-wrap:wrap">
+          <div class="row xs wrap tight">
             <StatusBadge status={r.state} label={t(`ct.rv.${r.state}`)} />
             {#if r.by}<span class="faint">{r.by}{#if r.note} · {r.note}{/if}</span>{/if}
             {#if onreview && !changed(l) && r.state !== 'approved'}<button type="button" class="btn sm" onclick={() => onreview(l, 'approve', entry.values[l])} disabled={busy}>{t('ct.approve')}</button>{/if}
@@ -57,14 +57,14 @@
             {#if entry.origin?.[l] === 'mt'}<StatusBadge status="mt" />{/if}
           </div>
           {#if onassign}
-            <div class="row wrap xs" style="gap:6px">
+            <div class="row wrap xs tight">
               <input id="ck-as-{l}" class="input assignee" bind:value={assignees[l]} maxlength="64" pattern={'[A-Za-z0-9][A-Za-z0-9._@\\-]{0,63}'} placeholder={t('ct.assignee')} aria-label={t('ct.assignee')} /><HelpTip text={t('help.ct.assignee')} for="ck-as-{l}" />
               <button type="button" class="btn sm" onclick={() => onassign(l, (assignees[l] ?? '').trim() || null)} disabled={busy || (assignees[l] ?? '').trim() === (r.assignee ?? '')}>{(assignees[l] ?? '').trim() ? t('ct.assign') : t('ct.unassign')}</button>
             </div>
           {:else if r.assignee}<span class="xs faint">{t('ct.assignedTo', { a: r.assignee })}</span>{/if}
         {/if}
         {#if l !== ns.defaultLocale && (values[ns.defaultLocale] ?? '').trim()}
-          <div class="row wrap" style="gap:6px;align-items:flex-start">
+          <div class="row wrap suggest">
             <MemorySuggestions {sid} self={entry ? `${ns.name}/${entry.key}` : ''} source={ns.defaultLocale} target={l} text={values[ns.defaultLocale] ?? ''} onuse={(v) => { values[l] = v; }} />
             {#if entry && canMt && onmt}<button type="button" class="btn sm" onclick={() => onmt(l)} disabled={busy || changed(ns.defaultLocale)}>{t('ct.mt')}</button>{/if}
           </div>
@@ -83,4 +83,5 @@
 <style>
   .note { margin-left: 6px; }
   .assignee { width: 200px; }
+  .suggest { gap: 6px; align-items: flex-start; }
 </style>

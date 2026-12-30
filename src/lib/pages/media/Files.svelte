@@ -142,7 +142,7 @@
   {/snippet}
   <ServiceTabs type="atc-media" {sid} />
   <PollStats {sid} />
-  <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(150px,1fr));margin-bottom:20px">
+  <div class="grid stat-grid">
     <Stat label={t('media.files')} value={fmt.int(m?.files)} sub="{t('media.blobs')}: {fmt.int(m?.blobs)}" />
     <Stat label={t('media.stored')} value={fmt.bytes(m?.storedBytes)} />
     <Stat label={t('media.uploads')} value={fmt.int(m?.uploads)} />
@@ -151,31 +151,31 @@
   </div>
 
   {#if storageFull}
-    <div style="margin-bottom:20px"><Notice tone="danger" icon="alert">{storageFull.message}{#if storageFull.skipped}&nbsp;{t('media.skipped', { n: storageFull.skipped })}{/if}</Notice></div>
+    <div class="block-end"><Notice tone="danger" icon="alert">{storageFull.message}{#if storageFull.skipped}&nbsp;{t('media.skipped', { n: storageFull.skipped })}{/if}</Notice></div>
   {/if}
   {#if session.isAdmin && !trash}
-    <div class="dropzone {dragging ? 'active' : ''}" style="margin-bottom:20px" role="button" tabindex="0" aria-label={t('media.upload')}
+    <div class="dropzone {dragging ? 'active' : ''} block-end" role="button" tabindex="0" aria-label={t('media.upload')}
       ondragover={(e) => { e.preventDefault(); dragging = true; }} ondragleave={() => { dragging = false; }} ondrop={(e) => { e.preventDefault(); dragging = false; uploadFiles(e.dataTransfer?.files); }}
       onclick={() => picker?.click()} onkeydown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); picker?.click(); } }}>
       <Icon name="upload" size={28} />
-      <div style="margin-top:6px;font-weight:600">{t('media.dropHere')}<HelpTip text={t('help.media.upload')} for="media-upload" /></div>
+      <div class="drop-title">{t('media.dropHere')}<HelpTip text={t('help.media.upload')} for="media-upload" /></div>
       <div class="xs faint">{t('media.dropHint')}</div>
-      <div class="row" style="justify-content:center;margin-top:12px" role="presentation" onclick={(e) => e.stopPropagation()} onkeydown={(e) => e.stopPropagation()}>
+      <div class="row pick" role="presentation" onclick={(e) => e.stopPropagation()} onkeydown={(e) => e.stopPropagation()}>
         <span class="small muted">{t('media.visibility')}<HelpTip text={t('help.media.visibility')} />:</span>
         <div class="seg"><button aria-pressed={visibility === 'private'} onclick={() => { visibility = 'private'; }}>{t('media.private')}</button><button aria-pressed={visibility === 'public'} onclick={() => { visibility = 'public'; }}>{t('media.public')}</button></div>
       </div>
-      <div class="row" style="justify-content:center;margin-top:10px" role="presentation" onclick={(e) => e.stopPropagation()} onkeydown={(e) => e.stopPropagation()}>
+      <div class="row options" role="presentation" onclick={(e) => e.stopPropagation()} onkeydown={(e) => e.stopPropagation()}>
         <span class="small muted">{t('media.tags')}<HelpTip text={t('help.media.uploadTags')} for="media-upload-tags" />:</span>
         <Tags id="media-upload-tags" bind:tags={uploadTags} />
       </div>
       <input id="media-upload" data-help-group="media-upload" type="file" multiple class="sr-only" bind:this={picker} onchange={(e) => { uploadFiles(/** @type {HTMLInputElement} */ (e.currentTarget).files); /** @type {HTMLInputElement} */ (e.currentTarget).value = ''; }} />
     </div>
     {#each uploads as u (u)}
-      <div class="card" style="margin-bottom:8px"><div class="card-body row wrap"><Icon name="upload" size={16} /><span class="grow truncate">{u.name}</span>{#if u.chunked}<span class="xs faint hide-m">{t('media.chunked')}</span>{/if}{#if u.error}<span class="small danger-text upload-error">{u.error}</span>{:else}<div class="progress" style="width:160px"><div style="width:{Math.round(u.progress * 100)}%"></div></div>{/if}</div></div>
+      <div class="card toolbar close"><div class="card-body row wrap"><Icon name="upload" size={16} /><span class="grow truncate">{u.name}</span>{#if u.chunked}<span class="xs faint hide-m">{t('media.chunked')}</span>{/if}{#if u.error}<span class="small danger-text upload-error">{u.error}</span>{:else}<div class="progress upload-bar"><div style="width:{Math.round(u.progress * 100)}%"></div></div>{/if}</div></div>
     {/each}
   {/if}
 
-  <div class="filters" style="margin-bottom:12px">
+  <div class="filters toolbar">
     <div class="row"><input id="media-q" class="input grow" type="search" placeholder={t('media.search')} aria-label={t('media.search')} bind:value={q} /><HelpTip text={t('help.media.search')} for="media-q" /></div>
     <div class="row"><input id="media-mime" class="input grow mono" type="search" list="media-mimes" placeholder="image/png" aria-label={t('media.mimeFilter')} bind:value={mime} /><datalist id="media-mimes">{#each MIMES as m (m)}<option value={m}></option>{/each}</datalist><HelpTip text={t('help.media.mimeFilter')} for="media-mime" /></div>
     <div class="row"><input id="media-tag" class="input grow" type="search" placeholder={t('media.tagFilter')} aria-label={t('media.tagFilter')} bind:value={tag} /><HelpTip text={t('help.media.tagFilter')} for="media-tag" /></div>
@@ -192,11 +192,11 @@
       <thead><tr><th>{t('common.name')}</th><th class="hide-m">{t('common.type')}</th><th class="num">{t('common.size')}</th><th class="hide-m">{t('media.tags')}</th><th class="hide-m">{t('media.owner')}</th><th class="hide-m">{t('media.endUser')}</th><th>{t('media.deletedAt')}</th><th></th></tr></thead>
       <tbody>{#each list.items as f (f.id)}
         <tr>
-          <td class="truncate" style="max-width:280px" title={f.name}>{f.name}</td>
+          <td class="truncate cap-2xl" title={f.name}>{f.name}</td>
           <td class="mono small hide-m">{f.mime}</td><td class="num">{fmt.bytes(f.size)}</td>
           <td class="hide-m"><Tags tags={f.tags ?? []} /></td>
           <td class="mono xs hide-m">{f.owner ?? '–'}</td><td class="mono xs hide-m"><div class="truncate end-user" title={f.endUser ?? undefined}>{f.endUser ?? '–'}</div></td><td><Time value={f.deletedAt} /></td>
-          <td style="white-space:nowrap">{#if session.isAdmin}
+          <td class="nowrap">{#if session.isAdmin}
             <button class="btn sm" onclick={() => restore(f)} disabled={busy}><Icon name="undo" size={14} /> {t('media.restore')}</button>
             <button class="btn sm danger" onclick={() => { purging = f; }} disabled={busy} aria-label={t('media.purge')} title={t('media.purge')}><Icon name="trash" size={14} /><span class="hide-m"> {t('media.purge')}</span></button>
           {/if}</td>
@@ -206,10 +206,10 @@
       {#each list.items as f (f.id)}
         <button class="file-tile" onclick={() => Navigation.follow(`/atc-media/${sid}/files/${f.id}`)}>
           {#if isImage(f)}<img class="thumb" src="/api/services/{sid}/atc-media/files/{f.id}/bytes/thumb" alt="" loading="lazy" />
-          {:else}<div class="thumb" style="display:grid;place-items:center;color:var(--text-3)"><Icon name="file" size={32} /></div>{/if}
-          <div class="truncate small" style="margin-top:8px;font-weight:550" title={f.name}>{f.name}</div>
+          {:else}<div class="thumb placeholder"><Icon name="file" size={32} /></div>{/if}
+          <div class="truncate small tile-name" title={f.name}>{f.name}</div>
           <div class="row xs faint"><span>{fmt.bytes(f.size)}</span><span class="grow"></span><StatusBadge status={f.visibility} label={t(`media.${f.visibility}`)} /></div>
-          {#if f.tags?.length}<div class="truncate xs muted" style="margin-top:4px" title={f.tags.join(', ')}>{f.tags.join(', ')}</div>{/if}
+          {#if f.tags?.length}<div class="truncate xs muted follows closer" title={f.tags.join(', ')}>{f.tags.join(', ')}</div>{/if}
         </button>
       {/each}
     </div>
@@ -217,8 +217,8 @@
     <div class="card flush"><div class="card-body"><div class="table-wrap"><table class="table">
       <thead><tr><th></th><th>{t('common.name')}</th><th class="hide-m">{t('common.type')}</th><th class="num">{t('common.size')}</th><th class="hide-m">{t('media.dimensions')}</th><th>{t('media.visibility')}</th><th class="hide-m">{t('media.tags')}</th><th class="hide-m">{t('media.owner')}</th><th class="hide-m">{t('media.endUser')}</th><th class="hide-m">{t('common.created')}</th></tr></thead>
       <tbody>{#each list.items as f (f.id)}
-        <LinkRow href={`/atc-media/${sid}/files/${f.id}`} primaryClass="truncate" primaryStyle="max-width:280px">
-          {#snippet lead()}<td style="width:44px">{#if isImage(f)}<img src="/api/services/{sid}/atc-media/files/{f.id}/bytes/thumb" alt="" width="36" height="36" style="border-radius:6px;object-fit:cover;display:block" loading="lazy" />{:else}<Icon name="file" />{/if}</td>{/snippet}
+        <LinkRow href={`/atc-media/${sid}/files/${f.id}`} primaryClass="truncate cap-2xl">
+          {#snippet lead()}<td class="col-thumb">{#if isImage(f)}<img class="row-thumb" src="/api/services/{sid}/atc-media/files/{f.id}/bytes/thumb" alt="" width="36" height="36" loading="lazy" />{:else}<Icon name="file" />{/if}</td>{/snippet}
           {#snippet primary()}{f.name}{/snippet}
           <td class="mono small hide-m">{f.mime}</td><td class="num">{fmt.bytes(f.size)}</td>
           <td class="small muted hide-m">{f.width ? `${f.width}×${f.height}` : '–'}</td><td><StatusBadge status={f.visibility} label={t(`media.${f.visibility}`)} /></td>
@@ -236,4 +236,12 @@
   .filters > * { min-width: 0; }
   .end-user { max-width: 110px; }
   .upload-error { flex: 1 1 100%; }
+  .drop-title { margin-top: 6px; font-weight: 600; }
+  .pick { justify-content: center; margin-top: 12px; }
+  .options { justify-content: center; margin-top: 10px; }
+  .upload-bar { width: 160px; }
+  .placeholder { display: grid; place-items: center; color: var(--text-3); }
+  .tile-name { margin-top: 8px; font-weight: 550; }
+  .col-thumb { width: 44px; }
+  .row-thumb { border-radius: 6px; object-fit: cover; display: block; }
 </style>

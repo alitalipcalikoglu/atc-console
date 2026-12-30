@@ -27,7 +27,7 @@
   <Panel flush>
     {#snippet head()}
       <div class="seg">{#each QUICK as q (q)}<button aria-pressed={action === q} onclick={() => { action = q; }}>{#if q}<span class="mono">{q}</span>{:else}{t('common.all')}{/if}</button>{/each}</div>
-      <span class="row tight" style="flex:1 1 200px;max-width:300px"><input id="audit-filter" class="input" type="search" placeholder={t('audit.filter')} bind:value={action} /><HelpTip text={t('help.consoleLog.filter')} for="audit-filter" /></span>
+      <span class="row filter-action"><input id="audit-filter" class="input" type="search" placeholder={t('audit.filter')} bind:value={action} /><HelpTip text={t('help.consoleLog.filter')} for="audit-filter" /></span>
     {/snippet}
       {#if list.error}<ErrorBox error={list.error} onretry={() => list.load()} />
       {:else if list.loading && !list.items.length}<Skeleton rows={8} />
@@ -36,10 +36,10 @@
         <div class="table-wrap"><table class="table">
           <thead><tr><th>{t('common.at')}</th><th class="hide-m">{t('audit.actor')}</th><th>{t('audit.action')}</th><th>{t('audit.target')}</th><th class="hide-m">{t('common.details')}</th><th class="hide-m">{t('common.ip')}</th></tr></thead>
           <tbody>{#each list.items as e (e.seq)}<tr>
-            <td style="white-space:nowrap"><Time value={e.at} /></td><td class="small hide-m">{e.adminUsername ?? '–'}</td>
+            <td class="nowrap"><Time value={e.at} /></td><td class="small hide-m">{e.adminUsername ?? '–'}</td>
             <td><code class="nowrap {/failed|delete|revoke|disable/.test(e.action) ? 'danger-text' : ''}">{e.action}</code></td>
-            <td class="mono small truncate" style="max-width:220px">{e.target ?? ''}</td>
-            <td class="small muted mono truncate hide-m" style="max-width:320px" title={e.meta ? JSON.stringify(e.meta) : ''}>{e.meta ? JSON.stringify(e.meta) : ''}</td>
+            <td class="mono small truncate cap-m">{e.target ?? ''}</td>
+            <td class="small muted mono truncate hide-m cap-3xl" title={e.meta ? JSON.stringify(e.meta) : ''}>{e.meta ? JSON.stringify(e.meta) : ''}</td>
             <td class="mono small hide-m">{e.ip ?? '–'}</td>
           </tr>{/each}</tbody>
         </table></div>
@@ -47,3 +47,7 @@
       {/if}
   </Panel>
 </Page>
+
+<style>
+  .filter-action { flex: 1 1 200px; max-width: 300px; }
+</style>

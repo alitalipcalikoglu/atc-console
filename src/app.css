@@ -227,3 +227,63 @@ mark { background: color-mix(in srgb, var(--accent) 22%, transparent); color: in
 .file-tile:hover { border-color: var(--border-strong); }
 .progress { height: 6px; background: var(--surface-2); border-radius: 3px; overflow: hidden; }
 .progress > div { height: 100%; background: var(--accent); transition: width .2s; }
+
+/* Layout helpers, named by what they are for. They stand last so that they beat the component rules above;
+   a page keeps what only it needs in its own style block. Values computed at run time are the only inline styles. */
+.row.tight, .stack.tighter { gap: 6px; } .row.tighter { gap: 4px; } .row.loose { gap: 10px; } .stack.tight { gap: 8px; }
+.shrink { min-width: 0; }
+.fits { max-width: 100% !important; }
+/* A row of controls above what it acts on, and a paragraph that introduces what follows. */
+.toolbar, .lead { margin-bottom: 12px; }
+.toolbar.close, .lead.close { margin-bottom: 8px; }
+.toolbar.near, .lead.near { margin-bottom: 10px; }
+.toolbar.apart { margin-bottom: 14px; }
+.block-gap { margin-bottom: 16px; }
+.block-end { margin-bottom: 20px; }
+.spacer { height: 20px; }
+/* What comes after another block: a note, a second field, a table. */
+.follows { margin-top: 12px; }
+.follows.closer { margin-top: 4px; }
+.follows.close { margin-top: 8px; }
+.follows.near { margin-top: 10px; }
+.follows.apart { margin-top: 14px; }
+.pull-up { margin-top: -8px; }
+.subhead.tight { margin: 0; }
+.subhead.tail { margin: 8px 0 0; }
+.group-label { font-weight: 550; color: var(--text-2); }
+.inset { padding: 8px; }
+.none-note { text-align: center; padding: 12px; }
+.align-end { text-align: right; }
+.break-all { word-break: break-all; }
+.break-word { word-break: break-word; }
+.select.fit { width: auto; }
+/* How far a cut-off column or line may grow. */
+.cap-xxs { max-width: 160px !important; } .cap-xs { max-width: 180px !important; } .cap-s { max-width: 200px !important; }
+.cap-m { max-width: 220px !important; } .cap-l { max-width: 240px !important; } .cap-xl { max-width: 260px !important; }
+.cap-2xl { max-width: 280px !important; } .cap-3xl { max-width: 320px !important; } .cap-4xl { max-width: 360px !important; }
+/* Search and filter boxes: a set width that gives way on a narrow screen. */
+.input.filter-xs { width: min(130px, 100%); } .input.filter-s { width: min(140px, 100%); }
+.input.filter-m, .select.filter-m { width: min(200px, 100%); } .input.filter-l { width: min(220px, 100%); }
+.input.filter-xl { width: min(240px, 100%); } .input.filter-2xl { width: min(260px, 100%); }
+/* An input that shares a line keeps room for its value before the line wraps. */
+.input.keep { min-width: 150px; } .input.keep.narrow { min-width: 110px; }
+/* Stat tiles, form fields side by side, and small tiles. */
+.grid.stat-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); margin-bottom: 20px; }
+.grid.stat-grid.dense { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
+.grid.stat-grid.roomy { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); }
+.grid.field-grid { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+.grid.field-grid.mini { grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); }
+.grid.field-grid.tiny { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); }
+.grid.field-grid.narrow { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+.grid.field-grid.compact { grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); }
+.grid.field-grid.medium { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
+.grid.field-grid.wide { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+.grid.field-grid.wider { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+.grid.field-grid.panel { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+.grid.field-grid.half { grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); }
+.grid.field-grid.snug { gap: 10px; }
+.grid.field-grid.spaced { gap: 16px; }
+.grid.tile-grid { grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); }
+.grid.tile-grid.wide { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+/* The instance in view, among the instances of one service. */
+.seg a[aria-selected="true"], .seg a[aria-selected="true"]:hover { background: var(--surface); box-shadow: var(--shadow); }

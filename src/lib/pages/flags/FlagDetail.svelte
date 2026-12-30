@@ -127,14 +127,14 @@
   {:else}
     <div class="stack">
       <div class="card"><div class="card-body">
-        <div class="row wrap" style="margin-bottom:10px"><span class="badge plain">{f.kind}</span>{#if f.archived}<StatusBadge status="disabled" label={t('fl.archived')} />{/if}{#if f.stale}<StatusBadge status="stale" />{/if}{#each f.tags as tg (tg)}<span class="badge plain">{tg}</span>{/each}</div>
-        {#if f.description}<p style="margin-bottom:10px">{f.description}</p>{/if}
-        {#if f.stale}<p class="small muted" style="margin-bottom:10px">{t('fl.staleHint')}</p>{/if}
-        <p class="small" style="margin-bottom:10px"><span class="muted">{t('fl.prerequisites')}:</span> {#if f.prerequisites.length}<span class="row wrap" style="display:inline-flex;gap:4px;vertical-align:middle">{#each f.prerequisites as p (p.flagKey)}<a class="badge plain mono" href="/atc-flags/{sid}/flags/{encodeURIComponent(p.flagKey)}">{p.flagKey}{#if p.variation} = {p.variation}{/if}</a>{/each}</span>{:else}<span class="faint">{t('fl.noPrereqs')}</span>{/if}</p>
-        <p class="xs faint" style="margin:0">{t('sl.createdBy')} <span class="mono">{f.createdBy}</span> · <Time value={f.createdAt} mode="absolute" /> · {t('common.updated')} <Time value={f.updatedAt} />{#if session.isAdmin && !f.archived} · <button class="linkish" onclick={() => { confirm = 'reshuffle'; }}>{t('fl.reshuffle')}</button>{/if}</p>
+        <div class="row wrap toolbar near"><span class="badge plain">{f.kind}</span>{#if f.archived}<StatusBadge status="disabled" label={t('fl.archived')} />{/if}{#if f.stale}<StatusBadge status="stale" />{/if}{#each f.tags as tg (tg)}<span class="badge plain">{tg}</span>{/each}</div>
+        {#if f.description}<p class="lead near">{f.description}</p>{/if}
+        {#if f.stale}<p class="small muted lead near">{t('fl.staleHint')}</p>{/if}
+        <p class="small lead near"><span class="muted">{t('fl.prerequisites')}:</span> {#if f.prerequisites.length}<span class="row wrap prerequisites">{#each f.prerequisites as p (p.flagKey)}<a class="badge plain mono" href="/atc-flags/{sid}/flags/{encodeURIComponent(p.flagKey)}">{p.flagKey}{#if p.variation} = {p.variation}{/if}</a>{/each}</span>{:else}<span class="faint">{t('fl.noPrereqs')}</span>{/if}</p>
+        <p class="xs faint">{t('sl.createdBy')} <span class="mono">{f.createdBy}</span> · <Time value={f.createdAt} mode="absolute" /> · {t('common.updated')} <Time value={f.updatedAt} />{#if session.isAdmin && !f.archived} · <button class="linkish" onclick={() => { confirm = 'reshuffle'; }}>{t('fl.reshuffle')}</button>{/if}</p>
       </div></div>
 
-      <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(320px,1fr))">
+      <div class="grid field-grid half spaced">
         {#each envNames as e (e)}
           {@const s = drafts[e]}
           {@const live = f.environments[e]}
@@ -144,33 +144,33 @@
                 <span class="xs faint mono">v{live.version}</span>
                 <Switch checked={live.enabled} disabled={!canEdit} busy={busy[e]} label="{e} {t('fl.enabledShort')}" onchange={(next) => { switching = { env: e, next }; }} />
               {/snippet}
-              <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px">
+              <div class="grid field-grid mini">
                 <div class="field"><FieldLabel for="{e}-value" help={t('help.fl.value')}>{t('fl.value')}</FieldLabel><ValueInput id="{e}-value" kind={f.kind} value={s.value} disabled={!canEdit} onchange={(v) => { drafts[e].value = v; }} /></div>
                 <div class="field"><FieldLabel for="{e}-off" help={t('help.fl.offValue')}>{t('fl.offValue')}</FieldLabel><ValueInput id="{e}-off" kind={f.kind} value={s.offValue} disabled={!canEdit} onchange={(v) => { drafts[e].offValue = v; }} /></div>
               </div>
               <div class="field"><FieldLabel for="{e}-pct" help={t('help.fl.percentage')}>{t('fl.percentage')}: <strong>{s.percentage}%</strong></FieldLabel>
-                <div class="row"><input id="{e}-pct" type="range" min="0" max="100" step="1" style="flex:1" bind:value={s.percentage} disabled={!canEdit} /><input id="{e}-pct-n" class="input" style="width:72px" type="number" min="0" max="100" bind:value={s.percentage} disabled={!canEdit} aria-label={t('fl.percentage')} /><HelpTip text={t('help.fl.percentageNumber')} for="{e}-pct-n" /></div>
+                <div class="row"><input class="slider" id="{e}-pct" type="range" min="0" max="100" step="1" bind:value={s.percentage} disabled={!canEdit} /><input id="{e}-pct-n" class="input percent" type="number" min="0" max="100" bind:value={s.percentage} disabled={!canEdit} aria-label={t('fl.percentage')} /><HelpTip text={t('help.fl.percentageNumber')} for="{e}-pct-n" /></div>
                 <span class="hint">{t('fl.percentageHint')}</span></div>
-              <div class="field"><span class="small" style="font-weight:550;color:var(--text-2)">{t('fl.rules')}<HelpTip text={t('help.fl.rules')} /></span><RuleEditor idPrefix="{e}-r" kind={f.kind} rules={s.rules} disabled={!canEdit} defaultValue={s.value} segments={segmentKeys} onchange={(rules) => { drafts[e].rules = rules; }} /></div>
-              {#if f.kind !== 'boolean'}<div class="field"><span class="small" style="font-weight:550;color:var(--text-2)">{t('fl.variations')}<HelpTip text={t('help.fl.variations')} /></span><VariationsEditor idPrefix={e} kind={f.kind} variations={s.variations} disabled={!canEdit} defaultValue={s.value} onchange={(variations) => { drafts[e].variations = variations; }} /></div>{/if}
+              <div class="field"><span class="small group-label">{t('fl.rules')}<HelpTip text={t('help.fl.rules')} /></span><RuleEditor idPrefix="{e}-r" kind={f.kind} rules={s.rules} disabled={!canEdit} defaultValue={s.value} segments={segmentKeys} onchange={(rules) => { drafts[e].rules = rules; }} /></div>
+              {#if f.kind !== 'boolean'}<div class="field"><span class="small group-label">{t('fl.variations')}<HelpTip text={t('help.fl.variations')} /></span><VariationsEditor idPrefix={e} kind={f.kind} variations={s.variations} disabled={!canEdit} defaultValue={s.value} onchange={(variations) => { drafts[e].variations = variations; }} /></div>{/if}
               {#if canEdit}
                 <div class="row wrap">
                   <button class="btn primary" onclick={() => save(e)} disabled={busy[e] || !dirty(e) || invalid(e)}><Icon name="check" size={14} /> {t('common.save')}</button>
                   {#if dirty(e)}<button class="btn ghost" onclick={() => { drafts[e] = { version: live.version, ...structuredClone(/** @type {any} */ ($state.snapshot(pick(live)))) }; }}>{t('fl.discard')}</button>{/if}
                   <span class="grow"></span>
-                  {#if envNames.length > 1}<select id="{e}-copy" class="select" style="width:auto" aria-label={t('fl.copyTo')} disabled={busy[e]} onchange={(ev) => { const to = /** @type {HTMLSelectElement} */ (ev.currentTarget).value; if (to) copying = { from: e, to }; /** @type {HTMLSelectElement} */ (ev.currentTarget).value = ''; }}><option value="">{t('fl.copyTo')}…</option>{#each envNames.filter((x) => x !== e) as x (x)}<option value={x}>{x}</option>{/each}</select><HelpTip text={t('help.fl.copyTo')} for="{e}-copy" />{/if}
+                  {#if envNames.length > 1}<select id="{e}-copy" class="select fit" aria-label={t('fl.copyTo')} disabled={busy[e]} onchange={(ev) => { const to = /** @type {HTMLSelectElement} */ (ev.currentTarget).value; if (to) copying = { from: e, to }; /** @type {HTMLSelectElement} */ (ev.currentTarget).value = ''; }}><option value="">{t('fl.copyTo')}…</option>{#each envNames.filter((x) => x !== e) as x (x)}<option value={x}>{x}</option>{/each}</select><HelpTip text={t('help.fl.copyTo')} for="{e}-copy" />{/if}
                 </div>
               {/if}
-              <p class="xs faint" style="margin:0">{t('common.updated')} <Time value={live.updatedAt} /> · <span class="mono">{live.updatedBy}</span></p>
+              <p class="xs faint">{t('common.updated')} <Time value={live.updatedAt} /> · <span class="mono">{live.updatedBy}</span></p>
             </Panel>
           {/if}
         {/each}
       </div>
 
-      <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(320px,1fr))">
+      <div class="grid field-grid half spaced">
         <Panel title={t('fl.evaluate')} bodyClass="stack">
-          <p class="small muted" style="margin:0">{t('fl.evaluateDesc')}</p>
-          <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px">
+          <p class="small muted">{t('fl.evaluateDesc')}</p>
+          <div class="grid field-grid tiny snug">
             <div class="field"><FieldLabel for="ev-env" help={t('help.fl.evalEnv')}>{t('fl.environment')}</FieldLabel><select id="ev-env" class="select" bind:value={evEnv}>{#each envNames as e (e)}<option value={e}>{e}</option>{/each}</select></div>
             <div class="field"><FieldLabel for="ev-user" help={t('help.fl.evalUser')}>{t('fl.userId')}</FieldLabel><input id="ev-user" class="input mono" bind:value={evUser} placeholder="u_1001" /></div>
             <div class="field"><FieldLabel for="ev-email" help={t('help.fl.evalEmail')}>{t('common.email')}</FieldLabel><input id="ev-email" class="input mono" bind:value={evEmail} placeholder="ada@example.com" /></div>
@@ -187,7 +187,7 @@
           {#if !d.history.length}<Empty icon="history" title={t('common.noHistory')} />{:else}
           <div class="table-wrap"><table class="table">
             <thead><tr><th>{t('common.at')}</th><th>{t('audit.action')}</th><th>{t('fl.environment')}</th><th class="hide-m">{t('audit.actor')}</th><th class="hide-m">{t('fl.changed')}</th></tr></thead>
-            <tbody>{#each d.history as h (h.seq)}<tr><td style="white-space:nowrap"><Time value={h.at} /></td><td><code>{h.action}</code></td><td>{h.env ?? '–'}</td><td class="mono small hide-m">{h.actor}</td><td class="xs faint hide-m truncate" style="max-width:200px">{diff(h)}</td></tr>{/each}</tbody>
+            <tbody>{#each d.history as h (h.seq)}<tr><td class="nowrap"><Time value={h.at} /></td><td><code>{h.action}</code></td><td>{h.env ?? '–'}</td><td class="mono small hide-m">{h.actor}</td><td class="xs faint hide-m truncate cap-s">{diff(h)}</td></tr>{/each}</tbody>
           </table></div>{/if}
         </Panel>
       </div>
@@ -205,4 +205,7 @@
 <style>
   .linkish { background: none; border: 0; padding: 0; color: var(--accent); cursor: pointer; font: inherit; }
   .linkish:hover { text-decoration: underline; }
+  .prerequisites { display: inline-flex; gap: 4px; vertical-align: middle; }
+  .slider { flex: 1; }
+  .percent { width: 72px; }
 </style>

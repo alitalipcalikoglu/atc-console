@@ -95,7 +95,7 @@
               <td><StatusBadge status={s.enabled ? 'active' : 'paused'} /></td>
               <td class="hide-m small">{#if s.nextRunAt}<Time value={s.nextRunAt} />{:else}–{/if}</td>
               <td class="hide-m small">{#if s.lastRunAt}<Time value={s.lastRunAt} />{#if s.lastJobId}<div class="xs"><a href="/atc-export/{sid}/exports/{s.lastJobId}">{t('ex.lastJob')}</a></div>{/if}{:else}–{/if}{#if s.lastError}<div class="xs danger-text" title={s.lastError}>{s.lastError}</div>{/if}<div class="xs faint">{t('ex.runs', { n: s.runs })} · <a href="/atc-export/{sid}?schedule={s.id}">{t('ex.viewJobs')}</a></div></td>
-              <td style="text-align:right">{#if session.isAdmin}<RowMenu label={t('common.actions')} items={[
+              <td class="align-end">{#if session.isAdmin}<RowMenu label={t('common.actions')} items={[
                 { label: s.enabled ? t('ex.pause') : t('ex.resume'), icon: s.enabled ? 'pause' : 'play', run: () => { if (s.enabled) pausing = s; else toggle(s); } },
                 { label: t('ex.deleteSchedule'), icon: 'trash', danger: true, run: () => { doomed = s; } },
               ]} />{/if}</td>

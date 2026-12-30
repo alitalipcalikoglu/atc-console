@@ -120,7 +120,7 @@
   <ServiceTabs type="atc-audit" {sid} />
   <PollStats {sid} />
 
-  <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(150px,1fr));margin-bottom:20px">
+  <div class="grid stat-grid">
     <Stat label={t('ev.totalEvents')} value={fmt.int(m?.total)} sub={m?.lastHour != null ? `${t('ev.lastHour')}: ${fmt.int(m.lastHour)}` : undefined} />
     <Stat label={t('ev.window', { h: HOURS })} value={fmt.int(st?.total)} />
     <Stat label={t('ev.failures')} value={fmt.int(st?.byOutcome?.failure ?? (st ? 0 : null))} tone={st?.byOutcome?.failure ? 'danger' : ''} sub={t('ev.window', { h: HOURS })} />
@@ -130,8 +130,8 @@
   </div>
 
   {#if st && st.total > 0}
-    <div class="card" style="margin-bottom:20px"><div class="card-body">
-      <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:20px">
+    <div class="card block-end"><div class="card-body">
+      <div class="grid filter-fields">
         <div>
           <h3 class="subhead">{t('ev.topActions')}</h3>
           <RankedList items={st.topActions.map((/** @type {any} */ a) => ({ id: a.action, label: a.action, mono: true, value: fmt.int(a.count), onclick: () => { f = { ...f, actionPrefix: a.action }; } }))} />
@@ -144,7 +144,7 @@
           <h3 class="subhead">{t('ev.bySource')}</h3>
           <RankedList items={st.bySource.map((/** @type {any} */ s) => ({ id: s.source, label: s.source, value: fmt.int(s.count), active: f.source === s.source, onclick: () => { f = { ...f, source: f.source === s.source ? '' : s.source }; } }))} />
           {#if st.topActors.length}
-            <h3 class="subhead" style="margin-top:14px">{t('ev.topActors')}</h3>
+            <h3 class="subhead follows apart">{t('ev.topActors')}</h3>
             <RankedList items={st.topActors.slice(0, 5).map((/** @type {any} */ a) => ({ id: `${a.type}:${a.id}`, label: `${a.type}:${a.id}`, sub: a.name ?? undefined, mono: true, value: fmt.int(a.count), onclick: () => { f = { ...f, actorType: a.type, actorId: a.id }; } }))} />
           {/if}
         </div>
@@ -155,7 +155,7 @@
   <Panel title={t('ev.events')} flush>
     {#snippet aside()}
       <div class="seg">{#each OUTCOMES as o (o)}<button aria-pressed={f.outcome === o} onclick={() => { f = { ...f, outcome: o }; }}>{o ? t(`ev.${o}`) : t('common.all')}</button>{/each}</div>
-      <input id="f-action" class="input" style="width:min(260px,100%)" type="search" placeholder={t('ev.actionPrefix')} bind:value={f.actionPrefix} /><HelpTip text={t('help.audit.action')} for="f-action" />
+      <input id="f-action" class="input filter-2xl" type="search" placeholder={t('ev.actionPrefix')} bind:value={f.actionPrefix} /><HelpTip text={t('help.audit.action')} for="f-action" />
       <button class="btn {showFilters ? 'primary' : ''}" onclick={() => { showFilters = !showFilters; }} aria-expanded={showFilters}><Icon name="filter" size={14} /> {t('ev.filters')}{#if active}<span class="count">{active}</span>{/if}</button>
     {/snippet}
     {#if showFilters}
@@ -172,7 +172,7 @@
         <div class="field"><FieldLabel for="f-rfrom" help={t('help.audit.receivedFrom')}>{t('ev.receivedFrom')}</FieldLabel><input id="f-rfrom" class="input" type="datetime-local" bind:value={f.receivedFrom} /></div>
         <div class="field"><FieldLabel for="f-rto" help={t('help.audit.receivedTo')}>{t('ev.receivedTo')}</FieldLabel><input id="f-rto" class="input" type="datetime-local" bind:value={f.receivedTo} /></div>
         <div class="field"><FieldLabel for="f-order" help={t('help.audit.order')}>{t('ev.order')}</FieldLabel><select id="f-order" class="select" bind:value={f.order}><option value="">{t('ev.order.seq')}</option><option value="at">{t('ev.order.at')}</option></select></div>
-        <div class="field" style="justify-content:end"><button class="btn" onclick={clearFilters} disabled={!active}><Icon name="x" size={14} /> {t('ev.clear')}</button></div>
+        <div class="field apply"><button class="btn" onclick={clearFilters} disabled={!active}><Icon name="x" size={14} /> {t('ev.clear')}</button></div>
       </div>
     {/if}
       {#if list.error}<ErrorBox error={list.error} onretry={() => list.load()} />
@@ -184,11 +184,11 @@
           <tbody>
             {#each list.items as e (e.id)}
               <LinkRow href={`/atc-audit/${sid}/events/${e.id}`}>
-                {#snippet lead()}<td style="white-space:nowrap"><Time value={e.at} /></td>{/snippet}
+                {#snippet lead()}<td class="nowrap"><Time value={e.at} /></td>{/snippet}
                 {#snippet primary()}<code class="nowrap {e.outcome !== 'success' ? 'danger-text' : ''}">{e.action}</code>{/snippet}
                 <td><StatusBadge status={e.outcome} label={t(`ev.${e.outcome}`)} /></td>
-                <td class="mono small truncate" style="max-width:180px" title={e.actor?.name ?? ''}>{party(e.actor)}</td>
-                <td class="mono small truncate hide-m" style="max-width:180px">{party(e.target)}</td>
+                <td class="mono small truncate cap-xs" title={e.actor?.name ?? ''}>{party(e.actor)}</td>
+                <td class="mono small truncate hide-m cap-xs">{party(e.target)}</td>
                 <td class="small hide-m">{e.source}</td>
                 <td class="mono small hide-m">{e.ip ?? '–'}</td>
               </LinkRow>
@@ -201,8 +201,8 @@
 </Page>
 
 <Dialog help={t('help.dialog.auditExport')} open={exportOpen} title={t('ev.exportTitle')} onclose={() => { exportOpen = false; }}>
-  <p class="small muted" style="margin-bottom:12px">{t('ev.exportDesc')}</p>
-  <p class="small" style="margin-bottom:12px">{active ? t('ev.activeFilters', { n: active }) : t('ev.noFilters')}</p>
+  <p class="small muted lead">{t('ev.exportDesc')}</p>
+  <p class="small lead">{active ? t('ev.activeFilters', { n: active }) : t('ev.noFilters')}</p>
   <div class="stack">
     <div class="field"><FieldLabel for="fmt" help={t('help.audit.format')}>{t('ev.format')}</FieldLabel>
       <select id="fmt" class="select" bind:value={format}><option value="ndjson">NDJSON</option><option value="csv">CSV</option></select></div>
@@ -235,4 +235,6 @@
   .export-result { display: grid; gap: 8px; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface-2); }
   .export-result p { margin: 0; }
   @media (max-width: 900px) { .filters { padding: 12px 14px; } }
+  .filter-fields { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 20px; }
+  .apply { justify-content: end; }
 </style>

@@ -105,7 +105,7 @@
   {/snippet}
   <ServiceTabs type="atc-geo" {sid} />
   <PollStats {sid} />
-  <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(160px,1fr));margin-bottom:20px">
+  <div class="grid stat-grid roomy">
     <Stat label={t('ge.database')} value={db ? (db.loaded ? t('ge.loaded') : db.configured ? t('ge.notLoaded') : t('ge.none')) : undefined} tone={db && db.configured && !db.loaded ? 'danger' : db?.loaded ? 'ok' : ''} sub={db?.city ? `${db.city.type} · ${fmt.dateTime(db.city.builtAt)}` : undefined} />
     <Stat label={t('ge.lookups')} value={db ? fmt.int(db.lookups.hit + db.lookups.miss + db.lookups.special) : undefined} sub={db ? `${fmt.int(db.lookups.hit)} ${t('ge.hit')} · ${fmt.int(db.lookups.miss)} ${t('ge.miss')}` : undefined} />
     <Stat label={t('ge.collections')} value={fmt.int(st?.collections)} />
@@ -115,59 +115,59 @@
   <div class="layout two">
     <div class="stack">
       <Panel title={t('ge.ipLookup')} bodyClass="stack">
-        <form {@attach FormValidation.attach} class="row" style="gap:8px" onsubmit={(e) => { e.preventDefault(); lookupIp(); }}>
+        <form {@attach FormValidation.attach} class="row" onsubmit={(e) => { e.preventDefault(); lookupIp(); }}>
           <input id="ge-ip" class="input grow mono" bind:value={ip} placeholder="81.5.6.7, 2a02:6b8::1" aria-label={t('ge.ip')} maxlength="64" /><HelpTip text={t('help.ge.ip')} for="ge-ip" />
           <button type="submit" class="btn" disabled={!ip.trim() || ipBusy}><Icon name="search" size={16} /><span class="hide-m"> {t('ge.lookup')}</span></button>
         </form>
         {#if ipError}<ErrorBox error={ipError} onretry={lookupIp} />
         {:else if ipResult}
-          <div class="row wrap" style="gap:6px"><span class="mono">{ipResult.ip}</span><StatusBadge status={ipResult.kind} label={t(`ge.kind.${ipResult.kind}`)} />{#if ipResult.kind === 'public'}<StatusBadge status={ipResult.found ? 'found' : 'missing'} label={ipResult.found ? t('ge.found') : t('ge.notFound')} />{/if}</div>
-          {#if ipResult.flags?.length && !(ipResult.found || ipResult.asn)}<div class="row wrap" style="gap:4px"><IpFlags flags={ipResult.flags} /></div>{/if}
+          <div class="row wrap tight"><span class="mono">{ipResult.ip}</span><StatusBadge status={ipResult.kind} label={t(`ge.kind.${ipResult.kind}`)} />{#if ipResult.kind === 'public'}<StatusBadge status={ipResult.found ? 'found' : 'missing'} label={ipResult.found ? t('ge.found') : t('ge.notFound')} />{/if}</div>
+          {#if ipResult.flags?.length && !(ipResult.found || ipResult.asn)}<div class="row wrap tighter"><IpFlags flags={ipResult.flags} /></div>{/if}
           {#if ipResult.found || ipResult.asn}
             <dl class="kv">
               {#if ipResult.country}<dt>{t('ge.country')}</dt><dd>{flagName(ipResult.country)}{#if ipResult.country.eu} <span class="badge plain xs">EU</span>{/if}</dd>{/if}
               {#if ipResult.registeredCountry && ipResult.registeredCountry.code !== ipResult.country?.code}<dt>{t('ge.registered')}</dt><dd>{flagName(ipResult.registeredCountry)}</dd>{/if}
               {#if ipResult.region}<dt>{t('ge.region')}</dt><dd>{ipResult.region.name ?? ipResult.region.code}</dd>{/if}
               {#if ipResult.city}<dt>{t('ge.city')}</dt><dd>{ipResult.city.name}{#if ipResult.postal} · {ipResult.postal}{/if}</dd>{/if}
-              {#if ipResult.location}<dt>{t('ge.location')}</dt><dd class="row" style="min-width:0"><span class="mono">{ipResult.location.lat}, {ipResult.location.lng}</span><CopyButton text={`${ipResult.location.lat},${ipResult.location.lng}`} />{#if ipResult.location.accuracyKm}<span class="xs faint">±{fmt.int(ipResult.location.accuracyKm)} km</span>{/if}</dd>{/if}
+              {#if ipResult.location}<dt>{t('ge.location')}</dt><dd class="row"><span class="mono">{ipResult.location.lat}, {ipResult.location.lng}</span><CopyButton text={`${ipResult.location.lat},${ipResult.location.lng}`} />{#if ipResult.location.accuracyKm}<span class="xs faint">±{fmt.int(ipResult.location.accuracyKm)} km</span>{/if}</dd>{/if}
               {#if ipResult.timezone}<dt>{t('ge.timezone')}</dt><dd class="mono">{ipResult.timezone}</dd>{/if}
               {#if ipResult.asn}<dt>ASN</dt><dd>AS{ipResult.asn.number}{#if ipResult.asn.organization} · {ipResult.asn.organization}{/if}</dd>{/if}
-              {#if ipResult.flags?.length}<dt>{t('ge.flags')}</dt><dd class="row wrap" style="gap:4px"><IpFlags flags={ipResult.flags} /></dd>{/if}
+              {#if ipResult.flags?.length}<dt>{t('ge.flags')}</dt><dd class="row wrap tighter"><IpFlags flags={ipResult.flags} /></dd>{/if}
               {#if ipResult.network}<dt>{t('ge.network')}</dt><dd class="mono">{ipResult.network}</dd>{/if}
               {#if ipResult.source}<dt>{t('ge.source')}</dt><dd class="small">{ipResult.source}</dd>{/if}
             </dl>
-          {:else}<p class="small faint" style="margin:0">{ipResult.kind === 'public' ? t('ge.notFoundDesc') : t('ge.specialDesc')}</p>{/if}
-        {:else}<p class="small faint" style="margin:0">{t('ge.ipHint')}</p>{/if}
+          {:else}<p class="small faint">{ipResult.kind === 'public' ? t('ge.notFoundDesc') : t('ge.specialDesc')}</p>{/if}
+        {:else}<p class="small faint">{t('ge.ipHint')}</p>{/if}
       </Panel>
 
       <CidrLookup {sid} />
 
       <Panel title={t('ge.phone')} bodyClass="stack">
-        <form {@attach FormValidation.attach} class="row" style="gap:8px" onsubmit={(e) => { e.preventDefault(); lookupPhone(); }}>
+        <form {@attach FormValidation.attach} class="row" onsubmit={(e) => { e.preventDefault(); lookupPhone(); }}>
           <input id="ge-phone" class="input grow mono" bind:value={phone} placeholder="+90 532 123 45 67" aria-label={t('ge.phone')} maxlength="40" /><HelpTip text={t('help.ge.phone')} for="ge-phone" />
-          <input id="ge-phone-country" class="input mono" style="width:72px;flex:none" bind:value={phoneCountry} placeholder="TR" aria-label={t('ge.country')} maxlength="3" /><HelpTip text={t('help.ge.phoneCountry')} for="ge-phone-country" />
+          <input id="ge-phone-country" class="input mono country" bind:value={phoneCountry} placeholder="TR" aria-label={t('ge.country')} maxlength="3" /><HelpTip text={t('help.ge.phoneCountry')} for="ge-phone-country" />
           <button type="submit" class="btn" disabled={!phone.trim()}><Icon name="search" size={16} /><span class="hide-m"> {t('ge.lookup')}</span></button>
         </form>
         {#if phoneError}<ErrorBox error={phoneError} onretry={lookupPhone} />
         {:else if phoneResult}
           <dl class="kv">
-            <dt>E.164</dt><dd class="row" style="min-width:0">{#if phoneResult.e164}<span class="mono">{phoneResult.e164}</span><CopyButton text={phoneResult.e164} />{:else}–{/if}<StatusBadge status={phoneResult.valid ? 'valid' : 'invalid'} label={phoneResult.valid ? t('ge.valid') : t('ge.invalid')} /></dd>
+            <dt>E.164</dt><dd class="row">{#if phoneResult.e164}<span class="mono">{phoneResult.e164}</span><CopyButton text={phoneResult.e164} />{:else}–{/if}<StatusBadge status={phoneResult.valid ? 'valid' : 'invalid'} label={phoneResult.valid ? t('ge.valid') : t('ge.invalid')} /></dd>
             {#if phoneResult.reason}<dt>{t('ge.reason')}</dt><dd class="small">{phoneResult.reason}</dd>{/if}
             <dt>{t('ge.country')}</dt><dd>{phoneResult.country ?? '–'}{#if phoneResult.countries.length > 1} <span class="xs faint">({phoneResult.countries.join(', ')})</span>{/if}</dd>
             {#if phoneResult.callingCode}<dt>{t('ge.callingCode')}</dt><dd class="mono">{phoneResult.callingCode} · {phoneResult.national}</dd>{/if}
           </dl>
-        {:else}<p class="small faint" style="margin:0">{t('ge.phoneHint')}</p>{/if}
+        {:else}<p class="small faint">{t('ge.phoneHint')}</p>{/if}
       </Panel>
 
       <Panel title={t('ge.distance')} bodyClass="stack">
-        <form {@attach FormValidation.attach} class="row wrap" style="gap:8px" onsubmit={(e) => { e.preventDefault(); lookupDistance(); }}>
-          <input id="ge-from" class="input grow mono" style="min-width:150px" bind:value={from} placeholder="41.0082, 28.9784" aria-label={t('ge.from')} /><HelpTip text={t('help.ge.from')} for="ge-from" />
-          <input id="ge-to" class="input grow mono" style="min-width:150px" bind:value={to} placeholder="39.9334, 32.8597" aria-label={t('ge.to')} /><HelpTip text={t('help.ge.to')} for="ge-to" />
+        <form {@attach FormValidation.attach} class="row wrap" onsubmit={(e) => { e.preventDefault(); lookupDistance(); }}>
+          <input id="ge-from" class="input grow mono keep" bind:value={from} placeholder="41.0082, 28.9784" aria-label={t('ge.from')} /><HelpTip text={t('help.ge.from')} for="ge-from" />
+          <input id="ge-to" class="input grow mono keep" bind:value={to} placeholder="39.9334, 32.8597" aria-label={t('ge.to')} /><HelpTip text={t('help.ge.to')} for="ge-to" />
           <button type="submit" class="btn" disabled={!distValid}><Icon name="route" size={16} /><span class="hide-m"> {t('ge.compute')}</span></button>
         </form>
         {#if distError}<ErrorBox error={distError} onretry={lookupDistance} />
-        {:else if distResult}<p style="margin:0"><strong>{fmt.int(Math.round(distResult.km))} km</strong> <span class="faint">· {fmt.int(Math.round(distResult.mi))} mi · {t('ge.bearing')} {distResult.bearing}°</span></p>
-        {:else}<p class="small faint" style="margin:0">{t('ge.distanceHint')}</p>{/if}
+        {:else if distResult}<p><strong>{fmt.int(Math.round(distResult.km))} km</strong> <span class="faint">· {fmt.int(Math.round(distResult.mi))} mi · {t('ge.bearing')} {distResult.bearing}°</span></p>
+        {:else}<p class="small faint">{t('ge.distanceHint')}</p>{/if}
       </Panel>
     </div>
 
@@ -204,9 +204,9 @@
             <tbody>
               {#each items as c (c.name)}
                 <LinkRow href={`/atc-geo/${sid}/collections/${c.name}`}>
-                  {#snippet primary()}<code>{c.name}</code>{#if c.description}<div class="xs faint truncate" style="max-width:240px">{c.description}</div>{/if}{/snippet}
+                  {#snippet primary()}<code>{c.name}</code>{#if c.description}<div class="xs faint truncate cap-l">{c.description}</div>{/if}{/snippet}
                   <td>{fmt.int(c.places)}</td>
-                  <td class="hide-m" style="white-space:nowrap"><Time value={c.updatedAt} /></td>
+                  <td class="hide-m nowrap"><Time value={c.updatedAt} /></td>
                 </LinkRow>
               {/each}
             </tbody>
@@ -222,4 +222,5 @@
 <style>
   .layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }
   @media (min-width: 1101px) { .layout.two { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+  .country { width: 72px; flex: none; }
 </style>

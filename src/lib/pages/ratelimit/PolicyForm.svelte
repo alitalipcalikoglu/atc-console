@@ -56,22 +56,22 @@
   <form {@attach FormValidation.attach} bind:this={formEl} class="stack" onsubmit={(e) => { e.preventDefault(); submit(); }}>
     {#if !initial}<div class="field"><FieldLabel for="pf-name" help={t('help.rl.name')}>{t('rl.name')}</FieldLabel><input id="pf-name" class="input mono" bind:value={name} required pattern="[a-z0-9]+([.\-_][a-z0-9]+)*" placeholder="api" /><span class="hint">{t('rl.nameHint')}</span></div>{/if}
     <div class="field"><FieldLabel for="pf-desc" help={t('help.rl.description')}>{t('rl.description')}</FieldLabel><input id="pf-desc" class="input" bind:value={description} maxlength="500" /></div>
-    <div class="field"><span class="small" style="font-weight:550;color:var(--text-2)">{t('rl.algorithm')}<HelpTip text={t('help.rl.algorithm')} /></span>
+    <div class="field"><span class="small group-label">{t('rl.algorithm')}<HelpTip text={t('help.rl.algorithm')} /></span>
       <div class="seg" role="group" aria-label={t('rl.algorithm')}>{#each ALGORITHMS as a (a)}<button type="button" aria-pressed={algorithm === a} onclick={() => { algorithm = a; }}>{t(`rl.algorithm.${a}`)}</button>{/each}</div>
       <span class="hint">{t(`rl.algorithmHint.${algorithm}`)}</span>
       {#if initial && algorithm !== initial.algorithm}<span class="small warn-text">{t('rl.algorithmChangeWarn')}</span>{/if}
     </div>
     {#if bucket}
-      <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px">
+      <div class="grid field-grid narrow">
         <div class="field"><FieldLabel for="pf-capacity" help={t('help.rl.capacity')}>{t('rl.capacity')}</FieldLabel><input id="pf-capacity" class="input" type="number" min="0" max="1000000000" step="1" bind:value={capacity} required /></div>
         <div class="field"><FieldLabel for="pf-rate" help={algorithm === 'leaky_bucket' ? t('help.rl.drainPerSec') : t('help.rl.refillPerSec')}>{algorithm === 'leaky_bucket' ? t('rl.drainPerSec') : t('rl.refillPerSec')}</FieldLabel><input id="pf-rate" class="input" type="number" min="0" max="1000000" step="any" bind:value={rate} required /></div>
       </div>
       <span class="xs faint">{t('rl.capacityHint')}</span>
     {:else}
-      <div class="field"><span class="small" style="font-weight:550;color:var(--text-2)">{t('rl.limits')}<HelpTip text={t('help.rl.limits')} /></span><LimitsEditor bind:rows /><span class="hint">{t('rl.limitsHint')}</span></div>
+      <div class="field"><span class="small group-label">{t('rl.limits')}<HelpTip text={t('help.rl.limits')} /></span><LimitsEditor bind:rows /><span class="hint">{t('rl.limitsHint')}</span></div>
     {/if}
-    <div class="row" style="gap:10px"><Switch checked={dryRun} onchange={(v) => { dryRun = v; }} label={t('rl.dryRun')} /><span class="small">{t('rl.dryRun')}<HelpTip text={t('help.rl.dryRun')} /></span></div>
-    <span class="xs faint" style="margin-top:-8px">{t('rl.dryRunHint')}</span>
+    <div class="row loose"><Switch checked={dryRun} onchange={(v) => { dryRun = v; }} label={t('rl.dryRun')} /><span class="small">{t('rl.dryRun')}<HelpTip text={t('help.rl.dryRun')} /></span></div>
+    <span class="xs faint pull-up">{t('rl.dryRunHint')}</span>
     <button type="submit" class="sr-only">ok</button>
   </form>
   {#snippet footer()}

@@ -89,7 +89,7 @@
   {/snippet}
   <ServiceTabs type="atc-shortlink" {sid} />
   <PollStats {sid} />
-  <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(150px,1fr));margin-bottom:20px">
+  <div class="grid stat-grid">
     <Stat label={t('sl.activeLinks')} value={fmt.int(m?.activeLinks)} sub={m?.inactiveLinks != null ? `${t('sl.inactiveLinks')}: ${fmt.int(m.inactiveLinks)}` : undefined} />
     <Stat label={t('sl.clicks')} value={fmt.int(m?.clicks)} sub={m?.clicksLastHour != null ? `${t('sl.clicksLastHour')}: ${fmt.int(m.clicksLastHour)}` : undefined} />
     <Stat label={t('sl.clicksWindow', { d: DAYS })} value={fmt.int(o?.clicksInWindow)} />
@@ -97,7 +97,7 @@
   </div>
 
   {#if o?.topLinks?.length}
-    <div class="card" style="margin-bottom:20px"><div class="card-body">
+    <div class="card block-end"><div class="card-body">
       <h3 class="subhead">{t('sl.topLinks')} · {t('sl.clicksWindow', { d: DAYS })}</h3>
       <RankedList items={o.topLinks.map((/** @type {any} */ l) => ({ id: l.code, label: l.code, mono: true, sub: host(l.url), value: fmt.int(l.clicks), href: `/atc-shortlink/${sid}/links/${l.code}` }))} />
     </div></div>
@@ -113,9 +113,9 @@
   <Panel title={t('sl.links')} flush>
     {#snippet aside()}
       <div class="seg">{#each STATUSES as s (s)}<button aria-pressed={status === s} onclick={() => { status = s; }}>{s ? t(`sl.${s}`) : t('common.all')}</button>{/each}</div>
-      <input id="sl-search" class="input" style="width:min(240px,100%)" type="search" placeholder={t('sl.search')} bind:value={q} /><HelpTip text={t('help.sl.search')} for="sl-search" />
-      {#if domains.length}<select id="sl-domain" class="select" style="width:min(200px,100%)" bind:value={domain} aria-label={t('sl.domain')}><option value="">{t('sl.allDomains')}</option>{#each domains as d (d)}<option value={d}>{d}</option>{/each}</select><HelpTip text={t('help.sl.domainFilter')} for="sl-domain" />{/if}
-      <input id="sl-tag" class="input" style="width:min(140px,100%)" type="search" placeholder={t('sl.tag')} bind:value={tag} /><HelpTip text={t('help.sl.tagFilter')} for="sl-tag" />
+      <input id="sl-search" class="input filter-xl" type="search" placeholder={t('sl.search')} bind:value={q} /><HelpTip text={t('help.sl.search')} for="sl-search" />
+      {#if domains.length}<select id="sl-domain" class="select filter-m" bind:value={domain} aria-label={t('sl.domain')}><option value="">{t('sl.allDomains')}</option>{#each domains as d (d)}<option value={d}>{d}</option>{/each}</select><HelpTip text={t('help.sl.domainFilter')} for="sl-domain" />{/if}
+      <input id="sl-tag" class="input filter-s" type="search" placeholder={t('sl.tag')} bind:value={tag} /><HelpTip text={t('help.sl.tagFilter')} for="sl-tag" />
     {/snippet}
       {#if list.error}<ErrorBox error={list.error} onretry={() => list.load()} />
       {:else if list.loading && !list.items.length}<Skeleton rows={6} />
@@ -128,10 +128,10 @@
               <LinkRow href={`/atc-shortlink/${sid}/links/${l.code}`}>
                 {#snippet primary()}<code>{l.code}</code>{/snippet}
                 {#snippet aside()}<CopyButton text={l.shortUrl} />{/snippet}
-                <td class="truncate small" style="max-width:260px" title={l.url}>{l.url.replace(/^https?:\/\//, '')}</td>
+                <td class="truncate small cap-xl" title={l.url}>{l.url.replace(/^https?:\/\//, '')}</td>
                 <td><StatusBadge status={l.status} label={t(`sl.${l.status}`)} /></td>
                 <td class="num">{fmt.int(l.clicks)}{#if l.maxClicks != null}<span class="faint xs"> / {fmt.int(l.maxClicks)}</span>{/if}</td>
-                <td class="hide-m"><span class="row wrap" style="gap:4px">{#each l.tags as tg (tg)}<span class="badge plain">{tg}</span>{/each}</span></td>
+                <td class="hide-m"><span class="row wrap tighter">{#each l.tags as tg (tg)}<span class="badge plain">{tg}</span>{/each}</span></td>
                 <td class="hide-m small">{#if l.lastClickAt}<Time value={l.lastClickAt} />{:else}<span class="faint">{t('sl.never')}</span>{/if}</td>
                 <td class="hide-m small"><Time value={l.createdAt} /></td>
               </LinkRow>

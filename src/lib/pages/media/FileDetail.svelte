@@ -87,20 +87,20 @@
   {:else if !f}<Skeleton rows={6} height={60} />
   {:else}
     <div class="detail">
-      <div class="card"><div class="card-body" style="display:grid;place-items:center;min-height:240px;background:var(--surface-2);border-radius:var(--radius)">
-        {#if isImage}<img src="/api/services/{sid}/atc-media/files/{id}/bytes/{f.width > 1600 ? 'large' : 'original'}" alt={f.name} style="max-width:100%;max-height:60vh;border-radius:6px" />
+      <div class="card"><div class="card-body preview">
+        {#if isImage}<img class="preview-image" src="/api/services/{sid}/atc-media/files/{id}/bytes/{f.width > 1600 ? 'large' : 'original'}" alt={f.name} />
         {:else}<Empty icon="file" title={t('media.noPreview')} desc={f.mime} />{/if}
       </div></div>
       <div class="stack">
         <div class="card"><div class="card-body">
-          <div class="row wrap" style="margin-bottom:12px"><StatusBadge status={f.visibility} label={t(`media.${f.visibility}`)} /><span class="mono xs muted truncate">{f.id}</span><CopyButton text={f.id} /></div>
+          <div class="row wrap toolbar"><StatusBadge status={f.visibility} label={t(`media.${f.visibility}`)} /><span class="mono xs muted truncate">{f.id}</span><CopyButton text={f.id} /></div>
           <dl class="kv">
             <dt>{t('common.type')}</dt><dd class="mono small">{f.mime}</dd>
             <dt>{t('common.size')}</dt><dd>{fmt.bytes(f.size)}</dd>
             {#if f.width}<dt>{t('media.dimensions')}</dt><dd>{f.width} × {f.height}</dd>{/if}
             <dt>{t('media.owner')}</dt><dd class="mono small">{f.owner ?? '–'}</dd>
-            <dt>{t('media.endUser')}</dt><dd class="mono small" style="overflow-wrap:anywhere">{f.endUser ?? '–'}</dd>
-            <dt>{t('media.sha')}</dt><dd class="mono xs row" style="word-break:break-all">{f.sha256}<CopyButton text={f.sha256} /></dd>
+            <dt>{t('media.endUser')}</dt><dd class="mono small checksum">{f.endUser ?? '–'}</dd>
+            <dt>{t('media.sha')}</dt><dd class="mono xs row break-all">{f.sha256}<CopyButton text={f.sha256} /></dd>
             <dt>{t('common.created')}</dt><dd><Time value={f.createdAt} mode="absolute" /></dd>
           </dl>
         </div></div>
@@ -113,10 +113,10 @@
           </div>
         </Panel>
         <Panel title={t('media.urls')} flush>
-          {#snippet aside()}{#if f.visibility === 'private'}<div class="row"><input id="media-ttl" class="input" style="width:110px" inputmode="numeric" bind:value={ttl} aria-label={t('media.ttl')} /><HelpTip text={t('help.media.ttl')} for="media-ttl" /><button class="btn sm primary" onclick={sign}><Icon name="link" size={14} /> {t('media.signedUrl')}</button></div>{/if}{/snippet}
+          {#snippet aside()}{#if f.visibility === 'private'}<div class="row"><input id="media-ttl" class="input ttl" inputmode="numeric" bind:value={ttl} aria-label={t('media.ttl')} /><HelpTip text={t('help.media.ttl')} for="media-ttl" /><button class="btn sm primary" onclick={sign}><Icon name="link" size={14} /> {t('media.signedUrl')}</button></div>{/if}{/snippet}
           <div class="table-wrap"><table class="table"><tbody>
             {#each Object.entries(signed ?? f.urls) as [name, u] (name)}
-              <tr><td style="width:90px"><code>{name}</code></td><td class="mono xs" style="max-width:360px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><a href={u.url} target="_blank" rel="noopener" title={u.url}>{u.url.replace(/^https?:\/\/[^/]+/, '')}</a></td><td class="xs faint" style="white-space:nowrap">{#if u.expiresAt}<Time value={u.expiresAt} />{/if}</td><td style="width:40px"><CopyButton text={u.url} /></td></tr>
+              <tr><td class="col-ttl"><code>{name}</code></td><td class="mono xs link"><a href={u.url} target="_blank" rel="noopener" title={u.url}>{u.url.replace(/^https?:\/\/[^/]+/, '')}</a></td><td class="xs faint nowrap">{#if u.expiresAt}<Time value={u.expiresAt} />{/if}</td><td class="col-copy"><CopyButton text={u.url} /></td></tr>
             {/each}
           </tbody></table></div>
         </Panel>
@@ -145,4 +145,11 @@
   .detail { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 16px; align-items: start; }
   .detail > * { min-width: 0; }
   @media (max-width: 900px) { .detail { grid-template-columns: minmax(0, 1fr); } }
+  .preview { display: grid; place-items: center; min-height: 240px; background: var(--surface-2); border-radius: var(--radius); }
+  .preview-image { max-width: 100%; max-height: 60vh; border-radius: 6px; }
+  .checksum { overflow-wrap: anywhere; }
+  .ttl { width: 110px; }
+  .col-ttl { width: 90px; }
+  .link { max-width: 360px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .col-copy { width: 40px; }
 </style>

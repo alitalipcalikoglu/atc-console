@@ -175,7 +175,6 @@
 
 <style>
   .stat-row { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); margin-bottom: 20px; }
-  .tight { gap: 6px; }
   .err { display: block; max-width: 240px; }
   .list-filters { gap: 12px; padding: 12px 16px; }
 </style>

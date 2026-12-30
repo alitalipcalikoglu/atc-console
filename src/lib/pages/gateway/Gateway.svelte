@@ -48,7 +48,7 @@
   {#if res.error}<ErrorBox error={res.error} onretry={() => res.load()} boxed />
   {:else if !d}<Skeleton rows={5} />
   {:else}
-    <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(150px,1fr));margin-bottom:20px">
+    <div class="grid stat-grid">
       <Stat label={t('common.status')} value={d.health && d.ready ? t('overview.healthy') : d.health ? t('overview.degraded') : t('overview.down')} tone={d.health && d.ready ? 'ok' : d.health ? 'warn' : 'danger'} sub="{t('overview.latency')} {fmt.ms(d.latencyMs)}" />
       <Stat label={t('gateway.requests')} value={fmt.int(routes.reduce((a, [, r]) => a + total(r), 0))} />
       <Stat label={t('gateway.rateLimited')} value={fmt.int(m?.rejected?.rate_limited ?? 0)} tone={m?.rejected?.rate_limited ? 'warn' : ''} />
@@ -69,18 +69,18 @@
       </Panel>
       <Panel title={t('gateway.breakers')} flush>
         {#snippet aside()}<span class="xs faint">{t('gateway.breakersPersisted')}</span>{/snippet}
-        {#if !m}<p class="small muted" style="padding:8px">{t('gateway.noMetrics')}</p>
+        {#if !m}<p class="small muted inset">{t('gateway.noMetrics')}</p>
         {:else if !breakers.length}<Empty icon="route" title={t('gateway.noBreakers')} />
         {:else}<div class="table-wrap"><table class="table">
           <thead><tr><th>{t('gateway.route')}</th><th>{t('gateway.upstream')}</th><th>{t('common.status')}</th><th class="num">{t('gateway.failures')}</th><th class="num hide-m">{t('gateway.transitions')}</th></tr></thead>
           <tbody>{#each breakers as b (`${b.route} ${b.upstream}`)}<tr>
-            <td><code>{b.route}</code></td><td class="mono small truncate" style="max-width:260px" title={b.upstream}>{b.upstream}</td>
+            <td><code>{b.route}</code></td><td class="mono small truncate cap-xl" title={b.upstream}>{b.upstream}</td>
             <td><StatusBadge status={b.state === 'closed' ? 'ok' : b.state} label={t(`gateway.breaker.${b.state}`)} /></td>
             <td class="num {b.failures ? 'warn-text' : ''}">{fmt.int(b.failures)}</td><td class="num hide-m">{fmt.int(b.transitions)}</td>
           </tr>{/each}</tbody></table></div>{/if}
       </Panel>
       <Panel title={t('gateway.runtime')} flush>
-        {#if !m}<p class="small muted" style="padding:8px">{t('gateway.noMetrics')}</p>
+        {#if !m}<p class="small muted inset">{t('gateway.noMetrics')}</p>
         {:else if !runtime.length}<Empty icon="route" title={t('gateway.noRuntime')} desc={t('gateway.noRuntimeDesc')} />
         {:else}<div class="table-wrap"><table class="table">
           <thead><tr><th>{t('gateway.route')}</th><th class="num">{t('gateway.inflight')}</th><th class="num">{t('gateway.ws')}</th><th class="num">{t('gateway.retries')}</th><th class="num">{t('gateway.budgetExhausted')}</th></tr></thead>
@@ -90,8 +90,8 @@
           </tr>{/each}</tbody></table></div>{/if}
       </Panel>
       <Panel title={t('gateway.routes')} flush>
-        {#if !m}<p class="small muted" style="padding:8px">{t('gateway.noMetrics')}</p>
-        {:else if !routes.length}<p class="small muted" style="padding:8px">–</p>
+        {#if !m}<p class="small muted inset">{t('gateway.noMetrics')}</p>
+        {:else if !routes.length}<p class="small muted inset">–</p>
         {:else}<div class="table-wrap"><table class="table">
           <thead><tr><th>{t('gateway.route')}</th><th class="num">{t('gateway.requests')}</th><th class="num">2xx</th><th class="num">4xx</th><th class="num">5xx</th><th class="num">{t('gateway.errors')}</th><th class="num">{t('gateway.p50')}</th><th class="num">{t('gateway.p95')}</th><th class="num">{t('gateway.in')}</th><th class="num">{t('gateway.out')}</th></tr></thead>
           <tbody>{#each routes as [id, r] (id)}<tr>

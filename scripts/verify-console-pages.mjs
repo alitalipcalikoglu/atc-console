@@ -24,6 +24,11 @@ const LISTS = new Set(['items', 'series', 'history', 'events', 'sessions', 'devi
 
 /** Runs in the page before any of its scripts: a standing clock and no motion, so that two runs look alike. */
 const STILL = `(() => {
+  // Every page starts as a first visit: no remembered theme or language, and no offer to install.
+  // The tabs share one storage, so nothing is kept in it: a theme picked in one tab must not reach another.
+  Storage.prototype.getItem = () => null;
+  Storage.prototype.setItem = () => {};
+  addEventListener('beforeinstallprompt', (event) => event.stopImmediatePropagation(), true);
   const at = Date.parse('2026-06-15T11:00:00.000Z');
   const Real = Date;
   globalThis.Date = class extends Real {
@@ -52,6 +57,7 @@ class Visitor {
     const { cdp } = this.tab;
     await cdp.send('Page.addScriptToEvaluateOnNewDocument', { source: STILL });
     await cdp.send('Network.setBypassServiceWorker', { bypass: true });
+    await cdp.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: 'light' }, { name: 'prefers-reduced-motion', value: 'reduce' }] });
     cdp.on('Network.requestWillBeSent', ({ requestId, request }) => { this.open.set(requestId, `${request.method} ${request.url}`); });
     for (const done of ['Network.loadingFinished', 'Network.loadingFailed']) cdp.on(done, ({ requestId }) => { this.open.delete(requestId); this.quietSince = performance.now(); });
     cdp.on('Fetch.requestPaused', (event) => { this.#paused(event).catch(() => {}); });

@@ -63,7 +63,7 @@
   {/snippet}
   <ServiceTabs type="atc-ratelimit" {sid} />
   <PollStats {sid} />
-  <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(160px,1fr));margin-bottom:20px">
+  <div class="grid stat-grid roomy">
     <Stat label={t('rl.policies')} value={fmt.int(st?.policies)} />
     <Stat label={t('rl.allowed24h')} value={fmt.int(st?.last24h?.allowed)} />
     <Stat label={t('rl.denied24h')} value={fmt.int(st?.last24h?.denied)} tone={st?.last24h?.denied ? 'warn' : ''} sub={denyRate === null ? undefined : t('rl.denyRate', { p: denyRate })} />
@@ -71,7 +71,7 @@
     {#if anyDryRun || dryRunTotal}<Stat label={t('rl.dryRunDenials')} value={fmt.int(dryRunTotal)} tone={dryRunTotal ? 'warn' : ''} sub={t('rl.dryRunDenialsSub')} />{/if}
     <Stat label={t('rl.backend')} value={st?.backend ?? '–'} sub={st?.backend ? t(`rl.backend.${st.backend}`) : undefined} tone={st?.backend === 'memory' ? 'warn' : ''} />
   </div>
-  <p class="xs faint" style="margin:-12px 0 20px">{t('help.rl.backend')}</p>
+  <p class="xs faint backend">{t('help.rl.backend')}</p>
 
   <Panel title={t('rl.policies')} flush>
     {#if list.error}<ErrorBox error={list.error} onretry={() => list.load()} />
@@ -83,8 +83,8 @@
         <tbody>
           {#each items as x (x.name)}
             <LinkRow href={`/atc-ratelimit/${sid}/policies/${x.name}`}>
-              {#snippet primary()}<code>{x.name}</code>{#if x.description}<div class="xs faint truncate" style="max-width:280px">{x.description}</div>{/if}{/snippet}
-              <td><span class="row wrap" style="gap:4px"><span class="badge plain">{t(`rl.algorithm.${x.algorithm}`)}</span><PolicyLimits rule={x} />{#if x.dryRun}<StatusBadge status="dry_run" />{/if}</span></td>
+              {#snippet primary()}<code>{x.name}</code>{#if x.description}<div class="xs faint truncate cap-2xl">{x.description}</div>{/if}{/snippet}
+              <td><span class="row wrap tighter"><span class="badge plain">{t(`rl.algorithm.${x.algorithm}`)}</span><PolicyLimits rule={x} />{#if x.dryRun}<StatusBadge status="dry_run" />{/if}</span></td>
               <td class="hide-m">{fmt.int(x.overrides)}{#if x.blocks} <span class="xs faint">· {t('rl.blocksCount', { n: fmt.int(x.blocks) })}</span>{/if}</td>
               <td class="hide-m">{fmt.int(x.activeSubjects)}</td>
               <td>{fmt.int(x.last24h.allowed)}</td>
@@ -99,3 +99,7 @@
 </Page>
 
 <PolicyForm open={createOpen} busy={creating} onsubmit={create} onclose={() => { createOpen = false; }} />
+
+<style>
+  .backend { margin: -12px 0 20px; }
+</style>

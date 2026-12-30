@@ -65,7 +65,7 @@
         <div class="row wrap head-row">
           <StatusBadge status={j.status} label={t(`rd.status.${j.status}`)} />
           {#if j.pdfa}<StatusBadge status="pdfa" />{/if}
-          <span class="row" style="gap:6px" title={t('rd.event.help')}><span class="xs faint">{t('rd.eventStatus')}</span><EventBadge status={j.eventStatus} /></span>
+          <span class="row tight" title={t('rd.event.help')}><span class="xs faint">{t('rd.eventStatus')}</span><EventBadge status={j.eventStatus} /></span>
           <span class="mono xs faint">{j.id}</span>
         </div>
         {#if j.error}<p class="small danger-text no-margin"><strong>{j.error.code}</strong> · {j.error.message}</p>{/if}

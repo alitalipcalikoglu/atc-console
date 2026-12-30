@@ -90,15 +90,15 @@
     {/if}
   </Panel>
 
-  <div style="height:20px"></div>
+  <div class="spacer"></div>
   <Panel title={t('rd.fonts')}>
     {#snippet aside()}<HelpTip text={t('help.rd.fonts')} />{/snippet}
     {#if fonts.error}<ErrorBox error={fonts.error} onretry={() => fonts.load()} />
     {:else if !fontList}<Skeleton rows={2} />
     {:else}
       <div class="row wrap tight">{#each families as f (f)}<span class="badge {f === fontList.default ? 'info' : 'plain'}"><span class="mono">{f}</span>{#if f === fontList.default} · {t('rd.defaultFont')}{/if}</span>{/each}</div>
-      <p class="xs faint" style="margin:8px 0 0">{t('rd.fontsHint')}</p>
-      <p class="xs faint" style="margin:4px 0 0">{t('rd.fontsFallbackHint')}</p>
+      <p class="xs faint follows close">{t('rd.fontsHint')}</p>
+      <p class="xs faint follows closer">{t('rd.fontsFallbackHint')}</p>
     {/if}
   </Panel>
 </Page>
@@ -108,5 +108,4 @@
 <style>
   .stat-row { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); margin-bottom: 20px; }
   .desc { max-width: 320px; }
-  .tight { gap: 6px; }
 </style>

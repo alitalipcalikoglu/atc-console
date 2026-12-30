@@ -44,11 +44,11 @@
       <div class="table-wrap"><table class="table">
         <thead><tr><th>{t('common.name')}</th><th>{t('media.qSignature')}</th><th class="hide-m">{t('media.owner')}</th><th class="num hide-m">{t('common.size')}</th><th>{t('common.created')}</th><th></th></tr></thead>
         <tbody>{#each list.items as q (q.id)}<tr>
-          <td class="truncate small" style="max-width:220px" title={q.name}>{q.name}</td>
-          <td class="mono xs danger-text truncate" style="max-width:220px" title={q.signature}>{q.signature}</td>
+          <td class="truncate small cap-m" title={q.name}>{q.name}</td>
+          <td class="mono xs danger-text truncate cap-m" title={q.signature}>{q.signature}</td>
           <td class="mono xs hide-m">{q.owner}</td>
           <td class="num hide-m">{fmt.bytes(q.size)}</td>
-          <td style="white-space:nowrap"><Time value={q.createdAt} /></td>
+          <td class="nowrap"><Time value={q.createdAt} /></td>
           <td>{#if session.isAdmin}<button class="btn sm" onclick={() => { removing = q; }} disabled={busy}>{t('common.delete')}</button>{/if}</td>
         </tr>{/each}</tbody>
       </table></div>

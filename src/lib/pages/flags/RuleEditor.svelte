@@ -62,7 +62,7 @@
         </span>
         <span class="mono xs id {duplicate.has(r.id) ? 'danger-text' : 'faint'}">id: {r.id}{#if duplicate.has(r.id)} · {t('fl.duplicateId')}{/if}</span>
       </div>
-      <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px">
+      <div class="grid field-grid wide snug">
         {#if !valueless && (segments.length || r.segment)}
           <div class="field"><FieldLabel for="{idPrefix}-{i}-segment" help={t('help.fl.ruleSegment')}>{t('fl.inSegment')}</FieldLabel><select id="{idPrefix}-{i}-segment" class="select mono" value={r.segment ?? ''} {disabled} onchange={(e) => setSegment(i, /** @type {HTMLSelectElement} */ (e.currentTarget).value)}><option value="">{t('fl.noSegment')}</option>{#each options(r) as sg (sg)}<option value={sg}>{sg}</option>{/each}</select></div>
         {/if}
@@ -71,11 +71,11 @@
         <div class="field"><FieldLabel for="{idPrefix}-{i}-attrs" help={t('help.fl.ruleAttrs')}>{t('fl.attrs')}</FieldLabel><textarea id="{idPrefix}-{i}-attrs" class="textarea mono" rows="2" value={attrsText(r.match?.attrs)} {disabled} onchange={(e) => updateMatch(i, { attrs: parseAttrs(/** @type {HTMLTextAreaElement} */ (e.currentTarget).value) })} placeholder="plan: pro, team"></textarea></div>
         {#if !valueless}<div class="field"><FieldLabel for="{idPrefix}-{i}-value" help={t('help.fl.ruleValue')}>{t('fl.serves')}</FieldLabel><ValueInput id="{idPrefix}-{i}-value" {kind} value={r.value} {disabled} onchange={(v) => update(i, { value: v })} /></div>{/if}
       </div>
-      {#if segmentOnly(r)}<p class="xs faint" style="margin:8px 0 0">{t('fl.segmentOnly')}</p>{/if}
+      {#if segmentOnly(r)}<p class="xs faint follows close">{t('fl.segmentOnly')}</p>{/if}
     </div>
   {/each}
   {#if !disabled}<div><button class="btn sm" onclick={add}><Icon name="plus" size={14} /> {t('fl.addRule')}</button></div>{/if}
-  {#if !rules.length && disabled}<p class="small faint" style="margin:0">{t('fl.noRules')}</p>{/if}
+  {#if !rules.length && disabled}<p class="small faint">{t('fl.noRules')}</p>{/if}
 </div>
 
 <style>

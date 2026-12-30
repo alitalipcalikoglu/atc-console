@@ -16,9 +16,9 @@
 
 <Dialog {open} {title} onclose={oncancel}>
   <p>{message}</p>
-  {#if irreversible}<p class="small danger-text" style="margin-top:8px">{t('confirm.irreversible')}</p>{/if}
+  {#if irreversible}<p class="small danger-text follows close">{t('confirm.irreversible')}</p>{/if}
   {#if typeWord}
-    <div class="field" style="margin-top:12px">
+    <div class="field follows">
       <FieldLabel for="confirm-word" help={t('help.confirm.typeWord')}>{t('common.typeToConfirm', { word: typeWord })}</FieldLabel>
       <input id="confirm-word" class="input mono" bind:value={typed} autocomplete="off" />
     </div>

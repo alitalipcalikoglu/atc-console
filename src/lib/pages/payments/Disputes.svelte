@@ -66,7 +66,7 @@
   {#snippet actions()}
     <RefreshButton onclick={() => list.load()} />
   {/snippet}
-  <div class="row" style="margin-bottom:12px;flex-wrap:wrap;gap:8px">
+  <div class="row wrap toolbar">
     <CheckField id="ds-open" bind:checked={openOnly} help={t('help.pm.dsOpenOnly')}>{t('pm.dsOpenOnly')}</CheckField>
     {#if payment}<span class="small muted">{t('pm.payment')}: <a class="mono" href="/atc-payments/{sid}/payments/{payment}">{payment}</a></span>{/if}
   </div>

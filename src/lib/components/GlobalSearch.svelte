@@ -67,7 +67,7 @@
 <svelte:window onkeydown={onkey} />
 
 <Dialog {open} title={t('links.search')} help={t('help.search.dialog')} onclose={() => { open = false; q = ''; }}>
-  <form {@attach FormValidation.attach} onsubmit={submit} class="row" style="gap:4px">
+  <form {@attach FormValidation.attach} onsubmit={submit} class="row tighter">
     <input id="global-search" class="input grow" type="search" autocomplete="off" placeholder={t('links.placeholder')} bind:value={q} aria-label={t('links.search')} />
     <HelpTip text={t('help.search.query')} for="global-search" />
   </form>
@@ -84,9 +84,9 @@
       {/each}
     </ul>
   {:else}
-    <p class="small muted" style="margin:12px 0 0">{searching ? t('links.searching') : t('links.none')}</p>
+    <p class="small muted follows">{searching ? t('links.searching') : t('links.none')}</p>
   {/if}
-  {#if searching && (results.length || groups.length)}<p class="xs faint" style="margin:8px 0 0" aria-live="polite">{t('links.searching')}</p>{/if}
+  {#if searching && (results.length || groups.length)}<p class="xs faint follows close" aria-live="polite">{t('links.searching')}</p>{/if}
 </Dialog>
 
 <style>

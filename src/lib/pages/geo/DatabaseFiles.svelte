@@ -28,7 +28,7 @@
 {/if}
 {#if flags}
   <dl class="kv">
-    <dt>{t('ge.flagsFile')}</dt><dd>{#if flags.loaded}{t('ge.flagsEntries', { n: fmt.int(flags.entries) })}{#if flags.byFlag}<span class="xs faint" style="margin-left:.35em">({Object.entries(flags.byFlag).map(([k, n]) => `${k} ${n}`).join(', ')})</span>{/if}{:else}<span class="danger-text small">{flags.error ?? t('ge.notLoaded')}</span>{/if}</dd>
+    <dt>{t('ge.flagsFile')}</dt><dd>{#if flags.loaded}{t('ge.flagsEntries', { n: fmt.int(flags.entries) })}{#if flags.byFlag}<span class="xs faint age">({Object.entries(flags.byFlag).map(([k, n]) => `${k} ${n}`).join(', ')})</span>{/if}{:else}<span class="danger-text small">{flags.error ?? t('ge.notLoaded')}</span>{/if}</dd>
     {#if flags.loadedAt}<dt>{t('ge.loadedAt')}</dt><dd><Time value={flags.loadedAt} /></dd>{/if}
   </dl>
 {/if}
@@ -37,3 +37,7 @@
     <dt>{t('ge.tzFile')}</dt><dd>{#if zones.loaded}{t('ge.tzFileValue', { zones: fmt.int(zones.zones), polygons: fmt.int(zones.polygons) })}{:else}<span class="danger-text small">{zones.error ?? t('ge.notLoaded')}</span>{/if}</dd>
   </dl>
 {/if}
+
+<style>
+  .age { margin-left: .35em; }
+</style>

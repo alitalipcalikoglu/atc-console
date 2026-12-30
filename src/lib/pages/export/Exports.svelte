@@ -116,6 +116,5 @@
 <style>
   .stat-row { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); margin-bottom: 20px; }
   .select.auto { width: auto; }
-  .tight { gap: 6px; }
   .chip-x { background: none; border: 0; padding: 0 0 0 2px; cursor: pointer; color: inherit; display: inline-flex; vertical-align: middle; }
 </style>

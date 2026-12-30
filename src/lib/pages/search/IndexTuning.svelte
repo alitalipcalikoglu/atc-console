@@ -25,7 +25,7 @@
     <dt>{t('se.sync')}<HelpTip text={t('help.se.sync')} /></dt>
     <dd>
       {#if sync}
-        <span class="row wrap" style="gap:6px"><span class="mono">{t('se.syncRelease', { n: sync.release })}</span><span class="small muted"><Time value={sync.syncedAt} /></span>{#if sync.lagSeconds !== null}<span class="badge plain" title={t('se.syncLagHint')}>{t('se.syncLag', { d: fmt.duration(sync.lagSeconds) })}</span>{/if}</span>
+        <span class="row wrap tight"><span class="mono">{t('se.syncRelease', { n: sync.release })}</span><span class="small muted"><Time value={sync.syncedAt} /></span>{#if sync.lagSeconds !== null}<span class="badge plain" title={t('se.syncLagHint')}>{t('se.syncLag', { d: fmt.duration(sync.lagSeconds) })}</span>{/if}</span>
       {:else}<span class="faint">{t('se.syncNone')}</span>{/if}
     </dd>
   </dl>

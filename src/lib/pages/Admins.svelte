@@ -48,10 +48,10 @@
             <td class="mono small">{a.username}{#if me} <span class="badge plain">{t('admins.you')}</span>{/if}</td><td class="hide-m">{a.name}</td>
             <td><StatusBadge status={a.role} label={t(`admins.${a.role}`)} /></td>
             <td><StatusBadge status={a.lockedUntil ? 'locked' : a.status} label={a.lockedUntil ? t('auth.locked') : a.status} /></td>
-            <td class="hide-m small">{#if a.services}<span class="truncate" style="max-width:180px;display:block" title={a.services.join(', ')}>{a.services.join(', ')}</span>{:else}{t('admins.accessAll')}{/if}</td>
+            <td class="hide-m small">{#if a.services}<span class="truncate agent" title={a.services.join(', ')}>{a.services.join(', ')}</span>{:else}{t('admins.accessAll')}{/if}</td>
             <td class="hide-m">{#if a.totpEnabled}<span class="badge ok">{t('account.totpOn')}</span>{:else}<span class="badge">{t('account.totpOff')}</span>{/if}</td>
             <td class="hide-m"><Time value={a.lastLoginAt} /></td>
-            <td style="text-align:right">
+            <td class="align-end">
               {#if !me}
                 <RowMenu label={t('common.actions')} items={[
                   { label: a.role === 'admin' ? `${t('common.role')}: ${t('admins.viewer')}` : `${t('common.role')}: ${t('admins.admin')}`, icon: 'shield', run: () => { pending = { kind: 'role', admin: a }; } },
@@ -75,7 +75,7 @@
     <div class="field"><FieldLabel for="ae" help={t('help.admins.username')}>{t('common.username')}</FieldLabel><input id="ae" class="input" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="64" bind:value={fUsername} required /></div>
     <div class="field"><FieldLabel for="an" help={t('help.admins.name')}>{t('common.name')} <span class="faint">({t('common.optional')})</span></FieldLabel><input id="an" class="input" bind:value={fName} /></div>
     <div class="field"><FieldLabel for="ap" help={t('help.admins.password')}>{t('common.password')}</FieldLabel><input id="ap" class="input" type="password" autocomplete="new-password" bind:value={fPassword} />{#if PasswordHint.weak(fPassword)}<span class="hint warn-text">{t('common.weakPassword')}</span>{/if}</div>
-    <div class="field"><span class="small" style="font-weight:550;color:var(--text-2)">{t('common.role')}<HelpTip text={t('help.admins.role')} for="role" /></span>
+    <div class="field"><span class="small group-label">{t('common.role')}<HelpTip text={t('help.admins.role')} for="role" /></span>
       <div class="row wrap">
         <label class="checkbox"><input type="radio" name="role" value="viewer" bind:group={fRole} data-help-group="role" /> <span><strong>{t('admins.viewer')}</strong> <span class="muted small">— {t('admins.viewerDesc')}</span></span></label>
         <label class="checkbox"><input type="radio" name="role" value="admin" bind:group={fRole} data-help-group="role" /> <span><strong>{t('admins.admin')}</strong> <span class="muted small">— {t('admins.adminDesc')}</span></span></label>
@@ -86,11 +86,11 @@
 </Dialog>
 <Dialog help={t('help.dialog.adminServices')} open={dialog === 'services'} title="{t('admins.editServices')} · {target?.username ?? ''}" onclose={() => { dialog = null; }}>
   <ServiceScope bind:value={fServices} idPrefix="es" />
-  <p class="small muted" style="margin-top:10px">{t('admins.scopedNote')}</p>
+  <p class="small muted follows near">{t('admins.scopedNote')}</p>
   {#snippet footer()}<button class="btn" onclick={() => { dialog = null; }}>{t('common.cancel')}</button><button class="btn primary" disabled={busy} onclick={() => { pending = { kind: 'services', admin: target }; }}>{t('common.save')}</button>{/snippet}
 </Dialog>
 <Dialog help={t('help.dialog.adminPassword')} open={dialog === 'password'} title="{t('admins.resetPassword')} · {target?.username ?? ''}" onclose={() => { dialog = null; }}>
-  <p class="small muted" style="margin-bottom:12px">{t('admins.resetDesc')}</p>
+  <p class="small muted lead">{t('admins.resetDesc')}</p>
   <div class="field"><FieldLabel for="rp" help={t('help.admins.newPassword')}>{t('account.new')}</FieldLabel><input id="rp" class="input" type="password" autocomplete="new-password" bind:value={fPassword} />{#if PasswordHint.weak(fPassword)}<span class="hint warn-text">{t('common.weakPassword')}</span>{/if}</div>
   {#snippet footer()}<button class="btn" onclick={() => { dialog = null; }}>{t('common.cancel')}</button><button class="btn primary" disabled={busy || fPassword.length < 12} onclick={() => { pending = { kind: 'password', admin: target }; }}>{t('common.save')}</button>{/snippet}
 </Dialog>
@@ -99,3 +99,7 @@
 <Confirm open={pending?.kind === 'delete'} title={t('admins.delete')} message="{pending?.admin.username ?? ''}: {t('admins.deleteDesc')}" danger typeWord={pending?.admin.username ?? ''} confirmLabel={t('common.delete')} {busy} onconfirm={() => confirmed((a) => api.delete(`/admins/${a.id}`), t('admins.deleted'))} oncancel={() => { pending = null; }} />
 <Confirm open={pending?.kind === 'disable'} title={t('admins.disable')} message="{pending?.admin.username ?? ''}: {t('admins.disableDesc')}" danger irreversible={false} confirmLabel={t('admins.disable')} {busy} onconfirm={() => confirmed((a) => api.patch(`/admins/${a.id}`, { status: 'disabled' }), t('admins.updated'))} oncancel={() => { pending = null; }} />
 <Confirm open={pending?.kind === 'role'} title={t('common.role')} message="{pending?.admin.username ?? ''}: {pending?.admin.role === 'admin' ? t('admins.toViewerDesc') : t('admins.toAdminDesc')}" confirmLabel={t('common.confirm')} {busy} onconfirm={() => confirmed((a) => api.patch(`/admins/${a.id}`, { role: a.role === 'admin' ? 'viewer' : 'admin' }), t('admins.updated'))} oncancel={() => { pending = null; }} />
+
+<style>
+  .agent { max-width: 180px; display: block; }
+</style>

@@ -139,7 +139,6 @@
 
 <style>
   .route { padding: 12px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface-2); }
-  .tight { gap: 6px; }
   .two-cols { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
   .three-cols { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; }
 </style>

@@ -74,13 +74,13 @@
   {/snippet}
   <ServiceTabs type="atc-auth" {sid} />
   <PollStats {sid} />
-  <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(150px,1fr));margin-bottom:20px">
+  <div class="grid stat-grid">
     <Stat label={t('auth.activeUsers')} value={fmt.int(m?.activeUsers)} />
     <Stat label={t('auth.disabledUsers')} value={fmt.int(m?.disabledUsers)} />
     <Stat label={t('auth.activeSessions')} value={fmt.int(m?.activeSessions)} />
   </div>
   <Panel title={t('auth.users')} flush>
-    {#snippet aside()}<div class="row" style="position:relative"><span style="position:absolute;left:10px;color:var(--text-3)"><Icon name="search" size={16} /></span><input id="user-search" class="input" style="padding-left:34px;width:min(320px,60vw)" type="search" placeholder="{t('auth.searchUsers')} (/)" bind:value={q} /><HelpTip text={t('help.auth.search')} for="user-search" /></div>{/snippet}
+    {#snippet aside()}<div class="row search"><span class="search-icon"><Icon name="search" size={16} /></span><input id="user-search" class="input search-input" type="search" placeholder="{t('auth.searchUsers')} (/)" bind:value={q} /><HelpTip text={t('help.auth.search')} for="user-search" /></div>{/snippet}
       {#if list.error}<ErrorBox error={list.error} onretry={() => list.load()} />
       {:else if list.loading && !list.items.length}<Skeleton rows={6} />
       {:else if !list.items.length}<Empty icon="users" title={t('auth.emptyTitle')} desc={t('auth.emptyDesc')} />
@@ -92,7 +92,7 @@
               <LinkRow href={`/atc-auth/${sid}/users/${u.id}`} primaryClass="mono small">
                 {#snippet primary()}{u.email}{/snippet}
                 <td class="hide-m">{u.name ?? ''}</td>
-                <td><StatusBadge status={u.lockedUntil ? 'locked' : u.status} label={u.lockedUntil ? t('auth.locked') : u.status} />{#if u.mustChangePassword}<span class="badge warn" style="margin-left:4px">{t('auth.mustChange')}</span>{/if}</td>
+                <td><StatusBadge status={u.lockedUntil ? 'locked' : u.status} label={u.lockedUntil ? t('auth.locked') : u.status} />{#if u.mustChangePassword}<span class="badge warn locked">{t('auth.mustChange')}</span>{/if}</td>
                 <td>{#if u.emailVerified}<span class="badge ok">{t('auth.verified')}</span>{:else}<span class="badge warn">{t('auth.unverified')}</span>{/if}</td>
                 <td class="hide-m"><Time value={u.createdAt} /></td>
               </LinkRow>
@@ -105,7 +105,7 @@
 </Page>
 
 <Dialog help={t('help.dialog.authCreate')} open={createOpen} title={t('auth.createUser')} onclose={() => { createOpen = false; }}>
-  <p class="small muted" style="margin-bottom:12px">{t('auth.createDesc')}</p>
+  <p class="small muted lead">{t('auth.createDesc')}</p>
   <form {@attach FormValidation.attach} bind:this={formEl} class="stack" onsubmit={(e) => { e.preventDefault(); create(); }}>
     <div class="field"><FieldLabel for="ne" help={t('help.auth.email')}>{t('common.email')}</FieldLabel><input id="ne" class="input" type="email" bind:value={nEmail} required /></div>
     <div class="field"><FieldLabel for="nn" help={t('help.auth.name')}>{t('common.name')} <span class="faint">({t('common.optional')})</span></FieldLabel><input id="nn" class="input" bind:value={nName} /></div>
@@ -117,3 +117,10 @@
     <button class="btn primary" onclick={() => formEl?.requestSubmit()} disabled={busy || !nEmail || !nPassword}>{t('auth.createUser')}</button>
   {/snippet}
 </Dialog>
+
+<style>
+  .search { position: relative; }
+  .search-icon { position: absolute; left: 10px; color: var(--text-3); }
+  .search-input { padding-left: 34px; width: min(320px, 60vw); }
+  .locked { margin-left: 4px; }
+</style>

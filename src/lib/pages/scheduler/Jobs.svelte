@@ -127,12 +127,12 @@
   <ServiceTabs type="atc-scheduler" {sid} />
   <PollStats {sid} />
   {#if ps?.paused}
-    <div style="margin-bottom:16px"><Notice tone="warn" icon="pause">
+    <div class="block-gap"><Notice tone="warn" icon="pause">
       {t('sc.pausedBanner', { by: ps.by ?? '–', since: ps.since ? fmt.dateTime(ps.since) : '–' })} {ps.until ? t('sc.pausedUntil', { until: fmt.dateTime(ps.until) }) : t('sc.pausedByHand')}
       {#snippet actions()}{#if session.isAdmin}<button class="btn sm" onclick={() => { pauseConfirm = 'resume'; }} disabled={pauseBusy}><Icon name="play" size={14} /> {t('sc.resumeAll')}</button>{/if}{/snippet}
     </Notice></div>
   {/if}
-  <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(160px,1fr));margin-bottom:20px">
+  <div class="grid stat-grid roomy">
     <Stat label={t('sc.jobs')} value={fmt.int(st?.jobs?.total)} sub={st ? `${fmt.int(st.jobs.enabled)} ${t('sc.enabled').toLowerCase()} · ${fmt.int(st.jobs.total - st.jobs.enabled)} ${t('sc.pausedJobs')}${st.jobs.autoDisabled ? ` · ${fmt.int(st.jobs.autoDisabled)} ${t('sc.autoDisabledJobs')}` : ''}` : undefined} subTone={st?.jobs?.autoDisabled ? 'warn' : ''} />
     <Stat label={t('sc.nextDue')} value={st ? (st.jobs.nextDueAt ? fmt.relative(st.jobs.nextDueAt) : '–') : '–'} sub={st?.jobs?.nextDueAt ? fmt.dateTime(st.jobs.nextDueAt) : st ? t('sc.nothingDue') : undefined} />
     <Stat label={t('sc.failed24h')} value={fmt.int(st?.runs?.last24h?.failed)} sub={st ? `${fmt.int(st.runs.last24h.succeeded)} ${t('sc.succeededShort')}` : undefined} tone={st?.runs?.last24h?.failed ? 'danger' : ''} />
@@ -143,8 +143,8 @@
     <Panel title={t('sc.jobs')} flush>
       {#snippet aside()}
         <div class="seg"><button aria-pressed={enabled === ''} onclick={() => { enabled = ''; }}>{t('common.all')}</button><button aria-pressed={enabled === 'true'} onclick={() => { enabled = 'true'; }}>{t('sc.enabled')}</button><button aria-pressed={enabled === 'false'} onclick={() => { enabled = 'false'; }}>{t('sc.paused')}</button></div>
-        <input id="sc-search" class="input" style="width:min(220px,100%)" type="search" placeholder={t('sc.search')} bind:value={q} data-help-group="sc-filters" aria-label={t('sc.search')} />
-        <span class="row tight" style="flex:1 1 120px;max-width:160px"><input id="sc-tag" class="input" type="search" placeholder={t('sl.tag')} bind:value={tag} data-help-group="sc-filters" aria-label={t('sl.tag')} /><HelpTip text={t('help.sc.filters')} for="sc-filters" /></span>
+        <input id="sc-search" class="input filter-l" type="search" placeholder={t('sc.search')} bind:value={q} data-help-group="sc-filters" aria-label={t('sc.search')} />
+        <span class="row filter-tag"><input id="sc-tag" class="input" type="search" placeholder={t('sl.tag')} bind:value={tag} data-help-group="sc-filters" aria-label={t('sl.tag')} /><HelpTip text={t('help.sc.filters')} for="sc-filters" /></span>
       {/snippet}
       {#if list.error}<ErrorBox error={list.error} onretry={() => list.load()} />
       {:else if (list.loading || !list.loaded) && !list.items.length}<Skeleton rows={6} />
@@ -155,12 +155,12 @@
           <tbody>
             {#each list.items as j (j.name)}
               <LinkRow href={`/atc-scheduler/${sid}/jobs/${j.name}`}>
-                {#snippet primary()}<code>{j.name}</code>{#if j.description}<div class="xs faint truncate" style="max-width:280px">{j.description}</div>{/if}{/snippet}
-                <td style="white-space:nowrap">{#if j.schedule.cron}<span class="mono small">{j.schedule.cron}</span><div class="xs faint">{j.schedule.timezone}</div>{:else}<span class="badge plain">{t('sc.oneShot')}</span><div class="xs faint">{fmt.dateTime(j.schedule.at)}</div>{/if}</td>
-                <td style="white-space:nowrap">{#if j.nextRunAt}<Time value={j.nextRunAt} />{:else}<span class="faint">–</span>{/if}</td>
-                <td style="white-space:nowrap">{#if j.lastStatus}<StatusBadge status={j.lastStatus} label={t(`sc.status.${j.lastStatus}`)} /> <span class="xs faint"><Time value={j.lastRunAt} /></span>{:else}<span class="faint">{t('sc.never')}</span>{/if}</td>
-                <td class="hide-m"><span class="row wrap" style="gap:4px">{#each j.tags as tg (tg)}<span class="badge plain">{tg}</span>{/each}</span></td>
-                <td><span class="row" style="gap:6px" role="presentation" onclick={(ev) => ev.stopPropagation()}><Switch size="sm" checked={j.enabled} disabled={!session.isAdmin} busy={busy[j.name]} label="{j.name} {t('sc.enabled')}" onchange={(next) => { if (next) toggle(j, next); else disabling = j; }} />{#if j.disabledReason === 'failures'}<StatusBadge status="failed" label={t('sc.autoDisabled')} />{/if}</span></td>
+                {#snippet primary()}<code>{j.name}</code>{#if j.description}<div class="xs faint truncate cap-2xl">{j.description}</div>{/if}{/snippet}
+                <td class="nowrap">{#if j.schedule.cron}<span class="mono small">{j.schedule.cron}</span><div class="xs faint">{j.schedule.timezone}</div>{:else}<span class="badge plain">{t('sc.oneShot')}</span><div class="xs faint">{fmt.dateTime(j.schedule.at)}</div>{/if}</td>
+                <td class="nowrap">{#if j.nextRunAt}<Time value={j.nextRunAt} />{:else}<span class="faint">–</span>{/if}</td>
+                <td class="nowrap">{#if j.lastStatus}<StatusBadge status={j.lastStatus} label={t(`sc.status.${j.lastStatus}`)} /> <span class="xs faint"><Time value={j.lastRunAt} /></span>{:else}<span class="faint">{t('sc.never')}</span>{/if}</td>
+                <td class="hide-m"><span class="row wrap tighter">{#each j.tags as tg (tg)}<span class="badge plain">{tg}</span>{/each}</span></td>
+                <td><span class="row tight" role="presentation" onclick={(ev) => ev.stopPropagation()}><Switch size="sm" checked={j.enabled} disabled={!session.isAdmin} busy={busy[j.name]} label="{j.name} {t('sc.enabled')}" onchange={(next) => { if (next) toggle(j, next); else disabling = j; }} />{#if j.disabledReason === 'failures'}<StatusBadge status="failed" label={t('sc.autoDisabled')} />{/if}</span></td>
               </LinkRow>
             {/each}
           </tbody>
@@ -171,7 +171,7 @@
 
     <Panel title={t('sc.recentRuns')} flush>
       {#snippet aside()}
-        <select id="sc-run-status" class="select" style="width:auto" bind:value={runStatus} aria-label={t('common.status')}><option value="">{t('common.status')}: {t('common.all')}</option>{#each STATUSES as s (s)}<option value={s}>{t(`sc.status.${s}`)}</option>{/each}</select><HelpTip text={t('help.sc.runStatus')} for="sc-run-status" />
+        <select id="sc-run-status" class="select fit" bind:value={runStatus} aria-label={t('common.status')}><option value="">{t('common.status')}: {t('common.all')}</option>{#each STATUSES as s (s)}<option value={s}>{t(`sc.status.${s}`)}</option>{/each}</select><HelpTip text={t('help.sc.runStatus')} for="sc-run-status" />
       {/snippet}
       {#if runs.error}<ErrorBox error={runs.error} onretry={() => runs.load()} />
       {:else if (runs.loading || !runs.loaded) && !runs.items.length}<Skeleton rows={4} />
@@ -185,7 +185,7 @@
                 {#snippet primary()}{r.id}{/snippet}
                 <td><code>{r.job}</code></td>
                 <td><StatusBadge status={r.status} label={t(`sc.status.${r.status}`)} />{#if r.attempt > 1 || r.status === 'retrying'} <span class="xs faint">{r.attempt}/{r.maxAttempts}</span>{/if}</td>
-                <td style="white-space:nowrap"><Time value={r.scheduledFor} /></td>
+                <td class="nowrap"><Time value={r.scheduledFor} /></td>
                 <td class="hide-m small">{t(`sc.trigger.${r.trigger}`)}</td>
                 <td class="hide-m small">{fmt.ms(r.durationMs)}</td>
                 <td class="hide-m mono small">{r.httpStatus ?? '–'}</td>
@@ -203,7 +203,7 @@
 <JobForm open={createOpen} {sid} busy={creating} {targetKeys} {timezones} onsubmit={create} onclose={() => { createOpen = false; }} />
 <Dialog help={t('help.dialog.scPause')} open={pauseOpen} title={t('sc.pauseAll')} onclose={() => { pauseOpen = false; }}>
   <div class="stack">
-    <p class="small muted" style="margin:0">{t('sc.pauseAllDesc')}</p>
+    <p class="small muted">{t('sc.pauseAllDesc')}</p>
     <div class="field"><FieldLabel for="sc-pause-until" help={t('help.sc.pauseUntil')}>{t('sc.pauseUntil')}</FieldLabel><input id="sc-pause-until" class="input" type="datetime-local" bind:value={pauseUntil} aria-invalid={pauseUntilError ? 'true' : undefined} />{#if pauseUntilError}<span class="error">{pauseUntilError}</span>{:else}<span class="hint">{t('sc.pauseUntilHint')}</span>{/if}</div>
   </div>
   {#snippet footer()}
@@ -213,3 +213,7 @@
 </Dialog>
 <Confirm open={disabling !== null} title={t('sc.disableJob')} message={t('sc.disableJobDesc', { name: disabling?.name ?? '' })} danger irreversible={false} confirmLabel={t('sc.disableJob')} onconfirm={disable} oncancel={() => { disabling = null; }} />
 <Confirm open={pauseConfirm !== null} title={pauseConfirm === 'resume' ? t('sc.resumeAll') : t('sc.pauseAll')} message={pauseConfirm === 'resume' ? t('sc.resumeAllDesc') : t('sc.pauseAllDesc')} danger={pauseConfirm === 'pause'} irreversible={false} confirmLabel={pauseConfirm === 'resume' ? t('sc.resumeAll') : t('sc.pauseAll')} busy={pauseBusy} onconfirm={applyPause} oncancel={() => { pauseConfirm = null; }} />
+
+<style>
+  .filter-tag { flex: 1 1 120px; max-width: 160px; }
+</style>

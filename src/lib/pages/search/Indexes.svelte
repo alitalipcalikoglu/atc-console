@@ -57,7 +57,7 @@
   {/snippet}
   <ServiceTabs type="atc-search" {sid} />
   <PollStats {sid} />
-  <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(160px,1fr));margin-bottom:20px">
+  <div class="grid stat-grid roomy">
     <Stat label={t('se.indexes')} value={fmt.int(st?.indexes)} />
     <Stat label={t('se.documents')} value={fmt.int(st?.documents)} />
     <Stat label={t('se.searches')} value={fmt.int(st?.searchesSinceStart)} />
@@ -74,10 +74,10 @@
         <tbody>
           {#each items as x (x.name)}
             <LinkRow href={`/atc-search/${sid}/indexes/${x.name}`}>
-              {#snippet primary()}<code>{x.name}</code>{#if x.description}<div class="xs faint truncate" style="max-width:280px">{x.description}</div>{/if}{/snippet}
+              {#snippet primary()}<code>{x.name}</code>{#if x.description}<div class="xs faint truncate cap-2xl">{x.description}</div>{/if}{/snippet}
               <td>{fmt.int(x.documents)}</td>
-              <td class="hide-m"><span class="row wrap" style="gap:4px">{#each x.facets as f (f)}<span class="badge plain mono">{f}</span>{/each}</span></td>
-              <td style="white-space:nowrap">{#if x.lastIndexedAt}<Time value={x.lastIndexedAt} />{:else}<span class="faint">{t('se.never')}</span>{/if}</td>
+              <td class="hide-m"><span class="row wrap tighter">{#each x.facets as f (f)}<span class="badge plain mono">{f}</span>{/each}</span></td>
+              <td class="nowrap">{#if x.lastIndexedAt}<Time value={x.lastIndexedAt} />{:else}<span class="faint">{t('se.never')}</span>{/if}</td>
               <td class="hide-m">{fmt.int(x.searchesSinceStart)}</td>
             </LinkRow>
           {/each}

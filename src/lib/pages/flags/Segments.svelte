@@ -80,7 +80,7 @@
   {/snippet}
   <Panel title={t('fl.segments')} flush>
     {#snippet aside()}
-      <input id="sg-search" class="input" style="width:min(220px,100%)" type="search" placeholder={t('common.search')} bind:value={q} /><HelpTip text={t('help.fl.segmentSearch')} for="sg-search" />
+      <input id="sg-search" class="input filter-l" type="search" placeholder={t('common.search')} bind:value={q} /><HelpTip text={t('help.fl.segmentSearch')} for="sg-search" />
     {/snippet}
     {#if list.error}<ErrorBox error={list.error} onretry={() => list.load()} />
     {:else if list.loading && !list.items.length}<Skeleton rows={5} />
@@ -91,11 +91,11 @@
         <tbody>
           {#each list.items as s (s.key)}
             <tr>
-              <td><code>{s.key}</code>{#if s.description}<div class="xs faint truncate" style="max-width:280px">{s.description}</div>{/if}</td>
+              <td><code>{s.key}</code>{#if s.description}<div class="xs faint truncate cap-2xl">{s.description}</div>{/if}</td>
               <td class="hide-m small">{t('fl.rulesCount', { n: s.rules.length })}</td>
-              <td>{#if s.usedBy.length}<span class="row wrap" style="gap:4px">{#each s.usedBy as k (k)}<a class="badge plain" href="/atc-flags/{sid}/flags/{encodeURIComponent(k)}">{k}</a>{/each}</span>{:else}<span class="xs faint">{t('fl.notUsed')}</span>{/if}</td>
+              <td>{#if s.usedBy.length}<span class="row wrap tighter">{#each s.usedBy as k (k)}<a class="badge plain" href="/atc-flags/{sid}/flags/{encodeURIComponent(k)}">{k}</a>{/each}</span>{:else}<span class="xs faint">{t('fl.notUsed')}</span>{/if}</td>
               <td class="hide-m small"><Time value={s.updatedAt} /></td>
-              {#if session.isAdmin}<td style="text-align:right"><RowMenu items={[
+              {#if session.isAdmin}<td class="align-end"><RowMenu items={[
                 { label: t('fl.editSegment'), icon: 'settings', run: () => openDialog(s) },
                 { label: t('fl.deleteSegment'), icon: 'trash', danger: true, run: () => { deleting = s; } },
               ]} /></td>{/if}
@@ -110,13 +110,13 @@
 
 <Dialog help={t('help.dialog.segment')} open={dialogOpen} title={editing ? t('fl.editSegment') : t('fl.createSegment')} onclose={() => { dialogOpen = false; }} wide>
   <form {@attach FormValidation.attach} bind:this={formEl} class="stack" onsubmit={(e) => { e.preventDefault(); submit(); }}>
-    <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px">
+    <div class="grid field-grid wide">
       <div class="field"><FieldLabel for="sg-key" help={t('help.fl.segmentKey')}>{t('fl.key')}</FieldLabel><input id="sg-key" class="input mono" bind:value={fKey} required pattern="[a-z0-9]+([.\-_][a-z0-9]+)*" placeholder="beta-testers" disabled={Boolean(editing)} /></div>
       <div class="field"><FieldLabel for="sg-desc" help={t('help.fl.segmentDescription')}>{t('fl.description')}</FieldLabel><input id="sg-desc" class="input" bind:value={fDescription} maxlength="500" /></div>
     </div>
-    <div class="field"><span class="small" style="font-weight:550;color:var(--text-2)">{t('fl.segmentRules')}<HelpTip text={t('help.fl.segmentRules')} /></span>
+    <div class="field"><span class="small group-label">{t('fl.segmentRules')}<HelpTip text={t('help.fl.segmentRules')} /></span>
       <RuleEditor valueless idPrefix="sg" rules={fRules} onchange={(rules) => { fRules = rules; }} /></div>
-    {#if editing?.usedBy?.length}<p class="hint" style="margin:0">{t('fl.usedBy')}: {editing.usedBy.join(', ')}</p>{/if}
+    {#if editing?.usedBy?.length}<p class="hint">{t('fl.usedBy')}: {editing.usedBy.join(', ')}</p>{/if}
     <button type="submit" class="sr-only">ok</button>
   </form>
   {#snippet footer()}

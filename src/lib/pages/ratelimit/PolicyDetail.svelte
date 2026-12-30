@@ -160,13 +160,13 @@
   {:else}
     <div class="stack">
       <div class="card"><div class="card-body">
-        {#if x.description}<p style="margin-bottom:10px">{x.description}</p>{/if}
-        <div class="row wrap" style="gap:6px;margin-bottom:8px"><span class="badge plain">{t(`rl.algorithm.${x.algorithm}`)}</span><PolicyLimits rule={x} />{#if x.dryRun}<StatusBadge status="dry_run" />{/if}</div>
-        {#if x.dryRun}<p class="small muted" style="margin:0 0 8px">{t('rl.dryRunNote')}</p>{/if}
-        <p class="xs faint" style="margin:0">{t('rl.createdBy')} <span class="mono">{x.createdBy}</span> · <Time value={x.createdAt} mode="absolute" /> · {t('common.updated').toLowerCase()} <Time value={x.updatedAt} /></p>
+        {#if x.description}<p class="lead near">{x.description}</p>{/if}
+        <div class="row wrap tight toolbar close"><span class="badge plain">{t(`rl.algorithm.${x.algorithm}`)}</span><PolicyLimits rule={x} />{#if x.dryRun}<StatusBadge status="dry_run" />{/if}</div>
+        {#if x.dryRun}<p class="small muted lead close">{t('rl.dryRunNote')}</p>{/if}
+        <p class="xs faint">{t('rl.createdBy')} <span class="mono">{x.createdBy}</span> · <Time value={x.createdAt} mode="absolute" /> · {t('common.updated').toLowerCase()} <Time value={x.updatedAt} /></p>
       </div></div>
 
-      <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(150px,1fr))">
+      <div class="grid tile-grid wide">
         <Stat label={t('rl.allowed24h')} value={fmt.int(x.last24h.allowed)} />
         <Stat label={t('rl.denied24h')} value={fmt.int(x.last24h.denied)} tone={x.last24h.denied ? 'warn' : ''} sub={denyRate === null ? undefined : t('rl.denyRate', { p: denyRate })} />
         <Stat label={t('rl.activeSubjects')} value={fmt.int(x.activeSubjects)} />
@@ -180,10 +180,10 @@
         {#if stats.error}<ErrorBox error={stats.error} onretry={() => stats.load()} />
         {:else if !stats.loaded}<Skeleton rows={2} />
         {:else}
-          <div class="stack" style="gap:6px">
-            <div class="row" style="gap:10px"><span class="xs faint" style="width:64px;flex:none">{t('rl.allowedShort')}</span><div class="grow" style="min-width:0"><Bars items={series.map((h) => ({ value: h.allowed, title: hourTitle(h) }))} height={40} label={t('rl.allowedShort')} /></div></div>
-            <div class="row" style="gap:10px"><span class="xs faint" style="width:64px;flex:none">{t('rl.deniedShort')}</span><div class="grow" style="min-width:0"><Bars items={series.map((h) => ({ value: h.denied, title: hourTitle(h), tone: h.denied ? 'danger' : '' }))} height={40} label={t('rl.deniedShort')} /></div></div>
-            <div class="row" style="justify-content:space-between"><span class="xs faint">{series.length ? fmt.dateTime(series[0].hour) : ''}</span><span class="xs faint">{fmt.int(/** @type {any} */ (stats.data).allowed)} {t('rl.allowedShort')} · {fmt.int(/** @type {any} */ (stats.data).denied)} {t('rl.deniedShort')}</span></div>
+          <div class="stack tighter">
+            <div class="row loose"><span class="xs faint series-name">{t('rl.allowedShort')}</span><div class="grow"><Bars items={series.map((h) => ({ value: h.allowed, title: hourTitle(h) }))} height={40} label={t('rl.allowedShort')} /></div></div>
+            <div class="row loose"><span class="xs faint series-name">{t('rl.deniedShort')}</span><div class="grow"><Bars items={series.map((h) => ({ value: h.denied, title: hourTitle(h), tone: h.denied ? 'danger' : '' }))} height={40} label={t('rl.deniedShort')} /></div></div>
+            <div class="row series-axis"><span class="xs faint">{series.length ? fmt.dateTime(series[0].hour) : ''}</span><span class="xs faint">{fmt.int(/** @type {any} */ (stats.data).allowed)} {t('rl.allowedShort')} · {fmt.int(/** @type {any} */ (stats.data).denied)} {t('rl.deniedShort')}</span></div>
           </div>
         {/if}
       </Panel>
@@ -191,7 +191,7 @@
       <div class="layout two">
         <div class="stack">
           <Panel title={t('rl.lookup')} bodyClass="stack">
-            <form {@attach FormValidation.attach} class="row" style="gap:8px" onsubmit={(e) => { e.preventDefault(); lookup(); }}>
+            <form {@attach FormValidation.attach} class="row" onsubmit={(e) => { e.preventDefault(); lookup(); }}>
               <input id="rl-lookup" class="input grow mono" bind:value={lookupInput} placeholder={t('rl.subjectPlaceholder')} aria-label={t('rl.subject')} maxlength="200" /><HelpTip text={t('help.rl.lookup')} for="rl-lookup" />
               <button type="submit" class="btn" disabled={!lookupInput.trim()}><Icon name="search" size={16} /><span class="hide-m"> {t('rl.lookupBtn')}</span></button>
             </form>
@@ -199,16 +199,16 @@
               {#if usage.error}<ErrorBox error={usage.error} onretry={() => usage.load()} />
               {:else if !u || u.usage.subject !== subject}<Skeleton rows={3} />
               {:else}
-                <div class="row wrap" style="gap:6px"><span class="mono truncate" style="max-width:100%">{u.usage.subject}</span>{#if u.usage.blocked}<StatusBadge status="blocked" label={t('rl.blocked')} />{:else if u.usage.source === 'override'}<StatusBadge status="override" label={t('rl.overrideBadge')} />{/if}</div>
+                <div class="row wrap tight"><span class="mono truncate fits">{u.usage.subject}</span>{#if u.usage.blocked}<StatusBadge status="blocked" label={t('rl.blocked')} />{:else if u.usage.source === 'override'}<StatusBadge status="override" label={t('rl.overrideBadge')} />{/if}</div>
                 <ul class="usage">
                   {#each u.usage.limits as l (l.window)}
-                    <li><span class="mono">{label(l)}</span>{#if u.usage.wouldDeny && x.dryRun}<StatusBadge status="dry_run" label={t('rl.wouldDeny')} />{/if}<span class="grow"></span><span class="num {l.remaining === 0 ? 'warn-text' : ''}">{fmt.int(l.remaining)}</span><span class="xs faint" style="flex-basis:100%">{t('rl.used').toLowerCase()} {fmt.int(Math.round(l.used))} · {t('rl.resets').toLowerCase()} <Time value={l.resetAt} /></span></li>
+                    <li><span class="mono">{label(l)}</span>{#if u.usage.wouldDeny && x.dryRun}<StatusBadge status="dry_run" label={t('rl.wouldDeny')} />{/if}<span class="grow"></span><span class="num {l.remaining === 0 ? 'warn-text' : ''}">{fmt.int(l.remaining)}</span><span class="xs faint usage-detail">{t('rl.used').toLowerCase()} {fmt.int(Math.round(l.used))} · {t('rl.resets').toLowerCase()} <Time value={l.resetAt} /></span></li>
                   {/each}
                 </ul>
-                {#if u.block}<p class="xs faint" style="margin:0"><StatusBadge status="blocked" label={t('rl.blocked')} /> {u.block.reason || t('rl.noReason')}{#if u.block.expiresAt} · {t('rl.expiresAt').toLowerCase()} <Time value={u.block.expiresAt} />{/if}</p>{/if}
-                {#if u.override}<p class="xs faint" style="margin:0">{t('rl.hasOverride')}{#if u.override.note}: {u.override.note}{/if}{#if u.override.expired} · {t('rl.expired')}{/if}</p>{/if}
+                {#if u.block}<p class="xs faint"><StatusBadge status="blocked" label={t('rl.blocked')} /> {u.block.reason || t('rl.noReason')}{#if u.block.expiresAt} · {t('rl.expiresAt').toLowerCase()} <Time value={u.block.expiresAt} />{/if}</p>{/if}
+                {#if u.override}<p class="xs faint">{t('rl.hasOverride')}{#if u.override.note}: {u.override.note}{/if}{#if u.override.expired} · {t('rl.expired')}{/if}</p>{/if}
                 {#if session.isAdmin}
-                  <div class="row wrap" style="gap:8px">
+                  <div class="row wrap">
                     <button class="btn sm" onclick={() => { ovInitial = u.override; ovSubject = subject; ovOpen = true; }} disabled={busy}><Icon name={u.override ? 'settings' : 'plus'} size={14} /> {u.override ? t('rl.editOverride') : t('rl.addOverride')}</button>
                     {#if u.block}<button class="btn sm" onclick={() => { target = u.block; confirm = 'deleteBlock'; }} disabled={busy}><Icon name="unlock" size={14} /> {t('rl.liftBlock')}</button>
                     {:else}<button class="btn sm danger" onclick={() => { blInitial = null; blSubject = subject; blOpen = true; }} disabled={busy}><Icon name="lock" size={14} /> {t('rl.addBlock')}</button>{/if}
@@ -216,7 +216,7 @@
                   </div>
                 {/if}
               {/if}
-            {:else}<p class="small faint" style="margin:0">{t('rl.lookupHint')}</p>{/if}
+            {:else}<p class="small faint">{t('rl.lookupHint')}</p>{/if}
           </Panel>
 
           <Panel title={t('rl.top')}>
@@ -238,10 +238,10 @@
               <tbody>
                 {#each overrides.items as o (o.subject)}
                   <tr>
-                    <td><button class="linkish mono truncate" style="max-width:180px" onclick={() => pick(o.subject)} title={o.subject}>{o.subject}</button>{#if o.note}<div class="xs faint truncate" style="max-width:180px">{o.note}</div>{/if}</td>
-                    <td>{#if o.blocked}<StatusBadge status="blocked" label={t('rl.blocked')} />{:else}<span class="row wrap" style="gap:4px"><PolicyLimits rule={o} algorithm={x.algorithm} /></span>{/if}</td>
-                    <td class="hide-m" style="white-space:nowrap">{#if o.expiresAt}<Time value={o.expiresAt} />{#if o.expired} <span class="xs warn-text">{t('rl.expired')}</span>{/if}{:else}<span class="faint">–</span>{/if}</td>
-                    {#if session.isAdmin}<td style="text-align:right"><RowMenu label={t('common.actions')} items={[
+                    <td><button class="linkish mono truncate cap-xs" onclick={() => pick(o.subject)} title={o.subject}>{o.subject}</button>{#if o.note}<div class="xs faint truncate cap-xs">{o.note}</div>{/if}</td>
+                    <td>{#if o.blocked}<StatusBadge status="blocked" label={t('rl.blocked')} />{:else}<span class="row wrap tighter"><PolicyLimits rule={o} algorithm={x.algorithm} /></span>{/if}</td>
+                    <td class="hide-m nowrap">{#if o.expiresAt}<Time value={o.expiresAt} />{#if o.expired} <span class="xs warn-text">{t('rl.expired')}</span>{/if}{:else}<span class="faint">–</span>{/if}</td>
+                    {#if session.isAdmin}<td class="align-end"><RowMenu label={t('common.actions')} items={[
                       { label: t('rl.editOverride'), icon: 'settings', run: () => { ovInitial = o; ovSubject = o.subject; ovOpen = true; } },
                       { label: t('rl.deleteOverride'), icon: 'trash', danger: true, run: () => { target = o; confirm = 'deleteOverride'; } },
                     ]} /></td>{/if}
@@ -264,10 +264,10 @@
             <tbody>
               {#each blocks.items as b (b.subject)}
                 <tr>
-                  <td><button class="linkish mono truncate" style="max-width:180px" onclick={() => pick(b.subject)} title={b.subject}>{b.subject}</button></td>
-                  <td class="small"><div class="truncate" style="max-width:260px" title={b.reason}>{b.reason || '–'}</div></td>
-                  <td class="hide-m" style="white-space:nowrap">{#if b.expiresAt}<Time value={b.expiresAt} />{#if b.expired} <span class="xs warn-text">{t('rl.expired')}</span>{/if}{:else}<span class="faint">{t('rl.untilLifted')}</span>{/if}</td>
-                  {#if session.isAdmin}<td style="text-align:right"><RowMenu label={t('common.actions')} items={[
+                  <td><button class="linkish mono truncate cap-xs" onclick={() => pick(b.subject)} title={b.subject}>{b.subject}</button></td>
+                  <td class="small"><div class="truncate cap-xl" title={b.reason}>{b.reason || '–'}</div></td>
+                  <td class="hide-m nowrap">{#if b.expiresAt}<Time value={b.expiresAt} />{#if b.expired} <span class="xs warn-text">{t('rl.expired')}</span>{/if}{:else}<span class="faint">{t('rl.untilLifted')}</span>{/if}</td>
+                  {#if session.isAdmin}<td class="align-end"><RowMenu label={t('common.actions')} items={[
                     { label: t('rl.editBlock'), icon: 'settings', run: () => { blInitial = b; blSubject = b.subject; blOpen = true; } },
                     { label: t('rl.liftBlock'), icon: 'unlock', danger: true, run: () => { target = b; confirm = 'deleteBlock'; } },
                   ]} /></td>{/if}
@@ -302,4 +302,7 @@
   .usage .num { font-variant-numeric: tabular-nums; font-weight: 600; }
   .linkish { background: none; border: 0; padding: 0; color: inherit; cursor: pointer; text-align: left; font: inherit; display: block; }
   .linkish:hover { text-decoration: underline; }
+  .series-name { width: 64px; flex: none; }
+  .series-axis { justify-content: space-between; }
+  .usage-detail { flex-basis: 100%; }
 </style>

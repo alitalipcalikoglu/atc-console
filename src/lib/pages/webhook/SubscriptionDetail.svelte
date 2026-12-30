@@ -122,20 +122,20 @@
   {:else}
     <div class="stack">
       <div class="card"><div class="card-body">
-        <div class="row wrap" style="margin-bottom:12px">
+        <div class="row wrap toolbar">
           <StatusBadge status={s.status} label={t(`wh.status.${s.status}`)} />
           {#if s.lastStatus}<StatusBadge status={s.lastStatus} label="{t('wh.lastDelivery')}: {t(`wh.dstatus.${s.lastStatus}`)}" />{/if}
           {#if s.consecutiveFailures}<span class="badge danger">{t('wh.consecutiveFailures')}: {s.consecutiveFailures}</span>{/if}
         </div>
-        {#if s.status === 'disabled'}<p class="small danger-text" style="margin-bottom:12px">{t('wh.disabledNote', { n: s.consecutiveFailures })}</p>{/if}
-        {#if s.description}<p style="margin-bottom:12px">{s.description}</p>{/if}
+        {#if s.status === 'disabled'}<p class="small danger-text lead">{t('wh.disabledNote', { n: s.consecutiveFailures })}</p>{/if}
+        {#if s.description}<p class="lead">{s.description}</p>{/if}
         <dl class="kv">
-          <dt>{t('wh.url')}</dt><dd class="row" style="min-width:0"><span class="mono truncate" title={s.url}>{s.url}</span><CopyButton text={s.url} /></dd>
-          <dt>{t('wh.eventPatterns')}</dt><dd><span class="row wrap" style="gap:4px">{#each s.events as p (p)}<span class="badge plain mono">{p}</span>{/each}</span></dd>
+          <dt>{t('wh.url')}</dt><dd class="row"><span class="mono truncate" title={s.url}>{s.url}</span><CopyButton text={s.url} /></dd>
+          <dt>{t('wh.eventPatterns')}</dt><dd><span class="row wrap tighter">{#each s.events as p (p)}<span class="badge plain mono">{p}</span>{/each}</span></dd>
           {#if headerCount}<dt>{t('wh.headers')}</dt><dd class="mono small">{#each Object.entries(s.headers) as [k, v] (k)}<div class="truncate">{k}: {v}</div>{/each}</dd>{/if}
           <dt>{t('wh.policies')}</dt><dd class="small">{t('wh.retryPolicy')}: {retrySummary} · {t('wh.timeout')}: {s.timeoutMs ? fmt.ms(s.timeoutMs) : t('wh.serverDefault')} · {t('wh.maxPerSecond')}: {s.maxPerSecond ? t('wh.perSecond', { n: s.maxPerSecond }) : t('wh.unlimited')}</dd>
           {#if s.filter?.length}<dt>{t('wh.filter')}</dt><dd><span class="small muted">{t('wh.rulesCount', { n: s.filter.length })}</span><pre class="result">{WebhookFilter.render(s.filter)}</pre></dd>{/if}
-          <dt>{t('wh.auth')}</dt><dd class="small">{#if s.auth}<span class="badge plain">{t(`wh.auth.${s.auth.type}`)}</span> <StatusBadge status="active" label={t('wh.authSet')} />{#if s.auth.username}&nbsp;· <span class="mono">{s.auth.username}</span>{/if}{#if s.auth.clientId}&nbsp;· <span class="mono">{s.auth.clientId}</span>{/if}{#if s.auth.tokenUrl}&nbsp;· <span class="mono truncate" style="display:inline-block;max-width:260px;vertical-align:bottom" title={s.auth.tokenUrl}>{s.auth.tokenUrl}</span>{/if}{:else}<span class="faint">{t('wh.authNotSet')}</span>{/if}</dd>
+          <dt>{t('wh.auth')}</dt><dd class="small">{#if s.auth}<span class="badge plain">{t(`wh.auth.${s.auth.type}`)}</span> <StatusBadge status="active" label={t('wh.authSet')} />{#if s.auth.username}&nbsp;· <span class="mono">{s.auth.username}</span>{/if}{#if s.auth.clientId}&nbsp;· <span class="mono">{s.auth.clientId}</span>{/if}{#if s.auth.tokenUrl}&nbsp;· <span class="mono truncate header-value" title={s.auth.tokenUrl}>{s.auth.tokenUrl}</span>{/if}{:else}<span class="faint">{t('wh.authNotSet')}</span>{/if}</dd>
           <dt>{t('wh.lastDelivery')}</dt><dd>{#if s.lastDeliveryAt}<Time value={s.lastDeliveryAt} mode="absolute" /> <span class="faint small">(<Time value={s.lastDeliveryAt} />)</span>{:else}<span class="faint">{t('wh.never')}</span>{/if}</dd>
           {#if s.secretRotatedUntil && Date.parse(s.secretRotatedUntil) > Date.now()}<dt>{t('wh.rotate')}</dt><dd class="small">{t('wh.secretPrev', { until: fmt.dateTime(s.secretRotatedUntil) })}</dd>{/if}
           <dt>{t('sl.createdBy')}</dt><dd><span class="mono small">{s.createdBy}</span> · <Time value={s.createdAt} mode="absolute" /> · {t('common.updated')} <Time value={s.updatedAt} /></dd>
@@ -156,12 +156,12 @@
 <SubscriptionForm open={editOpen} initial={s} busy={busy} onsubmit={save} onclose={() => { editOpen = false; }} />
 <SecretDialog {secret} previousValidUntil={secretUntil} onclose={() => { secret = null; secretUntil = null; }} />
 <Dialog help={t('help.dialog.whReplay')} open={replayOpen} title={t('wh.replay')} onclose={() => { replayOpen = false; }}>
-  <p class="small muted" style="margin:0 0 12px">{t('wh.replayDesc')}</p>
-  <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px">
+  <p class="small muted lead">{t('wh.replayDesc')}</p>
+  <div class="grid field-grid">
     <div class="field"><FieldLabel for="rp-from" help={t('help.wh.replayFrom')}>{t('wh.replayFrom')}</FieldLabel><input id="rp-from" class="input" type="datetime-local" bind:value={replayFrom} required disabled={replayResult !== null} /></div>
     <div class="field"><FieldLabel for="rp-to" help={t('help.wh.replayTo')}>{t('wh.replayTo')} <span class="faint">({t('common.optional')})</span></FieldLabel><input id="rp-to" class="input" type="datetime-local" bind:value={replayTo} disabled={replayResult !== null} /><span class="hint">{t('wh.replayToHint')}</span></div>
   </div>
-  {#if replayResult}<p class="small" style="margin:12px 0 0">{t('wh.replayProgress', { queued: replayResult.queued, scanned: replayResult.scanned })} {t('wh.redeliverMore')}</p>{/if}
+  {#if replayResult}<p class="small follows">{t('wh.replayProgress', { queued: replayResult.queued, scanned: replayResult.scanned })} {t('wh.redeliverMore')}</p>{/if}
   {#snippet footer()}
     <button class="btn" onclick={() => { replayOpen = false; }} disabled={busy}>{t(replayResult === null ? 'common.cancel' : 'common.close')}</button>
     {#if replayResult === null}<button class="btn primary" onclick={() => replay(null)} disabled={busy || !replayValid}>{t('wh.replay')}</button>
@@ -169,13 +169,13 @@
   {/snippet}
 </Dialog>
 <Dialog help={t('help.dialog.whRedeliver')} open={bulkOpen} title={t('wh.redeliverBulk')} onclose={() => { bulkOpen = false; }}>
-  <p class="small muted" style="margin:0 0 12px">{t('wh.redeliverBulkDesc')}</p>
-  <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px">
+  <p class="small muted lead">{t('wh.redeliverBulkDesc')}</p>
+  <div class="grid field-grid">
     <div class="field"><FieldLabel for="rb-since" help={t('help.wh.redeliverSince')}>{t('wh.redeliverSince')}</FieldLabel><input id="rb-since" class="input" type="datetime-local" bind:value={bulkSince} required disabled={bulkResult !== null} /></div>
     <div class="field"><FieldLabel for="rb-until" help={t('help.wh.redeliverUntil')}>{t('wh.redeliverUntil')}</FieldLabel><input id="rb-until" class="input" type="datetime-local" bind:value={bulkUntil} disabled={bulkResult !== null} /></div>
   </div>
-  <div class="field" style="margin-top:12px"><FieldLabel for="rb-types" help={t('help.wh.redeliverTypes')}>{t('wh.redeliverTypes')}</FieldLabel><textarea id="rb-types" class="textarea mono" rows="2" bind:value={bulkTypes} placeholder="order.paid" disabled={bulkResult !== null}></textarea><span class="hint">{t('wh.redeliverTypesHint')}</span></div>
-  {#if bulkResult}<p class="small" style="margin:12px 0 0">{t('wh.redeliveredBulk', { queued: bulkResult.queued, skipped: bulkResult.skipped, scanned: bulkResult.scanned })}{#if bulkResult.nextCursor !== null} {t('wh.redeliverMore')}{/if}</p>{/if}
+  <div class="field follows"><FieldLabel for="rb-types" help={t('help.wh.redeliverTypes')}>{t('wh.redeliverTypes')}</FieldLabel><textarea id="rb-types" class="textarea mono" rows="2" bind:value={bulkTypes} placeholder="order.paid" disabled={bulkResult !== null}></textarea><span class="hint">{t('wh.redeliverTypesHint')}</span></div>
+  {#if bulkResult}<p class="small follows">{t('wh.redeliveredBulk', { queued: bulkResult.queued, skipped: bulkResult.skipped, scanned: bulkResult.scanned })}{#if bulkResult.nextCursor !== null} {t('wh.redeliverMore')}{/if}</p>{/if}
   {#snippet footer()}
     <button class="btn" onclick={() => { bulkOpen = false; }} disabled={busy}>{t('common.close')}</button>
     {#if bulkResult === null}<button class="btn primary" onclick={() => { bulkConfirm = true; }} disabled={busy || !bulkValid}>{t('wh.redeliverBulk')}</button>
@@ -186,3 +186,7 @@
 <Confirm open={confirm === 'pause'} title={t('wh.pause')} message={t('wh.pauseDesc')} confirmLabel={t('wh.pause')} busy={busy} onconfirm={pause} oncancel={() => { confirm = null; }} />
 <Confirm open={confirm === 'rotate'} title={t('wh.rotate')} message={t('wh.rotateDesc')} danger confirmLabel={t('wh.rotate')} busy={busy} onconfirm={rotate} oncancel={() => { confirm = null; }} />
 <Confirm open={confirm === 'delete'} title={t('wh.delete')} message={t('wh.deleteDesc')} danger typeWord={s?.name} confirmLabel={t('common.delete')} busy={busy} onconfirm={() => run(async () => { await api.delete(base); Navigation.follow(`/atc-webhook-out/${sid}`); }, t('wh.deleted'))} oncancel={() => { confirm = null; }} />
+
+<style>
+  .header-value { display: inline-block; max-width: 260px; vertical-align: bottom; }
+</style>

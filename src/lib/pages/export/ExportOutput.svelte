@@ -40,7 +40,7 @@
   <div class="field"><span class="small field-label">{t('ex.compress')}<HelpTip text={t('help.ex.compress')} /></span><Switch checked={compress} label={t('ex.compress')} onchange={(next) => { compress = next; }} /><span class="hint">{t('ex.compressHint')}</span></div>
 {/if}
 {#if format === 'csv'}
-  <div class="row wrap" style="gap:16px;align-items:flex-end">
+  <div class="row wrap facts">
     <div class="field"><FieldLabel for="{prefix}-delim" help={t('help.ex.delimiter')}>{t('ex.delimiter')}</FieldLabel><select id="{prefix}-delim" class="select" bind:value={delimiter}>{#each ExportOptions.DELIMITERS as d (d)}<option value={d}>{t(`ex.delim.${d === ',' ? 'comma' : d === ';' ? 'semicolon' : 'tab'}`)}</option>{/each}</select></div>
     <div class="field"><span class="small field-label">{t('ex.bom')}<HelpTip text={t('help.ex.bom')} /></span><Switch checked={bom} label={t('ex.bom')} onchange={(next) => { bom = next; }} /></div>
   </div>
@@ -53,4 +53,5 @@
   .cols { display: grid; gap: 6px; max-height: 220px; overflow: auto; }
   .col-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; min-width: 0; }
   .hdr { flex: 1 1 140px; min-width: 0; max-width: 260px; }
+  .facts { gap: 16px; align-items: flex-end; }
 </style>

@@ -59,7 +59,7 @@
   {/snippet}
   <ServiceTabs type="atc-content" {sid} />
   <PollStats {sid} />
-  <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(150px,1fr));margin-bottom:20px">
+  <div class="grid stat-grid">
     <Stat label={t('ct.namespaces')} value={fmt.int(st?.namespaces)} sub={st ? `${fmt.int(st.locales)} ${t('ct.locales').toLowerCase()}` : undefined} />
     <Stat label={t('ct.keys')} value={fmt.int(st?.keys)} />
     <Stat label={t('ct.missing')} value={fmt.int(st?.missing)} tone={st?.missing ? 'warn' : ''} />
@@ -77,11 +77,11 @@
         <tbody>
           {#each list.items as n (n.name)}
             <LinkRow href={`/atc-content/${sid}/namespaces/${n.name}`}>
-              {#snippet primary()}<code>{n.name}</code>{#if n.description}<div class="xs faint truncate" style="max-width:260px">{n.description}</div>{/if}{/snippet}
-              <td><span class="row wrap" style="gap:4px">{#each n.locales as l (l.locale)}<span class="badge plain">{l.locale}</span>{/each}</span></td>
+              {#snippet primary()}<code>{n.name}</code>{#if n.description}<div class="xs faint truncate cap-xl">{n.description}</div>{/if}{/snippet}
+              <td><span class="row wrap tighter">{#each n.locales as l (l.locale)}<span class="badge plain">{l.locale}</span>{/each}</span></td>
               <td class="hide-m">{fmt.int(n.keys)}</td>
               <td class="hide-m">{fmt.int(missingOf(n))}</td>
-              <td>{#if n.release}<span class="row" style="gap:6px"><span class="mono small">#{n.release.number}</span>{#if n.unpublishedChanges}<StatusBadge status="draft" label={t('ct.unpublished')} />{/if}</span>{:else}<StatusBadge status="draft" label={t('ct.notPublished')} />{/if}</td>
+              <td>{#if n.release}<span class="row tight"><span class="mono small">#{n.release.number}</span>{#if n.unpublishedChanges}<StatusBadge status="draft" label={t('ct.unpublished')} />{/if}</span>{:else}<StatusBadge status="draft" label={t('ct.notPublished')} />{/if}</td>
               <td class="hide-m small">{#if n.release}<Time value={n.release.createdAt} />{:else}–{/if}</td>
             </LinkRow>
           {/each}

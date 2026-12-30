@@ -149,7 +149,7 @@
   {/snippet}
   <ServiceTabs type="atc-notify" {sid} />
   <PollStats {sid} />
-  <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(150px,1fr));margin-bottom:20px">
+  <div class="grid stat-grid">
     <Stat label={t('notify.queued')} value={fmt.int(m?.queued)} />
     <Stat label={t('notify.processing')} value={fmt.int(m?.processing)} />
     <Stat label={t('notify.sent')} value={fmt.int(m?.sent)} tone="ok" />
@@ -157,7 +157,7 @@
     <Stat label={t('notify.oldest')} value={fmt.duration(m?.oldestQueuedAgeSec)} tone={(m?.oldestQueuedAgeSec ?? 0) > 300 ? 'warn' : ''} />
   </div>
 
-  <div class="filters" style="margin-bottom:12px">
+  <div class="filters toolbar">
     <div class="row"><input id="nf-template" class="input grow" type="search" placeholder="email-verification" aria-label={t('notify.template')} bind:value={template} /><HelpTip text={t('help.notify.filterTemplate')} for="nf-template" /></div>
     <div class="row"><input id="nf-to" class="input grow" type="search" inputmode="email" placeholder="a@example.com" aria-label={t('notify.to')} bind:value={toAddr} /><HelpTip text={t('help.notify.filterTo')} for="nf-to" /></div>
     <div class="row"><input id="nf-from" class="input grow" type="datetime-local" aria-label={t('notify.fromDate')} bind:value={from} /><HelpTip text={t('help.notify.filterFrom')} for="nf-from" /></div>
@@ -179,12 +179,12 @@
                 {#snippet lead()}<td><StatusBadge status={msg.status} label={t(`notify.${msg.status}`)} /></td>{/snippet}
                 {#snippet primary()}<code>{msg.template}</code>{/snippet}
                 <td class="hide-m small"><code>{msg.keyId}</code></td>
-                <td class="truncate" style="max-width:220px">{msg.to.join(', ')}</td>
+                <td class="truncate cap-m">{msg.to.join(', ')}</td>
                 <td class="num">{msg.attempts}/{msg.maxAttempts}</td>
                 <td class="hide-m"><Time value={msg.createdAt} /></td>
                 <td class="hide-m">{#if msg.sendAt}<Time value={msg.sendAt} />{:else}<span class="faint">–</span>{/if}</td>
-                <td class="truncate small muted hide-m" style="max-width:260px" title={msg.lastError ?? ''}>{msg.lastError ?? ''}</td>
-                <td style="white-space:nowrap">
+                <td class="truncate small muted hide-m cap-xl" title={msg.lastError ?? ''}>{msg.lastError ?? ''}</td>
+                <td class="nowrap">
                   {#if msg.status === 'failed' && session.isAdmin}<button class="btn sm" onclick={(e) => { e.stopPropagation(); retry(msg); }}><Icon name="refresh" size={14} /> {t('notify.retry')}</button>{/if}
                   {#if cancellable(msg) && session.isAdmin}<button class="btn sm" onclick={(e) => { e.stopPropagation(); cancelling = msg; }}><Icon name="x" size={14} /> {t('notify.cancel')}</button>{/if}
                 </td>
@@ -201,7 +201,7 @@
 <Confirm open={retryAllOpen} title={t('notify.retryAll')} message={retryTemplate ? t('notify.retryAllTplDesc', { template: retryTemplate, n: fmt.int(failedCount) }) : t('notify.retryAllDesc', { n: fmt.int(failedCount) })} confirmLabel={t('notify.retryAll')} busy={actionBusy} onconfirm={retryAll} oncancel={() => { retryAllOpen = false; }} />
 
 <Dialog help={t('help.dialog.notifySend')} open={sendOpen} title={t('notify.sendTitle')} onclose={() => { sendOpen = false; }} wide>
-  <p class="small muted" style="margin-bottom:12px">{t('notify.sendDesc')}</p>
+  <p class="small muted lead">{t('notify.sendDesc')}</p>
   <div class="stack">
     <div class="field"><FieldLabel for="tpl" help={t('help.notify.template')}>{t('notify.template')}</FieldLabel>
       <select id="tpl" class="select" bind:value={tplName}>{#each templates as x (x.name)}<option value={x.name}>{x.name} — {x.description}</option>{/each}</select></div>

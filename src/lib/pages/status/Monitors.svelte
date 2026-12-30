@@ -158,7 +158,6 @@
 
 <style>
   .stat-row { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); margin-bottom: 20px; }
-  .tight { gap: 6px; }
   .url { max-width: 320px; }
   .cause { display: block; max-width: 320px; }
   .panel-note { margin: 0; padding: 10px 16px 0; }

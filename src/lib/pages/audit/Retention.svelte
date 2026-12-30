@@ -130,7 +130,7 @@
           <tbody>{#each anchors.items as a (a.seq)}
             <tr>
               <td class="mono small">{a.seq}</td>
-              <td class="hide-m"><span class="row tight"><span class="mono xs truncate hash" title={a.hash}>{a.hash}</span><CopyButton text={a.hash} /></span></td>
+              <td class="hide-m"><span class="row tighter"><span class="mono xs truncate hash" title={a.hash}>{a.hash}</span><CopyButton text={a.hash} /></span></td>
               <td class="small nowrap"><Time value={a.at} /></td>
               <td class="hide-m small mono">{a.keyId}</td>
               <td class="right"><button class="btn sm" onclick={() => downloadAnchor(a)} aria-label={t('ev.anchorDownload')} title={t('ev.anchorDownload')}><Icon name="download" size={14} /><span class="hide-m"> {t('ev.anchorDownload')}</span></button></td>
@@ -152,5 +152,4 @@
   .note0 { margin: 10px 0 0; }
   .reason { display: block; max-width: 280px; }
   .hash { max-width: 220px; display: block; }
-  .tight { gap: 4px; }
 </style>

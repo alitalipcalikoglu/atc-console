@@ -86,18 +86,18 @@
   {:else}
     <div class="stack">
       <div class="card"><div class="card-body">
-        <div class="row wrap" style="margin-bottom:12px">
+        <div class="row wrap toolbar">
           {#if j.enabled}<StatusBadge status="active" label={t('sc.enabled')} />{:else if j.disabledReason === 'failures'}<StatusBadge status="failed" label={t('sc.autoDisabled')} />{:else}<StatusBadge status="disabled" label={t('sc.paused')} />{/if}
           {#if j.lastStatus}<StatusBadge status={j.lastStatus} label="{t('sc.lastRun')}: {t(`sc.status.${j.lastStatus}`)}" />{/if}
           {#each j.tags as tg (tg)}<span class="badge plain">{tg}</span>{/each}
         </div>
-        {#if j.description}<p style="margin-bottom:12px">{j.description}</p>{/if}
-        {#if j.disabledReason === 'failures'}<p class="small warn-text" style="margin-bottom:12px">{t('sc.autoDisabledNote', { n: j.consecutiveFailures })}</p>{/if}
+        {#if j.description}<p class="lead">{j.description}</p>{/if}
+        {#if j.disabledReason === 'failures'}<p class="small warn-text lead">{t('sc.autoDisabledNote', { n: j.consecutiveFailures })}</p>{/if}
         <dl class="kv">
           <dt>{t('sc.schedule')}</dt><dd>{#if j.schedule.cron}<span class="mono">{j.schedule.cron}</span> · <span class="faint small">{j.schedule.timezone}</span>{:else}{t('sc.oneShot')} · <Time value={j.schedule.at} mode="absolute" />{/if}</dd>
           <dt>{t('sc.nextRun')}</dt><dd>{#if j.nextRunAt}<Time value={j.nextRunAt} mode="absolute" /> <span class="faint small">(<Time value={j.nextRunAt} />)</span>{:else}<span class="faint">–</span>{/if}</dd>
           <dt>{t('sc.lastRun')}</dt><dd>{#if j.lastRunAt}<Time value={j.lastRunAt} mode="absolute" /> <span class="faint small">(<Time value={j.lastRunAt} />)</span>{:else}<span class="faint">{t('sc.never')}</span>{/if}</dd>
-          <dt>{t('sc.target')}</dt><dd class="row" style="min-width:0"><span class="badge plain">{j.target.method}</span><span class="mono truncate" title={j.target.url}>{j.target.url}</span><CopyButton text={j.target.url} /></dd>
+          <dt>{t('sc.target')}</dt><dd class="row"><span class="badge plain">{j.target.method}</span><span class="mono truncate" title={j.target.url}>{j.target.url}</span><CopyButton text={j.target.url} /></dd>
           {#if headerCount}<dt>{t('sc.headers')}</dt><dd class="mono small">{#each Object.entries(j.target.headers) as [k, v] (k)}<div class="truncate">{k}: {v}</div>{/each}</dd>{/if}
           {#if j.target.body !== undefined}<dt>{t('sc.body')}</dt><dd><pre class="result">{JSON.stringify(j.target.body, null, 2)}</pre></dd>{/if}
           <dt>{t('sc.targetKey')}</dt><dd>{#if j.targetKey}<span class="mono">{j.targetKey}</span>{:else}<span class="faint">{t('sc.noTargetKey')}</span>{/if}</dd>
@@ -118,12 +118,12 @@
                 <LinkRow href={`/atc-scheduler/${sid}/runs/${r.id}`} primaryClass="mono small">
                   {#snippet primary()}{r.id}{/snippet}
                   <td><StatusBadge status={r.status} label={t(`sc.status.${r.status}`)} />{#if r.attempt > 1 || r.status === 'retrying'} <span class="xs faint">{r.attempt}/{r.maxAttempts}</span>{/if}</td>
-                  <td style="white-space:nowrap"><Time value={r.scheduledFor} /></td>
-                  <td class="hide-m" style="white-space:nowrap">{#if r.startedAt}<Time value={r.startedAt} />{:else}–{/if}</td>
+                  <td class="nowrap"><Time value={r.scheduledFor} /></td>
+                  <td class="hide-m nowrap">{#if r.startedAt}<Time value={r.startedAt} />{:else}–{/if}</td>
                   <td class="hide-m small">{t(`sc.trigger.${r.trigger}`)}</td>
                   <td class="small">{fmt.ms(r.durationMs)}</td>
                   <td class="hide-m mono small">{r.httpStatus ?? '–'}</td>
-                  <td class="hide-m xs faint truncate" style="max-width:240px" title={r.error ?? ''}>{r.error ?? ''}</td>
+                  <td class="hide-m xs faint truncate cap-l" title={r.error ?? ''}>{r.error ?? ''}</td>
                   {#if session.isAdmin}<td class="right"><RunCancel {sid} run={r} ondone={() => res.load()} /></td>{/if}
                 </LinkRow>
               {/each}

@@ -10,7 +10,7 @@
 </script>
 
 <div class="field">
-  <span class="small" style="font-weight:550;color:var(--text-2)">{t('admins.services')}<HelpTip text={t('help.admins.services')} for="{idPrefix}-services" /></span>
+  <span class="small group-label">{t('admins.services')}<HelpTip text={t('help.admins.services')} for="{idPrefix}-services" /></span>
   <span class="hint">{value.length ? t('admins.servicesSome', { n: value.length }) : t('admins.servicesAll')}</span>
   <div class="scope-grid">
     {#each services.items as s (s.id)}

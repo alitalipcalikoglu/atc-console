@@ -25,7 +25,7 @@
 
 <Dialog help={t('help.dialog.pageNumbers')} {open} title={t('rd.pageNumbers')} {onclose}>
   <form {@attach FormValidation.attach} bind:this={formEl} class="stack" onsubmit={(e) => { e.preventDefault(); submit(); }}>
-    <p class="small muted" style="margin:0">{t('rd.pageNumbersDesc')}</p>
+    <p class="small muted">{t('rd.pageNumbersDesc')}</p>
     <div class="field"><FieldLabel for="pn-style" help={t('help.rd.pnStyle')}>{t('rd.pnStyle')}</FieldLabel><select id="pn-style" class="select" bind:value={style}>{#each ['decimal', 'roman', 'alpha'] as s (s)}<option value={s}>{t(`rd.pn.${s}`)}</option>{/each}</select></div>
     <div class="field"><FieldLabel for="pn-start" help={t('help.rd.pnStart')}>{t('rd.pnStart')}</FieldLabel><input id="pn-start" class="input" type="number" min="1" max="100000" step="1" bind:value={startAt} required /></div>
     <div class="field"><FieldLabel for="pn-format" help={t('help.rd.pnFormat')}>{t('rd.pnFormat')} <span class="faint">({t('common.optional')})</span></FieldLabel><input id="pn-format" class="input mono" bind:value={format} maxlength="100" placeholder="Page {'{n}'} / {'{total}'}" /><span class="hint">{t('rd.pnFormatHint')}</span></div>

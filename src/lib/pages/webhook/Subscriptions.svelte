@@ -85,7 +85,7 @@
   {/snippet}
   <ServiceTabs type="atc-webhook-out" {sid} />
   <PollStats {sid} />
-  <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(160px,1fr));margin-bottom:20px">
+  <div class="grid stat-grid roomy">
     <Stat label={t('wh.activeSubs')} value={fmt.int(st?.subscriptions?.active)} sub={st ? `${fmt.int(st.subscriptions.paused)} ${t('wh.pausedShort')} · ${fmt.int(st.subscriptions.disabled)} ${t('wh.disabledShort')}` : undefined} subTone={st?.subscriptions?.disabled ? 'danger' : ''} />
     <Stat label={t('wh.events24h')} value={fmt.int(st?.events?.last24h)} sub={st ? `${fmt.int(st.events.total)} ${t('wh.total')}` : undefined} />
     <Stat label={t('wh.failed24h')} value={fmt.int(st?.deliveries?.last24h?.failed)} sub={st ? `${fmt.int(st.deliveries.last24h.succeeded)} ${t('wh.succeededShort')}` : undefined} tone={st?.deliveries?.last24h?.failed ? 'danger' : ''} />
@@ -97,7 +97,7 @@
     <Panel title={t('wh.subscriptions')} flush>
       {#snippet aside()}
         <div class="seg"><button aria-pressed={status === ''} onclick={() => { status = ''; }}>{t('common.all')}</button>{#each ['active', 'paused', 'disabled'] as s (s)}<button aria-pressed={status === s} onclick={() => { status = s; }}>{t(`wh.status.${s}`)}</button>{/each}</div>
-        <input id="wh-search" class="input" style="width:min(240px,100%)" type="search" placeholder={t('wh.search')} bind:value={q} /><HelpTip text={t('help.wh.search')} for="wh-search" />
+        <input id="wh-search" class="input filter-xl" type="search" placeholder={t('wh.search')} bind:value={q} /><HelpTip text={t('help.wh.search')} for="wh-search" />
       {/snippet}
       {#if list.error}<ErrorBox error={list.error} onretry={() => list.load()} />
       {:else if (list.loading || !list.loaded) && !list.items.length}<Skeleton rows={5} />
@@ -108,11 +108,11 @@
           <tbody>
             {#each list.items as s (s.id)}
               <LinkRow href={`/atc-webhook-out/${sid}/subscriptions/${s.id}`}>
-                {#snippet primary()}<code>{s.name}</code>{#if s.description}<div class="xs faint truncate" style="max-width:260px">{s.description}</div>{/if}{/snippet}
+                {#snippet primary()}<code>{s.name}</code>{#if s.description}<div class="xs faint truncate cap-xl">{s.description}</div>{/if}{/snippet}
                 <td><StatusBadge status={s.status} label={t(`wh.status.${s.status}`)} />{#if s.consecutiveFailures}<span class="xs danger-text"> {s.consecutiveFailures}✕</span>{/if}</td>
-                <td><span class="row wrap" style="gap:4px">{#each s.events.slice(0, 3) as p (p)}<span class="badge plain mono">{p}</span>{/each}{#if s.events.length > 3}<span class="xs faint">+{s.events.length - 3}</span>{/if}</span></td>
-                <td style="white-space:nowrap">{#if s.lastStatus}<StatusBadge status={s.lastStatus} label={t(`wh.dstatus.${s.lastStatus}`)} /> <span class="xs faint"><Time value={s.lastDeliveryAt} /></span>{:else}<span class="faint">{t('wh.never')}</span>{/if}</td>
-                <td class="hide-m mono xs truncate" style="max-width:260px" title={s.url}>{s.url}</td>
+                <td><span class="row wrap tighter">{#each s.events.slice(0, 3) as p (p)}<span class="badge plain mono">{p}</span>{/each}{#if s.events.length > 3}<span class="xs faint">+{s.events.length - 3}</span>{/if}</span></td>
+                <td class="nowrap">{#if s.lastStatus}<StatusBadge status={s.lastStatus} label={t(`wh.dstatus.${s.lastStatus}`)} /> <span class="xs faint"><Time value={s.lastDeliveryAt} /></span>{:else}<span class="faint">{t('wh.never')}</span>{/if}</td>
+                <td class="hide-m mono xs truncate cap-xl" title={s.url}>{s.url}</td>
               </LinkRow>
             {/each}
           </tbody>
@@ -123,7 +123,7 @@
 
     <Panel title={t('wh.recentDeliveries')} flush>
       {#snippet aside()}
-        <select id="wh-dstatus" class="select" style="width:auto" bind:value={dstatus} aria-label={t('common.status')}><option value="">{t('common.status')}: {t('common.all')}</option>{#each DSTATUSES as s (s)}<option value={s}>{t(`wh.dstatus.${s}`)}</option>{/each}</select><HelpTip text={t('help.wh.deliveryStatus')} for="wh-dstatus" />
+        <select id="wh-dstatus" class="select fit" bind:value={dstatus} aria-label={t('common.status')}><option value="">{t('common.status')}: {t('common.all')}</option>{#each DSTATUSES as s (s)}<option value={s}>{t(`wh.dstatus.${s}`)}</option>{/each}</select><HelpTip text={t('help.wh.deliveryStatus')} for="wh-dstatus" />
       {/snippet}
       {#if deliveries.error}<ErrorBox error={deliveries.error} onretry={() => deliveries.load()} />
       {:else if (deliveries.loading || !deliveries.loaded) && !deliveries.items.length}<Skeleton rows={4} />
@@ -136,7 +136,7 @@
 
     <Panel title={t('wh.recentEvents')} flush>
       {#snippet aside()}
-        <select id="wh-etype" class="select" style="width:auto" bind:value={etype} aria-label={t('wh.eventType')}><option value="">{t('wh.eventType')}: {t('common.all')}</option>{#each /** @type {any[]} */ (types.data?.items ?? []) as x (x.type)}<option value={x.type}>{x.type} ({fmt.int(x.count)})</option>{/each}</select><HelpTip text={t('help.wh.eventType')} for="wh-etype" />
+        <select id="wh-etype" class="select fit" bind:value={etype} aria-label={t('wh.eventType')}><option value="">{t('wh.eventType')}: {t('common.all')}</option>{#each /** @type {any[]} */ (types.data?.items ?? []) as x (x.type)}<option value={x.type}>{x.type} ({fmt.int(x.count)})</option>{/each}</select><HelpTip text={t('help.wh.eventType')} for="wh-etype" />
       {/snippet}
       {#if events.error}<ErrorBox error={events.error} onretry={() => events.load()} />
       {:else if (events.loading || !events.loaded) && !events.items.length}<Skeleton rows={4} />
@@ -149,9 +149,9 @@
               <LinkRow href={`/atc-webhook-out/${sid}/events/${e.id}`} primaryClass="mono small">
                 {#snippet primary()}{e.id}{/snippet}
                 <td><code>{e.type}</code></td>
-                <td style="white-space:nowrap"><Time value={e.createdAt} /></td>
+                <td class="nowrap"><Time value={e.createdAt} /></td>
                 <td class="hide-m mono small">{e.source}</td>
-                <td class="hide-m mono xs faint truncate" style="max-width:200px">{e.idempotencyKey ?? '–'}</td>
+                <td class="hide-m mono xs faint truncate cap-s">{e.idempotencyKey ?? '–'}</td>
               </LinkRow>
             {/each}
           </tbody>

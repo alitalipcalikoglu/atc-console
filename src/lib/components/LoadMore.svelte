@@ -7,7 +7,11 @@
 </script>
 
 {#if list.cursor}
-  <div style="text-align:center;padding:14px">
+  <div class="more">
     <button class="btn" onclick={() => list.loadMore().catch((error) => toasts.error(error))} disabled={list.more || list.loading}>{list.more ? t('common.loading') : t('common.loadMore')}</button>
   </div>
 {/if}
+
+<style>
+  .more { text-align: center; padding: 14px; }
+</style>

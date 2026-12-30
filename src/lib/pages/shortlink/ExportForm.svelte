@@ -27,12 +27,12 @@
 
 <Dialog help={t('help.dialog.slExport')} {open} title={t('sl.exportTitle')} {onclose}>
   <form {@attach FormValidation.attach} class="stack" onsubmit={(e) => e.preventDefault()}>
-    <p class="small muted" style="margin:0">{t('sl.exportDesc')}</p>
+    <p class="small muted">{t('sl.exportDesc')}</p>
     <div class="field">
-      <span class="small" style="font-weight:550;color:var(--text-2)">{t('sl.exportFormat')}</span>
+      <span class="small group-label">{t('sl.exportFormat')}</span>
       <div class="seg" role="group" aria-label={t('sl.exportFormat')}>{#each ['csv', 'ndjson'] as f (f)}<button type="button" aria-pressed={format === f} onclick={() => { format = f; }}>{f.toUpperCase()}</button>{/each}</div>
     </div>
-    <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px">
+    <div class="grid field-grid medium">
       <div class="field"><FieldLabel for="slx-from" help={t('help.sl.exportFrom')}>{t('sl.exportFrom')} <span class="faint">({t('common.optional')})</span></FieldLabel><input id="slx-from" class="input" type="datetime-local" bind:value={from} /></div>
       <div class="field"><FieldLabel for="slx-to" help={t('help.sl.exportTo')}>{t('sl.exportTo')} <span class="faint">({t('common.optional')})</span></FieldLabel><input id="slx-to" class="input" type="datetime-local" bind:value={to} aria-invalid={rangeBad ? 'true' : undefined} />{#if rangeBad}<span class="error">{t('sl.exportRangeBad')}</span>{/if}</div>
     </div>

@@ -146,27 +146,27 @@
   {:else}
     <div class="stack">
       <div class="card"><div class="card-body">
-        {#if x.description}<p style="margin-bottom:10px">{x.description}</p>{/if}
-        {#if integrity}<p class="row wrap" style="gap:8px;margin:0 0 10px"><span class="small">{t('se.fts')}</span><StatusBadge status={integrity.status} />{#if integrity.message}<span class="small danger-text">{integrity.message}</span>{/if}<span class="xs faint">{t('se.integrityScope')}</span></p>{/if}
-        <p class="xs faint" style="margin:0">{fmt.int(x.documents)} {t('se.documents').toLowerCase()} · {t('se.lastIndexed').toLowerCase()} {#if x.lastIndexedAt}<Time value={x.lastIndexedAt} />{:else}{t('se.never').toLowerCase()}{/if} · {t('se.weights').toLowerCase()} <span class="mono">{x.weights.title}/{x.weights.body}/{x.weights.tags}</span> · {fmt.int(x.searchesSinceStart)} {t('se.searches').toLowerCase()} · {t(`se.language.${x.language ?? 'none'}`)}</p>
+        {#if x.description}<p class="lead near">{x.description}</p>{/if}
+        {#if integrity}<p class="row wrap lead near"><span class="small">{t('se.fts')}</span><StatusBadge status={integrity.status} />{#if integrity.message}<span class="small danger-text">{integrity.message}</span>{/if}<span class="xs faint">{t('se.integrityScope')}</span></p>{/if}
+        <p class="xs faint">{fmt.int(x.documents)} {t('se.documents').toLowerCase()} · {t('se.lastIndexed').toLowerCase()} {#if x.lastIndexedAt}<Time value={x.lastIndexedAt} />{:else}{t('se.never').toLowerCase()}{/if} · {t('se.weights').toLowerCase()} <span class="mono">{x.weights.title}/{x.weights.body}/{x.weights.tags}</span> · {fmt.int(x.searchesSinceStart)} {t('se.searches').toLowerCase()} · {t(`se.language.${x.language ?? 'none'}`)}</p>
       </div></div>
 
       <IndexTuning index={x} admin={session.isAdmin} busy={busy} ontypo={(next) => { if (next) setTypo(next); else confirm = 'typoOff'; }} onedit={(k) => { listKind = k; }} />
 
-      <div class="row wrap" style="gap:10px">
+      <div class="row wrap loose">
         <div class="seg" role="group" aria-label={t('se.mode')}><button type="button" aria-pressed={mode === 'search'} onclick={() => { mode = 'search'; }}>{t('se.modeSearch')}</button><button type="button" aria-pressed={mode === 'browse'} onclick={() => { mode = 'browse'; }}>{t('se.modeBrowse')}</button></div><HelpTip text={t('help.se.mode')} />
       </div>
 
-      <div class="row wrap" style="gap:10px;align-items:stretch">
-        <input id="se-q" class="input grow" style="flex-basis:220px" type="search" placeholder={t('se.searchPlaceholder')} bind:value={q} aria-label={t('se.search')} /><HelpTip text={t('help.se.query')} for="se-q" />
+      <div class="row wrap search-bar">
+        <input id="se-q" class="input grow query" type="search" placeholder={t('se.searchPlaceholder')} bind:value={q} aria-label={t('se.search')} /><HelpTip text={t('help.se.query')} for="se-q" />
         {#if mode === 'search'}
-          <select id="se-sort" class="select" style="width:auto" bind:value={sort} aria-label={t('se.sort')}>{#each ['relevance', 'newest', 'oldest'] as s (s)}<option value={s}>{t(`se.sort.${s}`)}</option>{/each}</select><HelpTip text={t('help.se.sort')} for="se-sort" />
-          <select id="se-typo" class="select" style="width:auto" bind:value={typo} aria-label={t('se.typo')}><option value="">{t('se.typo.default')}</option><option value="on">{t('se.typo.on')}</option><option value="off">{t('se.typo.off')}</option></select><HelpTip text={t('help.se.typo')} for="se-typo" />
+          <select id="se-sort" class="select fit" bind:value={sort} aria-label={t('se.sort')}>{#each ['relevance', 'newest', 'oldest'] as s (s)}<option value={s}>{t(`se.sort.${s}`)}</option>{/each}</select><HelpTip text={t('help.se.sort')} for="se-sort" />
+          <select id="se-typo" class="select fit" bind:value={typo} aria-label={t('se.typo')}><option value="">{t('se.typo.default')}</option><option value="on">{t('se.typo.on')}</option><option value="off">{t('se.typo.off')}</option></select><HelpTip text={t('help.se.typo')} for="se-typo" />
         {/if}
       </div>
       <FilterBuilder onadd={addFilter} />
       {#if rangeChips.length}
-        <div class="row wrap" style="gap:6px">
+        <div class="row wrap tight">
           {#each rangeChips as c (c.key + c.value)}<span class="badge plain"><span class="mono">{c.key}={c.value}</span> <button type="button" class="chip-x" aria-label={t('se.removeFilter')} title={t('se.removeFilter')} onclick={() => toggle(c.key, c.value)}><Icon name="x" size={12} /></button></span>{/each}
         </div>
       {/if}
@@ -180,7 +180,7 @@
             {#snippet aside()}{#if activeFilters}<button class="btn ghost sm" onclick={() => { filters = {}; }}>{t('se.clearFilters')}</button>{/if}{/snippet}
             {#each facetKeys as key (key)}
               <div class="field">
-                <span class="subhead" style="margin:0">{key}<HelpTip text={t('help.se.facet')} for="facet-{key}" /></span>
+                <span class="subhead tight">{key}<HelpTip text={t('help.se.facet')} for="facet-{key}" /></span>
                 {#each facetValues(key) as v (v.value)}
                   <label class="checkbox small"><input type="checkbox" data-help-group="facet-{key}" checked={(filters[key] ?? []).includes(v.value)} onchange={() => toggle(key, v.value)} /> <span class="grow truncate" title={v.value}>{v.value}</span><span class="xs faint">{fmt.int(v.count)}</span></label>
                 {:else}<span class="xs faint">–</span>{/each}
@@ -189,7 +189,7 @@
           </Panel>
         {/if}
         <Panel title={result ? t(mode === 'browse' ? 'se.matchingCount' : 'se.resultCount', { n: fmt.int(result.total) }) : t('se.results')} flush>
-          {#snippet aside()}{#if result?.query}<span class="xs faint mono truncate" style="max-width:260px" title={t('se.query')}>{result.query}</span>{/if}{/snippet}
+          {#snippet aside()}{#if result?.query}<span class="xs faint mono truncate cap-xl" title={t('se.query')}>{result.query}</span>{/if}{/snippet}
           {#if found.error}<ErrorBox error={found.error} onretry={() => search()} />
           {:else if found.loading && !found.items.length}<Skeleton rows={5} />
           {:else if !found.items.length}
@@ -199,10 +199,10 @@
               {#each found.items as h (h.id)}
                 <li><button class="hit" onclick={() => openDoc(h.id)}>
                   <!-- eslint-disable svelte/no-at-html-tags -- Html.marks escapes the text; only the service's <mark> tags survive -->
-                  <div class="row" style="min-width:0"><span class="hit-title truncate">{@html Html.marks(h.highlights?.title ?? h.title)}</span>{#if typeof h.score === 'number'}<span class="xs faint mono hide-m">{t('se.score')} {h.score.toFixed(4)}</span>{/if}</div>
+                  <div class="row shrink"><span class="hit-title truncate">{@html Html.marks(h.highlights?.title ?? h.title)}</span>{#if typeof h.score === 'number'}<span class="xs faint mono hide-m">{t('se.score')} {h.score.toFixed(4)}</span>{/if}</div>
                   {#if h.highlights?.body}<p class="small muted hit-body">{@html Html.marks(h.highlights.body)}</p>{/if}
                   <!-- eslint-enable svelte/no-at-html-tags -->
-                  <div class="row wrap" style="gap:4px"><code class="xs">{h.id}</code>{#each h.tags as tg (tg)}<span class="badge plain">{tg}</span>{/each}{#each Object.entries(h.attrs) as [k, v] (k)}<span class="badge plain xs">{k}: {attrText(v)}</span>{/each}</div>
+                  <div class="row wrap tighter"><code class="xs">{h.id}</code>{#each h.tags as tg (tg)}<span class="badge plain">{tg}</span>{/each}{#each Object.entries(h.attrs) as [k, v] (k)}<span class="badge plain xs">{k}: {attrText(v)}</span>{/each}</div>
                 </button></li>
               {/each}
             </ul>
@@ -220,9 +220,9 @@
 <Dialog help={t('help.dialog.seDocument')} open={doc !== null} title={doc?.title ?? t('se.document')} onclose={() => { doc = null; }} wide>
   {#if doc}
     <dl class="kv">
-      <dt>{t('common.id')}</dt><dd class="row" style="min-width:0"><span class="mono">{doc.id}</span><CopyButton text={doc.id} /></dd>
+      <dt>{t('common.id')}</dt><dd class="row"><span class="mono">{doc.id}</span><CopyButton text={doc.id} /></dd>
       {#if doc.url}<dt>{t('se.url')}</dt><dd><a class="mono truncate" href={doc.url} target="_blank" rel="noreferrer">{doc.url}</a></dd>{/if}
-      {#if doc.tags.length}<dt>{t('se.tags')}</dt><dd><span class="row wrap" style="gap:4px">{#each doc.tags as tg (tg)}<span class="badge plain">{tg}</span>{/each}</span></dd>{/if}
+      {#if doc.tags.length}<dt>{t('se.tags')}</dt><dd><span class="row wrap tighter">{#each doc.tags as tg (tg)}<span class="badge plain">{tg}</span>{/each}</span></dd>{/if}
       {#if Object.keys(doc.attrs).length}<dt>{t('se.attrs')}</dt><dd><pre class="result">{JSON.stringify(doc.attrs, null, 2)}</pre></dd>{/if}
       {#if doc.body}<dt>{t('se.body')}</dt><dd><pre class="result">{doc.body}</pre></dd>{/if}
       <dt>{t('se.source')}</dt><dd><span class="mono small">{doc.source}</span> · <Time value={doc.updatedAt} mode="absolute" /></dd>
@@ -251,4 +251,6 @@
   .hit-title { font-weight: 600; }
   .hit-body { margin: 4px 0 6px; }
   .chip-x { background: none; border: 0; padding: 0 0 0 2px; cursor: pointer; color: inherit; display: inline-flex; vertical-align: middle; }
+  .search-bar { gap: 10px; align-items: stretch; }
+  .query { flex-basis: 220px; }
 </style>

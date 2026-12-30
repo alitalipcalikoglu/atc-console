@@ -16,7 +16,7 @@
 
 {#if cfg?.enabled}
   <div class="card stats">
-    <div class="row wrap" style="gap:14px">
+    <div class="row wrap figures">
       <span class="row small"><Icon name="clock" size={14} /><strong>{t('poll.label')}</strong></span>
       <span class="small muted hide-m">{t('poll.configured')}: <strong>{cfg.intervalSec} s</strong></span>
       <span class="small muted">{t('poll.effective')}: <strong class="{p.effectiveSec > cfg.intervalSec ? 'warn-text' : ''}">{p.effectiveSec} s</strong></span>
@@ -29,10 +29,12 @@
       <span class="small muted">{#if p.inFlight}<span class="badge info">{t('poll.inFlight')}</span>{:else if p.running}{t('poll.next', { s: p.countdown })}{:else}{t('poll.paused')}{/if}</span>
     </div>
     <Bars items={Array.from({ length: 10 }, (_, i) => { const ms = p.stats.durations[p.stats.durations.length - 10 + i]; return { value: ms, title: ms === undefined ? '' : fmt.ms(ms), tone: ms !== undefined && ms > cfg.intervalSec * 1000 ? 'warn' : '' }; })} max={max} barWidth={10} label={t('poll.lastTen')} />
-    {#if p.effectiveSec > cfg.intervalSec}<p class="xs warn-text" style="margin-top:6px">{t('poll.slowedHint', { avg: (p.stats.avgMs / 1000).toFixed(1) })}</p>{/if}
+    {#if p.effectiveSec > cfg.intervalSec}<p class="xs warn-text paused">{t('poll.slowedHint', { avg: (p.stats.avgMs / 1000).toFixed(1) })}</p>{/if}
   </div>
 {/if}
 
 <style>
   .stats { padding: 10px 14px; margin-bottom: 16px; display: flex; flex-direction: column; gap: 8px; }
+  .figures { gap: 14px; }
+  .paused { margin-top: 6px; }
 </style>

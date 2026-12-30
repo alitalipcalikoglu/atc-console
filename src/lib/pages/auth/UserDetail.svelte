@@ -78,7 +78,7 @@
   {:else}
     <div class="stack">
       <div class="card"><div class="card-body">
-        <div class="row wrap" style="margin-bottom:14px">
+        <div class="row wrap toolbar apart">
           <StatusBadge status={u.lockedUntil ? 'locked' : u.status} label={u.lockedUntil ? t('auth.locked') : u.status} />
           {#if u.emailVerified}<span class="badge ok">{t('auth.verified')}</span>{:else}<span class="badge warn">{t('auth.unverified')}</span>{/if}
           {#if u.mfaEnabled}<span class="badge ok">{t('auth.mfaOn')}</span>{/if}
@@ -99,11 +99,11 @@
       <Panel flush>
         {#snippet head()}<h2 class="grow">{t('auth.sessions')} <span class="badge plain">{d.sessions.length}</span></h2>
           {#if d.sessions.length && session.isAdmin}<button class="btn sm danger" onclick={() => { confirm = 'revokeAll'; }}>{t('auth.revokeAll')}</button>{/if}{/snippet}
-          {#if !d.sessions.length}<p class="small muted" style="text-align:center;padding:12px">{t('auth.noSessions')}</p>
+          {#if !d.sessions.length}<p class="small muted none-note">{t('auth.noSessions')}</p>
           {:else}<div class="table-wrap"><table class="table">
             <thead><tr><th>{t('auth.device')}</th><th class="hide-m">{t('common.ip')}</th><th>{t('auth.lastSeen')}</th><th class="hide-m">{t('auth.expires')}</th><th></th></tr></thead>
             <tbody>{#each d.sessions as s (s.id)}<tr>
-              <td class="truncate small" style="max-width:320px" title={s.userAgent ?? ''}>{s.userAgent ?? '–'}</td><td class="mono small hide-m">{s.ip ?? '–'}</td>
+              <td class="truncate small cap-3xl" title={s.userAgent ?? ''}>{s.userAgent ?? '–'}</td><td class="mono small hide-m">{s.ip ?? '–'}</td>
               <td><Time value={s.lastUsedAt} /></td><td class="hide-m"><Time value={s.expiresAt} /></td>
               <td>{#if session.isAdmin}<button class="btn sm danger" onclick={() => { revoking = s.id; }} disabled={busy}>{t('auth.revoke')}</button>{/if}</td>
             </tr>{/each}</tbody></table></div>{/if}
@@ -113,11 +113,11 @@
         <Panel flush>
           {#snippet head()}<h2 class="grow">{t('auth.devices')} <span class="badge plain">{d.devices.length}</span></h2>
             {#if d.devices.length && session.isAdmin}<button class="btn sm danger" onclick={() => { confirm = 'forgetAll'; }}>{t('auth.forgetAll')}</button>{/if}{/snippet}
-          {#if !d.devices.length}<p class="small muted" style="text-align:center;padding:12px">{t('auth.noDevices')}</p>
+          {#if !d.devices.length}<p class="small muted none-note">{t('auth.noDevices')}</p>
           {:else}<div class="table-wrap"><table class="table">
             <thead><tr><th>{t('auth.device')}</th><th class="hide-m">{t('common.ip')}</th><th>{t('auth.lastSeen')}</th><th class="hide-m">{t('auth.expires')}</th><th></th></tr></thead>
             <tbody>{#each d.devices as x (x.id)}<tr>
-              <td class="truncate small" style="max-width:320px" title={x.userAgent ?? ''}>{x.userAgent ?? '–'}</td><td class="mono small hide-m">{x.ip ?? '–'}</td>
+              <td class="truncate small cap-3xl" title={x.userAgent ?? ''}>{x.userAgent ?? '–'}</td><td class="mono small hide-m">{x.ip ?? '–'}</td>
               <td><Time value={x.lastUsedAt} /></td><td class="hide-m"><Time value={x.expiresAt} /></td>
               <td>{#if session.isAdmin}<button class="btn sm danger" onclick={() => { forgetting = x.id; }} disabled={busy}>{t('auth.forget')}</button>{/if}</td>
             </tr>{/each}</tbody></table></div>{/if}
@@ -127,7 +127,7 @@
       {#if d.passkeys}
         <Panel flush>
           {#snippet head()}<h2 class="grow">{t('auth.passkeys')} <span class="badge plain">{d.passkeys.length}</span></h2>{/snippet}
-          {#if !d.passkeys.length}<p class="small muted" style="text-align:center;padding:12px">{t('auth.noPasskeys')}</p>
+          {#if !d.passkeys.length}<p class="small muted none-note">{t('auth.noPasskeys')}</p>
           {:else}<div class="table-wrap"><table class="table">
             <thead><tr><th>{t('common.name')}</th><th class="hide-m">{t('auth.pkKind')}</th><th>{t('auth.lastSeen')}</th><th class="hide-m">{t('common.created')}</th><th></th></tr></thead>
             <tbody>{#each d.passkeys as k (k.id)}<tr>
@@ -144,7 +144,7 @@
           {:else}<div class="table-wrap"><table class="table">
             <thead><tr><th>{t('common.at')}</th><th>{t('audit.action')}</th><th class="hide-m">{t('common.ip')}</th><th class="hide-m">{t('common.details')}</th></tr></thead>
             <tbody>{#each d.events as e (e.seq)}<tr>
-              <td style="white-space:nowrap"><Time value={e.at} /></td>
+              <td class="nowrap"><Time value={e.at} /></td>
               <td><code class="{/failed|locked|reuse/.test(e.type) ? 'danger-text' : ''}">{e.type}</code></td>
               <td class="mono small hide-m">{e.ip ?? '–'}</td>
               <td class="small muted mono hide-m">{e.meta ? JSON.stringify(e.meta) : ''}</td>
@@ -158,7 +158,7 @@
 <Confirm open={confirm === 'disable'} title={t('auth.disable')} message={t('auth.disableDesc')} danger irreversible={false} confirmLabel={t('auth.disable')} {busy} onconfirm={() => run(() => api.patch(base, { status: 'disabled' }), t('auth.updated'))} oncancel={() => { confirm = null; }} />
 <Confirm open={confirm === 'revokeAll'} title={t('auth.revokeAll')} message={t('auth.revokeAllDesc')} danger confirmLabel={t('auth.revokeAll')} {busy} onconfirm={() => run(async () => { const r = /** @type {any} */ (await api.delete(`${base}/sessions`)); toasts.info(t('auth.revokedAll', { n: r.revoked })); }, t('auth.updated'))} oncancel={() => { confirm = null; }} />
 <Dialog help={t('help.dialog.authEmail')} open={emailOpen} title={t('auth.changeEmail')} onclose={() => { emailOpen = false; }}>
-  <p class="small muted" style="margin-bottom:12px">{t('auth.changeEmailDesc')}</p>
+  <p class="small muted lead">{t('auth.changeEmailDesc')}</p>
   <div class="field"><FieldLabel for="ne" help={t('help.auth.newEmail')}>{t('auth.newEmail')}</FieldLabel><input id="ne" class="input" type="email" autocomplete="off" bind:value={newEmail} aria-invalid={newEmail && !emailOk ? 'true' : undefined} /></div>
   {#snippet footer()}<button class="btn" onclick={() => { emailOpen = false; }}>{t('common.cancel')}</button><button class="btn primary" disabled={busy || !emailOk} onclick={async () => { await run(() => api.patch(base, { email: newEmail.trim() }), t('auth.emailChanged')); emailOpen = false; }}>{t('common.save')}</button>{/snippet}
 </Dialog>

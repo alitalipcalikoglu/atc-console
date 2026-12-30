@@ -91,6 +91,5 @@
 
 <style>
   .stat-row { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); margin-bottom: 20px; }
-  .tight { gap: 6px; }
   .desc { max-width: 280px; }
 </style>

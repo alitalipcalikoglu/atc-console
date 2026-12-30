@@ -23,7 +23,7 @@
 </script>
 
 <div class="stack tm">
-  <div class="row" style="gap:8px"><button type="button" class="btn sm" onclick={ask} disabled={busy || !text.trim()}><Icon name="search" size={14} /> {t('ct.tmSuggest')}</button>{#if open}<button type="button" class="btn sm ghost" onclick={() => { open = false; }}>{t('common.close')}</button>{/if}</div>
+  <div class="row"><button type="button" class="btn sm" onclick={ask} disabled={busy || !text.trim()}><Icon name="search" size={14} /> {t('ct.tmSuggest')}</button>{#if open}<button type="button" class="btn sm ghost" onclick={() => { open = false; }}>{t('common.close')}</button>{/if}</div>
   {#if open}
     {#if error}<ErrorBox error={error} onretry={ask} />
     {:else if busy}<Skeleton rows={2} />
@@ -32,7 +32,7 @@
       <ul class="tm-list">
         {#each items as m (m.namespace + '/' + m.key)}
           <li>
-            <div class="row wrap" style="gap:6px"><span class="badge plain">{Math.round(m.score * 100)}%</span><code class="xs">{m.namespace}/{m.key}</code><StatusBadge status={m.targetReview} /><span class="grow"></span><button type="button" class="btn sm" onclick={() => onuse(m.target)}>{t('ct.tmUse')}</button></div>
+            <div class="row wrap tight"><span class="badge plain">{Math.round(m.score * 100)}%</span><code class="xs">{m.namespace}/{m.key}</code><StatusBadge status={m.targetReview} /><span class="grow"></span><button type="button" class="btn sm" onclick={() => onuse(m.target)}>{t('ct.tmUse')}</button></div>
             <p class="xs faint line">{m.source}</p>
             <p class="small line">{m.target}</p>
           </li>

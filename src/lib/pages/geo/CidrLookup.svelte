@@ -48,7 +48,7 @@
             {#if it.ok}
               <td class="mono small">{it.result.matchedNetwork ?? '–'}{#if it.result.spansMultiple} <span class="badge warn" title={t('ge.spansHint')}>{t('ge.spans')}</span>{/if}</td>
               <td class="small">{place(it.result.lookup) || (it.result.lookup.found ? '–' : t('ge.notFound'))}</td>
-              <td><span class="row wrap" style="gap:4px"><IpFlags flags={it.result.lookup.flags} />{#if !it.result.lookup.flags?.length}<span class="faint">–</span>{/if}</span></td>
+              <td><span class="row wrap tighter"><IpFlags flags={it.result.lookup.flags} />{#if !it.result.lookup.flags?.length}<span class="faint">–</span>{/if}</span></td>
             {:else}
               <td colspan="3"><StatusBadge status="invalid" label={it.error.code} /> <span class="small faint">{it.error.message}</span></td>
             {/if}
@@ -56,5 +56,5 @@
         {/each}
       </tbody>
     </table></div>
-  {:else}<p class="small faint" style="margin:0">{t('ge.cidrHint')}</p>{/if}
+  {:else}<p class="small faint">{t('ge.cidrHint')}</p>{/if}
 </Panel>

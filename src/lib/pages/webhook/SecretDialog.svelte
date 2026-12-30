@@ -10,10 +10,14 @@
 </script>
 
 <Dialog help={t('help.dialog.whSecret')} open={secret !== null} title={t('wh.secretTitle')} {onclose}>
-  <p class="small muted" style="margin:0 0 12px">{t('wh.secretOnce')}</p>
-  <div class="row" style="min-width:0"><code class="result grow" style="max-height:none">{secret}</code><CopyButton text={secret ?? ''} /></div>
-  {#if previousValidUntil}<p class="small muted" style="margin:12px 0 0">{t('wh.secretPrev', { until: fmt.dateTime(previousValidUntil) })}</p>{/if}
+  <p class="small muted lead">{t('wh.secretOnce')}</p>
+  <div class="row shrink"><code class="result grow secret">{secret}</code><CopyButton text={secret ?? ''} /></div>
+  {#if previousValidUntil}<p class="small muted follows">{t('wh.secretPrev', { until: fmt.dateTime(previousValidUntil) })}</p>{/if}
   {#snippet footer()}
     <button class="btn primary" onclick={onclose}>{t('common.close')}</button>
   {/snippet}
 </Dialog>
+
+<style>
+  .secret { max-height: none; }
+</style>

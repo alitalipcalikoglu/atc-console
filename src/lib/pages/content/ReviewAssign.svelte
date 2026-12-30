@@ -20,7 +20,7 @@
   {#if item}
     <dl class="kv">
       <dt>{t('ct.namespace')}</dt><dd><a href="/atc-content/{sid}/namespaces/{item.namespace}?q={encodeURIComponent(item.key)}"><code>{item.namespace}</code></a></dd>
-      <dt>{t('common.status')}</dt><dd class="row wrap" style="gap:6px"><StatusBadge status={item.state} />{#if item.origin === 'mt'}<StatusBadge status="mt" />{/if}</dd>
+      <dt>{t('common.status')}</dt><dd class="row wrap tight"><StatusBadge status={item.state} />{#if item.origin === 'mt'}<StatusBadge status="mt" />{/if}</dd>
       <dt>{t('ct.updatedBy')}</dt><dd class="small"><span class="mono">{item.updatedBy}</span> · <Time value={item.updatedAt} /></dd>
       {#if item.reviewedBy}<dt>{t('ct.reviewedBy')}</dt><dd class="small"><span class="mono">{item.reviewedBy}</span>{#if item.reviewedAt} · <Time value={item.reviewedAt} />{/if}{#if item.note} · {item.note}{/if}</dd>{/if}
       {#if item.assignedBy}<dt>{t('ct.assignedBy')}</dt><dd class="small"><span class="mono">{item.assignedBy}</span>{#if item.assignedAt} · <Time value={item.assignedAt} />{/if}</dd>{/if}

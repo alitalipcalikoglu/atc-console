@@ -108,10 +108,10 @@
         <tbody>{#each items as x (x.name)}
           <LinkRow onopen={() => (session.isAdmin ? openEdit(x) : undefined)} primaryClass="mono">
             {#snippet primary()}{x.name}{/snippet}
-            <td class="hide-m truncate small muted" style="max-width:360px" title={x.description}>{x.description}</td>
+            <td class="hide-m truncate small muted cap-4xl" title={x.description}>{x.description}</td>
             <td><StatusBadge status={tone(x)} label={t(x.overrides ? 'notify.src.override' : `notify.src.${x.source}`)} /></td>
             <td class="num hide-m">{x.version ?? '–'}</td>
-            <td style="white-space:nowrap">{#if session.isAdmin}
+            <td class="nowrap">{#if session.isAdmin}
               <button class="btn sm" onclick={(e) => { e.stopPropagation(); openEdit(x); }}>{x.source === 'db' ? t('notify.tplEdit') : t('notify.tplOverride')}</button>
               {#if x.source === 'db'}<button class="btn sm danger" onclick={(e) => { e.stopPropagation(); deleting = x; }} aria-label={t('common.delete')} title={t('common.delete')}><Icon name="trash" size={14} /></button>{/if}
             {/if}</td>

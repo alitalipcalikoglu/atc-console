@@ -66,7 +66,7 @@
     <header class="header">
       <button class="btn ghost icon sm hide-desktop" onclick={() => { menuOpen = true; }} aria-label={t('nav.menu')} title={t('nav.menu')} aria-controls="main-nav" aria-expanded={menuOpen}><Icon name="menu" /></button>
       {#if page.back}<a href={page.back} class="btn ghost icon sm" aria-label={t('common.back')} title={t('common.back')}><Icon name="back" /></a>{/if}
-      <div class="grow" style="min-width:0">
+      <div class="grow">
         <div class="title-row"><h1 class="page-title truncate">{page.title}</h1>{#if page.help}<HelpTip text={page.help} />{/if}{#if page.docs}<ApiDocsButton sid={page.docs} />{/if}</div>
         {#if page.desc}<p class="page-desc truncate">{page.desc}</p>{/if}
       </div>

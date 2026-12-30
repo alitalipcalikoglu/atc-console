@@ -185,15 +185,15 @@
   {:else}
     <div class="stack">
       <div class="card"><div class="card-body">
-        <div class="row wrap" style="margin-bottom:8px">
+        <div class="row wrap toolbar close">
           {#if !ns.release}<StatusBadge status="draft" label={t('ct.notPublished')} />
           {:else if ns.unpublishedChanges}<StatusBadge status="draft" label={t('ct.unpublished')} />
           {:else}<StatusBadge status="published" label={t('ct.upToDate')} />{/if}
           {#if ns.release}<span class="small">{t('ct.release')} <span class="mono">#{ns.release.number}</span> · <Time value={ns.release.createdAt} /></span>{/if}
           {#if ns.mismatched}<StatusBadge status="mismatch" label="{fmt.int(ns.mismatched)} {t('ct.mismatched').toLowerCase()}" />{/if}
         </div>
-        {#if ns.description}<p style="margin-bottom:8px">{ns.description}</p>{/if}
-        <p class="xs faint" style="margin:0">{fmt.int(ns.keys)} {t('ct.keys').toLowerCase()} · {t('ct.defaultLocale').toLowerCase()} <span class="mono">{ns.defaultLocale}</span> · {t('common.updated').toLowerCase()} <Time value={ns.draftUpdatedAt} /></p>
+        {#if ns.description}<p class="lead close">{ns.description}</p>{/if}
+        <p class="xs faint">{fmt.int(ns.keys)} {t('ct.keys').toLowerCase()} · {t('ct.defaultLocale').toLowerCase()} <span class="mono">{ns.defaultLocale}</span> · {t('common.updated').toLowerCase()} <Time value={ns.draftUpdatedAt} /></p>
       </div></div>
 
       <div class="layout two">
@@ -204,11 +204,11 @@
             <tbody>
               {#each ns.locales as l (l.locale)}
                 <tr>
-                  <td><span class="row" style="gap:6px"><code>{l.locale}</code>{#if l.locale === ns.defaultLocale}<StatusBadge status="default" label={t('ct.default')} />{/if}</span></td>
+                  <td><span class="row tight"><code>{l.locale}</code>{#if l.locale === ns.defaultLocale}<StatusBadge status="default" label={t('ct.default')} />{/if}</span></td>
                   <td class="mono small">{l.chain.join(' → ')}</td>
                   <td>{#if ns.missing[l.locale]}<button class="linkish" onclick={() => { missing = l.locale; }}>{fmt.int(ns.missing[l.locale])}</button>{:else}0{/if}</td>
-                  <td>{#if ns.review?.[l.locale]?.pending}<button class="linkish" onclick={() => { review = `pending|${l.locale}`; }}>{fmt.int(ns.review[l.locale].pending)}</button>{:else}0{/if}{#if ns.review?.[l.locale]?.rejected}<button class="linkish danger-text xs" style="margin-left:6px" onclick={() => { review = `rejected|${l.locale}`; }}>{t('ct.rvRejectedN', { n: ns.review[l.locale].rejected })}</button>{/if}</td>
-                  {#if session.isAdmin}<td style="text-align:right">{#if l.locale !== ns.defaultLocale}<RowMenu label={t('common.actions')} items={[
+                  <td>{#if ns.review?.[l.locale]?.pending}<button class="linkish" onclick={() => { review = `pending|${l.locale}`; }}>{fmt.int(ns.review[l.locale].pending)}</button>{:else}0{/if}{#if ns.review?.[l.locale]?.rejected}<button class="linkish danger-text xs remove" onclick={() => { review = `rejected|${l.locale}`; }}>{t('ct.rvRejectedN', { n: ns.review[l.locale].rejected })}</button>{/if}</td>
+                  {#if session.isAdmin}<td class="align-end">{#if l.locale !== ns.defaultLocale}<RowMenu label={t('common.actions')} items={[
                     { label: t('ct.fallback'), icon: 'settings', run: () => { localeTarget = l; localeOpen = true; } },
                     { label: t('ct.makeDefault'), icon: 'flag', run: () => { target = l; confirm = 'makeDefault'; } },
                     { label: t('ct.deleteLocale'), icon: 'trash', danger: true, run: () => { target = l; confirm = 'deleteLocale'; } },
@@ -229,10 +229,10 @@
               <tbody>
                 {#each releases.items as r, i (r.number)}
                   <tr>
-                    <td><span class="row wrap" style="gap:6px"><span class="mono">#{r.number}</span>{#if i === 0}<StatusBadge status="published" label={t('ct.published')} />{/if}{#if r.rollbackOf}<span class="badge plain xs">{t('ct.rollbackOf', { r: r.rollbackOf })}</span>{/if}</span>{#if r.note}<div class="xs faint truncate" style="max-width:220px">{r.note}</div>{/if}</td>
+                    <td><span class="row wrap tight"><span class="mono">#{r.number}</span>{#if i === 0}<StatusBadge status="published" label={t('ct.published')} />{/if}{#if r.rollbackOf}<span class="badge plain xs">{t('ct.rollbackOf', { r: r.rollbackOf })}</span>{/if}</span>{#if r.note}<div class="xs faint truncate cap-m">{r.note}</div>{/if}</td>
                     <td class="hide-m">{fmt.int(r.keys)}</td>
                     <td class="small"><Time value={r.createdAt} /><div class="xs faint mono">{r.createdBy}</div></td>
-                    {#if session.isAdmin}<td style="text-align:right">{#if i > 0}<RowMenu label={t('common.actions')} items={[
+                    {#if session.isAdmin}<td class="align-end">{#if i > 0}<RowMenu label={t('common.actions')} items={[
                       { label: t('ct.rollback'), icon: 'history', run: () => { target = r; confirm = 'rollback'; } },
                       { label: t('ct.rollbackRestore'), icon: 'history', danger: true, run: () => { target = r; confirm = 'restore'; } },
                     ]} />{/if}</td>{/if}
@@ -247,8 +247,8 @@
 
       <Panel title={t('ct.keys')} flush>
         {#snippet aside()}
-          <select id="ct-missing" class="select" style="width:auto" bind:value={missing} aria-label={t('ct.missing')}><option value="">{t('ct.allKeys')}</option>{#each ns.locales as l (l.locale)}<option value={l.locale}>{t('ct.missingIn', { l: l.locale })}</option>{/each}</select><HelpTip text={t('help.ct.missingFilter')} for="ct-missing" />
-          <select id="ct-review" class="select" style="width:auto" bind:value={review} aria-label={t('ct.review')}><option value="">{t('ct.rvAny')}</option>{#each ns.locales as l (l.locale)}<option value="pending|{l.locale}">{t('ct.rvPendingIn', { l: l.locale })}</option><option value="rejected|{l.locale}">{t('ct.rvRejectedIn', { l: l.locale })}</option>{/each}</select><HelpTip text={t('help.ct.reviewFilter')} for="ct-review" />
+          <select id="ct-missing" class="select fit" bind:value={missing} aria-label={t('ct.missing')}><option value="">{t('ct.allKeys')}</option>{#each ns.locales as l (l.locale)}<option value={l.locale}>{t('ct.missingIn', { l: l.locale })}</option>{/each}</select><HelpTip text={t('help.ct.missingFilter')} for="ct-missing" />
+          <select id="ct-review" class="select fit" bind:value={review} aria-label={t('ct.review')}><option value="">{t('ct.rvAny')}</option>{#each ns.locales as l (l.locale)}<option value="pending|{l.locale}">{t('ct.rvPendingIn', { l: l.locale })}</option><option value="rejected|{l.locale}">{t('ct.rvRejectedIn', { l: l.locale })}</option>{/each}</select><HelpTip text={t('help.ct.reviewFilter')} for="ct-review" />
           <input id="ct-search" class="input key-search" type="search" placeholder={t('ct.search')} bind:value={q} /><HelpTip text={t('help.ct.search')} for="ct-search" />
           {#if session.isAdmin}<button class="btn sm" onclick={() => { keyEntry = null; keyOpen = true; }} disabled={busy}><Icon name="plus" size={14} /> {t('ct.addKey')}</button>{/if}
         {/snippet}
@@ -262,8 +262,8 @@
               {#each keys.items as k (k.key)}
                 {@const s = keyStatus(k)}
                 <LinkRow onopen={() => { keyEntry = k; keyOpen = true; }}>
-                  {#snippet primary()}<code>{k.key}</code>{#if k.description}<div class="xs faint truncate" style="max-width:240px">{k.description}</div>{/if}{/snippet}
-                  <td class="hide-m small truncate" style="max-width:320px">{k.values[ns.defaultLocale] ?? '–'}</td>
+                  {#snippet primary()}<code>{k.key}</code>{#if k.description}<div class="xs faint truncate cap-l">{k.description}</div>{/if}{/snippet}
+                  <td class="hide-m small truncate cap-3xl">{k.values[ns.defaultLocale] ?? '–'}</td>
                   <td><StatusBadge status={s.status} label={s.label} /></td>
                   <td class="hide-m small"><Time value={k.updatedAt} /></td>
                 </LinkRow>
@@ -299,4 +299,5 @@
   .linkish:hover { text-decoration: underline; }
   .key-search { width: 220px; }
   @media (max-width: 600px) { .key-search { width: 100%; } }
+  .remove { margin-left: 6px; }
 </style>

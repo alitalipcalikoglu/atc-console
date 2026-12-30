@@ -195,7 +195,6 @@
 <Confirm open={confirm === 'delete'} title={t('bk.deleteTitle')} message={t('bk.deleteDesc')} danger typeWord={b?.source} confirmLabel={t('common.delete')} {busy} onconfirm={remove} oncancel={() => { confirm = null; }} />
 
 <style>
-  .tight { gap: 6px; }
   .no-margin { margin: 0; }
   .desc-line { margin-bottom: 10px; }
   .sha { min-width: 0; gap: 6px; }

@@ -41,7 +41,7 @@
 <label class="poll" title={t('poll.hint')}>
   <span class="row xs muted">
     <Icon name="clock" size={14} /><span class="word">{t('poll.label')}</span>
-    {#if p.running}<span class="mono {p.inFlight ? 'busy' : ''}" style="min-width:2.4em;text-align:right" title={p.inFlight ? t('poll.inFlight') : ''}>{p.inFlight ? '…' : `${p.countdown}s`}</span>{/if}
+    {#if p.running}<span class="mono {p.inFlight ? 'busy' : ''} count" title={p.inFlight ? t('poll.inFlight') : ''}>{p.inFlight ? '…' : `${p.countdown}s`}</span>{/if}
     {#if p.running && p.effectiveSec > value}<span class="badge warn plain" title={t('poll.slowedHint', { avg: (p.stats.avgMs / 1000).toFixed(1) })}>{t('poll.slowed', { s: p.effectiveSec })}</span>{/if}
   </span>
   <select id="auto-refresh-{sid}" class="select sm" value={String(value)} onchange={change} disabled={saving || !session.isAdmin} aria-label={t('poll.label')} title={session.isAdmin ? t('poll.label') : t('poll.viewer')}>
@@ -54,4 +54,5 @@
   .select.sm { min-height: 36px; padding: 0 28px 0 10px; font-size: .85rem; width: auto; }
   .busy { color: var(--accent); }
   @media (max-width: 900px) { .word { display: none; } .poll :global(.badge) { display: none; } }
+  .count { min-width: 2.4em; text-align: right; }
 </style>

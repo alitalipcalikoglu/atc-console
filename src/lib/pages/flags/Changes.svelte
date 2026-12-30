@@ -49,8 +49,8 @@
   {#snippet actions()}
     <RefreshButton onclick={() => list.load()} />
   {/snippet}
-  <div class="row" style="margin-bottom:12px;flex-wrap:wrap;gap:8px">
-    <select id="ch-status" class="select" style="width:auto" bind:value={status} aria-label={t('fl.chStatus')}>
+  <div class="row wrap toolbar">
+    <select id="ch-status" class="select fit" bind:value={status} aria-label={t('fl.chStatus')}>
       <option value="pending">{t('fl.ch.pending')}</option><option value="approved">{t('fl.ch.approved')}</option><option value="rejected">{t('fl.ch.rejected')}</option><option value="expired">{t('fl.ch.expired')}</option><option value="">{t('common.all')}</option>
     </select><HelpTip text={t('help.fl.chStatus')} for="ch-status" />
     {#if data}<span class="small muted">{rulesLine}</span>{/if}
@@ -65,12 +65,12 @@
         <tbody>{#each list.items as c (c.id)}<tr>
           <td class="mono small"><a href={target(c)}>{c.key}</a>{#if c.kind && c.kind !== 'update'}<div class="xs faint">{t(`fl.kind.${c.kind}`)}</div>{/if}</td>
           <td class="mono small">{c.env}</td>
-          <td class="small muted hide-m truncate" style="max-width:220px" title={JSON.stringify(c.payload)}>{summary(c)}</td>
+          <td class="small muted hide-m truncate cap-m" title={JSON.stringify(c.payload)}>{summary(c)}</td>
           <td><StatusBadge status={c.status} label={t(`fl.ch.${c.status}`)} /></td>
           <td class="small hide-m">{c.requestedBy}{#if c.decidedBy}<span class="muted"> · {c.decidedBy}</span>{/if}</td>
-          <td style="white-space:nowrap"><Time value={c.requestedAt} /></td>
-          <td class="hide-m small" style="white-space:nowrap">{#if c.status === 'pending' && c.expiresAt}<Time value={c.expiresAt} />{:else}<span class="faint">–</span>{/if}</td>
-          <td style="white-space:nowrap">{#if session.isAdmin && c.status === 'pending'}
+          <td class="nowrap"><Time value={c.requestedAt} /></td>
+          <td class="hide-m small nowrap">{#if c.status === 'pending' && c.expiresAt}<Time value={c.expiresAt} />{:else}<span class="faint">–</span>{/if}</td>
+          <td class="nowrap">{#if session.isAdmin && c.status === 'pending'}
             <button class="btn sm primary" disabled={busy} onclick={() => { pending = { id: c.id, action: 'approve', key: c.key, env: c.env }; }}>{t('fl.chApprove')}</button>
             <button class="btn sm" disabled={busy} onclick={() => { pending = { id: c.id, action: 'reject', key: c.key, env: c.env }; }}>{t('fl.chReject')}</button>
           {/if}</td>

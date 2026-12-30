@@ -62,10 +62,10 @@
   <div class="two">
     <div class="stack">
       <div class="card"><div class="card-body">
-        <div class="row" style="margin-bottom:12px"><div class="avatar">{session.admin?.username.slice(0, 1).toUpperCase()}</div><div class="grow" style="min-width:0"><div style="font-weight:650">{session.admin?.name}</div><div class="small muted mono truncate">{session.admin?.username}</div></div><span class="badge {session.isAdmin ? 'info' : ''}">{t(`admins.${session.admin?.role}`)}</span></div>
-        <div class="row wrap" style="gap:16px">
-          <div class="field"><span class="small" style="font-weight:550;color:var(--text-2)">{t('account.theme')}<HelpTip text={t('help.account.theme')} /></span><div class="seg">{#each MODES as m (m)}<button aria-pressed={theme.mode === m} onclick={() => theme.set(m)}>{t(`account.theme${m[0].toUpperCase()}${m.slice(1)}`)}</button>{/each}</div></div>
-          <div class="field"><span class="small" style="font-weight:550;color:var(--text-2)">{t('account.language')}<HelpTip text={t('help.account.language')} /></span><div class="seg"><button aria-pressed={i18n.lang === 'tr'} onclick={() => i18n.set('tr')}>Türkçe</button><button aria-pressed={i18n.lang === 'en'} onclick={() => i18n.set('en')}>English</button></div></div>
+        <div class="row toolbar"><div class="avatar">{session.admin?.username.slice(0, 1).toUpperCase()}</div><div class="grow"><div class="who">{session.admin?.name}</div><div class="small muted mono truncate">{session.admin?.username}</div></div><span class="badge {session.isAdmin ? 'info' : ''}">{t(`admins.${session.admin?.role}`)}</span></div>
+        <div class="row wrap prefs">
+          <div class="field"><span class="small group-label">{t('account.theme')}<HelpTip text={t('help.account.theme')} /></span><div class="seg">{#each MODES as m (m)}<button aria-pressed={theme.mode === m} onclick={() => theme.set(m)}>{t(`account.theme${m[0].toUpperCase()}${m.slice(1)}`)}</button>{/each}</div></div>
+          <div class="field"><span class="small group-label">{t('account.language')}<HelpTip text={t('help.account.language')} /></span><div class="seg"><button aria-pressed={i18n.lang === 'tr'} onclick={() => i18n.set('tr')}>Türkçe</button><button aria-pressed={i18n.lang === 'en'} onclick={() => i18n.set('en')}>English</button></div></div>
         </div>
       </div></div>
 
@@ -87,7 +87,7 @@
             <p class="small">{t('account.scan')}</p>
             <!-- eslint-disable-next-line svelte/no-at-html-tags -- the SVG is drawn locally by qr.js from the enrolment URI -->
             <div class="qr">{@html enrol.svg}</div>
-            <div class="row wrap small"><span class="muted">{t('account.secret')}:</span><code style="word-break:break-all">{enrol.secret}</code><CopyButton text={enrol.secret} /></div>
+            <div class="row wrap small"><span class="muted">{t('account.secret')}:</span><code class="break-all">{enrol.secret}</code><CopyButton text={enrol.secret} /></div>
             <div class="field"><FieldLabel for="tc" help={t('help.account.totpCode')}>{t('login.code')}</FieldLabel><input id="tc" class="input mono" inputmode="numeric" pattern={'[0-9]{6}'} maxlength="6" autocomplete="one-time-code" bind:value={code} required /></div>
             <div class="row"><button class="btn primary" type="submit" disabled={busy || code.length !== 6}>{t('account.enableTotp')}</button><button class="btn ghost" type="button" onclick={() => { enrol = null; }}>{t('common.cancel')}</button></div>
           </form>
@@ -101,7 +101,7 @@
         {#if sessions.error}<ErrorBox error={sessions.error} onretry={() => sessions.load()} />
         {:else}<div class="table-wrap"><table class="table">
         <thead><tr><th>{t('auth.device')}</th><th>{t('common.ip')}</th><th>{t('auth.lastSeen')}</th></tr></thead>
-        <tbody>{#each items as s (s.id)}<tr><td class="small truncate" style="max-width:260px">{s.userAgent ?? '–'}{#if s.current} <span class="badge ok plain">{t('account.thisDevice')}</span>{/if}</td><td class="mono small">{s.ip ?? '–'}</td><td><Time value={s.lastSeenAt} /></td></tr>{/each}</tbody>
+        <tbody>{#each items as s (s.id)}<tr><td class="small truncate cap-xl">{s.userAgent ?? '–'}{#if s.current} <span class="badge ok plain">{t('account.thisDevice')}</span>{/if}</td><td class="mono small">{s.ip ?? '–'}</td><td><Time value={s.lastSeenAt} /></td></tr>{/each}</tbody>
       </table></div>{/if}
       </Panel>
     </div>
@@ -111,7 +111,7 @@
 <Confirm open={confirmDisable} title={t('account.disableTotpTitle')} message={t('account.disableTotpConfirm', { name: session.admin?.username ?? '' })} danger irreversible={false} confirmLabel={t('account.disableTotp')} {busy} onconfirm={disableTotp} oncancel={() => { confirmDisable = false; }} />
 <Confirm open={othersOpen} title={t('account.logoutOthers')} message={t('account.logoutOthersDesc')} danger confirmLabel={t('account.logoutOthers')} {busy} onconfirm={logoutOthers} oncancel={() => { othersOpen = false; }} />
 <Dialog help={t('help.dialog.disableTotp')} open={disableOpen} title={t('account.disableTotp')} onclose={() => { disableOpen = false; }}>
-  <p class="small muted" style="margin-bottom:12px">{t('account.disableTotpDesc')}</p>
+  <p class="small muted lead">{t('account.disableTotpDesc')}</p>
   <form {@attach FormValidation.attach} bind:this={disableForm} class="stack" onsubmit={(e) => { e.preventDefault(); confirmDisable = true; }}>
     <div class="field"><FieldLabel for="dp" help={t('help.account.disablePassword')}>{t('common.password')}</FieldLabel><input id="dp" class="input" type="password" autocomplete="current-password" bind:value={dPassword} required /></div>
     <div class="field"><FieldLabel for="dc" help={t('help.account.disableCode')}>{t('login.code')}</FieldLabel><input id="dc" class="input mono" inputmode="numeric" minlength="6" maxlength="6" pattern={'[0-9]{6}'} bind:value={dCode} required /></div>
@@ -127,4 +127,6 @@
   .avatar { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); font-weight: 700; }
   .qr { width: 200px; background: #fff; padding: 8px; border-radius: 8px; }
   .qr :global(svg) { display: block; width: 100%; height: auto; }
+  .who { font-weight: 650; }
+  .prefs { gap: 16px; }
 </style>

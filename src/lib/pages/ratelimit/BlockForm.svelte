@@ -22,7 +22,7 @@
 </script>
 
 <Dialog help={t('help.dialog.rlBlock')} {open} title={initial ? t('rl.editBlock') : t('rl.addBlock')} {onclose}>
-  <p class="small muted" style="margin-bottom:12px">{t('rl.blockDesc')}</p>
+  <p class="small muted lead">{t('rl.blockDesc')}</p>
   <form {@attach FormValidation.attach} bind:this={formEl} class="stack" onsubmit={(e) => { e.preventDefault(); submit(); }}>
     <div class="field"><FieldLabel for="bf-subject" help={t('help.rl.subject')}>{t('rl.subject')}</FieldLabel><input id="bf-subject" class="input mono" bind:value={subj} maxlength="200" required disabled={Boolean(initial)} placeholder="key_7f3a" /><span class="hint">{t('rl.subjectHint')}</span></div>
     <div class="field"><FieldLabel for="bf-reason" help={t('help.rl.blockReason')}>{t('rl.blockReason')} <span class="faint">({t('common.optional')})</span></FieldLabel><input id="bf-reason" class="input" bind:value={reason} maxlength="500" /></div>

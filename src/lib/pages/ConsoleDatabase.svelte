@@ -52,6 +52,5 @@
 <Confirm open={confirm} title={t('about.dbCheckpoint')} message={t('about.dbCheckpointDesc')} confirmLabel={t('about.dbCheckpoint')} {busy} onconfirm={checkpoint} oncancel={() => { confirm = false; }} />
 
 <style>
-  .tight { gap: 6px; }
   .note { margin: 12px 0 0; }
 </style>

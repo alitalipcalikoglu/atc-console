@@ -15,7 +15,7 @@
   const bad = (i) => !Number.isInteger(Number(rows[i].n)) || Number(rows[i].n) < 1 || !Number.isInteger(Number(rows[i].limit)) || Number(rows[i].limit) < 0;
 </script>
 
-<div class="stack" style="gap:8px">
+<div class="stack tight">
   {#each rows as r, i (i)}
     <div class="limit-row">
       <input class="input" type="number" min="0" step="1" bind:value={r.limit} aria-label={t('rl.limitUnits')} {disabled} />
@@ -23,13 +23,15 @@
       <input class="input" type="number" min="1" step="1" bind:value={r.n} aria-label={t('rl.windowLength')} {disabled} />
       <select class="select" bind:value={r.unit} aria-label={t('rl.windowUnit')} {disabled}>{#each LimitRows.UNITS as u (u)}<option value={u}>{t(`rl.unit.${u}`)}</option>{/each}</select>
       <button type="button" class="btn ghost icon sm" onclick={() => { rows = rows.filter((_, j) => j !== i); }} disabled={disabled || rows.length === 1} aria-label={t('rl.removeWindow')} title={t('rl.removeWindow')}><Icon name="x" size={14} /></button>
-      {#if dup(i)}<span class="error" style="grid-column:1/-1">{t('rl.dupWindow')}</span>{:else if bad(i)}<span class="error" style="grid-column:1/-1">{t('rl.badRow')}</span>{/if}
+      {#if dup(i)}<span class="error across">{t('rl.dupWindow')}</span>{:else if bad(i)}<span class="error across">{t('rl.badRow')}</span>{/if}
     </div>
   {/each}
-  {#if rows.length < max}<button type="button" class="btn sm" style="align-self:flex-start" onclick={() => { rows = [...rows, LimitRows.blank()]; }} {disabled}><Icon name="plus" size={14} /> {t('rl.addWindow')}</button>{/if}
+  {#if rows.length < max}<button type="button" class="btn sm add" onclick={() => { rows = [...rows, LimitRows.blank()]; }} {disabled}><Icon name="plus" size={14} /> {t('rl.addWindow')}</button>{/if}
 </div>
 
 <style>
   .limit-row { display: grid; grid-template-columns: minmax(0, 1.4fr) auto minmax(0, 1fr) minmax(0, 1fr) auto; gap: 6px; align-items: center; }
   .limit-row .error { font-size: .8rem; color: var(--danger); }
+  .across { grid-column: 1 / -1; }
+  .add { align-self: flex-start; }
 </style>

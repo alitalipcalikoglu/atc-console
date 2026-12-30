@@ -21,7 +21,7 @@
 
 <Dialog help={kind === 'synonyms' ? t('help.dialog.seSynonyms') : t('help.dialog.seStopwords')} {open} title={t(kind === 'synonyms' ? 'se.synonyms' : 'se.stopwords')} {onclose} wide>
   <form {@attach FormValidation.attach} bind:this={formEl} class="stack" onsubmit={(e) => { e.preventDefault(); if (!problem && changed) onsubmit(list); }}>
-    <p class="small muted" style="margin:0">{t(kind === 'synonyms' ? 'se.synonymsDesc' : 'se.stopwordsDesc')}</p>
+    <p class="small muted">{t(kind === 'synonyms' ? 'se.synonymsDesc' : 'se.stopwordsDesc')}</p>
     <div class="field">
       <FieldLabel for="se-list" help={kind === 'synonyms' ? t('help.se.synonyms') : t('help.se.stopwords')}>{t(kind === 'synonyms' ? 'se.synonymGroups' : 'se.stopwordList')}</FieldLabel>
       <textarea id="se-list" class="textarea mono" rows="12" bind:value={text} spellcheck="false" aria-invalid={problem ? 'true' : undefined} placeholder={kind === 'synonyms' ? 'tv, televizyon, smart tv\nkot, jean, denim' : 've\nile\niçin'}></textarea>

@@ -52,9 +52,9 @@
               {#snippet primary()}<code>{j.template}</code> <span class="xs faint">v{j.version}</span><div class="xs faint mono">{j.id}</div>{/snippet}
               <td><StatusBadge status={j.status} label={t(`rd.status.${j.status}`)} /></td>
               <td class="hide-m"><EventBadge status={j.eventStatus} /></td>
-              <td class="hide-m small truncate" style="max-width:220px">{j.filename}{#if j.store} <span class="badge plain">media</span>{/if}</td>
+              <td class="hide-m small truncate cap-m">{j.filename}{#if j.store} <span class="badge plain">media</span>{/if}</td>
               <td class="num hide-m">{j.pages === null ? '–' : fmt.int(j.pages)}</td>
-              <td style="white-space:nowrap"><Time value={j.createdAt} /></td>
+              <td class="nowrap"><Time value={j.createdAt} /></td>
             </LinkRow>
           {/each}
         </tbody>

@@ -30,10 +30,10 @@
   {:else}
     <div class="stack">
       <div class="card"><div class="card-body">
-        <div class="row wrap" style="margin-bottom:14px">
+        <div class="row wrap toolbar apart">
           <StatusBadge status={e.outcome} label={t(`ev.${e.outcome}`)} />
-          <code style="font-size:1rem;font-weight:600">{e.action}</code>
-          <span class="mono small muted truncate" style="max-width:100%">{e.id}</span><CopyButton text={e.id} />
+          <code class="action-name">{e.action}</code>
+          <span class="mono small muted truncate fits">{e.id}</span><CopyButton text={e.id} />
         </div>
         <dl class="kv">
           <dt>{t('ev.at')}</dt><dd><Time value={e.at} mode="absolute" /> <span class="faint small">(<Time value={e.at} />)</span></dd>
@@ -42,7 +42,7 @@
           <dt>{t('ev.actor')}</dt><dd>{#if e.actor}<span class="mono">{e.actor.type}:{e.actor.id}</span>{#if e.actor.name} · {e.actor.name}{/if} <a class="small" href={link({ actorType: e.actor.type, actorId: e.actor.id })}>{t('ev.eventsOfActor')}</a>{:else}<span class="faint">–</span>{/if}</dd>
           <dt>{t('ev.target')}</dt><dd>{#if e.target}<span class="mono">{e.target.type}:{e.target.id}</span>{#if e.target.name} · {e.target.name}{/if} <a class="small" href={link({ targetType: e.target.type, targetId: e.target.id })}>{t('ev.eventsOfTarget')}</a>{#each Links.forId(e.target.id, services.items).filter((l) => l.type !== 'atc-audit') as l (l.href)} · <a class="small" href={l.href}>{t('links.open', { name: l.label })}</a>{/each}{:else}<span class="faint">–</span>{/if}</dd>
           <dt>{t('common.ip')}</dt><dd class="mono">{e.ip ?? '–'}</dd>
-          <dt>{t('ev.userAgent')}</dt><dd class="small" style="word-break:break-all">{e.userAgent ?? '–'}</dd>
+          <dt>{t('ev.userAgent')}</dt><dd class="small break-all">{e.userAgent ?? '–'}</dd>
           <dt>{t('ev.requestId')}</dt><dd class="mono small">{#if e.requestId}{e.requestId} <a href={link({ requestId: e.requestId })}>{t('ev.sameRequest')}</a>{:else}–{/if}</dd>
           {#if e.clientId}<dt>{t('ev.clientId')}</dt><dd class="mono small">{e.clientId}</dd>{/if}
         </dl>
@@ -54,8 +54,8 @@
       <Panel title={t('ev.hash')}>
         {#snippet aside()}<span class="xs faint mono">{t('ev.seq')} {e.seq}</span>{/snippet}
         <dl class="kv">
-          <dt>{t('ev.hash')}</dt><dd class="row" style="min-width:0"><span class="mono small truncate">{e.hash}</span><CopyButton text={e.hash} /></dd>
-          <dt>{t('ev.prevHash')}</dt><dd class="row" style="min-width:0"><span class="mono small truncate">{e.prevHash}</span><CopyButton text={e.prevHash} /></dd>
+          <dt>{t('ev.hash')}</dt><dd class="row"><span class="mono small truncate">{e.hash}</span><CopyButton text={e.hash} /></dd>
+          <dt>{t('ev.prevHash')}</dt><dd class="row"><span class="mono small truncate">{e.prevHash}</span><CopyButton text={e.prevHash} /></dd>
         </dl>
       </Panel>
     </div>
@@ -64,4 +64,5 @@
 
 <style>
   .meta { margin: 0; padding: 12px; background: var(--surface-2); border-radius: var(--radius-sm); font-family: var(--mono); font-size: .82rem; line-height: 1.5; white-space: pre-wrap; word-break: break-word; max-height: 60vh; overflow: auto; }
+  .action-name { font-size: 1rem; font-weight: 600; }
 </style>

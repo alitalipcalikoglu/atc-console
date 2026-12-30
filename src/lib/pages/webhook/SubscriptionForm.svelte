@@ -82,20 +82,20 @@
     <div class="field"><FieldLabel for="sf-name" help={t('help.wh.name')}>{t('wh.name')}</FieldLabel><input id="sf-name" class="input mono" bind:value={name} required pattern="[a-z0-9]+([.\-_][a-z0-9]+)*" placeholder="kargocu-a" /><span class="hint">{t('wh.nameHint')}</span></div>
     <div class="field"><FieldLabel for="sf-desc" help={t('help.wh.description')}>{t('fl.description')}</FieldLabel><input id="sf-desc" class="input" bind:value={description} maxlength="500" /></div>
     <div class="field"><FieldLabel for="sf-url" help={t('help.wh.url')}>{t('wh.url')}</FieldLabel><input id="sf-url" class="input mono" type="url" bind:value={url} required placeholder="https://api.partner.example/hooks" />{#if initial?.auth}<span class="hint {originChanges ? 'warn-text' : ''}">{t('wh.authOriginHint')}</span>{/if}</div>
-    <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px">
+    <div class="grid field-grid wide">
       <div class="field"><FieldLabel for="sf-events" help={t('help.wh.events')}>{t('wh.eventPatterns')}</FieldLabel><textarea id="sf-events" class="textarea mono" rows="4" bind:value={events} required placeholder="order.paid&#10;order.*"></textarea><span class="hint">{t('wh.patternsHint')}</span></div>
       <div class="field"><FieldLabel for="sf-headers" help={t('help.wh.headers')}>{t('wh.headers')} <span class="faint">({t('common.optional')})</span></FieldLabel><textarea id="sf-headers" class="textarea mono" rows="4" bind:value={headers} placeholder="X-Tenant: shop-1" aria-invalid={parsedHeaders.error ? 'true' : undefined}></textarea>{#if parsedHeaders.error}<span class="error">{parsedHeaders.error}</span>{:else}<span class="hint">{t('wh.headersHint')}</span>{/if}</div>
     </div>
     <div class="subhead">{t('wh.policies')}</div>
     <div class="field"><CheckField id="sf-retry-on" bind:checked={retryOn} help={t('help.wh.retry')}>{t('wh.retryPolicy')}</CheckField></div>
     {#if retryOn}
-      <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px">
+      <div class="grid field-grid narrow">
         <div class="field"><FieldLabel for="sf-attempts" help={t('help.wh.maxAttempts')}>{t('wh.maxAttempts')}</FieldLabel><input id="sf-attempts" class="input" type="number" min="1" max="50" bind:value={maxAttempts} /></div>
         <div class="field"><FieldLabel for="sf-base" help={t('help.wh.backoffBase')}>{t('wh.backoffBase')}</FieldLabel><input id="sf-base" class="input" type="number" min="1" bind:value={backoffBaseSec} /></div>
         <div class="field"><FieldLabel for="sf-cap" help={t('help.wh.backoffCap')}>{t('wh.backoffCap')}</FieldLabel><input id="sf-cap" class="input" type="number" min="1" bind:value={backoffCapSec} aria-invalid={Number(backoffCapSec) < Number(backoffBaseSec) ? 'true' : undefined} /></div>
       </div>
     {:else}<span class="hint">{t('wh.retryHint')}</span>{/if}
-    <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px">
+    <div class="grid field-grid narrow">
       <div class="field"><FieldLabel for="sf-timeout" help={t('help.wh.timeout')}>{t('wh.timeoutMs')}</FieldLabel><input id="sf-timeout" class="input" type="number" min="1000" max="120000" step="500" bind:value={timeoutMs} placeholder={t('wh.serverDefault')} /><span class="hint">{t('wh.timeoutHint')}</span></div>
       <div class="field"><FieldLabel for="sf-rate" help={t('help.wh.maxPerSecond')}>{t('wh.maxPerSecond')}</FieldLabel><input id="sf-rate" class="input" type="number" min="0" max="10000" bind:value={maxPerSecond} /><span class="hint">{t('wh.maxPerSecondHint')}</span></div>
     </div>
@@ -111,12 +111,12 @@
     {#if authMode === 'bearer'}
       <div class="field"><FieldLabel for="sf-token" help={t('help.wh.token')}>{t('wh.token')}</FieldLabel><input id="sf-token" class="input mono" type="password" autocomplete="off" bind:value={token} required /></div>
     {:else if authMode === 'basic'}
-      <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px">
+      <div class="grid field-grid">
         <div class="field"><FieldLabel for="sf-user" help={t('help.wh.username')}>{t('wh.username')}</FieldLabel><input id="sf-user" class="input mono" autocomplete="off" bind:value={username} required /></div>
         <div class="field"><FieldLabel for="sf-pass" help={t('help.wh.password')}>{t('wh.password')}</FieldLabel><input id="sf-pass" class="input mono" type="password" autocomplete="new-password" bind:value={password} /></div>
       </div>
     {:else if authMode === 'oauth2'}
-      <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px">
+      <div class="grid field-grid">
         <div class="field"><FieldLabel for="sf-token-url" help={t('help.wh.tokenUrl')}>{t('wh.tokenUrl')}</FieldLabel><input id="sf-token-url" class="input mono" type="url" bind:value={tokenUrl} required placeholder="https://auth.partner.example/oauth/token" /></div>
         <div class="field"><FieldLabel for="sf-client-id" help={t('help.wh.clientId')}>{t('wh.clientId')}</FieldLabel><input id="sf-client-id" class="input mono" autocomplete="off" bind:value={clientId} required /></div>
         <div class="field"><FieldLabel for="sf-client-secret" help={t('help.wh.clientSecret')}>{t('wh.clientSecret')}</FieldLabel><input id="sf-client-secret" class="input mono" type="password" autocomplete="new-password" bind:value={clientSecret} required /></div>

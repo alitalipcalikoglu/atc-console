@@ -96,7 +96,7 @@
           <td><StatusBadge status={m.state} label={t(`stx.mnt.${m.state}`)} /></td>
           <td class="small nowrap"><Time value={m.startsAt} mode="absolute" /></td>
           <td class="small nowrap hide-m"><Time value={m.endsAt} mode="absolute" /></td>
-          <td class="xs hide-m truncate {m.monitors ? 'mono' : 'muted'}" style="max-width:200px">{m.monitors ? m.monitors.join(', ') : t('stx.mntAll')}</td>
+          <td class="xs hide-m truncate {m.monitors ? 'mono' : 'muted'} cap-s">{m.monitors ? m.monitors.join(', ') : t('stx.mntAll')}</td>
           {#if session.isAdmin}<td class="right"><RowMenu label={t('common.actions')} items={[
             ...(m.state !== 'ended' ? [{ label: t('common.edit'), icon: 'settings', run: () => openForm(m) }] : []),
             ...(m.state === 'active' ? [{ label: t('stx.mntEndNow'), icon: 'pause', run: () => { endingNow = m; } }] : []),
@@ -109,16 +109,16 @@
   </Panel>
 
   {#if session.isAdmin}
-    <div style="height:20px"></div>
+    <div class="spacer"></div>
     <Panel title={t('stx.subscribers')} flush>
       {#if subs.error}<ErrorBox error={subs.error} onretry={() => subs.load()} />
       {:else if !sb}<Skeleton rows={3} />
       {:else}
-        <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(140px,1fr));padding:12px 16px">
+        <div class="grid counts">
           <Stat label={t('stx.subConfirmed')} value={fmt.int(sb.counts?.confirmed ?? 0)} />
           <Stat label={t('stx.subPending')} value={fmt.int((sb.counts?.total ?? 0) - (sb.counts?.confirmed ?? 0))} />
         </div>
-        {#if !sb.enabled}<p class="small muted" style="padding:0 16px 12px">{t('stx.subDisabled')}</p>{/if}
+        {#if !sb.enabled}<p class="small muted note">{t('stx.subDisabled')}</p>{/if}
         {#if !subs.items.length}<Empty icon="mail" title={t('stx.subEmpty')} />
         {:else}
           <div class="table-wrap"><table class="table">
@@ -161,4 +161,6 @@
 <style>
   .wtitle { display: block; max-width: 240px; }
   .email { display: block; max-width: 260px; }
+  .counts { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); padding: 12px 16px; }
+  .note { padding: 0 16px 12px; }
 </style>

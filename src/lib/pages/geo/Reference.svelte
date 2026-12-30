@@ -34,10 +34,10 @@
     <RefreshButton onclick={() => data.load()} disabled={data.loading} />
   {/snippet}
   <div class="stack">
-    <div class="row wrap" style="gap:10px">
+    <div class="row wrap loose">
       <div class="seg" role="group">{#each TABS as x (x)}<button aria-pressed={tab === x} onclick={() => { tab = x; }}>{t(`ge.tab.${x}`)}</button>{/each}</div>
-      <input id="ge-ref-search" class="input grow" type="search" bind:value={q} placeholder={t('ge.referenceSearch')} aria-label={t('common.search')} style="min-width:160px" /><HelpTip text={t('help.ge.refSearch')} for="ge-ref-search" />
-      <input id="ge-lang" class="input mono" style="width:90px;flex:none" bind:value={lang} placeholder="en" aria-label={t('ge.lang')} title={t('ge.langHint')} maxlength="35" /><HelpTip text={t('help.ge.lang')} for="ge-lang" />
+      <input id="ge-ref-search" class="input grow query" type="search" bind:value={q} placeholder={t('ge.referenceSearch')} aria-label={t('common.search')} /><HelpTip text={t('help.ge.refSearch')} for="ge-ref-search" />
+      <input id="ge-lang" class="input mono country" bind:value={lang} placeholder="en" aria-label={t('ge.lang')} title={t('ge.langHint')} maxlength="35" /><HelpTip text={t('help.ge.lang')} for="ge-lang" />
     </div>
     <Panel title={data.loaded ? t('ge.rowCount', { n: items.length }) : t(`ge.tab.${tab}`)} flush>
       {#if !langOk}<ErrorBox error={new Error(t('ge.langHint'))} />
@@ -50,10 +50,10 @@
           <tbody>
             {#each items as c (c.code)}
               <tr>
-                <td style="white-space:nowrap">{c.flag} {c.name}{#if c.eu} <span class="badge plain xs">EU</span>{/if}</td>
-                <td class="mono small" style="white-space:nowrap">{c.code} · {c.alpha3} · {c.numeric}</td>
+                <td class="nowrap">{c.flag} {c.name}{#if c.eu} <span class="badge plain xs">EU</span>{/if}</td>
+                <td class="mono small nowrap">{c.code} · {c.alpha3} · {c.numeric}</td>
                 <td class="hide-m small">{c.continent.name}</td>
-                <td class="mono small" style="white-space:nowrap">{c.callingCodes.join(', ') || '–'}</td>
+                <td class="mono small nowrap">{c.callingCodes.join(', ') || '–'}</td>
                 <td class="small">{#if c.currency}<span class="mono">{c.currency.code}</span> <span class="faint hide-m">{c.currency.name}</span>{:else}–{/if}</td>
                 <td class="hide-m small mono">{c.timezones.slice(0, 2).join(', ')}{#if c.timezones.length > 2} <span class="faint">+{c.timezones.length - 2}</span>{/if}</td>
               </tr>
@@ -82,3 +82,8 @@
     </Panel>
   </div>
 </Page>
+
+<style>
+  .query { min-width: 160px; }
+  .country { width: 90px; flex: none; }
+</style>

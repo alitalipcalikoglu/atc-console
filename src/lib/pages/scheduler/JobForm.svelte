@@ -118,11 +118,11 @@
     <div class="subhead">{t('sc.schedule')}<HelpTip text={t('help.sc.schedule')} /></div>
     <div class="seg" role="tablist"><button type="button" aria-pressed={mode === 'cron'} onclick={() => { mode = 'cron'; }}>{t('sc.recurring')}</button><button type="button" aria-pressed={mode === 'at'} onclick={() => { mode = 'at'; }}>{t('sc.oneShot')}</button></div>
     {#if mode === 'cron'}
-      <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px">
+      <div class="grid field-grid">
         <div class="field"><FieldLabel for="jf-cron" help={t('help.sc.cron')}>{t('sc.cron')}</FieldLabel><input id="jf-cron" class="input mono" bind:value={cron} required placeholder="0 9 * * mon-fri" aria-invalid={preview.error ? 'true' : undefined} /><span class="hint">{t('sc.cronHint')}</span></div>
         <div class="field"><FieldLabel for="jf-tz" help={t('help.sc.timezone')}>{t('sc.timezone')}</FieldLabel><select id="jf-tz" class="select" bind:value={timezone}>{#each timezones as z (z)}<option value={z}>{z}</option>{/each}</select></div>
       </div>
-      <div class="field"><span class="small" style="font-weight:550;color:var(--text-2)">{t('sc.preview')}</span>
+      <div class="field"><span class="small group-label">{t('sc.preview')}</span>
         {#if preview.error}<span class="error">{preview.error}</span>
         {:else if preview.next.length}<span class="small mono">{preview.next.map((x) => fmt.dateTime(x)).join(' · ')}</span>
         {:else}<span class="hint">–</span>{/if}</div>
@@ -132,19 +132,19 @@
 
     <div class="subhead">{t('sc.target')}</div>
     <div class="field"><FieldLabel for="jf-url" help={t('help.sc.url')}>{t('sc.url')}</FieldLabel><input id="jf-url" class="input mono" type="url" bind:value={url} required placeholder="https://api.example/reports/daily" /></div>
-    <div class="field"><span class="small" style="font-weight:550;color:var(--text-2)">{t('sc.method')}<HelpTip text={t('help.sc.method')} /></span><div class="seg">{#each METHODS as m (m)}<button type="button" aria-pressed={method === m} onclick={() => { method = m; }}>{m}</button>{/each}</div></div>
-    <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px">
+    <div class="field"><span class="small group-label">{t('sc.method')}<HelpTip text={t('help.sc.method')} /></span><div class="seg">{#each METHODS as m (m)}<button type="button" aria-pressed={method === m} onclick={() => { method = m; }}>{m}</button>{/each}</div></div>
+    <div class="grid field-grid wider">
       <div class="field"><FieldLabel for="jf-headers" help={t('help.sc.headers')}>{t('sc.headers')} <span class="faint">({t('common.optional')})</span></FieldLabel><textarea id="jf-headers" class="textarea mono" rows="3" bind:value={headers} placeholder="X-Tenant: shop-1" aria-invalid={parsedHeaders.error ? 'true' : undefined}></textarea>{#if parsedHeaders.error}<span class="error">{parsedHeaders.error}</span>{:else}<span class="hint">{t('sc.headersHint')}</span>{/if}</div>
       <div class="field"><FieldLabel for="jf-body" help={t('help.sc.body')}>{t('sc.body')} <span class="faint">({t('common.optional')})</span></FieldLabel><textarea id="jf-body" class="textarea mono" rows="3" bind:value={body} disabled={!hasBody} placeholder={'{ "full": true }'} aria-invalid={parsedBody.error ? 'true' : undefined}></textarea>{#if parsedBody.error}<span class="error">{parsedBody.error}</span>{:else if !hasBody}<span class="hint">{t('sc.bodyHint')}</span>{/if}</div>
     </div>
-    <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px">
+    <div class="grid field-grid narrow">
       <div class="field"><FieldLabel for="jf-key" help={t('help.sc.targetKey')}>{t('sc.targetKey')}</FieldLabel><select id="jf-key" class="select" bind:value={targetKey}><option value="">{t('sc.noTargetKey')}</option>{#each targetKeys as k (k)}<option value={k}>{k}</option>{/each}</select><span class="hint">{t('sc.targetKeyHint')}</span></div>
       <div class="field"><FieldLabel for="jf-timeout" help={t('help.sc.timeout')}>{t('sc.timeout')}</FieldLabel><input id="jf-timeout" class="input" type="number" min="1000" step="1000" bind:value={timeoutMs} /></div>
       <div class="field"><FieldLabel for="jf-retry" help={t('help.sc.retry')}>{t('sc.retryMax')}</FieldLabel><input id="jf-retry" class="input" type="number" min="0" max="100" bind:value={retryMax} /></div>
       <div class="field"><FieldLabel for="jf-backoff" help={t('help.sc.backoff')}>{t('sc.backoff')}</FieldLabel><input id="jf-backoff" class="input" type="number" min="1" bind:value={backoffSec} /><span class="hint">{t('sc.retryHint')}</span></div>
     </div>
     <div class="subhead">{t('sc.policies')}</div>
-    <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px">
+    <div class="grid field-grid narrow">
       <div class="field"><FieldLabel for="jf-misfire" help={t('help.sc.misfire')}>{t('sc.misfire')}</FieldLabel><select id="jf-misfire" class="select" bind:value={misfire}>{#each MISFIRES as m (m)}<option value={m}>{t(`sc.misfire.${m}`)}</option>{/each}</select></div>
       <div class="field"><FieldLabel for="jf-overlap" help={t('help.sc.overlap')}>{t('sc.overlap')}</FieldLabel><select id="jf-overlap" class="select" bind:value={overlap}>{#each OVERLAPS as o (o)}<option value={o}>{t(`sc.overlap.${o}`)}</option>{/each}</select></div>
       <div class="field"><FieldLabel for="jf-conc" help={t('help.sc.maxConcurrency')}>{t('sc.maxConcurrency')}</FieldLabel><input id="jf-conc" class="input" type="number" min="1" max="64" bind:value={maxConcurrency} /></div>

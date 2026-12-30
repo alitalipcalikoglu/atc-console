@@ -100,7 +100,7 @@
   {/snippet}
   <ServiceTabs type="atc-flags" {sid} />
   <PollStats {sid} />
-  <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(150px,1fr));margin-bottom:20px">
+  <div class="grid stat-grid">
     <Stat label={t('fl.flags')} value={fmt.int(st?.flags?.total)} sub={st ? `${t('fl.archived')}: ${fmt.int(st.flags.archived)}` : undefined} />
     <Stat label={t('fl.stale')} value={fmt.int(st?.flags?.stale)} tone={st?.flags?.stale ? 'warn' : ''} sub={st ? `${fmt.int(st.segments)} ${t('fl.segments').toLowerCase()} · ${fmt.int(st.changes?.pending)} ${t('fl.ch.pending')}` : undefined} />
     {#each envs as e (e.env)}<Stat label={e.env} value={fmt.int(e.enabled)} sub="{t('fl.enabledShort')} · v{e.version} · {fmt.int(e.evaluations)} {t('fl.evals')}" />{/each}
@@ -109,9 +109,9 @@
   <Panel title={t('fl.flags')} flush>
     {#snippet aside()}
       <div class="seg"><button aria-pressed={view === 'active'} onclick={() => setView('active')}>{t('fl.active')}</button><button aria-pressed={view === 'stale'} onclick={() => setView('stale')} title={t('help.fl.staleFilter')}>{t('fl.stale')}</button><button aria-pressed={view === 'archived'} onclick={() => setView('archived')}>{t('fl.archived')}</button></div>
-      <select id="fl-kind-filter" class="select" style="width:auto" bind:value={kind} aria-label={t('fl.kind')}><option value="">{t('fl.kind')}: {t('common.all')}</option>{#each ['boolean', 'string', 'number', 'json'] as k (k)}<option value={k}>{k}</option>{/each}</select><HelpTip text={t('help.fl.kindFilter')} for="fl-kind-filter" />
-      <input id="fl-search" class="input" style="width:min(220px,100%)" type="search" placeholder={t('fl.search')} bind:value={q} /><HelpTip text={t('help.fl.search')} for="fl-search" />
-      <input id="fl-tag" class="input" style="width:min(130px,100%)" type="search" placeholder={t('sl.tag')} bind:value={tag} /><HelpTip text={t('help.fl.tagFilter')} for="fl-tag" />
+      <select id="fl-kind-filter" class="select fit" bind:value={kind} aria-label={t('fl.kind')}><option value="">{t('fl.kind')}: {t('common.all')}</option>{#each ['boolean', 'string', 'number', 'json'] as k (k)}<option value={k}>{k}</option>{/each}</select><HelpTip text={t('help.fl.kindFilter')} for="fl-kind-filter" />
+      <input id="fl-search" class="input filter-l" type="search" placeholder={t('fl.search')} bind:value={q} /><HelpTip text={t('help.fl.search')} for="fl-search" />
+      <input id="fl-tag" class="input filter-xs" type="search" placeholder={t('sl.tag')} bind:value={tag} /><HelpTip text={t('help.fl.tagFilter')} for="fl-tag" />
     {/snippet}
     {#if list.error}<ErrorBox error={list.error} onretry={() => list.load()} />
     {:else if list.loading && !list.items.length}<Skeleton rows={6} />
@@ -122,16 +122,16 @@
         <tbody>
           {#each list.items as f (f.key)}
             <LinkRow href={`/atc-flags/${sid}/flags/${f.key}`}>
-              {#snippet primary()}<code>{f.key}</code>{#if f.stale} <StatusBadge status="stale" />{/if}{#if f.description}<div class="xs faint truncate" style="max-width:280px">{f.description}</div>{/if}{/snippet}
+              {#snippet primary()}<code>{f.key}</code>{#if f.stale} <StatusBadge status="stale" />{/if}{#if f.description}<div class="xs faint truncate cap-2xl">{f.description}</div>{/if}{/snippet}
               <td class="hide-m"><span class="badge plain">{f.kind}</span></td>
               {#each envs as e (e.env)}
                 <td>
                   {#if f.environments?.[e.env]}
-                    <span class="row" style="gap:6px" role="presentation" onclick={(ev) => ev.stopPropagation()}><Switch size="sm" checked={f.environments[e.env].enabled} disabled={!session.isAdmin || f.archived} busy={busy[`${f.key}:${e.env}`]} label="{f.key} · {e.env}" onchange={(next) => { switching = { flag: f, env: e.env, next }; }} /><span class="xs faint">{summary(f, e.env)}</span></span>
+                    <span class="row tight" role="presentation" onclick={(ev) => ev.stopPropagation()}><Switch size="sm" checked={f.environments[e.env].enabled} disabled={!session.isAdmin || f.archived} busy={busy[`${f.key}:${e.env}`]} label="{f.key} · {e.env}" onchange={(next) => { switching = { flag: f, env: e.env, next }; }} /><span class="xs faint">{summary(f, e.env)}</span></span>
                   {:else}<span class="faint">–</span>{/if}
                 </td>
               {/each}
-              <td class="hide-m"><span class="row wrap" style="gap:4px">{#each f.tags as tg (tg)}<span class="badge plain">{tg}</span>{/each}</span></td>
+              <td class="hide-m"><span class="row wrap tighter">{#each f.tags as tg (tg)}<span class="badge plain">{tg}</span>{/each}</span></td>
               <td class="hide-m small"><Time value={f.updatedAt} /></td>
             </LinkRow>
           {/each}

@@ -23,7 +23,7 @@
 </script>
 
 <Dialog help={t('help.dialog.rlReset')} {open} title={t('rl.resetMany')} {onclose}>
-  <p class="small muted" style="margin-bottom:12px">{t('rl.resetManyDesc')}</p>
+  <p class="small muted lead">{t('rl.resetManyDesc')}</p>
   <form {@attach FormValidation.attach} bind:this={formEl} class="stack" onsubmit={(e) => { e.preventDefault(); submit(); }}>
     <div class="seg" role="group" aria-label={t('rl.resetMany')}>
       <button type="button" aria-pressed={mode === 'subjects'} onclick={() => { mode = 'subjects'; }}>{t('rl.resetSubjects')}</button>
@@ -38,7 +38,7 @@
         {:else}<span class="hint">{t('rl.resetCount', { n: subjects.length, max: MAX })}</span>{/if}
       </div>
     {:else}
-      <p class="small danger-text" style="margin:0">{t('rl.resetAllDesc')}</p>
+      <p class="small danger-text">{t('rl.resetAllDesc')}</p>
     {/if}
     <button type="submit" class="sr-only">ok</button>
   </form>

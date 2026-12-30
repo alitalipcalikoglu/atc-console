@@ -43,7 +43,7 @@
   {:else}
     <div class="stack">
       <div class="card"><div class="card-body">
-        <div class="row wrap" style="margin-bottom:12px">
+        <div class="row wrap toolbar">
           <StatusBadge status={r.status} label={t(`sc.status.${r.status}`)} />
           <span class="badge plain">{t(`sc.trigger.${r.trigger}`)}</span>
           <span class="badge plain">{t('sc.attempt')} {r.attempt}/{r.maxAttempts}</span>
@@ -56,7 +56,7 @@
           <dt>{t('sc.finished')}</dt><dd>{#if r.finishedAt}<Time value={r.finishedAt} mode="absolute" /> · {fmt.ms(r.durationMs)}{:else}<span class="faint">–</span>{/if}</dd>
           {#if r.nextAttemptAt}<dt>{t('sc.nextAttempt')}</dt><dd><Time value={r.nextAttemptAt} mode="absolute" /> <span class="faint small">(<Time value={r.nextAttemptAt} />)</span></dd>{/if}
           <dt>HTTP</dt><dd class="mono">{r.httpStatus ?? '–'}</dd>
-          {#if r.error}<dt>{t('sc.error')}</dt><dd class="danger-text" style="word-break:break-word">{r.error}</dd>{/if}
+          {#if r.error}<dt>{t('sc.error')}</dt><dd class="danger-text break-word">{r.error}</dd>{/if}
           {#if r.response}<dt>{t('sc.response')}</dt><dd><pre class="result">{r.response}</pre></dd>{/if}
         </dl>
       </div></div>
@@ -65,7 +65,7 @@
         {#if !r.attempts.length}<Empty icon="history" title={t('common.noAttempts')} />{:else}
         <div class="table-wrap"><table class="table">
           <thead><tr><th>#</th><th>{t('sc.started')}</th><th>{t('sc.duration')}</th><th>HTTP</th><th>{t('sc.error')}</th></tr></thead>
-          <tbody>{#each r.attempts as a (a.n)}<tr><td class="mono small">{a.n}</td><td style="white-space:nowrap"><Time value={a.startedAt} mode="absolute" /></td><td class="small">{fmt.ms(a.durationMs)}</td><td class="mono small">{a.httpStatus ?? '–'}</td><td class="small truncate" style="max-width:280px" title={a.error ?? ''}>{#if a.error}<span class="danger-text">{a.error}</span>{:else}<span class="faint">–</span>{/if}</td></tr>{/each}</tbody>
+          <tbody>{#each r.attempts as a (a.n)}<tr><td class="mono small">{a.n}</td><td class="nowrap"><Time value={a.startedAt} mode="absolute" /></td><td class="small">{fmt.ms(a.durationMs)}</td><td class="mono small">{a.httpStatus ?? '–'}</td><td class="small truncate cap-2xl" title={a.error ?? ''}>{#if a.error}<span class="danger-text">{a.error}</span>{:else}<span class="faint">–</span>{/if}</td></tr>{/each}</tbody>
         </table></div>{/if}
       </Panel>
     </div>

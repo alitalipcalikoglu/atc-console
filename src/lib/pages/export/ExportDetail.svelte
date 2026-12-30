@@ -84,8 +84,8 @@
         <dl class="kv">
           <dt>{t('ex.source')}</dt><dd class="mono">{x.source}</dd>
           <dt>{t('ex.format')}</dt><dd>{ExportOptions.summary({ ...x, columns: null })}{#if x.csv} <span class="small faint">({t(`ex.delim.${x.csv.delimiter === ',' ? 'comma' : x.csv.delimiter === ';' ? 'semicolon' : 'tab'}`)}{#if x.csv.bom}, {t('ex.bom')}{/if})</span>{/if}</dd>
-          <dt>{t('ex.columns')}</dt><dd>{#if x.columns?.length}<span class="row wrap tight">{#each x.columns as c (c.key)}<span class="badge plain">{c.key}{#if c.header && c.header !== c.key} → {c.header}{/if}</span>{/each}</span>{:else}{t('ex.allColumns')}{/if}</dd>
-          <dt>{t('ex.filters')}</dt><dd>{#if filters.length}<span class="row wrap tight">{#each filters as [k, v] (k)}<span class="badge plain">{k}={v}</span>{/each}</span>{:else}–{/if}</dd>
+          <dt>{t('ex.columns')}</dt><dd>{#if x.columns?.length}<span class="row wrap tighter">{#each x.columns as c (c.key)}<span class="badge plain">{c.key}{#if c.header && c.header !== c.key} → {c.header}{/if}</span>{/each}</span>{:else}{t('ex.allColumns')}{/if}</dd>
+          <dt>{t('ex.filters')}</dt><dd>{#if filters.length}<span class="row wrap tighter">{#each filters as [k, v] (k)}<span class="badge plain">{k}={v}</span>{/each}</span>{:else}–{/if}</dd>
           {#if x.file}<dt>{t('ex.file')}</dt><dd class="mono small break">{x.file.name}</dd>{/if}
           {#if x.scheduleId}<dt>{t('ex.schedule')}</dt><dd><a href="/atc-export/{sid}/schedules" class="mono small">{x.scheduleId}</a> · <a href="/atc-export/{sid}?schedule={x.scheduleId}">{t('ex.viewJobs')}</a></dd>{/if}
           {#if x.notifyEmail}<dt>{t('ex.notifyEmail')}</dt><dd class="small">{x.notifyEmail}</dd>{/if}
@@ -108,6 +108,5 @@
   .head-row { margin-bottom: 8px; }
   .no-margin { margin: 0; }
   .stat-row { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
-  .tight { gap: 4px; }
   .break { word-break: break-all; }
 </style>

@@ -224,7 +224,6 @@
 
 <style>
   .stat-row { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
-  .tight { gap: 6px; }
   .no-margin { margin: 0; }
   .desc-line { margin-bottom: 10px; }
   .err { display: block; max-width: 280px; }

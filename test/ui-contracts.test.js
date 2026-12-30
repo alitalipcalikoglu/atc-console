@@ -116,3 +116,28 @@ test('ui contracts: a page refreshes through the shared button, which names itse
     .map(rel).filter((f) => !f.endsWith('Overview.svelte'));
   assert.deepEqual(own, []);
 });
+
+/** What is left of a `style` attribute without its `{…}` expressions, however deeply they nest. @param {string} value */
+function literalPart(value) {
+  let text = value;
+  for (let previous = ''; previous !== text;) {
+    previous = text;
+    text = text.replace(/\{[^{}]*\}/g, '\u0000');
+  }
+  return text;
+}
+
+test('ui contracts: the only inline styles are values computed at run time', () => {
+  const offenders = [];
+  for (const f of [...files, ...svelteFiles(join(ROOT, 'src/routes'))]) {
+    const source = markup(f);
+    // Computed means every declaration takes its value from an expression (`width:{fill}%`), never a fixed one.
+    for (const [attribute, value] of source.matchAll(/\sstyle(?::[\w-]+)?="([^"]*)"/g)) {
+      const declarations = literalPart(value).split(';').filter(Boolean);
+      // eslint-disable-next-line no-control-regex
+      if (!value.includes('{') || !declarations.every((d) => /^(?:[\w-]+:)?\u0000(?:px|%)?$/.test(d))) offenders.push(`${rel(f)}:${attribute}`);
+    }
+    for (const [attribute] of source.matchAll(/\s(?:style(?::[\w-]+)?=\{|primaryStyle=).*/g)) offenders.push(`${rel(f)}:${attribute.slice(0, 80)}`);
+  }
+  assert.deepEqual(offenders, []);
+});

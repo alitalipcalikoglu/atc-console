@@ -66,23 +66,23 @@
     <div class="stack">
       <div class="card"><div class="card-body detail">
         <div class="info">
-          <div class="row wrap" style="margin-bottom:12px">
+          <div class="row wrap toolbar">
             <StatusBadge status={l.status} label={t(`sl.${l.status}`)} />
             <span class="badge plain">{l.permanent ? '301' : '302'}</span>
             {#each l.tags as tg (tg)}<span class="badge plain">{tg}</span>{/each}
           </div>
-          <div class="row" style="margin-bottom:12px;min-width:0"><a class="mono truncate" href={l.shortUrl} target="_blank" rel="noreferrer" style="font-size:1.05rem;font-weight:600">{l.shortUrl}</a><CopyButton text={l.shortUrl} /></div>
+          <div class="row shrink toolbar"><a class="mono truncate short-url" href={l.shortUrl} target="_blank" rel="noreferrer">{l.shortUrl}</a><CopyButton text={l.shortUrl} /></div>
           <dl class="kv">
-            <dt>{t('sl.url')}</dt><dd class="row" style="min-width:0"><a class="truncate" href={l.url} target="_blank" rel="noreferrer" title={l.url}>{l.url}</a><CopyButton text={l.url} /></dd>
+            <dt>{t('sl.url')}</dt><dd class="row"><a class="truncate" href={l.url} target="_blank" rel="noreferrer" title={l.url}>{l.url}</a><CopyButton text={l.url} /></dd>
             {#if l.domain}<dt>{t('sl.domain')}</dt><dd class="mono small">{l.domain}</dd>{/if}
             <dt>{t('sl.clicks')}</dt><dd><strong>{fmt.int(l.clicks)}</strong>{#if l.maxClicks != null} / {fmt.int(l.maxClicks)} <span class="faint small">({t('sl.remaining', { n: fmt.int(l.remainingClicks) })})</span>{/if}</dd>
             <dt>{t('sl.lastClick')}</dt><dd>{#if l.lastClickAt}<Time value={l.lastClickAt} />{:else}<span class="faint">{t('sl.never')}</span>{/if}</dd>
             <dt>{t('sl.expiresAt')}</dt><dd>{#if l.expiresAt}<Time value={l.expiresAt} mode="absolute" /> <span class="faint small">(<Time value={l.expiresAt} />)</span>{:else}<span class="faint">{t('sl.never')}</span>{/if}</dd>
-            <dt>{t('sl.utm')}</dt><dd>{t(`sl.utm.${l.utm ?? 'passthrough'}`)}{#if l.utm === 'fixed' && l.utmParams}<div class="row wrap" style="gap:4px;margin-top:4px">{#each Object.entries(l.utmParams) as [k, v] (k)}<span class="badge plain mono" title={k}>{k.replace('utm_', '')}={v}</span>{/each}</div>{/if}</dd>
-            <dt>{t('sl.access')}</dt><dd class="row wrap" style="gap:6px">
+            <dt>{t('sl.utm')}</dt><dd>{t(`sl.utm.${l.utm ?? 'passthrough'}`)}{#if l.utm === 'fixed' && l.utmParams}<div class="row wrap tighter follows closer">{#each Object.entries(l.utmParams) as [k, v] (k)}<span class="badge plain mono" title={k}>{k.replace('utm_', '')}={v}</span>{/each}</div>{/if}</dd>
+            <dt>{t('sl.access')}</dt><dd class="row wrap tight">
               <StatusBadge status={l.passwordProtected ? 'ok' : 'plain'} label={l.passwordProtected ? t('sl.passwordSet') : t('sl.passwordNone')} />
               {#if l.interstitial}<span class="badge info">{t('sl.interstitial')}</span>{/if}
-              {#if l.webhookUrl}<span class="badge plain mono small truncate" style="max-width:100%" title={l.webhookUrl}>{t('sl.webhook')}: {l.webhookUrl.replace(/^https:\/\//, '')}</span>{/if}
+              {#if l.webhookUrl}<span class="badge plain mono small truncate fits" title={l.webhookUrl}>{t('sl.webhook')}: {l.webhookUrl.replace(/^https:\/\//, '')}</span>{/if}
             </dd>
             {#if l.note}<dt>{t('sl.note')}</dt><dd>{l.note}</dd>{/if}
             <dt>{t('sl.createdBy')}</dt><dd><span class="mono small">{l.createdBy}</span> · <Time value={l.createdAt} mode="absolute" /></dd>
@@ -92,11 +92,11 @@
         <div class="qr">
           <img src={qrSrc} alt="QR {l.shortUrl}" width="180" height="180" />
           <a class="btn sm" href={qrSrc} download="{l.code}.png"><Icon name="download" size={14} /> {t('sl.download')}</a>
-          <p class="xs faint" style="text-align:center;margin:0">{t('sl.qrHint')}</p>
+          <p class="xs faint qr-note">{t('sl.qrHint')}</p>
         </div>
       </div></div>
 
-      <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(150px,1fr))">
+      <div class="grid tile-grid wide">
         <Stat label={t('sl.clicksWindow', { d: DAYS })} value={fmt.int(st?.clicks)} />
         <Stat label={t('sl.visitors')} value={fmt.int(st?.visitors)} />
         <Stat label={t('sl.bots')} value={fmt.int(st?.bots)} />
@@ -112,7 +112,7 @@
               {#each [{ url: l.url, match: null, weight: null, index: null }, ...l.targets.map((/** @type {any} */ x, /** @type {number} */ i) => ({ ...x, index: i }))] as r (r.index ?? -1)}
                 {@const n = split.get(r.index) ?? 0}
                 <tr>
-                  <td class="truncate small" style="max-width:260px" title={r.url}>{r.url.replace(/^https?:\/\//, '')}</td>
+                  <td class="truncate small cap-xl" title={r.url}>{r.url.replace(/^https?:\/\//, '')}</td>
                   <td class="small">{r.index === null ? t('sl.targetDefault') : LinkTargets.describe(r) || t('sl.targetEveryone')}</td>
                   <td class="num">{r.weight ?? '–'}</td>
                   <td class="num">{fmt.int(n)}</td>
@@ -128,9 +128,9 @@
         <Panel title={t('sl.byDay')}>
           {#snippet aside()}<span class="xs faint">{t('sl.clicksWindow', { d: DAYS })}</span>{/snippet}
           <Bars items={st.byDay.map((/** @type {any} */ d) => ({ value: d.clicks, title: `${d.day}: ${d.clicks} (${d.visitors})` }))} height={90} label={t('sl.byDay')} />
-          <div class="row xs faint" style="justify-content:space-between;margin-top:4px"><span>{st.byDay[0]?.day}</span><span>{st.byDay.at(-1)?.day}</span></div>
+          <div class="row xs faint axis"><span>{st.byDay[0]?.day}</span><span>{st.byDay.at(-1)?.day}</span></div>
         </Panel>
-        <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(260px,1fr))">
+        <div class="grid field-grid panel spaced">
           <Panel title={t('sl.byReferrer')}>
             <RankedList items={st.byReferrer.map((/** @type {any} */ r) => ({ id: r.referrer ?? '', label: r.referrer ?? t('sl.direct'), mono: Boolean(r.referrer), value: fmt.int(r.clicks) }))} />
           </Panel>
@@ -142,7 +142,7 @@
           <Panel title={t('sl.recent')} flush>
             <div class="table-wrap"><table class="table">
               <thead><tr><th>{t('common.at')}</th><th>{t('sl.device')}</th><th>{t('sl.referrer')}</th><th class="hide-m">{t('sl.visitor')}</th></tr></thead>
-              <tbody>{#each st.recent as c, i (i)}<tr><td style="white-space:nowrap"><Time value={c.at} /></td><td><span class="badge plain">{c.device}</span></td><td class="small truncate" style="max-width:160px">{c.referrer ?? '–'}</td><td class="mono xs faint hide-m">{c.visitor.slice(0, 12)}</td></tr>{/each}</tbody>
+              <tbody>{#each st.recent as c, i (i)}<tr><td class="nowrap"><Time value={c.at} /></td><td><span class="badge plain">{c.device}</span></td><td class="small truncate cap-xxs">{c.referrer ?? '–'}</td><td class="mono xs faint hide-m">{c.visitor.slice(0, 12)}</td></tr>{/each}</tbody>
             </table></div>
           </Panel>
         </div>
@@ -164,4 +164,7 @@
   .qr { display: flex; flex-direction: column; align-items: center; gap: 8px; width: 180px; }
   .qr img { border-radius: 8px; background: #fff; display: block; }
   @media (max-width: 700px) { .detail { grid-template-columns: minmax(0, 1fr); } .qr { width: 100%; } }
+  .short-url { font-size: 1.05rem; font-weight: 600; }
+  .qr-note { text-align: center; }
+  .axis { justify-content: space-between; margin-top: 4px; }
 </style>

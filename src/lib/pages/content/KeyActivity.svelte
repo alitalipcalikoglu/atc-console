@@ -59,14 +59,14 @@
 </script>
 
 <div class="stack activity">
-  <div class="row wrap" style="gap:8px">
+  <div class="row wrap">
     <button type="button" class="btn sm" aria-pressed={tab === 'history'} onclick={() => open('history')}><Icon name="history" size={14} /> {t('ct.history')}</button>
     <button type="button" class="btn sm" aria-pressed={tab === 'comments'} onclick={() => open('comments')}><Icon name="mail" size={14} /> {t('ct.comments')}</button>
   </div>
 
   {#if tab === 'history'}
-    <div class="row wrap" style="gap:8px">
-      <select id="ka-locale" class="select" style="width:auto" bind:value={locale} onchange={() => history.load()} aria-label={t('ct.locale')}><option value="">{t('ct.allLocales')}</option>{#each locales as l (l)}<option value={l}>{l}</option>{/each}</select><HelpTip text={t('help.ct.historyLocale')} for="ka-locale" />
+    <div class="row wrap">
+      <select id="ka-locale" class="select fit" bind:value={locale} onchange={() => history.load()} aria-label={t('ct.locale')}><option value="">{t('ct.allLocales')}</option>{#each locales as l (l)}<option value={l}>{l}</option>{/each}</select><HelpTip text={t('help.ct.historyLocale')} for="ka-locale" />
     </div>
     {#if history.error}<ErrorBox error={history.error} onretry={() => history.load()} />
     {:else if history.loading && !history.items.length}<Skeleton rows={3} />
@@ -104,9 +104,9 @@
       <ul class="comments">
         {#each comments.items as c (c.id)}
           <li>
-            <div class="row" style="gap:8px"><span class="mono small">{c.author}</span><span class="xs faint"><Time value={c.createdAt} /></span><span class="grow"></span>{#if admin}<button type="button" class="btn sm ghost" onclick={() => { doomed = c; }} aria-label={t('common.delete')} title={t('common.delete')}><Icon name="trash" size={14} /></button>{/if}</div>
+            <div class="row"><span class="mono small">{c.author}</span><span class="xs faint"><Time value={c.createdAt} /></span><span class="grow"></span>{#if admin}<button type="button" class="btn sm ghost" onclick={() => { doomed = c; }} aria-label={t('common.delete')} title={t('common.delete')}><Icon name="trash" size={14} /></button>{/if}</div>
             <p class="small body">{c.text}</p>
-            {#if c.mediaId}<p class="xs faint" style="margin:0">{t('ct.commentMedia')}: <span class="mono">{c.mediaId}</span></p>{/if}
+            {#if c.mediaId}<p class="xs faint">{t('ct.commentMedia')}: <span class="mono">{c.mediaId}</span></p>{/if}
           </li>
         {/each}
       </ul>

@@ -78,7 +78,7 @@
             <LinkRow onopen={() => { picked = r; }}>
               {#snippet primary()}<code>{r.key}</code>{/snippet}
               <td><code>{r.locale}</code></td>
-              <td><span class="row wrap" style="gap:4px"><StatusBadge status={r.state} />{#if r.origin === 'mt'}<StatusBadge status="mt" />{/if}</span></td>
+              <td><span class="row wrap tighter"><StatusBadge status={r.state} />{#if r.origin === 'mt'}<StatusBadge status="mt" />{/if}</span></td>
               <td class="small">{#if r.assignee}<span class="mono">{r.assignee}</span>{:else}<span class="faint">–</span>{/if}</td>
               <td class="hide-m"><code class="xs">{r.namespace}</code></td>
               <td class="hide-m small"><Time value={r.updatedAt} /></td>

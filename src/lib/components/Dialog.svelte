@@ -44,7 +44,7 @@
 
 {#if open}
   <div class="backdrop" role="presentation" onclick={(e) => { if (e.target === e.currentTarget) onclose(); }}>
-    <div class="dialog" role="dialog" aria-modal="true" aria-labelledby={titleId} tabindex="-1" bind:this={box} style={wide ? 'width:min(760px,100%)' : ''}>
+    <div class={['dialog', { wide }]} role="dialog" aria-modal="true" aria-labelledby={titleId} tabindex="-1" bind:this={box}>
       <div class="dialog-head row">
         <h2 id={titleId} class="grow">{title}{#if help}<HelpTip text={help} />{/if}</h2>
         <button class="btn ghost icon sm" data-close onclick={onclose} aria-label={t('common.close')} title={t('common.close')}><Icon name="x" size={18} /></button>
@@ -54,3 +54,7 @@
     </div>
   </div>
 {/if}
+
+<style>
+  .dialog.wide { width: min(760px, 100%); }
+</style>

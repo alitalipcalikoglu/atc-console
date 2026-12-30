@@ -19,10 +19,10 @@
         {#if showSubscription}<td><code>{subscriptions[d.subscriptionId] ?? d.subscriptionId}</code></td>{/if}
         {#if showEvent}<td class="mono small">{d.eventId}</td>{/if}
         <td><StatusBadge status={d.status} label={t(`wh.dstatus.${d.status}`)} />{#if d.attempt > 1 || d.status === 'retrying'} <span class="xs faint">{d.attempt}/{d.maxAttempts}</span>{/if}</td>
-        <td style="white-space:nowrap"><Time value={d.createdAt} /></td>
+        <td class="nowrap"><Time value={d.createdAt} /></td>
         <td class="hide-m small">{fmt.ms(d.durationMs)}</td>
         <td class="hide-m mono small">{d.httpStatus ?? '–'}</td>
-        <td class="hide-m xs faint truncate" style="max-width:240px" title={d.error ?? ''}>{d.error ?? ''}</td>
+        <td class="hide-m xs faint truncate cap-l" title={d.error ?? ''}>{d.error ?? ''}</td>
       </LinkRow>
     {/each}
   </tbody>

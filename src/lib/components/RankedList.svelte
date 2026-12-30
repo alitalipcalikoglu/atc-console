@@ -9,7 +9,7 @@
 </script>
 
 {#if !items.length}
-  <p class="small faint" style="margin:0">{empty}</p>
+  <p class="small faint">{empty}</p>
 {:else}
   <ol class="ranked">
     {#each items as it (it.id)}

@@ -42,7 +42,7 @@
   {:else}
     <div class="stack">
     <div class="card"><div class="card-body">
-      <div class="row wrap" style="margin-bottom:14px"><StatusBadge status={m.status} label={t(`notify.${m.status}`)} /><span class="mono small muted">{m.id}</span><CopyButton text={m.id} /></div>
+      <div class="row wrap toolbar apart"><StatusBadge status={m.status} label={t(`notify.${m.status}`)} /><span class="mono small muted">{m.id}</span><CopyButton text={m.id} /></div>
       <dl class="kv">
         <dt>{t('notify.template')}</dt><dd><code>{m.template}</code></dd>
         {#if m.keyId}<dt>{t('notify.sender')}</dt><dd><code>{m.keyId}</code></dd>{/if}
@@ -66,7 +66,7 @@
             {#each m.rejected as r, i (i)}
               <tr>
                 <td><div class="xs faint">{t(`notify.field.${r.field}`)}</div><div class="address">{r.email ?? t('notify.addressHidden')}</div></td>
-                <td><span class="row wrap tight"><span class="mono small">{r.error}</span><StatusBadge status={r.permanent ? 'refused' : 'deferred'} /></span></td>
+                <td><span class="row wrap"><span class="mono small">{r.error}</span><StatusBadge status={r.permanent ? 'refused' : 'deferred'} /></span></td>
               </tr>
             {/each}
           </tbody>

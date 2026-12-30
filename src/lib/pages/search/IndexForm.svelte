@@ -38,15 +38,15 @@
   <form {@attach FormValidation.attach} bind:this={formEl} class="stack" onsubmit={(e) => { e.preventDefault(); submit(); }}>
     {#if !initial}<div class="field"><FieldLabel for="if-name" help={t('help.se.name')}>{t('se.name')}</FieldLabel><input id="if-name" class="input mono" bind:value={name} required pattern="[a-z0-9]+([.\-_][a-z0-9]+)*" placeholder="products" /><span class="hint">{t('se.nameHint')}</span></div>{/if}
     <div class="field"><FieldLabel for="if-desc" help={t('help.se.description')}>{t('fl.description')}</FieldLabel><input id="if-desc" class="input" bind:value={description} maxlength="500" /></div>
-    <div class="field"><span class="small" style="font-weight:550;color:var(--text-2)">{t('se.weights')}</span>
-      <div class="grid" style="grid-template-columns:repeat(3,1fr);gap:10px">
+    <div class="field"><span class="small group-label">{t('se.weights')}</span>
+      <div class="grid weights">
         <div class="field"><FieldLabel for="if-wt" help={t('help.se.wTitle')}>{t('se.title.w')}</FieldLabel><input id="if-wt" class="input" type="number" min="0" max="100" bind:value={wTitle} /></div>
         <div class="field"><FieldLabel for="if-wb" help={t('help.se.wBody')}>{t('se.body.w')}</FieldLabel><input id="if-wb" class="input" type="number" min="0" max="100" bind:value={wBody} /></div>
         <div class="field"><FieldLabel for="if-wg" help={t('help.se.wTags')}>{t('se.tags.w')}</FieldLabel><input id="if-wg" class="input" type="number" min="0" max="100" bind:value={wTags} /></div>
       </div><span class="hint">{t('se.weightsHint')}</span></div>
     <div class="field"><FieldLabel for="if-facets" help={t('help.se.facets')}>{t('se.facetKeys')} <span class="faint">({t('common.optional')})</span></FieldLabel><input id="if-facets" class="input mono" bind:value={facets} placeholder="brand, color, tags" /><span class="hint">{t('se.facetKeysHint')}</span></div>
     <div class="field"><FieldLabel for="if-lang" help={t('help.se.language')}>{t('se.language')}</FieldLabel><select id="if-lang" class="select" bind:value={language}><option value="none">{t('se.language.none')}</option><option value="tr">{t('se.language.tr')}</option></select><span class="hint">{t('se.languageHint')}</span></div>
-    <div class="field"><span class="small" style="font-weight:550;color:var(--text-2)">{t('se.typoTolerance')}<HelpTip text={t('help.se.typoTolerance')} /></span><Switch checked={typoTolerance} label={t('se.typoTolerance')} onchange={(next) => { typoTolerance = next; }} /><span class="hint">{t('se.typoToleranceHint')}</span></div>
+    <div class="field"><span class="small group-label">{t('se.typoTolerance')}<HelpTip text={t('help.se.typoTolerance')} /></span><Switch checked={typoTolerance} label={t('se.typoTolerance')} onchange={(next) => { typoTolerance = next; }} /><span class="hint">{t('se.typoToleranceHint')}</span></div>
     <button type="submit" class="sr-only">ok</button>
   </form>
   {#snippet footer()}
@@ -54,3 +54,7 @@
     <button class="btn primary" onclick={() => formEl?.requestSubmit()} disabled={busy || !valid}>{initial ? t('common.save') : t('se.create')}</button>
   {/snippet}
 </Dialog>
+
+<style>
+  .weights { grid-template-columns: repeat(3, 1fr); gap: 10px; }
+</style>

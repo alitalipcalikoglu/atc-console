@@ -96,22 +96,22 @@
   {:else}
     <div class="stack">
       <div class="card"><div class="card-body">
-        {#if x.description}<p style="margin-bottom:8px">{x.description}</p>{/if}
-        <p class="xs faint" style="margin:0">{fmt.int(x.places)} {t('ge.places').toLowerCase()} · {t('ge.createdBy')} <span class="mono">{x.createdBy}</span> · {t('common.updated').toLowerCase()} <Time value={x.updatedAt} /></p>
+        {#if x.description}<p class="lead close">{x.description}</p>{/if}
+        <p class="xs faint">{fmt.int(x.places)} {t('ge.places').toLowerCase()} · {t('ge.createdBy')} <span class="mono">{x.createdBy}</span> · {t('common.updated').toLowerCase()} <Time value={x.updatedAt} /></p>
       </div></div>
 
       <div class="layout two">
         <Panel title={t('ge.nearby')} bodyClass="stack">
-          <form {@attach FormValidation.attach} class="row wrap" style="gap:8px" onsubmit={(e) => { e.preventDefault(); nearby(); }}>
-            <input id="ge-lat" class="input grow mono" style="min-width:110px" bind:value={lat} placeholder="41.0082" aria-label={t('ge.lat')} /><HelpTip text={t('help.ge.lat')} for="ge-lat" />
-            <input id="ge-lng" class="input grow mono" style="min-width:110px" bind:value={lng} placeholder="28.9784" aria-label={t('ge.lng')} /><HelpTip text={t('help.ge.lng')} for="ge-lng" />
-            <input id="ge-radius" class="input mono" style="width:84px;flex:none" bind:value={radius} aria-label={t('ge.radius')} /><HelpTip text={t('help.ge.radius')} for="ge-radius" />
+          <form {@attach FormValidation.attach} class="row wrap" onsubmit={(e) => { e.preventDefault(); nearby(); }}>
+            <input id="ge-lat" class="input grow mono keep narrow" bind:value={lat} placeholder="41.0082" aria-label={t('ge.lat')} /><HelpTip text={t('help.ge.lat')} for="ge-lat" />
+            <input id="ge-lng" class="input grow mono keep narrow" bind:value={lng} placeholder="28.9784" aria-label={t('ge.lng')} /><HelpTip text={t('help.ge.lng')} for="ge-lng" />
+            <input id="ge-radius" class="input mono radius" bind:value={radius} aria-label={t('ge.radius')} /><HelpTip text={t('help.ge.radius')} for="ge-radius" />
             <button type="submit" class="btn" disabled={!nearValid}><Icon name="search" size={16} /><span class="hide-m"> {t('ge.search')}</span></button>
           </form>
-          <p class="xs faint" style="margin:0">{t('ge.nearbyHint')}</p>
+          <p class="xs faint">{t('ge.nearbyHint')}</p>
           {#if nearError}<ErrorBox error={nearError} onretry={nearby} />
           {:else if near}
-            <p class="small" style="margin:0">{t('ge.nearbyCount', { n: fmt.int(near.total), r: near.radiusKm })}</p>
+            <p class="small">{t('ge.nearbyCount', { n: fmt.int(near.total), r: near.radiusKm })}</p>
             <RankedList items={near.items.map((/** @type {any} */ p) => ({ id: p.id, label: p.name, sub: `${p.id} · ${p.bearing}°`, value: `${p.distanceKm < 10 ? p.distanceKm.toFixed(2) : fmt.int(Math.round(p.distanceKm))} km` }))} empty={t('ge.nearbyNone')} />
           {/if}
         </Panel>
@@ -126,10 +126,10 @@
               <tbody>
                 {#each places.items as p (p.id)}
                   <tr>
-                    <td><button class="linkish truncate" style="max-width:200px" onclick={() => useAsCenter(p)} title={t('ge.useAsCenter')}>{p.name}</button><div class="xs faint mono truncate" style="max-width:200px">{p.id}</div></td>
-                    <td class="mono small" style="white-space:nowrap">{p.lat}, {p.lng}</td>
-                    <td class="hide-m"><span class="row wrap" style="gap:4px">{#each attrText(p.attrs) as a (a)}<span class="badge plain xs">{a}</span>{/each}</span></td>
-                    {#if session.isAdmin}<td style="text-align:right"><RowMenu label={t('common.actions')} items={[{ label: t('ge.deletePlace'), icon: 'trash', danger: true, run: () => { target = p; confirm = 'deletePlace'; } }]} /></td>{/if}
+                    <td><button class="linkish truncate cap-s" onclick={() => useAsCenter(p)} title={t('ge.useAsCenter')}>{p.name}</button><div class="xs faint mono truncate cap-s">{p.id}</div></td>
+                    <td class="mono small nowrap">{p.lat}, {p.lng}</td>
+                    <td class="hide-m"><span class="row wrap tighter">{#each attrText(p.attrs) as a (a)}<span class="badge plain xs">{a}</span>{/each}</span></td>
+                    {#if session.isAdmin}<td class="align-end"><RowMenu label={t('common.actions')} items={[{ label: t('ge.deletePlace'), icon: 'trash', danger: true, run: () => { target = p; confirm = 'deletePlace'; } }]} /></td>{/if}
                   </tr>
                 {/each}
               </tbody>
@@ -145,7 +145,7 @@
 <CollectionForm open={editOpen} initial={x} busy={busy} onsubmit={save} onclose={() => { editOpen = false; }} />
 <Dialog help={t('help.dialog.geoUpload')} open={uploadOpen} title={t('ge.upload')} onclose={() => { uploadOpen = false; }} wide>
   <div class="stack">
-    <p class="small muted" style="margin:0">{t('ge.uploadHint')}</p>
+    <p class="small muted">{t('ge.uploadHint')}</p>
     <textarea id="ge-upload" class="textarea mono" rows="12" bind:value={uploadText} placeholder={'[\n  { "id": "kadikoy", "name": "Kadıköy", "lat": 40.9903, "lng": 29.0252, "attrs": { "type": "store" } }\n]'} aria-label={t('ge.upload')}></textarea><HelpTip text={t('help.ge.upload')} for="ge-upload" />
     {#if uploadText.trim() && !parsed}<span class="small danger-text">{t('ge.uploadInvalid')}</span>{:else if parsed}<span class="small faint">{t('ge.uploadReady', { n: fmt.int(parsed.length) })}</span>{/if}
   </div>
@@ -163,4 +163,5 @@
   @media (min-width: 1101px) { .layout.two { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); } }
   .linkish { background: none; border: 0; padding: 0; color: inherit; cursor: pointer; text-align: left; font: inherit; display: block; }
   .linkish:hover { text-decoration: underline; }
+  .radius { width: 84px; flex: none; }
 </style>

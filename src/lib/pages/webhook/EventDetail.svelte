@@ -29,9 +29,9 @@
   {:else}
     <div class="stack">
       <div class="card"><div class="card-body">
-        <div class="row wrap" style="margin-bottom:12px"><code>{e.type}</code>{#if e.test}<span class="badge plain">{t('wh.testEvent')}</span>{/if}</div>
+        <div class="row wrap toolbar"><code>{e.type}</code>{#if e.test}<span class="badge plain">{t('wh.testEvent')}</span>{/if}</div>
         <dl class="kv">
-          <dt>{t('common.id')}</dt><dd class="row" style="min-width:0"><span class="mono">{e.id}</span><CopyButton text={e.id} /></dd>
+          <dt>{t('common.id')}</dt><dd class="row"><span class="mono">{e.id}</span><CopyButton text={e.id} /></dd>
           <dt>{t('common.created')}</dt><dd><Time value={e.createdAt} mode="absolute" /> <span class="faint small">(<Time value={e.createdAt} />)</span></dd>
           <dt>{t('wh.source')}</dt><dd class="mono">{e.source}</dd>
           {#if e.idempotencyKey}<dt>{t('wh.idempotencyKey')}</dt><dd class="mono">{e.idempotencyKey}</dd>{/if}

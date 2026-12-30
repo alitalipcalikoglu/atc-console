@@ -33,7 +33,7 @@
 </script>
 
 <Dialog help={t('help.dialog.slLink')} {open} {title} {onclose} wide>
-  {#if !initial}<p class="small muted" style="margin-bottom:12px">{t('sl.createDesc')}</p>{/if}
+  {#if !initial}<p class="small muted lead">{t('sl.createDesc')}</p>{/if}
   <form {@attach FormValidation.attach} bind:this={formEl} class="stack" onsubmit={(e) => { e.preventDefault(); submit(); }}>
     <div class="field"><FieldLabel for="lf-url" help={t('help.sl.url')}>{t('sl.url')}</FieldLabel><input id="lf-url" class="input" type="url" placeholder="https://" bind:value={url} required /></div>
     {#if !initial}<div class="field"><FieldLabel for="lf-slug" help={t('help.sl.slug')}>{t('sl.slug')} <span class="faint">({t('common.optional')})</span></FieldLabel><input id="lf-slug" class="input mono" bind:value={slug} pattern={'[A-Za-z0-9][A-Za-z0-9_\\-]{2,63}'} /><span class="hint">{t('sl.slugHint')}</span></div>{/if}

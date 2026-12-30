@@ -7,8 +7,8 @@
    * primary cell (a copy button). Controls inside any cell keep working on their own.
    */
   import { goto } from '$app/navigation';
-  /** @type {{ href?: string, onopen?: () => void, primary: import('svelte').Snippet, children: import('svelte').Snippet, lead?: import('svelte').Snippet, aside?: import('svelte').Snippet, primaryClass?: string, primaryStyle?: string }} */
-  let { href, onopen, primary, children, lead, aside, primaryClass = '', primaryStyle = '' } = $props();
+  /** @type {{ href?: string, onopen?: () => void, primary: import('svelte').Snippet, children: import('svelte').Snippet, lead?: import('svelte').Snippet, aside?: import('svelte').Snippet, primaryClass?: string }} */
+  let { href, onopen, primary, children, lead, aside, primaryClass = '' } = $props();
   function open() {
     if (href) void goto(href);
     else onopen?.();
@@ -24,7 +24,7 @@
 
 <tr class="clickable" onclick={rowClick}>
   {#if lead}{@render lead()}{/if}
-  <td class={['primary-cell', primaryClass]} style={primaryStyle}>
+  <td class={['primary-cell', primaryClass]}>
     {#if href}
       <a class="row-link" {href}>{@render primary()}</a>
     {:else}

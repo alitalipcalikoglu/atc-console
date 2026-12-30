@@ -31,16 +31,16 @@
 
 <Dialog help={t('help.dialog.ctDiff')} {open} title={t('ct.diff')} {onclose} wide>
   <div class="stack">
-    <div class="row wrap" style="gap:10px;align-items:flex-end">
+    <div class="row wrap compare">
       <div class="field"><FieldLabel for="df-from" help={t('help.ct.diffFrom')}>{t('ct.diffFrom')}</FieldLabel><select id="df-from" class="select" bind:value={from}>{#each releases as r (r.number)}<option value={String(r.number)}>#{r.number}</option>{/each}</select></div>
       <div class="field"><FieldLabel for="df-to" help={t('help.ct.diffTo')}>{t('ct.diffTo')}</FieldLabel><select id="df-to" class="select" bind:value={to}>{#each releases as r (r.number)}<option value={String(r.number)}>#{r.number}</option>{/each}</select></div>
       <button class="btn primary" onclick={compare} disabled={busy || !from || !to || same}>{t('ct.compare')}</button>
     </div>
-    {#if same}<p class="xs faint" style="margin:0">{t('ct.diffSame')}</p>{/if}
+    {#if same}<p class="xs faint">{t('ct.diffSame')}</p>{/if}
     {#if error}<ErrorBox error={error} onretry={compare} />
     {:else if busy}<Skeleton rows={4} />
     {:else if diff}
-      <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(110px,1fr))">
+      <div class="grid tile-grid">
         <Stat label={t('ct.added')} value={fmt.int(diff.added.length)} />
         <Stat label={t('ct.removedValues')} value={fmt.int(diff.removed.length)} tone={diff.removed.length ? 'warn' : ''} />
         <Stat label={t('ct.changed')} value={fmt.int(diff.changed.length)} />
@@ -49,21 +49,21 @@
       {#if !total}<Empty icon="check" title={t('ct.diffNone')} desc={t('ct.diffNoneDesc')} />{/if}
       {#each [['added', diff.added], ['removed', diff.removed]] as [kind, rows] (kind)}
         {#if rows.length}
-          <h3 class="small" style="margin:0">{t(kind === 'added' ? 'ct.added' : 'ct.removedValues')}</h3>
+          <h3 class="small">{t(kind === 'added' ? 'ct.added' : 'ct.removedValues')}</h3>
           <div class="table-wrap"><table class="table">
             <thead><tr><th>{t('ct.key')}</th><th>{t('ct.locale')}</th><th>{t('ct.value')}</th></tr></thead>
             <tbody>{#each rows.slice(0, SHOWN) as r (r.key + '|' + r.locale)}<tr><td><code class="xs">{r.key}</code></td><td><code>{r.locale}</code></td><td class="small val">{r.value}</td></tr>{/each}</tbody>
           </table></div>
-          {#if rows.length > SHOWN}<p class="xs faint" style="margin:0">{t('ct.diffShown', { n: SHOWN, m: fmt.int(rows.length) })}</p>{/if}
+          {#if rows.length > SHOWN}<p class="xs faint">{t('ct.diffShown', { n: SHOWN, m: fmt.int(rows.length) })}</p>{/if}
         {/if}
       {/each}
       {#if diff.changed.length}
-        <h3 class="small" style="margin:0">{t('ct.changed')}</h3>
+        <h3 class="small">{t('ct.changed')}</h3>
         <div class="table-wrap"><table class="table">
           <thead><tr><th>{t('ct.key')}</th><th>{t('ct.locale')}</th><th>{t('ct.diffBefore')}</th><th>{t('ct.diffAfter')}</th></tr></thead>
           <tbody>{#each diff.changed.slice(0, SHOWN) as r (r.key + '|' + r.locale)}<tr><td><code class="xs">{r.key}</code></td><td><code>{r.locale}</code></td><td class="small val">{r.from}</td><td class="small val">{r.to}</td></tr>{/each}</tbody>
         </table></div>
-        {#if diff.changed.length > SHOWN}<p class="xs faint" style="margin:0">{t('ct.diffShown', { n: SHOWN, m: fmt.int(diff.changed.length) })}</p>{/if}
+        {#if diff.changed.length > SHOWN}<p class="xs faint">{t('ct.diffShown', { n: SHOWN, m: fmt.int(diff.changed.length) })}</p>{/if}
       {/if}
     {/if}
   </div>
@@ -72,4 +72,5 @@
 
 <style>
   .val { max-width: 320px; word-break: break-word; }
+  .compare { gap: 10px; align-items: flex-end; }
 </style>

@@ -7,9 +7,9 @@
 </script>
 
 {#if list.length > 1}
-  <div class="seg" role="tablist" style="margin-bottom:16px">
+  <div class="seg block-gap" role="tablist">
     {#each list as s (s.id)}
-      <a href="/{type}/{s.id}" role="tab" aria-selected={s.id === sid} class="btn ghost sm" style={s.id === sid ? 'background:var(--surface);box-shadow:var(--shadow)' : ''}>{s.label}</a>
+      <a href="/{type}/{s.id}" role="tab" aria-selected={s.id === sid} class="btn ghost sm">{s.label}</a>
     {/each}
   </div>
 {/if}

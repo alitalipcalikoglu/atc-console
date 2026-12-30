@@ -105,7 +105,7 @@
           {:else if failure}
             <p class="small faint">{t('overview.noMetrics')}</p>
           {:else}
-            <div class="skeleton" style="height:96px"></div>
+            <div class="skeleton card-shape"></div>
           {/if}
         </div>
         <div class="foot">
@@ -145,4 +145,5 @@
   .foot { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 8px 0 16px; border-top: 1px solid var(--border); min-width: 0; }
   /* Fixed width so the ticking number never moves the footer. */
   .countdown { display: inline-flex; align-items: center; justify-content: flex-end; gap: 4px; width: 5ch; flex: none; font-family: var(--mono); font-size: .75rem; font-variant-numeric: tabular-nums; color: var(--text-3); }
+  .card-shape { height: 96px; }
 </style>

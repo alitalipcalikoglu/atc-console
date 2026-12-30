@@ -57,10 +57,10 @@
     {#if session.isAdmin}<button class="btn primary" onclick={() => { email = ''; note = ''; addOpen = true; }} aria-label={t('notify.supAdd')} title={t('notify.supAdd')}><Icon name="plus" size={16} /><span class="hide-m"> {t('notify.supAdd')}</span></button>{/if}
     <RefreshButton onclick={() => list.load()} />
   {/snippet}
-  <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(140px,1fr));margin-bottom:20px">
+  <div class="grid stat-grid dense">
     {#each REASONS as r (r)}<Stat label={t(`notify.reason.${r}`)} value={fmt.int(counts[r] ?? 0)} />{/each}
   </div>
-  <div class="row" style="margin-bottom:12px"><input id="sup-search" class="input grow" type="search" placeholder={t('notify.supSearch')} aria-label={t('notify.supSearch')} bind:value={q} /><HelpTip text={t('help.notify.supSearch')} for="sup-search" /></div>
+  <div class="row toolbar"><input id="sup-search" class="input grow" type="search" placeholder={t('notify.supSearch')} aria-label={t('notify.supSearch')} bind:value={q} /><HelpTip text={t('help.notify.supSearch')} for="sup-search" /></div>
   <Panel title={t('notify.suppressions')} flush>
     {#if list.error}<ErrorBox error={list.error} onretry={() => list.load()} />
     {:else if !list.data}<Skeleton rows={5} />
@@ -69,11 +69,11 @@
       <div class="table-wrap"><table class="table">
         <thead><tr><th>{t('notify.address')}</th><th>{t('notify.reason')}</th><th class="hide-m">{t('notify.source')}</th><th class="hide-m">{t('notify.note')}</th><th>{t('common.created')}</th><th></th></tr></thead>
         <tbody>{#each list.items as s (s.email)}<tr>
-          <td class="mono small truncate" style="max-width:260px" title={s.email}>{s.email}</td>
+          <td class="mono small truncate cap-xl" title={s.email}>{s.email}</td>
           <td><StatusBadge status={s.reason} label={t(`notify.reason.${s.reason}`)} /></td>
-          <td class="mono xs hide-m" style="white-space:nowrap">{s.source}</td>
-          <td class="small muted truncate hide-m" style="max-width:240px" title={s.note ?? ''}>{s.note ?? '–'}</td>
-          <td style="white-space:nowrap"><Time value={s.createdAt} /></td>
+          <td class="mono xs hide-m nowrap">{s.source}</td>
+          <td class="small muted truncate hide-m cap-l" title={s.note ?? ''}>{s.note ?? '–'}</td>
+          <td class="nowrap"><Time value={s.createdAt} /></td>
           <td>{#if session.isAdmin}<button class="btn sm" onclick={() => { removing = s.email; }} disabled={busy}>{t('notify.supRemove')}</button>{/if}</td>
         </tr>{/each}</tbody>
       </table></div>

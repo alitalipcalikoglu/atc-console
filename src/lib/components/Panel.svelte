@@ -9,7 +9,11 @@
 
 <div class="card {flush ? 'flush' : ''}">
   <div class="card-head">
-    {#if head}{@render head()}{:else}<h2 class="grow" style="min-width:max-content">{title}</h2>{#if aside}{@render aside()}{/if}{/if}
+    {#if head}{@render head()}{:else}<h2 class="grow title">{title}</h2>{#if aside}{@render aside()}{/if}{/if}
   </div>
   <div class="card-body {bodyClass}">{@render children()}</div>
 </div>
+
+<style>
+  .title { min-width: max-content; }
+</style>
