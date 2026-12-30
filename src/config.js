@@ -1,4 +1,4 @@
-import { ConfigError, EnvReader, parseTrustProxyHops } from '@atc-web/atc-service-core/config';
+import { ConfigError, EnvReader, parseTrustedProxies } from '@atc-web/atc-service-core/config';
 
 export { ConfigError };
 
@@ -9,7 +9,7 @@ export class Config {
     this.port = v.port;
     this.host = v.host;
     this.logLevel = v.logLevel;
-    this.trustProxyHops = v.trustProxyHops;
+    this.trustedProxies = v.trustedProxies;
     this.tls = v.tls;
     this.dbPath = v.dbPath;
     this.dbBackupDir = v.dbBackupDir;
@@ -66,7 +66,7 @@ export class Config {
       port: r.integer('PORT', 3004, { min: 1, max: 65535 }),
       host: r.optional('HOST') || '0.0.0.0',
       logLevel: r.optional('LOG_LEVEL') || 'info',
-      trustProxyHops: parseTrustProxyHops(r),
+      trustedProxies: parseTrustedProxies(r),
       tls: certPath ? { certPath, keyPath } : null,
       dbPath: r.optional('DB_PATH') || './data/console.db',
       dbBackupDir: r.optional('DB_BACKUP_DIR') || undefined,

@@ -97,7 +97,7 @@ test('a malformed inbound traceparent from the browser never crashes the request
   assert.doesNotMatch(outbound, /DROP TABLE|not-a-real/, 'the malformed inbound value never reaches the outbound header');
 });
 
-test('an inbound traceparent claiming a trace-id, even a well-formed one, is never adopted — console always starts its own (it is a trust boundary, like gateway with TRUST_PROXY_HOPS=0)', async () => {
+test('an inbound traceparent claiming a trace-id, even a well-formed one, is never adopted — console always starts its own (it is a trust boundary, like gateway without TRUSTED_PROXIES)', async () => {
   seen.length = 0;
   const claimedTraceId = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
   const res = await t.app.inject({ url: '/api/services/atc-search/atc-search/indexes', headers: { cookie, ...CSRF, traceparent: `00-${claimedTraceId}-bbbbbbbbbbbbbbbb-01` } });
@@ -107,14 +107,14 @@ test('an inbound traceparent claiming a trace-id, even a well-formed one, is nev
 });
 
 /**
- * Post-production Phase 5: with TRUST_PROXY_HOPS=1 (the operator declaring a trusted reverse proxy
+ * Post-production Phase 5: with TRUSTED_PROXIES (the operator declaring a trusted reverse proxy
  * sits in front of this console instance — the exact same declaration already gates
  * X-Forwarded-For), a valid inbound traceparent IS now adopted. A separate console instance, since
  * the default (untrusted) instance above is what every other test in this file deliberately
  * exercises.
  */
-test('with TRUST_PROXY_HOPS=1, a well-formed inbound traceparent IS adopted: same trace-id propagated downstream, fresh span-id for the hop', async () => {
-  const trusting = await testConsole({ urls: { search: origin(), ratelimit: origin() }, env: { TRUST_PROXY_HOPS: '1' } });
+test('from one of the TRUSTED_PROXIES, a well-formed inbound traceparent IS adopted: same trace-id propagated downstream, fresh span-id for the hop', async () => {
+  const trusting = await testConsole({ urls: { search: origin(), ratelimit: origin() }, env: { TRUSTED_PROXIES: '127.0.0.1,::1' } });
   const { cookie: trustingCookie } = await signIn(trusting);
   try {
     seen.length = 0;

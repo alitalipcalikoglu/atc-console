@@ -2,7 +2,7 @@
   "PORT": { "class": ["network", "defaulted"], "default": "3004" },
   "HOST": { "class": ["network", "defaulted"], "default": "0.0.0.0" },
   "LOG_LEVEL": { "class": ["optional", "defaulted"], "default": "info" },
-  "TRUST_PROXY_HOPS": { "class": ["trust-proxy", "defaulted"], "default": "0" },
+  "TRUSTED_PROXIES": { "class": ["trust-proxy", "defaulted"], "default": "" },
   "TLS_CERT_PATH": { "class": ["tls", "path", "optional"] },
   "TLS_KEY_PATH": { "class": ["tls", "path", "secret", "optional"] },
   "COOKIE_SECURE": { "class": ["security", "defaulted"], "default": "true" },

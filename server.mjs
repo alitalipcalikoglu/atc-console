@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { createServer as createHttpServer } from 'node:http';
 import { createServer as createHttpsServer } from 'node:https';
+import { LogFields } from '@atc-web/atc-service-core/log-fields';
 import { ConfigError } from './src/config.js';
 import { ServiceClients } from './src/services/clients.js';
 import { CONSOLE_UPLOAD_LIMIT_BYTES } from './src/services/upload-stream.js';
@@ -95,6 +96,6 @@ try {
 } catch (err) {
   await runtime?.finishShutdown();
   if (err instanceof ConfigError) console.error(`configuration error: ${err.message}`);
-  else console.error(err);
+  else console.error(LogFields.error(err));
   process.exit(1);
 }

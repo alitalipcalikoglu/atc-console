@@ -1,6 +1,8 @@
 declare module '@atc-web/atc-service-core/proxy-chain' {
   export class ProxyChain {
-    static clientAddress(header: string | string[] | null | undefined, socketAddress: string, hops: number): string;
+    constructor(entries: readonly string[]);
+    trusts(address: string | undefined): boolean;
+    clientAddress(header: string | string[] | null | undefined, socketAddress: string): string;
   }
 }
 

@@ -5,7 +5,7 @@
  * @property {number} port
  * @property {string} host
  * @property {string} logLevel
- * @property {number} trustProxyHops  Reverse proxies in front of the console; 0 = none.
+ * @property {string[]} trustedProxies  Reverse proxies whose forwarding headers count (`TRUSTED_PROXIES`); [] = none.
  * @property {{ certPath: string, keyPath: string }|null} tls
  * @property {string} dbPath
  * @property {string} [dbBackupDir]

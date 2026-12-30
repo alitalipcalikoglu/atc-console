@@ -277,7 +277,7 @@ try {
     await stop(app);
   }
 
-  const trusted = await start('trusted', { TRUST_PROXY_HOPS: '1', COOKIE_SECURE: 'true' });
+  const trusted = await start('trusted', { TRUSTED_PROXIES: '127.0.0.1,::1', COOKIE_SECURE: 'true' });
   try {
     const inbound = '00-cccccccccccccccccccccccccccccccc-dddddddddddddddd-01';
     const signedIn = await login(trusted, 'admin', PASSWORD, { 'x-forwarded-for': '203.0.113.44', traceparent: inbound });

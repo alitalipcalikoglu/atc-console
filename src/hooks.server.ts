@@ -2,20 +2,23 @@ import { randomUUID } from 'node:crypto';
 import { ProxyChain } from '@atc-web/atc-service-core/proxy-chain';
 import { RequestContext } from '@atc-web/atc-service-core/request-context';
 import { TraceContext } from '@atc-web/atc-service-core/trace';
-import type { Handle } from '@sveltejs/kit/hooks';
+import type { Handle, HandleServerError } from '@sveltejs/kit/hooks';
 import { ConsoleError } from './domain/errors.js';
 import { ApiResponse } from '#lib/server/api.js';
 import { AuthRequest, CSRF_HEADER } from '#lib/server/auth.js';
 import { OperationalResponse } from '#lib/server/operational.js';
+import { RequestErrorLog } from '#lib/server/request-error-log.js';
 import { Runtime } from '#lib/server/runtime.js';
 
 const CSRF_EXEMPT = new Set(['/api/session/login', '/api/session/totp']);
 
-// Only the entries the operator's own proxies appended count; anything left of them was written by the
-// client and would let it pick its own rate-limit key and audit IP.
-const clientIp = (event: Parameters<Handle>[0]['event'], hops: number) => (
-  ProxyChain.clientAddress(event.request.headers.get('x-forwarded-for'), event.getClientAddress(), hops) || null
-);
+/** The parsed `TRUSTED_PROXIES` of a configuration, built once per configuration. */
+const chains = new WeakMap<object, ProxyChain>();
+const proxyChain = (config: { trustedProxies: readonly string[] }) => {
+  let chain = chains.get(config);
+  if (!chain) chains.set(config, chain = new ProxyChain(config.trustedProxies));
+  return chain;
+};
 
 /** The answer to every request while the console stops: 503, a retry hint and no keep-alive. */
 const drained = (config: Parameters<typeof OperationalResponse.json>[0]) => {
@@ -25,12 +28,21 @@ const drained = (config: Parameters<typeof OperationalResponse.json>[0]) => {
   return response;
 };
 
+/** SvelteKit's default writes the error as it is to stderr; here it goes through the console's logger. */
+export const handleError: HandleServerError = (input) => {
+  RequestErrorLog.record(Runtime.peek().log, input);
+};
+
 export const handle: Handle = async ({ event, resolve }) => {
   const current = Runtime.peek();
   // SIGTERM arrived: the listener is closing, requests that still reach us are told to go elsewhere.
   if (Runtime.isStopping(current)) return drained(current.config);
   const runtime = current;
-  const trace = TraceContext.forRequest(event.request.headers.get('traceparent'), runtime.config.trustProxyHops > 0);
+  // Only what the operator's own proxies wrote counts; anything else was written by the client and would
+  // let it pick its own rate-limit key, audit IP and trace.
+  const proxies = proxyChain(runtime.config);
+  const peer = event.getClientAddress();
+  const trace = TraceContext.forRequest(event.request.headers.get('traceparent'), proxies.trusts(peer));
   const context = new RequestContext({ requestId: randomUUID(), trace });
 
   return RequestContext.run(context, async () => {
@@ -41,7 +53,7 @@ export const handle: Handle = async ({ event, resolve }) => {
       parentSpanId: trace.parentSpanId,
       traceparent: trace.toString(),
     };
-    event.locals.clientIp = clientIp(event, runtime.config.trustProxyHops);
+    event.locals.clientIp = proxies.clientAddress(event.request.headers.get('x-forwarded-for'), peer) || null;
     AuthRequest.attach(runtime, event.cookies, event.locals);
     const mutation = !['GET', 'HEAD', 'OPTIONS'].includes(event.request.method);
     // Login and TOTP skip the header only for JSON, which a cross-site form cannot send without CORS.

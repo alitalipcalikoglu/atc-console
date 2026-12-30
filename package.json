@@ -33,7 +33,7 @@
     "lint": "eslint . --max-warnings 0"
   },
   "dependencies": {
-    "@atc-web/atc-service-core": "github:alitalipcalikoglu/atc-service-core#v1.46.0",
+    "@atc-web/atc-service-core": "github:alitalipcalikoglu/atc-service-core#cb3d5e066b9c0e078fed60c4e4c24d24af9162dc",
     "ajv": "8.20.0",
     "ajv-formats": "3.0.1",
     "swagger-ui-dist": "5.33.0",
