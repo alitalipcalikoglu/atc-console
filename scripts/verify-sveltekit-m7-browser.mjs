@@ -102,11 +102,25 @@ try {
     info: { title: 'M7 Fixture API', version: '1.0.0', description: 'Local browser fixture' },
     paths: { '/v1/fixture': { get: { operationId: 'getFixture', responses: { 200: { description: 'Fixture response' } } } } },
   });
+  const at = new Date().toISOString();
+  /** One monitor that may be deleted and one render job that waits for its next try. @type {Record<string, unknown>} */
+  const fixtures = {
+    '/v1/monitors/shop-health': { monitor: { id: 'shop-health', name: 'Shop health', kind: 'http', method: 'GET', url: 'http://shop.test/health', intervalSec: 60, timeoutMs: 5000, expectStatus: [200], failThreshold: 2, state: 'up', paused: false, public: true, origin: 'env', deletable: true, createdBy: 'MONITOR_SEEDS', nextCheckAt: at, lastCheck: { ok: true, status: 200, latencyMs: 9 } }, uptime: { '24h': { uptime: 100, avgMs: 9 }, '7d': { uptime: 100 }, '30d': { uptime: 100 } } },
+    '/v1/monitors/shop-health/checks': { items: [], nextCursor: null },
+    '/v1/incidents': { items: [], nextCursor: null },
+    '/v1/renders/rnd_my9qkki45fd1cb7e4d2ac311': { job: { id: 'rnd_my9qkki45fd1cb7e4d2ac311', template: 'invoice', version: 1, status: 'queued', eventStatus: 'disabled', error: { code: 'MEDIA_ERROR', message: 'unreachable' }, pages: null, bytes: null, store: true, result: null, filename: 'invoice.pdf', createdBy: 'shop', createdAt: at, startedAt: null, finishedAt: null, retryAt: new Date(Date.now() + 40_000).toISOString(), attempts: 1 } },
+  };
   downstream = createHttpServer((request, response) => {
     if (request.headers['x-api-key'] === SERVICE_KEY || request.headers.authorization === `Bearer ${SERVICE_KEY}`) downstreamSawKey = true;
     if (request.url === '/openapi.yaml') {
       response.writeHead(200, { 'content-type': 'application/yaml', 'content-length': Buffer.byteLength(spec) });
       response.end(spec);
+      return;
+    }
+    const fixture = fixtures[new URL(String(request.url), 'http://fixture').pathname];
+    if (fixture) {
+      response.writeHead(200, { 'content-type': 'application/json' });
+      response.end(JSON.stringify(fixture));
       return;
     }
     response.writeHead(404, { 'content-type': 'application/json' });
@@ -350,8 +364,27 @@ try {
       assert.deepEqual(report.nested, [], `${path} at ${width}px has elements outside their parent: ${JSON.stringify(report.nested)}`);
     }
   }
-  await cdp.send('Emulation.clearDeviceMetricsOverride');
   console.log('M7 browser: overflow probe clean on the main pages at 1280 and 375 px');
+
+  // On a phone the page's own menu is part of the one in the app bar: every action is named, on screen, and works.
+  await navigate('/atc-status/atc-status/monitors/shop-health');
+  await waitJs(`document.querySelector('header [aria-haspopup=menu]') !== null && document.querySelector('.stat-row') !== null`, 'monitor on a phone', 15_000);
+  await waitUntil(() => evaluate(`(() => { if (!document.querySelector('[role=menu]')) document.querySelector('header [aria-haspopup=menu]').click(); return [...document.querySelectorAll('[role=menu] [role=menuitem]')].length === 3; })()`), 'every action in one menu');
+  const menu = await evaluate(`[...document.querySelectorAll('[role=menu] button')].map((b) => { const r = b.getBoundingClientRect(); return { label: b.innerText.trim() || b.getAttribute('aria-label'), nested: b.matches('[aria-haspopup]'), inside: r.left >= 0 && r.right <= innerWidth && r.height >= 36 }; })`);
+  assert.ok(menu.every((b) => b.label && !b.nested && b.inside), JSON.stringify(menu));
+  await screenshot('07-monitor-menu-phone');
+  const remove = await evaluate(`(() => { const r = [...document.querySelectorAll('[role=menuitem].danger')][0].getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()`);
+  for (const type of ['mousePressed', 'mouseReleased']) await cdp.send('Input.dispatchMouseEvent', { type, ...remove, button: 'left', clickCount: 1 });
+  await waitJs(`/shop-health/.test(document.querySelector('[role=dialog],[role=alertdialog],dialog[open]')?.innerText ?? '')`, 'delete asks for the name');
+
+  // A job that waits for its next try says when, also in the last minute, and not that it waits for a slot.
+  await navigate('/atc-render/atc-render/renders/rnd_my9qkki45fd1cb7e4d2ac311');
+  await waitJs(`document.querySelector('dl.kv') !== null`, 'render job', 15_000);
+  const waiting = await evaluate(`({ next: [...document.querySelectorAll('dt')].find((d) => /Runs again|Yeniden denenecek/.test(d.textContent))?.nextElementSibling.textContent, text: document.querySelector('main').innerText })`);
+  assert.match(waiting.next ?? '', /\d{1,2}:\d{2}/);
+  assert.doesNotMatch(waiting.text, /render slot|Render sırası/);
+  await cdp.send('Emulation.clearDeviceMetricsOverride');
+  console.log('M7 browser: phone menu of a page and a waiting render job OK');
 
   const storage = await evaluate(`(async () => ({
     local: Object.fromEntries(Object.entries(localStorage)),

@@ -3,11 +3,17 @@
    * Compact actions behind one "⋯" button opening a small menu: either `items` (label, icon, run) or,
    * for the app bar on narrow screens, the caller's own controls as `children`, stacked. Closes on
    * outside click, Escape, or after choosing an item. Items may be marked `danger` or `disabled`.
+   * Among the stacked controls of another menu it lists its items there, instead of a second "⋯" whose
+   * menu would open beside the first one and leave a narrow screen.
    */
+  import { getContext, setContext } from 'svelte';
   import Icon from './Icon.svelte';
   import { t } from '#lib/client/i18n.svelte.js';
   /** @type {{ items?: { label: string, icon?: string, danger?: boolean, disabled?: boolean, run: () => void }[], label?: string, children?: import('svelte').Snippet }} */
   let { items = [], label = t('common.actions'), children } = $props();
+  const STACKED = 'row-menu-stacked';
+  const stacked = getContext(STACKED) === true;
+  setContext(STACKED, true);
   let open = $state(false);
   /** @type {HTMLDivElement|undefined} */
   let root = $state();
@@ -24,13 +30,11 @@
   }
   /**
    * A control inside the menu (an item, or one of the caller's own buttons or links) closes it once used.
-   * The trigger of a nested menu (an app bar's own RowMenu stacked inside the narrow-screen controls) is
-   * not a choice: closing on it would unmount the nested menu before it opens. Its items still close both.
    * @param {HTMLElement} node
    */
   function closeAfterChoice(node) {
     /** @param {Event} e */
-    const chosen = (e) => { const el = /** @type {HTMLElement} */ (e.target).closest('button, a'); if (el && !el.matches('[aria-haspopup="menu"]')) open = false; };
+    const chosen = (e) => { if (/** @type {HTMLElement} */ (e.target).closest('button, a')) open = false; };
     node.addEventListener('click', chosen);
     return () => node.removeEventListener('click', chosen);
   }
@@ -49,19 +53,26 @@
   });
 </script>
 
+{#snippet choices()}
+  {#each items as item (item.label)}
+    <button role="menuitem" class="item {item.danger ? 'danger' : ''}" disabled={item.disabled} onclick={() => { open = false; item.run(); }}>
+      {#if item.icon}<Icon name={item.icon} size={14} />{/if}<span>{item.label}</span>
+    </button>
+  {/each}
+{/snippet}
+
+{#if stacked}{@render choices()}
+{:else}
 <div class="menu" bind:this={root}>
   <button class="btn ghost icon sm" bind:this={trigger} aria-haspopup="menu" aria-expanded={open} aria-label={label} onclick={toggle}><Icon name="more" size={16} /></button>
   {#if open}
     <div class={['pop', { controls: Boolean(children) }]} role="menu" style="top:{pos.top}px;right:{pos.right}px" {@attach closeAfterChoice}>
-      {#each items as item (item.label)}
-        <button role="menuitem" class="item {item.danger ? 'danger' : ''}" disabled={item.disabled} onclick={() => { open = false; item.run(); }}>
-          {#if item.icon}<Icon name={item.icon} size={14} />{/if}<span>{item.label}</span>
-        </button>
-      {/each}
+      {@render choices()}
       {#if children}{@render children()}{/if}
     </div>
   {/if}
 </div>
+{/if}
 
 <style>
   .menu { position: relative; display: inline-block; }

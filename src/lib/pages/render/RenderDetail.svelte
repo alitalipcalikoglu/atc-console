@@ -68,7 +68,7 @@
           <span class="mono xs faint">{j.id}</span>
         </div>
         {#if j.error}<p class="small danger-text no-margin"><strong>{j.error.code}</strong> · {j.error.message}</p>{/if}
-        {#if j.status === 'queued'}<p class="small muted no-margin">{t('rd.queuedHint')}</p>{/if}
+        {#if j.status === 'queued' && !j.retryAt}<p class="small muted no-margin">{t('rd.queuedHint')}</p>{/if}
       </div></div>
 
       <div class="grid stat-row">
@@ -85,7 +85,7 @@
           <dt>{t('sl.createdBy')}</dt><dd class="mono small">{j.createdBy}</dd>
           <dt>{t('common.created')}</dt><dd><Time value={j.createdAt} mode="absolute" /></dd>
           <dt>{t('ex.started')}</dt><dd>{#if j.startedAt}<Time value={j.startedAt} />{:else}–{/if}</dd>
-          {#if j.retryAt}<dt>{t('rd.retryAt')}</dt><dd><Time value={j.retryAt} /></dd>{/if}
+          {#if j.retryAt}<dt>{t('rd.retryAt')}</dt><dd><Time value={j.retryAt} mode="absolute" /> <span class="faint small">(<Time value={j.retryAt} />)</span></dd>{/if}
           <dt>{t('ex.finished')}</dt><dd>{#if j.finishedAt}<Time value={j.finishedAt} />{:else}–{/if}</dd>
         </dl>
       </Panel>
