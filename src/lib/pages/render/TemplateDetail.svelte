@@ -17,7 +17,7 @@
   import HelpTip from '#lib/components/HelpTip.svelte';
   import { api, ApiError } from '#lib/client/api.js';
   import { Resource } from '#lib/client/resource.svelte.js';
-  import { goto } from '$app/navigation';
+  import { Navigation } from '#lib/client/navigation.js';
   import { useSession } from '#lib/client/session.svelte.js';
   import { t } from '#lib/client/i18n.svelte.js';
   import { toasts } from '#lib/client/toast.svelte.js';
@@ -101,13 +101,13 @@
   }
   async function remove() {
     busy = true;
-    try { await api.delete(base); toasts.ok(t('rd.deleted')); goto(`/atc-render/${sid}`); } catch (e) { toasts.error(e); } finally { busy = false; confirm = null; }
+    try { await api.delete(base); toasts.ok(t('rd.deleted')); Navigation.follow(`/atc-render/${sid}`); } catch (e) { toasts.error(e); } finally { busy = false; confirm = null; }
   }
   let queueOpen = $state(false);
   /** @param {{ template: string, version: number, data: object, filename?: string, store: boolean }} body */
   async function queue(body) {
     busy = true;
-    try { const r = /** @type {any} */ (await api.post(`/services/${sid}/atc-render/renders`, body)); toasts.ok(t('rd.queued', { id: r.job.id })); queueOpen = false; SAMPLES.set(`${sid}/${id}`, dataText); goto(`/atc-render/${sid}/renders/${r.job.id}`); }
+    try { const r = /** @type {any} */ (await api.post(`/services/${sid}/atc-render/renders`, body)); toasts.ok(t('rd.queued', { id: r.job.id })); queueOpen = false; SAMPLES.set(`${sid}/${id}`, dataText); Navigation.follow(`/atc-render/${sid}/renders/${r.job.id}`); }
     catch (e) { show(e); } finally { busy = false; }
   }
   let editOpen = $state(false);

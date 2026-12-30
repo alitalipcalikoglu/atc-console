@@ -25,7 +25,6 @@
   import { poller } from '#lib/client/poller.svelte.js';
   import { api } from '#lib/client/api.js';
   import { Resource } from '#lib/client/resource.svelte.js';
-  import { goto } from '$app/navigation';
   import { page as route } from '$app/state';
   import { Navigation } from '#lib/client/navigation.js';
   import { useSession } from '#lib/client/session.svelte.js';
@@ -89,7 +88,7 @@
   /** @param {any} body */
   async function create(body) {
     creating = true;
-    try { const r = /** @type {any} */ (await api.post(`${base}/collections`, body)); toasts.ok(t('ge.created', { name: r.collection.name })); createOpen = false; goto(`/atc-geo/${sid}/collections/${r.collection.name}`); }
+    try { const r = /** @type {any} */ (await api.post(`${base}/collections`, body)); toasts.ok(t('ge.created', { name: r.collection.name })); createOpen = false; Navigation.follow(`/atc-geo/${sid}/collections/${r.collection.name}`); }
     catch (e) { toasts.error(e); } finally { creating = false; }
   }
   /** @param {any} c */

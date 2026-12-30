@@ -22,7 +22,6 @@
   import ReleaseDiff from './ReleaseDiff.svelte';
   import { api, ApiError } from '#lib/client/api.js';
   import { Resource } from '#lib/client/resource.svelte.js';
-  import { goto } from '$app/navigation';
   import { page as route } from '$app/state';
   import { Navigation } from '#lib/client/navigation.js';
   import { useSession } from '#lib/client/session.svelte.js';
@@ -310,7 +309,7 @@
 <Confirm open={confirm === 'deleteLocale'} title={t('ct.deleteLocale')} message={t('ct.deleteLocaleDesc', { l: target?.locale ?? '' })} danger typeWord={target?.locale} confirmLabel={t('common.delete')} {busy} onconfirm={() => run(async () => { await api.delete(`${base}/locales/${encodeURIComponent(target.locale)}`); if (missing === target.locale) missing = ''; await reloadAll(); }, t('ct.localeDeleted', { l: target?.locale ?? '' }))} oncancel={() => { confirm = null; target = null; }} />
 <Confirm open={confirm === 'mt'} title={t('ct.mt')} message={t(keyEntry?.values?.[mtLocale ?? ''] ? 'ct.mtOverwriteDesc' : 'ct.mtDesc', { l: mtLocale ?? '' })} confirmLabel={t('ct.mt')} {busy} onconfirm={translate} oncancel={() => { confirm = null; mtLocale = null; }} />
 <Confirm open={confirm === 'deleteKey'} title={t('ct.deleteKey')} message={t('ct.deleteKeyDesc', { key: target?.key ?? '' })} danger typeWord={target?.key} confirmLabel={t('common.delete')} {busy} onconfirm={deleteKey} oncancel={() => { confirm = null; target = null; }} />
-<Confirm open={confirm === 'delete'} title={t('ct.delete')} message={t('ct.deleteDesc')} danger typeWord={ns?.name} confirmLabel={t('common.delete')} {busy} onconfirm={() => run(async () => { await api.delete(base); goto(`/atc-content/${sid}`); }, t('ct.deleted'))} oncancel={() => { confirm = null; }} />
+<Confirm open={confirm === 'delete'} title={t('ct.delete')} message={t('ct.deleteDesc')} danger typeWord={ns?.name} confirmLabel={t('common.delete')} {busy} onconfirm={() => run(async () => { await api.delete(base); Navigation.follow(`/atc-content/${sid}`); }, t('ct.deleted'))} oncancel={() => { confirm = null; }} />
 
 <style>
   .layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }

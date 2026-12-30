@@ -20,7 +20,6 @@
   import { poller } from '#lib/client/poller.svelte.js';
   import { api } from '#lib/client/api.js';
   import { Resource } from '#lib/client/resource.svelte.js';
-  import { goto } from '$app/navigation';
   import { page as route } from '$app/state';
   import { Navigation } from '#lib/client/navigation.js';
   import { useSession } from '#lib/client/session.svelte.js';
@@ -65,7 +64,7 @@
     busy = true;
     try {
       const r = /** @type {any} */ (await api.post(`/services/${sid}/atc-auth/users`, { email: nEmail.trim(), password: nPassword, ...(nName.trim() ? { name: nName.trim() } : {}) }));
-      toasts.ok(t('auth.userCreated')); createOpen = false; nEmail = nName = nPassword = ''; goto(`/atc-auth/${sid}/users/${r.user.id}`);
+      toasts.ok(t('auth.userCreated')); createOpen = false; nEmail = nName = nPassword = ''; Navigation.follow(`/atc-auth/${sid}/users/${r.user.id}`);
     } catch (e) { toasts.error(e); } finally { busy = false; }
   }
   const svc = $derived(services.get(sid));

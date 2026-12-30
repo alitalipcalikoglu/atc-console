@@ -1,2 +1,2 @@
-<script>import { page } from '$app/state'; import Policies from '#lib/pages/ratelimit/Policies.svelte';</script>
-<Policies sid={page.params.sid} />
+<script>import { page } from '$app/state'; import Policies from '#lib/pages/ratelimit/Policies.svelte'; const { sid } = page.params;</script>
+<Policies {sid} />

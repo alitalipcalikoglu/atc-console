@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount, untrack } from 'svelte';
   import type { Snippet } from 'svelte';
+  import { page } from '$app/state';
   import Shell from '#lib/components/Shell.svelte';
   import { pwa } from '#lib/client/pwa.svelte.js';
   import { services } from '#lib/client/services.svelte.js';
@@ -44,4 +45,6 @@
   });
 </script>
 
-<Shell>{@render children()}</Shell>
+<!-- A page belongs to one path: another service instance or another record gets a fresh one, so no row, draft, dialog or
+     pending answer of the previous one can act on it. Query-string changes keep the page. -->
+<Shell>{#key page.url.pathname}{@render children()}{/key}</Shell>

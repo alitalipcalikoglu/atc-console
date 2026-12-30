@@ -10,7 +10,7 @@
   import CopyButton from '#lib/components/CopyButton.svelte';
   import { api } from '#lib/client/api.js';
   import { Resource } from '#lib/client/resource.svelte.js';
-  import { goto } from '$app/navigation';
+  import { Navigation } from '#lib/client/navigation.js';
   import { useSession } from '#lib/client/session.svelte.js';
   const session = useSession();
   import { Fmt } from '#lib/client/format.js';
@@ -33,7 +33,7 @@
   }
   async function redeliver() {
     busy = true;
-    try { const out = /** @type {any} */ (await api.post(`${base}/redeliver`, {})); toasts.ok(t('wh.redelivered', { id: out.delivery.id })); confirm = null; goto(`/atc-webhook-out/${sid}/deliveries/${out.delivery.id}`); } catch (e) { toasts.error(e); } finally { busy = false; }
+    try { const out = /** @type {any} */ (await api.post(`${base}/redeliver`, {})); toasts.ok(t('wh.redelivered', { id: out.delivery.id })); confirm = null; Navigation.follow(`/atc-webhook-out/${sid}/deliveries/${out.delivery.id}`); } catch (e) { toasts.error(e); } finally { busy = false; }
   }
 </script>
 

@@ -20,7 +20,7 @@
   import FieldLabel from '#lib/components/FieldLabel.svelte';
   import { api } from '#lib/client/api.js';
   import { Resource } from '#lib/client/resource.svelte.js';
-  import { goto } from '$app/navigation';
+  import { Navigation } from '#lib/client/navigation.js';
   import { useSession } from '#lib/client/session.svelte.js';
   import { Fmt } from '#lib/client/format.js';
   import { t, i18n } from '#lib/client/i18n.svelte.js';
@@ -108,7 +108,7 @@
   }
   async function remove() {
     busy = true;
-    try { await api.delete(base); toasts.ok(t('stx.deleted')); goto(`/atc-status/${sid}`); } catch (e) { toasts.error(e); } finally { busy = false; confirmDelete = false; }
+    try { await api.delete(base); toasts.ok(t('stx.deleted')); Navigation.follow(`/atc-status/${sid}`); } catch (e) { toasts.error(e); } finally { busy = false; confirmDelete = false; }
   }
 </script>
 

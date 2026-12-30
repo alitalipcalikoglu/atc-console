@@ -16,7 +16,7 @@
   import { poller } from '#lib/client/poller.svelte.js';
   import { api } from '#lib/client/api.js';
   import { Resource } from '#lib/client/resource.svelte.js';
-  import { goto } from '$app/navigation';
+  import { Navigation } from '#lib/client/navigation.js';
   import { useSession } from '#lib/client/session.svelte.js';
   import { services } from '#lib/client/services.svelte.js';
   import { Fmt } from '#lib/client/format.js';
@@ -41,7 +41,7 @@
   /** @param {string} name @param {Record<string, unknown>} body */
   async function create(name, body) {
     creating = true;
-    try { await api.put(`${base}/queues/${encodeURIComponent(name)}`, body); toasts.ok(t('qu.created', { name })); createOpen = false; goto(`/atc-queue/${sid}/queues/${name}`); }
+    try { await api.put(`${base}/queues/${encodeURIComponent(name)}`, body); toasts.ok(t('qu.created', { name })); createOpen = false; Navigation.follow(`/atc-queue/${sid}/queues/${name}`); }
     catch (e) { toasts.error(e); } finally { creating = false; }
   }
 </script>

@@ -15,7 +15,7 @@
   import RunCancel from './RunCancel.svelte';
   import { api } from '#lib/client/api.js';
   import { Resource } from '#lib/client/resource.svelte.js';
-  import { goto } from '$app/navigation';
+  import { Navigation } from '#lib/client/navigation.js';
   import { useSession } from '#lib/client/session.svelte.js';
   const session = useSession();
   import { Fmt } from '#lib/client/format.js';
@@ -143,4 +143,4 @@
 
 <JobForm open={editOpen} {sid} initial={j} busy={busy} {targetKeys} {timezones} onsubmit={save} onclose={() => { editOpen = false; }} />
 <Confirm open={confirm === 'pause'} title={t('sc.pause')} message={t('sc.pauseDesc')} confirmLabel={t('sc.pause')} busy={busy} onconfirm={pause} oncancel={() => { confirm = null; }} />
-<Confirm open={confirm === 'delete'} title={t('sc.delete')} message={t('sc.deleteDesc')} danger typeWord={j?.name} confirmLabel={t('common.delete')} busy={busy} onconfirm={() => run(async () => { await api.delete(base); goto(`/atc-scheduler/${sid}`); }, t('sc.deleted'))} oncancel={() => { confirm = null; }} />
+<Confirm open={confirm === 'delete'} title={t('sc.delete')} message={t('sc.deleteDesc')} danger typeWord={j?.name} confirmLabel={t('common.delete')} busy={busy} onconfirm={() => run(async () => { await api.delete(base); Navigation.follow(`/atc-scheduler/${sid}`); }, t('sc.deleted'))} oncancel={() => { confirm = null; }} />

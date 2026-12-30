@@ -13,7 +13,7 @@
   import { ExportOptions } from '#lib/client/export-options.js';
   import { api } from '#lib/client/api.js';
   import { Resource } from '#lib/client/resource.svelte.js';
-  import { goto } from '$app/navigation';
+  import { Navigation } from '#lib/client/navigation.js';
   import { useSession } from '#lib/client/session.svelte.js';
   import { Fmt } from '#lib/client/format.js';
   import { t, i18n } from '#lib/client/i18n.svelte.js';
@@ -37,7 +37,7 @@
   }
   const cancel = () => run(async () => { await api.post(`${base}/cancel`, {}); await res.load(); }, t('ex.cancelled'));
   const retry = () => run(async () => { await api.post(`${base}/retry`, {}); await res.load(); }, t('ex.retried'));
-  const remove = () => run(async () => { await api.delete(base); goto(`/atc-export/${sid}`); }, t('ex.deleted'));
+  const remove = () => run(async () => { await api.delete(base); Navigation.follow(`/atc-export/${sid}`); }, t('ex.deleted'));
   const canCancel = $derived(x && (x.status === 'queued' || (x.status === 'running' && !x.cancelRequested)));
   const canRetry = $derived(x && (x.status === 'failed' || x.status === 'cancelled'));
   const canDelete = $derived(x && x.status !== 'running');

@@ -17,7 +17,7 @@
   import { poller } from '#lib/client/poller.svelte.js';
   import { api } from '#lib/client/api.js';
   import { Resource } from '#lib/client/resource.svelte.js';
-  import { goto } from '$app/navigation';
+  import { Navigation } from '#lib/client/navigation.js';
   import { useSession } from '#lib/client/session.svelte.js';
   const session = useSession();
   import { services } from '#lib/client/services.svelte.js';
@@ -54,7 +54,7 @@
   /** @param {any} body */
   async function create(body) {
     creating = true;
-    try { const r = /** @type {any} */ (await api.post(`${base}/policies`, body)); toasts.ok(t('rl.created', { name: r.policy.name })); createOpen = false; goto(`/atc-ratelimit/${sid}/policies/${r.policy.name}`); }
+    try { const r = /** @type {any} */ (await api.post(`${base}/policies`, body)); toasts.ok(t('rl.created', { name: r.policy.name })); createOpen = false; Navigation.follow(`/atc-ratelimit/${sid}/policies/${r.policy.name}`); }
     catch (e) { toasts.error(e); } finally { creating = false; }
   }
   const svc = $derived(services.get(sid));

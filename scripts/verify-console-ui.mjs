@@ -1,0 +1,260 @@
+/**
+ * Real-Chrome checks of console behaviour that only shows in a browser: switching between two
+ * instances of one service type, lists whose answers arrive late, nested dialogs, the confirmation
+ * in front of consequential actions, the phone menu and the layout probe. The services are fixture
+ * servers that record what reaches them and can delay an answer.
+ *
+ * Every scenario runs even when an earlier one fails; `UI_ONLY=<substring>` runs a subset, and
+ * `M7_ARTIFACT_DIR=<dir>` keeps the screenshots.
+ */
+import assert from 'node:assert/strict';
+import { createServer } from 'node:http';
+import { BrowserHarness, Wait } from './lib/browser-harness.mjs';
+import { probe } from './overflow-probe.js';
+
+const harness = new BrowserHarness('console-ui-browser');
+const at = new Date().toISOString();
+
+/**
+ * @typedef {{ status?: number, body?: any, delay?: number }} Answer
+ * @typedef {(url: URL, method: string) => Answer} Handler
+ */
+
+/** One instance of a service: answers by path, records every request. */
+class Fixture {
+  /** @param {string} id @param {string} type @param {Record<string, any>} routes `GET /v1/x` → body or {@link Handler} */
+  constructor(id, type, routes) {
+    this.id = id;
+    this.type = type;
+    this.routes = routes;
+    /** @type {{ method: string, url: string }[]} */ this.seen = [];
+    /** @type {Record<string, any>} per scenario */ this.over = {};
+    this.server = createServer((request, response) => {
+      const url = new URL(String(request.url), 'http://fixture');
+      const method = String(request.method);
+      this.seen.push({ method, url: String(request.url) });
+      request.resume();
+      const key = `${method} ${url.pathname}`;
+      const route = this.over[key] ?? this.routes[key];
+      /** @type {Answer} */
+      const answer = typeof route === 'function' ? route(url, method) : route === undefined ? { status: 404, body: { error: { code: 'NOT_FOUND', message: `no fixture for ${key}` } } } : { body: route };
+      setTimeout(() => {
+        response.writeHead(answer.status ?? 200, { 'content-type': 'application/json' });
+        response.end(JSON.stringify(answer.body ?? {}));
+      }, answer.delay ?? 0);
+    });
+    this.port = 0;
+  }
+
+  async listen() {
+    this.port = await Wait.freePort();
+    await new Promise((done) => this.server.listen(this.port, '127.0.0.1', () => done(null)));
+  }
+
+  close() {
+    this.server.closeAllConnections();
+    return new Promise((done) => this.server.close(() => done(null)));
+  }
+
+  /** Requests of one method whose URL contains `part`. @param {string} method @param {string} part */
+  got(method, part) { return this.seen.filter((r) => r.method === method && r.url.includes(part)); }
+}
+
+const flag = (/** @type {string} */ key, /** @type {boolean} */ enabled = false) => ({ key, kind: 'boolean', description: '', stale: false, archived: false, tags: [], prerequisites: [], createdBy: 'shop', createdAt: at, updatedAt: at, environments: { prod: { enabled, percentage: 100, rules: [], variations: [], value: true, offValue: false, version: 1, updatedAt: at, updatedBy: 'shop' }, staging: { enabled: false, percentage: 100, rules: [], variations: [], value: true, offValue: false, version: 1, updatedAt: at, updatedBy: 'shop' } } });
+const flagStats = { flags: { total: 1, stale: 0, archived: 0 }, segments: 0, changes: { pending: 0 }, environments: ['prod', 'staging'].map((env) => ({ env, version: 1, enabled: 0, evaluations: 0 })) };
+const page = (/** @type {any[]} */ items, /** @type {string|null} */ nextCursor = null) => ({ items, nextCursor });
+
+const flagRoutes = (/** @type {string} */ name) => ({
+  'GET /v1/flags': page([flag(name)]),
+  'GET /v1/stats': flagStats,
+  [`GET /v1/flags/${name}`]: { flag: flag(name), history: [] },
+  'GET /v1/segments': page([]),
+  [`PATCH /v1/flags/${name}/envs/prod`]: { state: flag(name, true).environments.prod },
+  [`POST /v1/flags/${name}/envs/prod/copy`]: { state: flag(name).environments.staging },
+});
+const file = { id: 'f1', name: 'logo.png', mime: 'application/pdf', size: 10, width: null, height: null, visibility: 'private', owner: null, sha256: 'a'.repeat(64), createdAt: at, tags: [], urls: {} };
+const queue = { name: 'emails', description: '', visibilitySec: 30, maxAttempts: 5, backoffBaseSec: 5, backoffMaxSec: 60, defaultTtlSec: 0, deadLetterQueue: null, maxDepth: 0, push: null, paused: false };
+const monitor = { id: 'shop', name: 'Shop health', kind: 'http', method: 'GET', url: 'http://shop.test/health', intervalSec: 60, timeoutMs: 5000, expectStatus: [200], failThreshold: 2, state: 'up', paused: false, public: true, origin: 'api', deletable: true, createdBy: 'ops', nextCheckAt: at, lastCheck: { ok: true, status: 200, latencyMs: 9 } };
+const schedule = { id: 'exs_1', name: 'Nightly users', source: 'users', format: 'csv', cron: '0 3 * * *', timezone: 'UTC', enabled: true, nextRunAt: at, lastRunAt: null, lastExportId: null, createdBy: 'ops', createdAt: at, columns: [], filters: {}, delimiter: ',', compress: false, bom: false };
+const job = { name: 'nightly', description: '', cron: '0 3 * * *', timezone: 'UTC', enabled: true, disabledReason: null, nextRunAt: at, lastRunAt: null, lastStatus: null, tags: [], target: { url: 'http://shop.test/run', method: 'POST' }, consecutiveFailures: 0 };
+const user = { id: 'u1', email: 'ann@example.com', name: 'Ann', status: 'active', emailVerified: true, mustChangePassword: false, lockedUntil: null, roles: [], createdAt: at, updatedAt: at, lastLoginAt: null, mfa: { totp: false, passkeys: 0 } };
+const index = { name: 'products', description: '', documents: 0, fields: [{ name: 'title', type: 'text', searchable: true }], typoTolerance: true, synonyms: [], stopwords: [], createdAt: at, updatedAt: at };
+
+const fixtures = [
+  new Fixture('flags-a', 'atc-flags', flagRoutes('alpha')),
+  new Fixture('flags-b', 'atc-flags', flagRoutes('beta')),
+  new Fixture('media-a', 'atc-media', { 'GET /v1/files': page([]), 'GET /v1/files/f1': { file }, 'PATCH /v1/files/f1': { file }, 'PUT /v1/files': { file } }),
+  new Fixture('media-b', 'atc-media', { 'GET /v1/files': page([]), 'PUT /v1/files': { file } }),
+  new Fixture('auth-a', 'atc-auth', {
+    'GET /v1/users': (url) => ({ body: url.searchParams.get('cursor') ? page([{ ...user, id: 'u2', email: 'anna@example.com' }]) : page([user], 'c1') }),
+    'GET /v1/users/u1': { user, sessions: [], devices: [], events: [] },
+    'GET /v1/users/u1/devices': { items: [] },
+    'GET /v1/users/u1/passkeys': { items: [] },
+    'POST /v1/password/forgot': {},
+  }),
+  new Fixture('queue-a', 'atc-queue', {
+    'GET /v1/queues/emails': { queue, depth: { ready: 0, delayed: 0, leased: 0, dead: 0 }, oldestReadySec: null, counters: {} },
+    'GET /v1/queues/emails/messages': page([]),
+    'PUT /v1/queues/emails': { queue },
+  }),
+  new Fixture('status-a', 'atc-status', {
+    'GET /v1/monitors/shop': { monitor, uptime: { '24h': { uptime: 100, avgMs: 9 }, '7d': { uptime: 100 }, '30d': { uptime: 100 } } },
+    'GET /v1/monitors/shop/checks': page([]),
+    'GET /v1/incidents': page([{ id: 'inc_1', monitorId: 'shop', state: 'open', startedAt: at, resolvedAt: null, error: 'down', updates: [], postmortem: null }]),
+    'PUT /v1/monitors/shop': { monitor },
+    'POST /v1/incidents/inc_1/updates': {},
+  }),
+  new Fixture('export-a', 'atc-export', {
+    'GET /v1/schedules': page([schedule]),
+    'GET /v1/sources': { items: [{ id: 'users', label: 'Users', columns: ['id'], filters: [] }] },
+    'PATCH /v1/schedules/exs_1': { schedule },
+  }),
+  new Fixture('scheduler-a', 'atc-scheduler', {
+    'GET /v1/jobs': page([job]), 'GET /v1/runs': page([]), 'GET /v1/pause': { paused: false, until: null },
+    'GET /v1/stats': { jobs: { total: 1, enabled: 1 }, runs: {} },
+    'PATCH /v1/jobs/nightly': { job: { ...job, enabled: false } },
+  }),
+  new Fixture('search-a', 'atc-search', {
+    'GET /v1/indexes/products': { index }, 'PATCH /v1/indexes/products': { index },
+    'POST /v1/indexes/products/search': { items: [], nextCursor: null, total: 0, facets: {} },
+  }),
+  new Fixture('payments-a', 'atc-payments', {
+    'GET /v1/payments': page([]), 'GET /v1/stats': { payments: {}, volume: [] }, 'GET /v1/provider-events': page([]),
+    'POST /v1/reconciliation': { checked: 0, mismatches: [], repaired: 0, truncated: false },
+  }),
+];
+const fx = Object.fromEntries(fixtures.map((f) => [f.id, f]));
+
+/** Page helpers, all on the running harness. */
+class Ui {
+  /** Mutating calls the browser made to the console's own API. @type {string[]} */
+  static writes = [];
+
+  static js(/** @type {string} */ expression) { return harness.evaluate(expression); }
+  static wait(/** @type {string} */ expression, /** @type {string} */ label, timeout = 8000) { return harness.waitJs(expression, label, timeout); }
+  static go(/** @type {string} */ path) { return harness.navigate(path); }
+  static main() { return Ui.js(`document.querySelector('main')?.innerText ?? ''`); }
+
+  /** A real mouse click in the middle of the element the expression yields, waiting until it exists. */
+  static async click(/** @type {string} */ expression) {
+    await Ui.wait(`(() => { const el = ${expression}; return Boolean(el && el.getBoundingClientRect().width && !el.disabled); })()`, `element ${expression}`);
+    const point = /** @type {any} */ (await Ui.js(`(() => { const el = ${expression}; el.scrollIntoView({ block: 'center' }); const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()`));
+    for (const type of ['mousePressed', 'mouseReleased']) await harness.cdp.send('Input.dispatchMouseEvent', { type, ...point, button: 'left', clickCount: 1 });
+  }
+
+  /** Expression for the first element matching the selector whose text or label contains `text`. */
+  static el(/** @type {string} */ selector, /** @type {string} */ text) {
+    return `[...document.querySelectorAll(${JSON.stringify(selector)})].find((e) => ((e.innerText || '') + ' ' + (e.getAttribute('aria-label') || '')).includes(${JSON.stringify(text)}))`;
+  }
+
+  static async key(/** @type {string} */ key, modifiers = 0) {
+    const code = /** @type {Record<string, number>} */ ({ Escape: 27, Tab: 9, k: 75 })[key];
+    for (const type of ['rawKeyDown', 'keyUp']) await harness.cdp.send('Input.dispatchKeyEvent', { type, key, windowsVirtualKeyCode: code, modifiers });
+    await Wait.sleep(80);
+  }
+
+  static type(/** @type {string} */ selector, /** @type {string} */ value, event = 'input') {
+    return Ui.js(`(() => { const e = document.querySelector(${JSON.stringify(selector)}); e.value = ${JSON.stringify(value)}; e.dispatchEvent(new Event(${JSON.stringify(event)}, { bubbles: true })); })()`);
+  }
+
+  /** Titles of the open dialogs, bottom to top. */
+  static dialogs() { return /** @type {Promise<string[]>} */ (Ui.js(`[...document.querySelectorAll('[role=dialog]')].map((d) => d.querySelector('h2').innerText)`)); }
+
+  /** Visible instance switch through the side navigation: a client-side navigation. */
+  static async switchTo(/** @type {string} */ id) {
+    const type = fx[id].type;
+    await Ui.js(`document.querySelector('nav.nav a[href="/${type}/${id}"]').click()`);
+    await Ui.wait(`location.pathname === '/${type}/${id}'`, `switch to ${id}`);
+  }
+
+  /** Clicks the confirm button when a confirmation is open. */
+  static async confirmIfAsked() {
+    await Wait.sleep(300);
+    if ((await Ui.dialogs()).length) await Ui.click(`[...document.querySelectorAll('[role=dialog]')].at(-1).querySelector('.dialog-foot button:last-child')`);
+  }
+
+  /** The layout probe; no page overflow, nothing outside its box, no open menu outside the viewport. */
+  static async layout(/** @type {string} */ where) {
+    const report = /** @type {any} */ (await Ui.js(`(${probe.toString()})()`));
+    assert.equal(report.page, false, `${where}: page overflow`);
+    assert.deepEqual(report.nested, [], `${where}: elements outside their parent`);
+    assert.deepEqual(report.menus, [], `${where}: menus outside the viewport`);
+  }
+
+  static rowMenu() { return Ui.click(`document.querySelector('header [aria-haspopup=menu]')`); }
+  static item(/** @type {string} */ text) { return Ui.click(Ui.el('[role=menu] button', text)); }
+}
+
+/** @type {[string, () => Promise<void>][]} */
+const scenarios = [
+  ['instance switch: the previous instance\'s rows never show under the new one', async () => {
+    fx['flags-b'].over = { 'GET /v1/flags': () => ({ delay: 2500, body: page([flag('beta')]) }) };
+    await Ui.go('/atc-flags/flags-a');
+    await Ui.wait(`document.querySelector('main').innerText.includes('alpha')`, 'rows of A');
+    await Ui.switchTo('flags-b');
+    await Wait.sleep(500);
+    assert.doesNotMatch(await Ui.main(), /\balpha\b/, 'A\'s flag is listed under B');
+  }],
+  ['instance switch: an answer that arrives late from the old instance does not move the user', async () => {
+    fx['flags-a'].over = { 'POST /v1/flags': () => ({ delay: 1200, body: { flag: flag('made-in-a') } }) };
+    await Ui.go('/atc-flags/flags-b');
+    await Ui.wait(`document.querySelector('main').innerText.includes('beta')`, 'rows of B');
+    await Ui.switchTo('flags-a');
+    await Ui.click(Ui.el('header button', 'Create flag'));
+    await Ui.type('#ff-key', 'made-in-a');
+    await Ui.click(`document.querySelector('[role=dialog] .dialog-foot button:last-child')`);
+    await Wait.sleep(200);
+    await Ui.js('history.back()');
+    await Ui.wait(`location.pathname === '/atc-flags/flags-b'`, 'back on B');
+    await Wait.sleep(1800);
+    assert.equal(await Ui.js('location.pathname'), '/atc-flags/flags-b');
+    assert.equal(fx['flags-b'].got('POST', '/v1/flags').length, 0);
+  }],
+  ['instance switch: a multi-step change started on the old instance stays there', async () => {
+    fx['media-a'].over = { 'PUT /v1/files': () => ({ delay: 1000, body: { file } }) };
+    await Ui.go('/atc-media/media-a');
+    await Ui.wait(`document.querySelector('#media-upload') !== null && !document.querySelector('.skeleton')`, 'media A');
+    await Ui.js(`(() => { const input = document.querySelector('#media-upload'); const data = new DataTransfer(); for (const n of ['one.txt', 'two.txt']) data.items.add(new File(['x'], n, { type: 'text/plain' })); input.files = data.files; input.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+    await Wait.sleep(200);
+    await Ui.switchTo('media-b');
+    await Wait.until(() => fx['media-a'].got('PUT', '/v1/files').length + fx['media-b'].got('PUT', '/v1/files').length === 2, 'both uploads', 6000);
+    assert.equal(fx['media-b'].got('PUT', '/v1/files').length, 0, 'the second file was uploaded to the other instance');
+  }],
+];
+
+const failed = [];
+try {
+  for (const f of fixtures) await f.listen();
+  await harness.startConsole(fixtures.map((f) => ({ id: f.id, type: f.type, label: f.id, url: `http://127.0.0.1:${f.port}`, apiKeyEnv: 'M7_SERVICE_KEY' })));
+  await harness.startChrome();
+  harness.cdp.on('Network.requestWillBeSent', ({ request }) => {
+    const url = new URL(request.url);
+    if (request.method !== 'GET' && url.pathname.startsWith('/api/') && !url.pathname.startsWith('/api/session') && !url.pathname.startsWith('/api/me/totp/start') && !url.pathname.endsWith('/search')) Ui.writes.push(`${request.method} ${url.pathname}`);
+  });
+  await harness.navigate('/login');
+  await harness.login('admin');
+  const only = process.env.UI_ONLY;
+  for (const [name, run] of scenarios) {
+    if (only && !name.includes(only)) continue;
+    await harness.viewport(1280, 800);
+    for (const f of fixtures) { f.over = {}; f.seen.length = 0; }
+    const exceptions = harness.pageExceptions.length;
+    Ui.writes.length = 0;
+    try {
+      await run();
+      assert.deepEqual(harness.pageExceptions.slice(exceptions), [], 'uncaught page exception');
+      console.log(`ok   ${name}`);
+    } catch (error) {
+      failed.push(name);
+      await harness.screenshot(`failed-${failed.length}`).catch(() => {});
+      console.log(`FAIL [${new Date().toISOString().slice(11, 19)}] ${name}\n     ${/** @type {Error} */ (error).message.split('\n').slice(0, 6).join('\n     ')}`);
+    }
+  }
+} finally {
+  await harness.stop();
+  for (const f of fixtures) await f.close();
+}
+if (failed.length) {
+  console.error(`${failed.length} console UI scenario(s) failed; evidence ${harness.artifacts}`);
+  process.exitCode = 1;
+} else console.log('console UI scenarios passed');

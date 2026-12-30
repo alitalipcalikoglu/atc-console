@@ -1,2 +1,2 @@
-<script>import { page } from '$app/state'; import Customers from '#lib/pages/payments/Customers.svelte';</script>
-<Customers sid={page.params.sid} />
+<script>import { page } from '$app/state'; import Customers from '#lib/pages/payments/Customers.svelte'; const { sid } = page.params;</script>
+<Customers {sid} />

@@ -15,7 +15,7 @@
   import RowMenu from '#lib/components/RowMenu.svelte';
   import { api } from '#lib/client/api.js';
   import { Resource } from '#lib/client/resource.svelte.js';
-  import { goto } from '$app/navigation';
+  import { Navigation } from '#lib/client/navigation.js';
   import { useSession } from '#lib/client/session.svelte.js';
   const session = useSession();
   import { t } from '#lib/client/i18n.svelte.js';
@@ -168,4 +168,4 @@
 <Confirm open={removingKey !== null} title={t('auth.removePasskey')} message={t('auth.removePasskeyDesc', { name: removingKey?.name ?? removingKey?.id ?? '' })} danger confirmLabel={t('common.delete')} {busy} onconfirm={() => run(() => api.delete(`${base}/passkeys/${removingKey.id}`), t('auth.passkeyRemoved'))} oncancel={() => { removingKey = null; }} />
 <Confirm open={confirm === 'resetMfa'} title={t('auth.resetMfa')} message={t('auth.resetMfaDesc')} danger irreversible={false} confirmLabel={t('auth.resetMfa')} {busy} onconfirm={() => run(() => api.delete(`${base}/mfa`), t('auth.mfaWasReset'))} oncancel={() => { confirm = null; }} />
 <Confirm open={confirm === 'anonymize'} title={t('auth.anonymizeTitle')} message={t('auth.anonymizeDesc')} danger typeWord={u?.email ?? ''} confirmLabel={t('auth.anonymize')} {busy} onconfirm={() => run(() => api.post(`${base}/anonymize`, {}), t('auth.anonymized'))} oncancel={() => { confirm = null; }} />
-<Confirm open={confirm === 'delete'} title={t('auth.deleteUser')} message={t('auth.deleteDesc')} danger typeWord={u?.email ?? ''} confirmLabel={t('common.delete')} {busy} onconfirm={() => run(async () => { await api.delete(base); goto(`/atc-auth/${sid}`); }, t('auth.userDeleted'), false)} oncancel={() => { confirm = null; }} />
+<Confirm open={confirm === 'delete'} title={t('auth.deleteUser')} message={t('auth.deleteDesc')} danger typeWord={u?.email ?? ''} confirmLabel={t('common.delete')} {busy} onconfirm={() => run(async () => { await api.delete(base); Navigation.follow(`/atc-auth/${sid}`); }, t('auth.userDeleted'), false)} oncancel={() => { confirm = null; }} />

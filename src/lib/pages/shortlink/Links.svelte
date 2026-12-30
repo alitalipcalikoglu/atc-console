@@ -21,7 +21,6 @@
   import { poller } from '#lib/client/poller.svelte.js';
   import { api } from '#lib/client/api.js';
   import { Resource } from '#lib/client/resource.svelte.js';
-  import { goto } from '$app/navigation';
   import { page as route } from '$app/state';
   import { Navigation } from '#lib/client/navigation.js';
   import { useSession } from '#lib/client/session.svelte.js';
@@ -77,7 +76,7 @@
       const r = /** @type {any} */ (await api.post(`/services/${sid}/atc-shortlink/links`, body));
       // With dedupe the service may hand back the link that already points at this URL instead of making a new one.
       toasts.ok(t(r.deduplicated ? 'sl.deduplicated' : 'sl.created', { code: r.link.code }));
-      createOpen = false; goto(`/atc-shortlink/${sid}/links/${r.link.code}`);
+      createOpen = false; Navigation.follow(`/atc-shortlink/${sid}/links/${r.link.code}`);
     }
     catch (e) { toasts.error(e); } finally { busy = false; }
   }

@@ -16,7 +16,7 @@
   import Tags from '#lib/components/Tags.svelte';
   import { api } from '#lib/client/api.js';
   import { Resource } from '#lib/client/resource.svelte.js';
-  import { goto } from '$app/navigation';
+  import { Navigation } from '#lib/client/navigation.js';
   import { useSession } from '#lib/client/session.svelte.js';
   const session = useSession();
   import { Fmt } from '#lib/client/format.js';
@@ -102,8 +102,8 @@
   {/if}
 </Page>
 
-<Confirm open={confirm === 'delete'} title={t('media.delete')} message={t('media.deleteDesc', { days: 7 })} danger irreversible={false} confirmLabel={t('common.delete')} {busy} onconfirm={() => run(async () => { await api.delete(base); goto(`/atc-media/${sid}`); }, t('media.deleted'))} oncancel={() => { confirm = null; }} />
-<Confirm open={confirm === 'purge'} title={t('media.purge')} message={t('media.purgeDesc', { name: f?.name ?? '' })} danger typeWord={f?.name} confirmLabel={t('media.purge')} {busy} onconfirm={() => run(async () => { await api.delete(`${base}?permanent=true`); goto(`/atc-media/${sid}`); }, t('media.purged'))} oncancel={() => { confirm = null; }} />
+<Confirm open={confirm === 'delete'} title={t('media.delete')} message={t('media.deleteDesc', { days: 7 })} danger irreversible={false} confirmLabel={t('common.delete')} {busy} onconfirm={() => run(async () => { await api.delete(base); Navigation.follow(`/atc-media/${sid}`); }, t('media.deleted'))} oncancel={() => { confirm = null; }} />
+<Confirm open={confirm === 'purge'} title={t('media.purge')} message={t('media.purgeDesc', { name: f?.name ?? '' })} danger typeWord={f?.name} confirmLabel={t('media.purge')} {busy} onconfirm={() => run(async () => { await api.delete(`${base}?permanent=true`); Navigation.follow(`/atc-media/${sid}`); }, t('media.purged'))} oncancel={() => { confirm = null; }} />
 <Dialog help={t('help.dialog.mediaRename')} open={renameOpen} title={t('media.rename')} onclose={() => { renameOpen = false; }}>
   <div class="field"><FieldLabel for="nn" help={t('help.media.name')}>{t('media.newName')}</FieldLabel><input id="nn" class="input" bind:value={newName} /></div>
   {#snippet footer()}<button class="btn" onclick={() => { renameOpen = false; }}>{t('common.cancel')}</button><button class="btn primary" onclick={() => run(() => api.patch(base, { name: newName.trim() }), t('common.updated'))} disabled={busy || !newName.trim()}>{t('common.save')}</button>{/snippet}

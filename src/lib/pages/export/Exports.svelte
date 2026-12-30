@@ -21,7 +21,6 @@
   import { poller } from '#lib/client/poller.svelte.js';
   import { api } from '#lib/client/api.js';
   import { Resource } from '#lib/client/resource.svelte.js';
-  import { goto } from '$app/navigation';
   import { page as route } from '$app/state';
   import { Navigation } from '#lib/client/navigation.js';
   import { useSession } from '#lib/client/session.svelte.js';
@@ -68,7 +67,7 @@
   /** @param {Record<string, unknown>} body */
   async function create(body) {
     creating = true;
-    try { const r = /** @type {any} */ (await api.post(`${base}/exports`, body)); toasts.ok(t('ex.created')); createOpen = false; goto(`/atc-export/${sid}/exports/${r.export.id}`); }
+    try { const r = /** @type {any} */ (await api.post(`${base}/exports`, body)); toasts.ok(t('ex.created')); createOpen = false; Navigation.follow(`/atc-export/${sid}/exports/${r.export.id}`); }
     catch (e) { toasts.error(e); } finally { creating = false; }
   }
   const STATUSES = ['queued', 'running', 'succeeded', 'failed', 'cancelled'];

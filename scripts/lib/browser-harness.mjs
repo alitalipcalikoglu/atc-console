@@ -85,7 +85,9 @@ export class Cdp {
   send(method, params = {}) {
     const id = ++this.sequence;
     return new Promise((done, reject) => {
-      this.pending.set(id, { resolve: done, reject, method });
+      // A browser that never answers (a screenshot of a page that stopped painting) fails the step instead of hanging the run.
+      const timer = setTimeout(() => { this.pending.delete(id); reject(new Error(`${method}: no answer from the browser`)); }, 40_000);
+      this.pending.set(id, { resolve: (/** @type {any} */ result) => { clearTimeout(timer); done(result); }, reject: (/** @type {Error} */ error) => { clearTimeout(timer); reject(error); }, method });
       this.socket.send(JSON.stringify({ id, method, params }));
     });
   }
@@ -173,11 +175,7 @@ export class BrowserHarness {
 
   /** @param {string} expression */
   async evaluate(expression) {
-    /** @type {ReturnType<typeof setTimeout>|undefined} */ let timer;
-    const result = /** @type {any} */ (await Promise.race([
-      this.cdp.send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true }),
-      new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('browser evaluation timed out')), 40_000); }),
-    ]).finally(() => clearTimeout(timer)));
+    const result = await this.cdp.send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true });
     if (result.exceptionDetails) throw new Error(result.exceptionDetails.exception?.description ?? result.exceptionDetails.text);
     return result.result.value;
   }

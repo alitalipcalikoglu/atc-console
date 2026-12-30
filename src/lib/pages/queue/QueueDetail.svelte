@@ -20,7 +20,6 @@
   import { untrack } from 'svelte';
   import { api } from '#lib/client/api.js';
   import { Resource } from '#lib/client/resource.svelte.js';
-  import { goto } from '$app/navigation';
   import { page as route } from '$app/state';
   import { Navigation } from '#lib/client/navigation.js';
   import { useSession } from '#lib/client/session.svelte.js';
@@ -71,7 +70,7 @@
   const deleteMessage = () => run(async () => { await api.delete(`${base}/messages/${target.id}`); toasts.ok(t('qu.messageDeleted')); });
   async function deleteQueue() {
     busy = true;
-    try { await api.delete(`${base}?force=true`); toasts.ok(t('qu.deleted')); goto(`/atc-queue/${sid}`); } catch (e) { toasts.error(e); } finally { busy = false; confirm = null; }
+    try { await api.delete(`${base}?force=true`); toasts.ok(t('qu.deleted')); Navigation.follow(`/atc-queue/${sid}`); } catch (e) { toasts.error(e); } finally { busy = false; confirm = null; }
   }
   let editOpen = $state(false);
   /** Queue names for the dead-letter select, fetched when the editor opens. @type {string[]} */ let queueNames = $state([]);

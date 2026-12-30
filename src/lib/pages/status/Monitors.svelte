@@ -19,7 +19,7 @@
   import { poller } from '#lib/client/poller.svelte.js';
   import { api } from '#lib/client/api.js';
   import { Resource } from '#lib/client/resource.svelte.js';
-  import { goto } from '$app/navigation';
+  import { Navigation } from '#lib/client/navigation.js';
   import { useSession } from '#lib/client/session.svelte.js';
   import { services } from '#lib/client/services.svelte.js';
   import { Fmt } from '#lib/client/format.js';
@@ -65,7 +65,7 @@
     try {
       const r = /** @type {any} */ (await api.put(`${base}/monitors/${encodeURIComponent(id)}`, body));
       toasts.ok(t('stx.created', { id })); createOpen = false;
-      if (r.pingPath) { pingPath = r.pingPath; afterPing = `/atc-status/${sid}/monitors/${id}`; } else goto(`/atc-status/${sid}/monitors/${id}`);
+      if (r.pingPath) { pingPath = r.pingPath; afterPing = `/atc-status/${sid}/monitors/${id}`; } else Navigation.follow(`/atc-status/${sid}/monitors/${id}`);
     }
     catch (e) { toasts.error(e); } finally { creating = false; }
   }
@@ -151,7 +151,7 @@
   </div>
 </Page>
 
-<PingToken path={pingPath} onclose={() => { pingPath = null; if (afterPing) { const to = afterPing; afterPing = null; goto(to); } }} />
+<PingToken path={pingPath} onclose={() => { pingPath = null; if (afterPing) { const to = afterPing; afterPing = null; Navigation.follow(to); } }} />
 <Confirm open={ackTarget !== null} title={t('stx.alertAckTitle')} message={t('stx.alertAckDesc')} confirmLabel={t('stx.alertAck')} busy={acking} onconfirm={ack} oncancel={() => { ackTarget = null; }} />
 <MonitorForm open={createOpen} busy={creating} onsubmit={create} onclose={() => { createOpen = false; }} />
 

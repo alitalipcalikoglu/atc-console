@@ -1,2 +1,2 @@
-<script>import { page } from '$app/state'; import Gateway from '#lib/pages/gateway/Gateway.svelte';</script>
-<Gateway sid={page.params.sid} />
+<script>import { page } from '$app/state'; import Gateway from '#lib/pages/gateway/Gateway.svelte'; const { sid } = page.params;</script>
+<Gateway {sid} />

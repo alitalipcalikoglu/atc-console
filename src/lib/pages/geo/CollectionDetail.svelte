@@ -17,7 +17,7 @@
   import CollectionForm from './CollectionForm.svelte';
   import { api } from '#lib/client/api.js';
   import { Resource } from '#lib/client/resource.svelte.js';
-  import { goto } from '$app/navigation';
+  import { Navigation } from '#lib/client/navigation.js';
   import { useSession } from '#lib/client/session.svelte.js';
   const session = useSession();
   import { Fmt } from '#lib/client/format.js';
@@ -162,7 +162,7 @@
 </Dialog>
 <Confirm open={confirm === 'deletePlace'} title={t('ge.deletePlace')} message={t('ge.deletePlaceDesc', { s: target?.name ?? '' })} danger confirmLabel={t('common.delete')} busy={busy} onconfirm={deletePlace} oncancel={() => { confirm = null; target = null; }} />
 <Confirm open={confirm === 'clear'} title={t('ge.clear')} message={t('ge.clearDesc')} danger typeWord={x?.name} confirmLabel={t('ge.clear')} busy={busy} onconfirm={clear} oncancel={() => { confirm = null; }} />
-<Confirm open={confirm === 'delete'} title={t('ge.delete')} message={t('ge.deleteDesc')} danger typeWord={x?.name} confirmLabel={t('common.delete')} busy={busy} onconfirm={() => run(async () => { await api.delete(base); goto(`/atc-geo/${sid}`); }, t('ge.deleted'))} oncancel={() => { confirm = null; }} />
+<Confirm open={confirm === 'delete'} title={t('ge.delete')} message={t('ge.deleteDesc')} danger typeWord={x?.name} confirmLabel={t('common.delete')} busy={busy} onconfirm={() => run(async () => { await api.delete(base); Navigation.follow(`/atc-geo/${sid}`); }, t('ge.deleted'))} oncancel={() => { confirm = null; }} />
 
 <style>
   .layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }

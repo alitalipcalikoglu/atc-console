@@ -22,7 +22,6 @@
   import { FilterTimer } from '#lib/client/filter-timer.js';
   import { Navigation } from '#lib/client/navigation.js';
   import { page as route } from '$app/state';
-  import { goto } from '$app/navigation';
   import { useSession } from '#lib/client/session.svelte.js';
   const session = useSession();
   import { services } from '#lib/client/services.svelte.js';
@@ -185,7 +184,7 @@
   {:else if view === 'grid'}
     <div class="file-grid">
       {#each items as f (f.id)}
-        <button class="file-tile" onclick={() => goto(`/atc-media/${sid}/files/${f.id}`)}>
+        <button class="file-tile" onclick={() => Navigation.follow(`/atc-media/${sid}/files/${f.id}`)}>
           {#if isImage(f)}<img class="thumb" src="/api/services/{sid}/atc-media/files/{f.id}/bytes/thumb" alt="" loading="lazy" />
           {:else}<div class="thumb" style="display:grid;place-items:center;color:var(--text-3)"><Icon name="file" size={32} /></div>{/if}
           <div class="truncate small" style="margin-top:8px;font-weight:550" title={f.name}>{f.name}</div>

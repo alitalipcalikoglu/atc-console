@@ -23,7 +23,6 @@
   import PolicyLimits from '#lib/components/PolicyLimits.svelte';
   import { api } from '#lib/client/api.js';
   import { Resource } from '#lib/client/resource.svelte.js';
-  import { goto } from '$app/navigation';
   import { page as route } from '$app/state';
   import { Navigation } from '#lib/client/navigation.js';
   import { useSession } from '#lib/client/session.svelte.js';
@@ -296,7 +295,7 @@
 <Confirm open={confirm === 'resetMany'} title={t('rl.resetMany')} message={resetBody && 'all' in resetBody ? t('rl.resetAllConfirm', { p: x?.name ?? '' }) : t('rl.resetManyConfirm', { n: resetBody && 'subjects' in resetBody ? fmt.int(resetBody.subjects.length) : 0 })} danger typeWord={resetBody && 'all' in resetBody ? x?.name : undefined} confirmLabel={t('rl.resetMany')} busy={busy} onconfirm={resetMany} oncancel={() => { confirm = null; resetBody = null; }} />
 <Confirm open={confirm === 'reset'} title={t('rl.reset')} message={t('rl.resetDesc', { s: subject })} danger irreversible={false} confirmLabel={t('rl.reset')} busy={busy} onconfirm={resetSubject} oncancel={() => { confirm = null; }} />
 <Confirm open={confirm === 'deleteOverride'} title={t('rl.deleteOverride')} message={t('rl.deleteOverrideDesc', { s: target?.subject ?? '' })} danger confirmLabel={t('common.delete')} busy={busy} onconfirm={deleteOverride} oncancel={() => { confirm = null; target = null; }} />
-<Confirm open={confirm === 'delete'} title={t('rl.delete')} message={t('rl.deleteDesc')} danger typeWord={x?.name} confirmLabel={t('common.delete')} busy={busy} onconfirm={() => run(async () => { await api.delete(base); goto(`/atc-ratelimit/${sid}`); }, t('rl.deleted'))} oncancel={() => { confirm = null; }} />
+<Confirm open={confirm === 'delete'} title={t('rl.delete')} message={t('rl.deleteDesc')} danger typeWord={x?.name} confirmLabel={t('common.delete')} busy={busy} onconfirm={() => run(async () => { await api.delete(base); Navigation.follow(`/atc-ratelimit/${sid}`); }, t('rl.deleted'))} oncancel={() => { confirm = null; }} />
 
 <style>
   .layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }

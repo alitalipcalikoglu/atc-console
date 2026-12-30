@@ -83,3 +83,14 @@ test('ui contracts: every pattern attribute compiles as a unicode-sets regular e
   }
   assert.deepEqual(offenders, []);
 });
+
+test('ui contracts: a page is made anew for every path and keeps naming the instance it was opened for', () => {
+  const layout = readFileSync(join(ROOT, 'src/routes/(app)/+layout.svelte'), 'utf8');
+  assert.match(layout, /\{#key page\.url\.pathname\}\{@render children\(\)\}\{\/key\}/, 'one remount point for every page');
+  // `sid={page.params.sid}` would be read again by a late continuation of the old page, and then name the new instance.
+  const live = svelteFiles(join(ROOT, 'src/routes')).filter((f) => /=\{page\.params\./.test(readFileSync(f, 'utf8'))).map(rel);
+  assert.deepEqual(live, []);
+  // A change answered after the user moved on must not pull them back: pages go on through Navigation.follow.
+  const jumps = svelteFiles(join(LIB, 'pages')).filter((f) => !f.endsWith('Login.svelte') && /\bgoto\(/.test(readFileSync(f, 'utf8'))).map(rel);
+  assert.deepEqual(jumps, []);
+});

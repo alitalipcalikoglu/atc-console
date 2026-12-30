@@ -1,2 +1,2 @@
-<script>import { page } from '$app/state'; import RunDetail from '#lib/pages/scheduler/RunDetail.svelte';</script>
-<RunDetail sid={page.params.sid} id={page.params.id} />
+<script>import { page } from '$app/state'; import RunDetail from '#lib/pages/scheduler/RunDetail.svelte'; const { sid, id } = page.params;</script>
+<RunDetail {sid} {id} />

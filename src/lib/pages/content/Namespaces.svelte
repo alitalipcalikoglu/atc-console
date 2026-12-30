@@ -18,7 +18,7 @@
   import { poller } from '#lib/client/poller.svelte.js';
   import { api } from '#lib/client/api.js';
   import { Resource } from '#lib/client/resource.svelte.js';
-  import { goto } from '$app/navigation';
+  import { Navigation } from '#lib/client/navigation.js';
   import { useSession } from '#lib/client/session.svelte.js';
   import { services } from '#lib/client/services.svelte.js';
   import { Fmt } from '#lib/client/format.js';
@@ -54,7 +54,7 @@
   /** @param {Record<string, unknown>} body */
   async function create(body) {
     creating = true;
-    try { const r = /** @type {any} */ (await api.post(`/services/${sid}/atc-content/namespaces`, body)); toasts.ok(t('ct.created', { name: r.namespace.name })); createOpen = false; goto(`/atc-content/${sid}/namespaces/${r.namespace.name}`); }
+    try { const r = /** @type {any} */ (await api.post(`/services/${sid}/atc-content/namespaces`, body)); toasts.ok(t('ct.created', { name: r.namespace.name })); createOpen = false; Navigation.follow(`/atc-content/${sid}/namespaces/${r.namespace.name}`); }
     catch (e) { toasts.error(e); } finally { creating = false; }
   }
 </script>

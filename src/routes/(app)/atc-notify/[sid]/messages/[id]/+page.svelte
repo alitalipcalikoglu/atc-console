@@ -1,2 +1,2 @@
-<script>import { page } from '$app/state'; import MessageDetail from '#lib/pages/notify/MessageDetail.svelte';</script>
-<MessageDetail sid={page.params.sid} id={page.params.id} />
+<script>import { page } from '$app/state'; import MessageDetail from '#lib/pages/notify/MessageDetail.svelte'; const { sid, id } = page.params;</script>
+<MessageDetail {sid} {id} />

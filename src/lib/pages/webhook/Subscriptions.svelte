@@ -20,7 +20,6 @@
   import { poller } from '#lib/client/poller.svelte.js';
   import { api } from '#lib/client/api.js';
   import { Resource } from '#lib/client/resource.svelte.js';
-  import { goto } from '$app/navigation';
   import { page as route } from '$app/state';
   import { Navigation } from '#lib/client/navigation.js';
   import { useSession } from '#lib/client/session.svelte.js';
@@ -105,7 +104,7 @@
     } catch (e) { toasts.error(e); } finally { creating = false; }
   }
   /** The secret dialog closes into the new subscription's page. */
-  function closeSecret() { const id = createdId; secret = null; createdId = null; if (id) goto(`/atc-webhook-out/${sid}/subscriptions/${id}`); }
+  function closeSecret() { const id = createdId; secret = null; createdId = null; if (id) Navigation.follow(`/atc-webhook-out/${sid}/subscriptions/${id}`); }
   const svc = $derived(services.get(sid));
 </script>
 

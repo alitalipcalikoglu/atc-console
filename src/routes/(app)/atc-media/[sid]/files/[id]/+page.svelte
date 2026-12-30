@@ -1,2 +1,2 @@
-<script>import { page } from '$app/state'; import FileDetail from '#lib/pages/media/FileDetail.svelte';</script>
-<FileDetail sid={page.params.sid} id={page.params.id} />
+<script>import { page } from '$app/state'; import FileDetail from '#lib/pages/media/FileDetail.svelte'; const { sid, id } = page.params;</script>
+<FileDetail {sid} {id} />
