@@ -39,3 +39,7 @@ The message is really queued and delivered, marked `transactional: true` (it rea
 | `POST /api/services/:id/atc-notify/outbox/dead/requeue` | `POST /v1/outbox/dead/requeue` |
 | `GET /api/services/:id/atc-notify/templates` | `GET /v1/templates` |
 | `POST /api/services/:id/atc-notify/messages` | `POST /v1/messages` |
+
+## Suppressing an address
+
+**Suppressions** (app bar), **Suppress address** (admin) asks for confirmation before adding one: no mail at all goes to a suppressed address until it is allowed again, password resets included.

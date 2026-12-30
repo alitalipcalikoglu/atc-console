@@ -119,9 +119,17 @@ const orphan = (/** @type {string} */ id) => ({ id, name: `auth-db-20261201-0000
 const reconciled = (/** @type {boolean} */ deleted) => ({ checked: 12, mediaFiles: 14, stored: 12, adopted: 0, requeued: 0, requeuedIds: [], orphans: deleted ? 1 : 2, orphanFiles: deleted ? [orphan('fil_b')] : [orphan('fil_a'), orphan('fil_b')], orphansDeleted: deleted ? ['fil_a'] : [], orphansKept: [] });
 const imported = { files: 9, registered: 5, imported: 2, importedIds: [backupId], unauthenticated: 2, skipped: 2, skippedFiles: [{ source: 'auth-db', file: 'auth-db-20261201-000000.db', reason: 'the manifest signature does not hold' }], interrupted: false };
 
+const policy = { name: 'login', description: '', algorithm: 'sliding', limits: [{ window: 60, limit: 10 }], dryRun: false, createdBy: 'shop', createdAt: at, updatedAt: at, last24h: { allowed: 5, denied: 0 }, activeSubjects: 1, overrides: 0, blocks: 0 };
+const empty = { items: [], total: 0, nextCursor: null };
+
 const fixtures = [
   new Fixture('flags-a', 'atc-flags', flagRoutes('alpha')),
   new Fixture('flags-b', 'atc-flags', flagRoutes('beta')),
+  new Fixture('rl-a', 'atc-ratelimit', {
+    'GET /v1/policies/login': { policy }, 'GET /v1/policies/login/stats': { series: [], allowed: 0, denied: 0 },
+    'GET /v1/policies/login/overrides': empty, 'GET /v1/policies/login/blocks': empty, 'GET /v1/policies/login/top': empty,
+    'POST /v1/policies/login/blocks': { block: { subject: 'key_9' } }, 'PUT /v1/policies/login/overrides/key_9': { override: { subject: 'key_9' } },
+  }),
   new Fixture('backup-a', 'atc-backup', {
     'GET /v1/stats': { sources: 2, backups: 1, bytes: 1000, failing: [], stale: [], running: [], intervalMin: 0, retentionCount: 7, retentionDays: 30, media: true, liveRestore: false, encrypted: true, drillIntervalHours: 0, mediaCopyRefused: ['media-files'], drillFailing: [] },
     'GET /v1/sources': { items: [sourceRow('auth-db', 'on'), sourceRow('media-files', 'self-containing')] },
@@ -132,6 +140,7 @@ const fixtures = [
   }),
   new Fixture('notify-a', 'atc-notify', {
     'GET /v1/messages': page([message]),
+    'GET /v1/suppressions': { items: [], counts: {}, nextCursor: null }, 'POST /v1/suppressions': { suppression: {} },
     [`GET /v1/messages/${messageId}`]: message,
     ...deadRoutes('message.failed'),
   }),
@@ -384,6 +393,55 @@ const scenarios = [
       await harness.screenshot(`screen-sync-result-${width}`);
     }
   }],
+  ['confirm: blocking a subject on a rate limit policy', async () => {
+    await asksFirst({ path: '/atc-ratelimit/rl-a/policies/login', names: 'key_9', open: async () => {
+      await Ui.click(Ui.el('header button', 'Block subject'));
+      await Ui.type('#bf-subject', 'key_9');
+      await Ui.click(topButton);
+    } });
+    await says('Block saved');
+    assert.equal(fx['rl-a'].got('POST', '/blocks').length, 1);
+  }],
+  ['confirm: an override that blocks asks, one that changes limits does not', async () => {
+    const path = '/atc-ratelimit/rl-a/policies/login';
+    const form = async (/** @type {boolean} */ block) => {
+      await Ui.click(Ui.el('header button', 'Add override'));
+      await Ui.type('#of-subject', 'key_9');
+      if (block) await Ui.click(Ui.el('[role=dialog] .seg button', 'Block'));
+      await Ui.click(topButton);
+    };
+    await asksFirst({ path, names: 'key_9', open: () => form(true) });
+    await says('Override saved');
+    Ui.writes.length = 0;
+    await Ui.go(path);
+    await form(false);
+    await Wait.until(() => Ui.writes.length === 1, 'the limits override is sent', 5000);
+    assert.equal(fx['rl-a'].got('PUT', '/overrides/key_9').length, 2);
+  }],
+  ['confirm: suppressing an address', async () => {
+    await asksFirst({ path: '/atc-notify/notify-a/suppressions', names: 'bob@example.com', open: async () => {
+      await Ui.click(Ui.el('header button', 'Suppress address'));
+      await Ui.type('#sup-email', 'bob@example.com');
+      await Ui.click(topButton);
+    } });
+    assert.equal(fx['notify-a'].got('POST', '/v1/suppressions').length, 1);
+  }],
+  ['confirm: changing which services an admin reaches', async () => {
+    await asksFirst({ path: '/admins', names: 'flags-a', open: async () => {
+      await Ui.click(`[...document.querySelectorAll('tbody tr')].find((r) => r.innerText.includes('viewer'))?.querySelector('[aria-haspopup=menu]')`);
+      await Ui.item('Service access');
+      await Ui.click(`document.querySelector('#es-flags-a')`);
+      await Ui.click(topButton);
+    } });
+    await says('Service access saved');
+    // Back to every service for the scenarios that follow.
+    await Ui.click(`[...document.querySelectorAll('tbody tr')].find((r) => r.innerText.includes('viewer'))?.querySelector('[aria-haspopup=menu]')`);
+    await Ui.item('Service access');
+    await Ui.click(`document.querySelector('#es-flags-a')`);
+    await Ui.click(topButton);
+    await Ui.click(topButton);
+    await Wait.until(() => Ui.writes.length === 2, 'the scope is cleared', 5000);
+  }],
   ['notify: dead events are read and retried after a confirmation', () => requeues(fx['notify-a'], '/atc-notify/notify-a/dead-events')],
   ['notify: a message shows its refused recipients and that a retry reaches only them', async () => {
     await look(`/atc-notify/notify-a/messages/${messageId}`, 'message');
@@ -622,6 +680,24 @@ const scenarios = [
       await Ui.type('#dc', Totp.code(secret, step + 1));
       await Ui.click(`document.querySelector('[role=dialog] .dialog-foot button:last-child')`);
     } });
+  }],
+  // Last: it signs the browser out.
+  ['login: leaving the second-factor step needs no confirmation and drops the half-finished sign-in', async () => {
+    await Ui.go('/account');
+    const secret = /** @type {any} */ (await Ui.js(`fetch('/api/me/totp/start', { method: 'POST', headers: { 'x-console-request': '1' } }).then((r) => r.json())`)).secret;
+    await Ui.js(`fetch('/api/me/totp/confirm', { method: 'POST', headers: { 'content-type': 'application/json', 'x-console-request': '1' }, body: JSON.stringify({ code: '${Totp.code(secret, Math.floor(Date.now() / 30_000))}' }) }).then((r) => r.status)`);
+    await harness.cdp.send('Network.clearBrowserCookies');
+    await Ui.go('/login');
+    await Ui.type('#username', 'admin');
+    await Ui.type('#password', BrowserHarness.PASSWORD);
+    await Ui.click(`document.querySelector('form button[type=submit]')`);
+    await Ui.wait(`document.querySelector('#code') !== null`, 'the second factor step');
+    await Ui.click(Ui.el('form button', 'Use another account'));
+    await Ui.wait(`document.querySelector('#username') !== null`, 'back at the sign-in form');
+    assert.equal((await Ui.dialogs()).length, 0);
+    const state = /** @type {any} */ (await Ui.js(`fetch('/api/session').then((r) => r.json())`));
+    assert.equal(state.totpPending, false);
+    assert.equal(state.admin, null);
   }],
 ];
 

@@ -15,15 +15,15 @@
   let { sid, result, onclose, onreconciled } = $props();
   const fmt = $derived(new Fmt(i18n.lang));
   /** @type {string[]} */ let picked = $state([]);
+  // Only ids the current answer still names count: those of an earlier one may be gone.
+  const chosen = $derived(picked.filter((id) => result?.orphanFiles.some((/** @type {any} */ f) => f.id === id)));
   let asking = $state(false);
   let busy = $state(false);
-  // A new answer starts with nothing picked: the ids of the last one may be gone.
-  $effect(() => { if (result) picked = []; });
   /** @param {string} id @param {boolean} on */
   const pick = (id, on) => { picked = on ? [...picked, id] : picked.filter((p) => p !== id); };
   async function remove() {
     busy = true;
-    try { onreconciled(await api.post(`/services/${sid}/atc-backup/reconcile`, { deleteOrphans: picked })); }
+    try { onreconciled(await api.post(`/services/${sid}/atc-backup/reconcile`, { deleteOrphans: chosen })); }
     catch (e) { toasts.error(e); } finally { busy = false; asking = false; }
   }
 </script>
@@ -63,11 +63,11 @@
     <p class="small muted">{t('bk.recNote')}</p>
   {/if}
   {#snippet footer()}
-    {#if session.isAdmin && result?.orphanFiles.length}<button class="btn danger" onclick={() => { asking = true; }} disabled={busy || !picked.length}>{t('bk.recDelete', { n: picked.length })}</button>{/if}
+    {#if session.isAdmin && result?.orphanFiles.length}<button class="btn danger" onclick={() => { asking = true; }} disabled={busy || !chosen.length}>{t('bk.recDelete', { n: chosen.length })}</button>{/if}
     <button class="btn primary" onclick={onclose} disabled={busy}>{t('common.close')}</button>
   {/snippet}
 </Dialog>
-<Confirm open={asking} title={t('bk.recDeleteTitle')} message={t('bk.recDeleteConfirm', { n: picked.length, word: sid })} danger typeWord={sid} confirmLabel={t('bk.recDelete', { n: picked.length })} {busy} onconfirm={remove} oncancel={() => { asking = false; }} />
+<Confirm open={asking} title={t('bk.recDeleteTitle')} message={t('bk.recDeleteConfirm', { n: chosen.length, word: sid })} danger typeWord={sid} confirmLabel={t('bk.recDelete', { n: chosen.length })} {busy} onconfirm={remove} oncancel={() => { asking = false; }} />
 
 <style>
   .stats { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); margin-bottom: 14px; }

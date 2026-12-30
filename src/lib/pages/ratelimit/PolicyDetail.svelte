@@ -84,7 +84,7 @@
   const reloadAll = () => { res.load(); stats.load(); overrides.load(); blocks.load(); top.load(); summary.load(); if (subject) usage.load(); };
 
   // ---- actions
-  /** @type {'delete'|'deleteOverride'|'reset'|'deleteBlock'|'resetMany'|'algorithm'|null} */ let confirm = $state(null);
+  /** @type {'delete'|'deleteOverride'|'reset'|'deleteBlock'|'resetMany'|'algorithm'|'block'|null} */ let confirm = $state(null);
   /** @type {any} */ let target = $state(null);
   let busy = $state(false);
   /** Runs one action; true when it succeeded, so a form stays open (with its input) when the service refuses. @param {() => Promise<unknown>} fn @param {string|null} ok */
@@ -108,18 +108,35 @@
   let ovOpen = $state(false);
   /** @type {any} */ let ovInitial = $state(null);
   let ovSubject = $state('');
+  // Anything that makes the service refuse a client's requests is asked about before it is sent; the form stays open behind.
+  /** @type {{ subject: string, send: () => Promise<void> }|null} */ let blocking = $state(null);
   /** @param {string} s @param {any} body */
-  async function saveOverride(s, body) {
+  async function putOverride(s, body) {
     await run(async () => { await api.put(`${base}/overrides/${encodeURIComponent(s)}`, body); await Promise.all([res.load(), overrides.load()]); if (subject === s) usage.load(); }, t('rl.overrideSaved'));
     ovOpen = false;
+  }
+  /** @param {string} s @param {any} body */
+  function saveOverride(s, body) {
+    if (!LimitRows.blocks(body)) return putOverride(s, body);
+    blocking = { subject: s, send: () => putOverride(s, body) };
+    confirm = 'block';
   }
   const deleteOverride = () => run(async () => { await api.delete(`${base}/overrides/${encodeURIComponent(target.subject)}`); await Promise.all([res.load(), overrides.load()]); if (subject === target.subject) usage.load(); }, t('rl.overrideDeleted'));
   let blOpen = $state(false);
   /** @type {any} */ let blInitial = $state(null);
   let blSubject = $state('');
   /** @param {{ subject: string, reason: string, expiresAt: string|null }} body */
-  async function saveBlock(body) {
+  async function sendBlock(body) {
     if (await run(async () => { await api.post(`${base}/blocks`, body); await Promise.all([res.load(), blocks.load()]); if (subject === body.subject) usage.load(); }, t('rl.blockSaved'))) blOpen = false;
+  }
+  /** @param {{ subject: string, reason: string, expiresAt: string|null }} body */
+  function saveBlock(body) {
+    blocking = { subject: body.subject, send: () => sendBlock(body) };
+    confirm = 'block';
+  }
+  async function applyBlock() {
+    await blocking?.send();
+    confirm = null; blocking = null;
   }
   const deleteBlock = () => run(async () => { await api.delete(`${base}/blocks/${encodeURIComponent(target.subject)}`); await Promise.all([res.load(), blocks.load()]); if (subject === target.subject) usage.load(); }, t('rl.blockLifted'));
   let resetOpen = $state(false);
@@ -270,6 +287,7 @@
 <ResetForm open={resetOpen} onsubmit={(body) => { resetBody = body; resetOpen = false; confirm = 'resetMany'; }} onclose={() => { resetOpen = false; }} />
 <OverrideForm open={ovOpen} subject={ovSubject} initial={ovInitial} policy={x} busy={busy} onsubmit={saveOverride} onclose={() => { ovOpen = false; }} />
 <Confirm open={confirm === 'algorithm'} title={t('rl.algorithmChange')} message={t('rl.algorithmChangeDesc')} danger typeWord={x?.name} confirmLabel={t('rl.algorithmChangeBtn')} busy={busy} onconfirm={() => pending && send(pending)} oncancel={() => { confirm = null; pending = null; }} />
+<Confirm open={confirm === 'block'} title={t('rl.block')} message={t('rl.blockConfirm', { s: blocking?.subject ?? '' })} danger irreversible={false} confirmLabel={t('rl.block')} {busy} onconfirm={applyBlock} oncancel={() => { confirm = null; blocking = null; }} />
 <Confirm open={confirm === 'deleteBlock'} title={t('rl.liftBlock')} message={t('rl.liftBlockDesc', { s: target?.subject ?? '' })} danger irreversible={false} confirmLabel={t('rl.liftBlock')} busy={busy} onconfirm={deleteBlock} oncancel={() => { confirm = null; target = null; }} />
 <Confirm open={confirm === 'resetMany'} title={t('rl.resetMany')} message={resetBody && 'all' in resetBody ? t('rl.resetAllConfirm', { p: x?.name ?? '' }) : t('rl.resetManyConfirm', { n: resetBody && 'subjects' in resetBody ? fmt.int(resetBody.subjects.length) : 0 })} danger typeWord={resetBody && 'all' in resetBody ? x?.name : undefined} confirmLabel={t('rl.resetMany')} busy={busy} onconfirm={resetMany} oncancel={() => { confirm = null; resetBody = null; }} />
 <Confirm open={confirm === 'reset'} title={t('rl.reset')} message={t('rl.resetDesc', { s: subject })} danger irreversible={false} confirmLabel={t('rl.reset')} busy={busy} onconfirm={resetSubject} oncancel={() => { confirm = null; }} />

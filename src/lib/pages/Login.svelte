@@ -62,7 +62,7 @@
     {/if}
     {#if error}<p class="small danger-text" role="alert">{error}</p>{/if}
     <button class="btn primary" type="submit" disabled={busy} style="min-height:42px">{busy ? t('common.loading') : session.totpPending ? t('login.totpSubmit') : t('login.submit')}</button>
-    {#if session.totpPending}<button type="button" class="btn ghost sm" onclick={() => session.logout()}>{t('login.backToLogin')}</button>{/if}
+    {#if session.totpPending}<button type="button" class="btn ghost sm" onclick={() => session.abandonSignIn()}>{t('login.backToLogin')}</button>{/if}
     <div class="row xs faint" style="justify-content:center;margin-top:8px">
       <button type="button" class="btn ghost sm" onclick={() => i18n.set(i18n.lang === 'tr' ? 'en' : 'tr')}><Icon name="globe" size={12} /> {i18n.lang === 'tr' ? 'English' : 'Türkçe'}</button>
     </div>

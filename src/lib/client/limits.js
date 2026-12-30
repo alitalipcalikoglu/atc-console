@@ -42,6 +42,11 @@ export class LimitRows {
     return true;
   }
 
+  /** Whether an override body refuses requests outright: a limit or a capacity of 0. @param {{ capacity?: number, limits?: Limit[] }} body */
+  static blocks(body) {
+    return body.capacity === 0 || Boolean(body.limits?.some((l) => l.limit === 0));
+  }
+
   /** New empty row. @returns {LimitRow} */
   static blank() {
     return { n: 1, unit: 'm', limit: 100 };

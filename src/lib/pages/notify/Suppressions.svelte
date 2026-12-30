@@ -39,9 +39,10 @@
   let note = $state('');
   let busy = $state(false);
   const emailOk = $derived(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()));
+  let asking = $state(false);
   async function add() {
     busy = true;
-    try { await api.post(base, { email: email.trim(), ...(note.trim() ? { note: note.trim() } : {}) }); toasts.ok(t('notify.supAdded')); addOpen = false; await list.load(); } catch (e) { toasts.error(e); } finally { busy = false; }
+    try { await api.post(base, { email: email.trim(), ...(note.trim() ? { note: note.trim() } : {}) }); toasts.ok(t('notify.supAdded')); addOpen = false; await list.load(); } catch (e) { toasts.error(e); } finally { busy = false; asking = false; }
   }
   /** @type {string|null} */ let removing = $state(null);
   async function remove() {
@@ -86,6 +87,7 @@
     <div class="field"><FieldLabel for="sup-email" help={t('help.notify.supEmail')}>{t('notify.address')}</FieldLabel><input id="sup-email" class="input" type="email" autocomplete="off" bind:value={email} aria-invalid={email && !emailOk ? 'true' : undefined} /></div>
     <div class="field"><FieldLabel for="sup-note" help={t('help.notify.supNote')}>{t('notify.note')}</FieldLabel><input id="sup-note" class="input" maxlength="500" bind:value={note} /></div>
   </div>
-  {#snippet footer()}<button class="btn" onclick={() => { addOpen = false; }} disabled={busy}>{t('common.cancel')}</button><button class="btn primary" onclick={add} disabled={busy || !emailOk}>{t('notify.supAdd')}</button>{/snippet}
+  {#snippet footer()}<button class="btn" onclick={() => { addOpen = false; }} disabled={busy}>{t('common.cancel')}</button><button class="btn primary" onclick={() => { asking = true; }} disabled={busy || !emailOk}>{t('notify.supAdd')}</button>{/snippet}
 </Dialog>
 <Confirm open={removing !== null} title={t('notify.supRemove')} message={t('notify.supRemoveDesc')} irreversible={false} confirmLabel={t('notify.supRemove')} {busy} onconfirm={remove} oncancel={() => { removing = null; }} />
+<Confirm open={asking} title={t('notify.supAdd')} message={t('notify.supAddConfirm', { email: email.trim() })} danger irreversible={false} confirmLabel={t('notify.supAdd')} {busy} onconfirm={add} oncancel={() => { asking = false; }} />

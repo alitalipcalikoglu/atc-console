@@ -59,6 +59,14 @@ export class Session {
     try { await api.post('/session/logout'); } finally { this.admin = null; this.totpPending = false; this.logoutPending = false; }
   }
 
+  /**
+   * Leaves a sign-in that stopped at the second factor. Nothing is signed in yet, so there is nothing to
+   * confirm; the half-finished session is dropped on the server too.
+   */
+  async abandonSignIn() {
+    try { await api.post('/session/logout'); } finally { this.admin = null; this.totpPending = false; }
+  }
+
   /** Refresh the profile after account changes. */
   async refresh() {
     const r = /** @type {{ admin: Admin|null }} */ (await api.get('/session', { quiet401: true }));

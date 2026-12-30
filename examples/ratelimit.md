@@ -16,7 +16,7 @@ The header shows the description, the windows and who created the policy. Four s
 
 **Overrides** lists the subjects with custom limits or a block, with note and expiry (expired ones are marked until the service's cleanup removes them). Per row: **Edit override**, **Delete override** (confirmation; the subject returns to the policy limits, its usage is kept).
 
-**Add override** (app bar or lookup panel): subject, kind (**Custom limits** with the same windows editor, prefilled from the policy, or **Block**), note, optional expiry. Saving replaces any existing override for that subject.
+**Add override** (app bar or lookup panel): subject, kind (**Custom limits** with the same windows editor, prefilled from the policy, or **Block**), note, optional expiry. Saving replaces any existing override for that subject. **Block** asks for confirmation first, and so does a custom limit or capacity of 0, which blocks too.
 
 Actions in the app bar: **Edit** (description and windows; only changed fields are sent), **Add override**, and under ⋯: **Delete policy** (typed confirmation; removes overrides, counters and statistics; services checking the policy get 404 afterwards).
 
@@ -30,7 +30,7 @@ Actions in the app bar: **Edit** (description and windows; only changed fields a
 
 **Dry run.** A dry-run policy counts checks and reports `wouldDeny` but never denies. The list shows a "Dry run" badge and a stat of dry-run denials.
 
-**Blocks.** On a policy page, **Block subject** refuses a subject (reason and expiry optional) without counting its checks. Blocking an already blocked subject replaces its reason and expiry. Lifting asks for confirmation. `POST /api/services/:id/atc-ratelimit/policies/:p/blocks` answers 201 for a new block and 200 for a replaced one.
+**Blocks.** On a policy page, **Block subject** refuses a subject (reason and expiry optional) without counting its checks. Blocking an already blocked subject replaces its reason and expiry. Lifting asks for confirmation. `POST /api/services/:id/atc-ratelimit/policies/:p/blocks` answers 201 for a new block and 200 for a replaced one. **Block subject** and editing a block ask for confirmation before anything is sent.
 
 **Bulk reset.** Under ⋯, **Reset counters in bulk** takes up to 500 subjects (one per line) or every subject, then asks for confirmation. Overrides and blocks stay.
 

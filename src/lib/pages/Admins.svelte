@@ -25,7 +25,7 @@
   let busy = $state(false);
   /** @type {null|'create'|'password'|'services'} */ let dialog = $state(null);
   /** @type {any|null} */ let target = $state(null);
-  /** Pending consequential action, confirmed in a modal. @type {{ kind: 'delete'|'disable'|'role'|'password', admin: any }|null} */ let pending = $state(null);
+  /** Pending consequential action, confirmed in a modal. @type {{ kind: 'delete'|'disable'|'role'|'password'|'services', admin: any }|null} */ let pending = $state(null);
   let fUsername = $state(''); let fName = $state(''); let fPassword = $state(''); /** @type {'admin'|'viewer'} */ let fRole = $state('viewer'); /** @type {string[]} */ let fServices = $state([]);
   /** @param {() => Promise<unknown>} fn @param {string} ok */
   async function run(fn, ok) { busy = true; try { await fn(); toasts.ok(ok); await list.load(); dialog = null; pending = null; } catch (e) { toasts.error(e); } finally { busy = false; } }
@@ -87,13 +87,14 @@
 <Dialog help={t('help.dialog.adminServices')} open={dialog === 'services'} title="{t('admins.editServices')} · {target?.username ?? ''}" onclose={() => { dialog = null; }}>
   <ServiceScope bind:value={fServices} idPrefix="es" />
   <p class="small muted" style="margin-top:10px">{t('admins.scopedNote')}</p>
-  {#snippet footer()}<button class="btn" onclick={() => { dialog = null; }}>{t('common.cancel')}</button><button class="btn primary" disabled={busy} onclick={() => run(() => api.patch(`/admins/${target.id}`, { services: fServices.length ? fServices : null }), t('admins.servicesSaved'))}>{t('common.save')}</button>{/snippet}
+  {#snippet footer()}<button class="btn" onclick={() => { dialog = null; }}>{t('common.cancel')}</button><button class="btn primary" disabled={busy} onclick={() => { pending = { kind: 'services', admin: target }; }}>{t('common.save')}</button>{/snippet}
 </Dialog>
 <Dialog help={t('help.dialog.adminPassword')} open={dialog === 'password'} title="{t('admins.resetPassword')} · {target?.username ?? ''}" onclose={() => { dialog = null; }}>
   <p class="small muted" style="margin-bottom:12px">{t('admins.resetDesc')}</p>
   <div class="field"><FieldLabel for="rp" help={t('help.admins.newPassword')}>{t('account.new')}</FieldLabel><input id="rp" class="input" type="password" autocomplete="new-password" bind:value={fPassword} />{#if PasswordHint.weak(fPassword)}<span class="hint warn-text">{t('common.weakPassword')}</span>{/if}</div>
   {#snippet footer()}<button class="btn" onclick={() => { dialog = null; }}>{t('common.cancel')}</button><button class="btn primary" disabled={busy || fPassword.length < 12} onclick={() => { pending = { kind: 'password', admin: target }; }}>{t('common.save')}</button>{/snippet}
 </Dialog>
+<Confirm open={pending?.kind === 'services'} title={t('admins.editServices')} message={fServices.length ? t('admins.servicesConfirm', { name: pending?.admin.username ?? '', services: fServices.join(', ') }) : t('admins.servicesAllConfirm', { name: pending?.admin.username ?? '' })} irreversible={false} confirmLabel={t('common.save')} {busy} onconfirm={() => confirmed((a) => api.patch(`/admins/${a.id}`, { services: fServices.length ? fServices : null }), t('admins.servicesSaved'))} oncancel={() => { pending = null; }} />
 <Confirm open={pending?.kind === 'password'} title={t('admins.resetPassword')} message="{pending?.admin.username ?? ''}: {t('admins.resetDesc')}" danger irreversible={false} confirmLabel={t('admins.resetPassword')} {busy} onconfirm={() => confirmed((a) => api.post(`/admins/${a.id}/password`, { password: fPassword }), t('admins.passwordSet'))} oncancel={() => { pending = null; }} />
 <Confirm open={pending?.kind === 'delete'} title={t('admins.delete')} message="{pending?.admin.username ?? ''}: {t('admins.deleteDesc')}" danger typeWord={pending?.admin.username ?? ''} confirmLabel={t('common.delete')} {busy} onconfirm={() => confirmed((a) => api.delete(`/admins/${a.id}`), t('admins.deleted'))} oncancel={() => { pending = null; }} />
 <Confirm open={pending?.kind === 'disable'} title={t('admins.disable')} message="{pending?.admin.username ?? ''}: {t('admins.disableDesc')}" danger irreversible={false} confirmLabel={t('admins.disable')} {busy} onconfirm={() => confirmed((a) => api.patch(`/admins/${a.id}`, { status: 'disabled' }), t('admins.updated'))} oncancel={() => { pending = null; }} />

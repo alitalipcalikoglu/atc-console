@@ -768,6 +768,10 @@ export class I18n {
       'status.unauthenticated': "Doğrulanmamış",
       'status.excluded': "Hariç tutuldu",
       'status.self-containing': "Reddedildi",
+      'admins.servicesConfirm': "{name} yalnız şu servislere erişebilecek: {services}. Bu hesabın diğer servislerdeki açık sayfaları çalışmaz olur.",
+      'admins.servicesAllConfirm': "{name} bütün servislere erişebilecek.",
+      'notify.supAddConfirm': "{email} adresine yeniden izin verilene kadar hiçbir e-posta gönderilmez; parola sıfırlama ve sipariş iletileri dahil.",
+      'rl.blockConfirm': "{s} öznesinin bu kuraldaki her isteği, engel kaldırılana ya da süresi dolana kadar reddedilir.",
     },
     en: {
       'media.makePublic': 'Make public', 'media.makePrivate': 'Make private', 'media.makePublicDesc': 'Anyone who has the address of {name} can open it without signing in.', 'media.makePrivateDesc': 'The public address of {name} stops working; pages that use it no longer show the file.', 'fl.switchOn': 'Turn flag on', 'fl.switchOff': 'Turn flag off', 'fl.switchOnDesc': '{key} is turned on in {env} and applications get the new value at once. A protected environment opens a change request instead.', 'fl.switchOffDesc': '{key} is turned off in {env} and applications get the off value at once. A protected environment opens a change request instead.', 'fl.copyTitle': 'Copy settings', 'fl.copyDesc': 'The rules, percentage and values of {key} in {from} replace those in {to}.', 'qu.pauseDesc': 'Workers get no messages from {name} until you resume it; publishing continues and messages pile up.', 'stx.pauseDesc': '{name} is not checked until you resume it: outages go unnoticed and nobody is told.', 'stx.updConfirmDesc': 'This update on {name} is published with the incident and cannot be edited or removed afterwards.', 'stx.updConfirmResolve': 'It also closes the incident and sends the recovery notification.', 'ex.pauseDesc': '{name} produces no exports until you resume it.', 'sc.disableJob': 'Pause job', 'sc.disableJobDesc': '{name} does not run until you turn it on again.', 'account.disableTotpTitle': 'Turn off two-factor sign-in', 'account.disableTotpConfirm': 'The account {name} will be protected by its password only.', 'pm.repairTitle': 'Reconcile and repair', 'pm.repairDesc': 'To repair, local payment records between {from} and {to} that differ from Stripe are overwritten with what Stripe reports.', 'auth.resetEmailDesc': 'A password reset e-mail goes to {email}; whoever opens its link can set a new password.', 'se.typoOff': 'Turn typo tolerance off', 'se.typoOffDesc': 'Searches in {name} stop matching misspelled words, for every application that uses it.',
@@ -1532,6 +1536,10 @@ export class I18n {
       'status.unauthenticated': "Unauthenticated",
       'status.excluded': "Excluded",
       'status.self-containing': "Refused",
+      'admins.servicesConfirm': "{name} will be able to reach only these services: {services}. Open pages of other services stop working for this account.",
+      'admins.servicesAllConfirm': "{name} will be able to reach every service.",
+      'notify.supAddConfirm': "No mail will be sent to {email} until it is allowed again, including password resets and order messages.",
+      'rl.blockConfirm': "Every request of {s} under this policy will be refused until the block is removed or expires.",
     },
   };
 

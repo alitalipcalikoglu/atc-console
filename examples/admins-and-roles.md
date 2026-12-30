@@ -39,3 +39,7 @@ Buttons per row. Rules the console enforces:
 | `POST /api/admins/:id/password { password }` | set password |
 | `POST /api/admins/:id/unlock` | clear lockout |
 | `DELETE /api/admins/:id` | delete |
+
+## Changing service access
+
+⋯, **Service access** on an account: tick the services it may reach (none ticked means all). Saving asks for confirmation that names what the account will be able to reach.
