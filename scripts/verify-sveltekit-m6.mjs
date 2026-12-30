@@ -7,6 +7,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { Config } from '../src/config.js';
 import { ConsoleRuntime } from '../src/lib/server/runtime.js';
+import { PageRoutes } from './lib/page-routes.mjs';
 
 const PASSWORD = 'CorrectHorseBattery1!';
 const SECRETS_KEY = '46'.repeat(32);
@@ -44,7 +45,7 @@ const requestJson = (body, headers = {}) => ({
 
 let child;
 try {
-  assert.equal(routes.length, 63);
+  assert.equal(routes.length, PageRoutes.discover().length, 'keep test/migration/fixtures/frontend-routes.json in step with src/routes');
   const dbPath = join(scratch, 'console.db');
   const servicesFile = join(scratch, 'services.json');
   const serviceTypes = ['atc-notify', 'atc-auth', 'atc-media', 'atc-gateway', 'atc-audit', 'atc-shortlink', 'atc-flags', 'atc-scheduler', 'atc-webhook-out', 'atc-search', 'atc-ratelimit', 'atc-geo', 'atc-content', 'atc-export', 'atc-render', 'atc-queue', 'atc-backup', 'atc-status', 'atc-payments'];
@@ -173,7 +174,7 @@ try {
   child.kill('SIGTERM');
   assert.deepEqual(await childExit(child), { code: 0, signal: null }, diagnostics);
   child = undefined;
-  console.log('SvelteKit M6 SSR auth, 63 routes, roles, deep links, 404, logout and binary UI contracts: OK');
+  console.log(`SvelteKit M6 SSR auth, ${routes.length} routes, roles, deep links, 404, logout and binary UI contracts: OK`);
 } finally {
   if (child && child.exitCode === null && child.signalCode === null) child.kill('SIGKILL');
   rmSync(scratch, { recursive: true, force: true });
