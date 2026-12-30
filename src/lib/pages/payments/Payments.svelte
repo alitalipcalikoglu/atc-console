@@ -21,6 +21,7 @@
   import AutoRefresh from '#lib/components/AutoRefresh.svelte';
   import PollStats from '#lib/components/PollStats.svelte';
   import Dialog from '#lib/components/Dialog.svelte';
+  import Notice from '#lib/components/Notice.svelte';
   import { untrack } from 'svelte';
   import { poller } from '#lib/client/poller.svelte.js';
   import { api } from '#lib/client/api.js';
@@ -82,12 +83,15 @@
     <AutoRefresh {sid} />
     <a class="btn icon" href="/atc-payments/{sid}/customers" aria-label={t('pm.customers')} title={t('pm.customers')}><Icon name="users" size={16} /><span class="menu-only">{t('pm.customers')}</span></a>
     <a class="btn icon" href="/atc-payments/{sid}/payouts" aria-label={t('pm.payouts')} title={t('pm.payouts')}><Icon name="download" size={16} /><span class="menu-only">{t('pm.payouts')}</span></a>
+    <a class="btn icon" href="/atc-payments/{sid}/ledger" aria-label={t('pm.ledger')} title={t('pm.ledger')}><Icon name="list" size={16} /><span class="menu-only">{t('pm.ledger')}</span></a>
+    <a class="btn icon" href="/atc-payments/{sid}/dead-events" aria-label={t('outbox.title')} title={t('outbox.title')}><Icon name="webhook" size={16} /><span class="menu-only">{t('outbox.title')}</span>{#if st?.outbox?.dead}<span class="badge danger">{st.outbox.dead}</span>{/if}</a>
     <a class="btn" href="/atc-payments/{sid}/disputes" aria-label={t('pm.disputes')} title={t('pm.disputes')}><Icon name="alert" size={16} /><span class="hide-m"> {t('pm.disputes')}</span>{#if st?.alerts?.disputesDueSoon}<span class="badge warn">{st.alerts.disputesDueSoon}</span>{/if}</a>
     {#if session.isAdmin}<button class="btn" onclick={() => { rcResult = null; rcOpen = true; }} aria-label={t('pm.reconcile')} title={t('pm.reconcile')}><Icon name="check" size={16} /><span class="hide-m"> {t('pm.reconcile')}</span></button>{/if}
     <RefreshButton onclick={refreshNow} disabled={service.inFlight} />
   {/snippet}
   <ServiceTabs type="atc-payments" {sid} />
   <PollStats {sid} />
+  {#if st?.alerts?.orphanIntents}<div class="orphans"><Notice tone="warn" icon="alert">{t('pm.orphanNotice', { n: st.alerts.orphanIntents })}</Notice></div>{/if}
   <div class="grid stat-row">
     <Stat label={t('pm.provider')} value={st ? (st.provider === 'stripe' ? 'Stripe' : t('pm.disabled')) : undefined} tone={st && st.provider !== 'stripe' ? 'warn' : ''} sub={st ? `${t('pm.webhooks')}: ${st.webhooks === 'enabled' ? t('pm.on') : t('pm.off')}${st.alerts?.webhookLastReceivedAt ? ` · ${t('pm.lastWebhook', { ago: fmt.relative(st.alerts.webhookLastReceivedAt) })}` : ''}` : undefined} />
     <Stat label={t('pm.paid')} value={st ? fmt.int(count(['succeeded', 'partially_refunded', 'refunded'])) : undefined} sub={volume ? `24 h: ${volume}` : undefined} />
@@ -150,7 +154,7 @@
   </div>
 </Page>
 
-<Dialog help={t('help.dialog.pmReconcile')} open={rcOpen} title={t('pm.reconcileTitle')} onclose={() => { rcOpen = false; }}>
+<Dialog help={t('help.dialog.pmReconcile')} wide open={rcOpen} title={t('pm.reconcileTitle')} onclose={() => { rcOpen = false; }}>
   <div class="stack">
     <p class="small muted no-margin">{t('pm.reconcileDesc')}</p>
     <div class="grid two-dates">
@@ -172,6 +176,23 @@
             </LinkRow>{/each}</tbody>
         </table></div>
       {/if}
+      {#if rcResult.provider?.truncated}<p class="small warn-text no-margin">{t('pm.orphansCut', { n: rcResult.provider.listed })}</p>{/if}
+      {#if rcResult.orphans?.length}
+        <h3 class="subhead">{t('pm.orphans')}</h3>
+        <div class="table-wrap"><table class="table">
+          <thead><tr><th>{t('pm.stripe')}</th><th>{t('pm.amount')}</th><th>{t('pm.status')}</th></tr></thead>
+          <tbody>{#each rcResult.orphans as o (o.providerId)}<tr>
+            <td class="mono xs">{o.providerId}<div class="faint">{#if o.adopted}<a href="/atc-payments/{sid}/payments/{o.paymentId}">{o.paymentId}</a>{:else}{o.paymentId}{/if}</div></td>
+            <td class="small nowrap">{fmt.money(o.amount, o.currency)}<div class="xs faint"><Time value={o.createdAt} /></div></td>
+            <td><StatusBadge status={o.status} label={t(`pm.s.${o.status}`)} />{#if o.adopted}<div><StatusBadge status="ok" label={t('pm.adopted')} /></div>{/if}</td>
+          </tr>{/each}</tbody>
+        </table></div>
+        <p class="small muted no-margin">{t('pm.orphansHint')}</p>
+      {/if}
+      {#if rcResult.errors?.length}
+        <h3 class="subhead">{t('pm.reconcileErrors')}</h3>
+        <ul class="errors small danger-text">{#each rcResult.errors as e, i (i)}<li><code>{e.step}</code>{#if e.id}&nbsp;<span class="mono xs">{e.id}</span>{/if} {e.message}</li>{/each}</ul>
+      {/if}
     {/if}
   </div>
   {#snippet footer()}<button class="btn" onclick={() => { rcOpen = false; }}>{t('common.close')}</button><button class="btn primary" onclick={() => { if (rcRepair) confirmRepair = true; else reconcile(); }} disabled={rcBusy || !rcFrom || !rcTo || rcFrom >= rcTo}>{t('pm.reconcileRun')}</button>{/snippet}
@@ -186,5 +207,7 @@
   .stat-row { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); margin-bottom: 20px; }
   .two-cols { grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
   .detail { display: block; max-width: 220px; }
+  .orphans { margin-bottom: 20px; }
+  .errors { margin: 0; padding-left: 18px; overflow-wrap: anywhere; }
   .chip { margin: 0; padding: 10px 16px 0; }
 </style>

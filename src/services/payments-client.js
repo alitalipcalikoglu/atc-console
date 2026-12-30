@@ -66,6 +66,14 @@ export class PaymentsClient extends ServiceClient {
   disputeEvidence(id, body) { return this.json('POST', `/v1/disputes/${PaymentsClient.seg(id)}/evidence`, { body, timeoutMs: PaymentsClient.PROVIDER_MS }); }
   /** @param {string} id */
   acceptDispute(id) { return this.json('POST', `/v1/disputes/${PaymentsClient.seg(id)}/accept`, { timeoutMs: PaymentsClient.PROVIDER_MS }); }
+  /** Ledger entries, newest first, with the balance per currency. @param {Record<string, string|number|undefined>} q */
+  ledger(q) {
+    const p = new URLSearchParams();
+    for (const k of ['limit', 'cursor']) if (q[k] !== undefined && q[k] !== '') p.set(k, String(q[k]));
+    return this.json('GET', `/v1/ledger?${p}`);
+  }
+  /** Ends within 25 s on the service; `remaining` above 0 asks for another call. @param {string} id */
+  anonymizeCustomer(id) { return this.json('POST', `/v1/customers/${PaymentsClient.seg(id)}/anonymize`, { timeoutMs: PaymentsClient.PROVIDER_MS }); }
   stats() { return this.json('GET', '/v1/stats'); }
 
   /** Overview card facts, from `/v1/stats`. */

@@ -13,6 +13,22 @@ App bar (admin):
 - **Refund** (when something is refundable): an amount in the payment's currency (empty = all that is left) and a reason; the button shows the exact amount and asks for a danger confirmation. Each opened dialog gets its own idempotency key, so submitting twice never refunds twice. A refund Stripe reports as pending shows as pending until its webhook arrives.
 - ⋯: **Sync from Stripe** (applies Stripe's current state when webhooks were missed) and **Cancel payment** (pending or processing only; danger confirmation).
 
+## Ledger
+
+**Ledger** (app bar, `/atc-payments/<sid>/ledger`) lists every money movement, newest first (charge, refund, refund reversal, dispute, dispute reversal; signed amounts), with the balance per currency (`GET /api/services/:id/atc-payments/ledger?limit&cursor`, up to 200 a page). The balance covers all entries, not only the loaded ones.
+
+## Undelivered events
+
+**Undelivered events** (app bar; the badge counts them) lists what could not be handed to atc-webhook-out after all attempts: type, the payment it is about, attempts, last error and the event's data. An administrator queues one (**Retry**) or all of them (**Retry all**) again, each after a confirmation (`POST /api/services/:id/atc-payments/outbox/dead/requeue` with `{"seqs":[7]}` or `{"all":true}`). The delivery key is unchanged, so an event atc-webhook-out already has is not fanned out twice.
+
+## Anonymizing a customer
+
+The customer page's **Anonymize** (admin, typed confirmation with the customer id, irreversible) removes e-mail, name and metadata here and at Stripe, detaches the saved payment methods and anonymizes every payment of the customer. The service stops after 25 s: when payments remain, the page says how many and **Anonymize** goes on where it stopped. The same after a provider error.
+
+## Orphaned intents
+
+The payments service has no list of them. The page warns when the service counts some (`alerts.orphanIntents`); **Reconcile** over their period lists them with the other differences, adopts them when **repair** is on, and names the steps that failed or a Stripe listing that was cut.
+
 ## Disputes
 
 **Disputes** (app bar of the payments page) lists chargebacks Stripe reported by webhook: amount, status (needs response, under review, won, lost; inquiries are marked as such), reason, evidence deadline and the payment. *Open only* (default) hides closed ones; the payment page shows its own disputes and links here filtered to that payment.
@@ -24,4 +40,4 @@ For a dispute that needs a response (admin):
 
 ## Recorded in the console log
 
-`atc-payments.refund.create` (payment, amount, status), `atc-payments.payment.sync` (changed, status), `atc-payments.payment.cancel` (status), `atc-payments.dispute.evidence` (fields, submit, status), `atc-payments.dispute.accept` (status).
+`atc-payments.refund.create` (payment, amount, status), `atc-payments.payment.sync` (changed, status), `atc-payments.payment.cancel` (status), `atc-payments.dispute.evidence` (fields, submit, status), `atc-payments.dispute.accept` (status), `atc-payments.outbox.requeue` (all, how many asked and queued; never event content), `atc-payments.customer.anonymize` (payments anonymized and remaining).

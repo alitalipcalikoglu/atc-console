@@ -165,6 +165,18 @@ export class ServiceClient {
     return { status: res.status, data };
   }
 
+  /** Events that used up their attempts towards atc-webhook-out (payments, media, notify). @param {{ limit?: string, cursor?: string }} [q] */
+  outboxDead(q = {}) {
+    const p = new URLSearchParams();
+    for (const k of /** @type {const} */ (['limit', 'cursor'])) if (q[k]) p.set(k, /** @type {string} */ (q[k]));
+    return this.json('GET', `/v1/outbox/dead?${p}`);
+  }
+
+  /** Gives dead events a new set of attempts. @param {{ seqs: number[] } | { all: true }} body */
+  requeueDead(body) {
+    return this.json('POST', '/v1/outbox/dead/requeue', { body });
+  }
+
   /** @returns {Promise<{ health: boolean, ready: boolean, readyDetail: unknown, latencyMs: number }>} */
   async status() {
     const started = Date.now();

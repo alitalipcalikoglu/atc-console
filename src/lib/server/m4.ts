@@ -105,6 +105,14 @@ export const text = (value: string | string[] | undefined) => (
   typeof value === 'string' ? value : undefined
 );
 
+/** Audit meta of a requeue: how many were asked for and queued, never an event's content. */
+export const requeueMeta = (context: Pick<M4Context, 'body' | 'params'>, output: unknown) => ({
+  service: context.params.sid,
+  all: context.body.all === true,
+  seqs: context.body.seqs?.length,
+  requeued: (output as JsonObject).requeued,
+});
+
 export const record = (
   context: Pick<M4Context, 'runtime' | 'admin' | 'event'>,
   action: string,

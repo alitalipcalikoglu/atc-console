@@ -519,6 +519,9 @@ export const HELP = {
     "help.audit.holdReason": "Why the events are held, up to 500 characters. Shown in this list; the audit chain records the hold itself but not the reason.",
     "help.dialog.auditHold": "A legal hold keeps events in a time range from being deleted by retention. At most 100 holds exist. Placing and releasing one is itself recorded in the chain.",
     "help.page.auditRetention": "How long events are kept, which ones legal holds protect, the result of the chain's scheduled self-check and the signed anchors an outside party can verify.",
+    'help.page.paymentsLedger': "The service's ledger: one signed entry per charge, refund and dispute movement. The balance per currency is the sum of all entries, not only the ones loaded.",
+    'help.page.deadEvents': "Events this service could not hand to atc-webhook-out after all attempts. They are kept for a limited time; retrying gives them a new set of attempts.",
+    'help.dialog.deadEvent': "What the event carries and why its last attempt failed.",
   },
   tr: {
     'help.account.current': "Siz olduğunuzu kanıtlamak için şu anki parolanız. Yanlış denemeler giriş kilidine sayılır.",
@@ -1034,5 +1037,8 @@ export const HELP = {
     "help.audit.holdReason": "Olayların neden tutulduğu, en çok 500 karakter. Bu listede görünür; denetim zinciri tutmanın kendisini kaydeder, gerekçeyi değil.",
     "help.dialog.auditHold": "Yasal tutma, bir zaman aralığındaki olayların saklama tarafından silinmesini engeller. En çok 100 tutma olur. Eklemek ve kaldırmak zincire kaydedilir.",
     "help.page.auditRetention": "Olayların ne kadar saklandığı, hangilerini yasal tutmaların koruduğu, zincirin zamanlanmış kendi denetiminin sonucu ve dışarıdan doğrulanabilen imzalı çapalar.",
+    'help.page.paymentsLedger': "Servisin defteri: her tahsilat, iade ve itiraz hareketi için işaretli bir kayıt. Para birimi bakiyesi yalnız yüklenen değil tüm kayıtların toplamıdır.",
+    'help.page.deadEvents': "Bu servisin tüm denemelere rağmen atc-webhook-out'a veremediği olaylar. Sınırlı süre saklanır; yeniden deneme yeni deneme hakkı verir.",
+    'help.dialog.deadEvent': "Olayın taşıdığı veri ve son denemenin neden başarısız olduğu.",
   },
 };

@@ -24,7 +24,7 @@ export class Links {
   static PAGES = Object.freeze({
     'atc-media': [['quarantine', 'media.quarantine']],
     'atc-notify': [['templates', 'notify.templates'], ['suppressions', 'notify.suppressions']],
-    'atc-payments': [['disputes', 'pm.disputes'], ['customers', 'pm.customers'], ['payouts', 'pm.payouts']],
+    'atc-payments': [['disputes', 'pm.disputes'], ['customers', 'pm.customers'], ['payouts', 'pm.payouts'], ['ledger', 'pm.ledger'], ['dead-events', 'outbox.title']],
     'atc-status': [['maintenance', 'stx.maintenance']],
     'atc-flags': [['changes', 'fl.changes'], ['segments', 'fl.segments']],
     'atc-geo': [['reference', 'ge.reference']],

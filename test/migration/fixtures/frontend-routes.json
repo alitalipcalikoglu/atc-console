@@ -61,5 +61,7 @@
   "/atc-payments/:sid/payouts",
   "/atc-content/:sid/reviews",
   "/atc-export/:sid/schedules",
-  "/atc-audit/:sid/retention"
+  "/atc-audit/:sid/retention",
+  "/atc-payments/:sid/ledger",
+  "/atc-payments/:sid/dead-events"
 ]
