@@ -294,7 +294,9 @@ export class Schemas {
   static backupId = { type: 'string', pattern: Ids.pattern('bk') };
   static backupSourceParams = { type: 'object', properties: { sid: Schemas.sid, id: Schemas.backupSource }, required: ['sid', 'id'] };
   static backupParams = { type: 'object', properties: { sid: Schemas.sid, id: Schemas.backupId }, required: ['sid', 'id'] };
-  static backupListQuery = { type: 'object', additionalProperties: false, properties: { source: Schemas.backupSource, status: { type: 'string', enum: ['running', 'ok', 'failed'] }, limit: { type: 'string', pattern: '^([1-9]|[1-9][0-9]|100)$' }, cursor: Schemas.cursor } };
+  static backupListQuery = { type: 'object', additionalProperties: false, properties: { source: Schemas.backupSource, status: { type: 'string', enum: ['running', 'ok', 'failed'] }, safety: { type: 'string', enum: ['true', 'false'] }, authenticated: { type: 'string', enum: ['true', 'false'] }, limit: { type: 'string', pattern: '^([1-9]|[1-9][0-9]|100)$' }, cursor: Schemas.cursor } };
+  static backupImport = { type: 'object', additionalProperties: false, properties: { allowUnauthenticated: { type: 'boolean' } } };
+  static backupReconcile = { type: 'object', additionalProperties: false, properties: { deleteOrphans: { type: 'array', minItems: 1, maxItems: 100, uniqueItems: true, items: { type: 'string', pattern: '^[A-Za-z0-9_-]{1,64}$' } } } };
   static backupRestore = { type: 'object', additionalProperties: false, properties: { target: { type: 'string', pattern: '^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$' }, overwrite: { type: 'boolean' }, live: { type: 'boolean' }, confirm: { type: 'string', maxLength: 64 }, force: { type: 'boolean' }, from: { type: 'string', enum: ['local', 'media'] } } };
   static backupWalQuery = { type: 'object', additionalProperties: false, properties: { limit: { type: 'string', pattern: '^([1-9]|[1-9][0-9]|100)$' }, cursor: Schemas.cursor } };
   static statusMonitorId = { type: 'string', pattern: '^[a-z0-9][a-z0-9-]{0,63}$' };

@@ -117,3 +117,24 @@ test('search: an administrator syncs a content namespace and sees what changed',
   assert.equal(seen.at(-1)?.url, '/v1/sync/content/shop');
   assert.deepEqual((await logged('atc-search.content.sync')).meta, { service: 'atc-search', release: 4, indexed: 3, removed: 2 });
 });
+
+test('backup: the new filters pass through; import and orphan deletion are administrator actions and logged as counts', async () => {
+  routes['GET /v1/backups'] = { body: { items: [], nextCursor: null } };
+  routes['POST /v1/import'] = { body: { files: 3, registered: 1, imported: 1, importedIds: [], unauthenticated: 1, skipped: 1, skippedFiles: [], interrupted: false } };
+  routes['POST /v1/reconcile'] = { body: { checked: 2, mediaFiles: 3, stored: 2, adopted: 0, requeued: 0, requeuedIds: [], orphans: 0, orphanFiles: [], orphansDeleted: ['fil_a'], orphansKept: [] } };
+  seen.length = 0;
+  assert.equal((await get(`${svc('atc-backup')}/backups?safety=true&authenticated=false`)).statusCode, 200);
+  assert.equal(seen.at(-1)?.url, '/v1/backups?safety=true&authenticated=false');
+  assert.equal((await get(`${svc('atc-backup')}/backups?safety=yes`)).statusCode, 400);
+  seen.length = 0;
+  assert.equal((await post(`${svc('atc-backup')}/import`, {}, viewer)).statusCode, 403);
+  assert.equal((await post(`${svc('atc-backup')}/reconcile`, { deleteOrphans: ['fil_a'] }, viewer)).statusCode, 403);
+  assert.equal((await post(`${svc('atc-backup')}/reconcile`, { deleteOrphans: [] })).statusCode, 400);
+  assert.equal(seen.length, 0);
+  assert.equal((await post(`${svc('atc-backup')}/import`, { allowUnauthenticated: true })).json().imported, 1);
+  assert.deepEqual(seen.at(-1)?.body, { allowUnauthenticated: true });
+  assert.deepEqual((await logged('atc-backup.backups.import')).meta, { allowUnauthenticated: true, imported: 1, unauthenticated: 1, skipped: 1 });
+  assert.equal((await post(`${svc('atc-backup')}/reconcile`, { deleteOrphans: ['fil_a'] })).statusCode, 200);
+  assert.deepEqual(seen.at(-1)?.body, { deleteOrphans: ['fil_a'] });
+  assert.deepEqual((await logged('atc-backup.copies.reconcile')).meta, { checked: 2, requeued: 0, orphans: 0, orphansAsked: 1, orphansDeleted: 1 });
+});

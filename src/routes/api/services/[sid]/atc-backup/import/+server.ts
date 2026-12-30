@@ -1,0 +1,3 @@
+import { BackupClient, Schemas } from '#lib/server/m4-contract.js';
+import { jsonRoute, record, type JsonObject } from '#lib/server/m4.js';
+export const POST = jsonRoute({ auth: 'admin', params: Schemas.serviceParams, body: Schemas.backupImport, handler: async (context) => { const output = await context.runtime.clients.get(context.params.sid, BackupClient).import(context.body) as JsonObject; record(context, 'atc-backup.backups.import', context.params.sid, { allowUnauthenticated: context.body.allowUnauthenticated === true, imported: output.imported, unauthenticated: output.unauthenticated, skipped: output.skipped }); return output; } });

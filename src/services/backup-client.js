@@ -18,7 +18,7 @@ export class BackupClient extends ServiceClient {
   /** @param {Record<string, string|number|undefined>} q */
   backups(q) {
     const p = new URLSearchParams();
-    for (const k of ['source', 'status', 'limit', 'cursor']) if (q[k] !== undefined && q[k] !== '') p.set(k, String(q[k]));
+    for (const k of ['source', 'status', 'safety', 'authenticated', 'limit', 'cursor']) if (q[k] !== undefined && q[k] !== '') p.set(k, String(q[k]));
     return this.json('GET', `/v1/backups?${p}`);
   }
   /** @param {string} id */
@@ -31,8 +31,10 @@ export class BackupClient extends ServiceClient {
   restore(id, body) { return this.json('POST', `/v1/backups/${BackupClient.seg(id)}/restore`, { body, timeoutMs: BackupClient.LONG_MS }); }
   /** Retry the copy to atc-media now. @param {string} id */
   copy(id) { return this.json('POST', `/v1/backups/${BackupClient.seg(id)}/copy`, { timeoutMs: BackupClient.LONG_MS }); }
-  /** Compare the records with atc-media; deletes nothing. */
-  reconcile() { return this.json('POST', '/v1/reconcile', { timeoutMs: BackupClient.LONG_MS }); }
+  /** Compare the records with atc-media; deletes only the orphaned files the body names. @param {{ deleteOrphans?: string[] }} body */
+  reconcile(body) { return this.json('POST', '/v1/reconcile', { body, timeoutMs: BackupClient.LONG_MS }); }
+  /** Register backup files that have no record; hashes every file, so it can take long. @param {{ allowUnauthenticated?: boolean }} body */
+  import(body) { return this.json('POST', '/v1/import', { body, timeoutMs: BackupClient.REKEY_MS }); }
   /** Re-encrypt every backup with the active key; one backup at a time, so it can take long. */
   rekey() { return this.json('POST', '/v1/rekey', { timeoutMs: BackupClient.REKEY_MS }); }
   /** Shipped WAL segments of a source. @param {string} id @param {Record<string, string|number|undefined>} q */

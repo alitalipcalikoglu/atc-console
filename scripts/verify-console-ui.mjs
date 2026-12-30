@@ -112,9 +112,24 @@ const messageId = 'msg_mv8abcde0123456789abcdef';
 const message = { id: messageId, keyId: 'shop', template: 'order-confirmation', to: ['ann@example.com', 'a.very.long.recipient.address.for.wrapping@subdomain.example.com'], status: 'failed', attempts: 5, maxAttempts: 5, lastError: 'some recipients were refused', providerId: '<20261230.abc@mail.example.com>', nextAttemptAt: null, sendAt: null, createdAt: at, updatedAt: at, sentAt: null, suppressed: [],
   rejected: [{ field: 'to', email: 'a.very.long.recipient.address.for.wrapping@subdomain.example.com', error: '550 5.1.1', permanent: true }, { field: 'bcc', error: '451 4.2.0', permanent: false }] };
 
+const backupId = 'bk_mv8abcde0123456789abcdef';
+const backup = { id: backupId, source: 'auth-db', status: 'ok', trigger: 'pre-restore', format: 'sqlite', encrypted: true, authenticated: false, file: 'auth-db/auth-db-20261230-120000.db.enc', size: 4_200_000, sha256: 'b'.repeat(64), pages: 10, error: null, createdBy: 'console', startedAt: at, finishedAt: at, durationMs: 120, verifiedAt: null, verified: null, drill: null, copy: null, keyId: 'k1' };
+const sourceRow = (/** @type {string} */ id, /** @type {string} */ mediaCopy) => ({ id, kind: 'tree', file: `/srv/data/${id}`, exists: true, running: false, lastBackup: null, lastDrill: null, size: 1000, backups: 1, bytes: 1000, nextDueAt: null, mediaCopy });
+const orphan = (/** @type {string} */ id) => ({ id, name: `auth-db-20261201-000000-${id}.db.enc`, size: 1_048_576 });
+const reconciled = (/** @type {boolean} */ deleted) => ({ checked: 12, mediaFiles: 14, stored: 12, adopted: 0, requeued: 0, requeuedIds: [], orphans: deleted ? 1 : 2, orphanFiles: deleted ? [orphan('fil_b')] : [orphan('fil_a'), orphan('fil_b')], orphansDeleted: deleted ? ['fil_a'] : [], orphansKept: [] });
+const imported = { files: 9, registered: 5, imported: 2, importedIds: [backupId], unauthenticated: 2, skipped: 2, skippedFiles: [{ source: 'auth-db', file: 'auth-db-20261201-000000.db', reason: 'the manifest signature does not hold' }], interrupted: false };
+
 const fixtures = [
   new Fixture('flags-a', 'atc-flags', flagRoutes('alpha')),
   new Fixture('flags-b', 'atc-flags', flagRoutes('beta')),
+  new Fixture('backup-a', 'atc-backup', {
+    'GET /v1/stats': { sources: 2, backups: 1, bytes: 1000, failing: [], stale: [], running: [], intervalMin: 0, retentionCount: 7, retentionDays: 30, media: true, liveRestore: false, encrypted: true, drillIntervalHours: 0, mediaCopyRefused: ['media-files'], drillFailing: [] },
+    'GET /v1/sources': { items: [sourceRow('auth-db', 'on'), sourceRow('media-files', 'self-containing')] },
+    'GET /v1/backups': page([backup]),
+    [`GET /v1/backups/${backupId}`]: { backup },
+    'GET /v1/sources/auth-db/wal': page([]), 'GET /v1/sources/media-files/wal': page([]),
+    'POST /v1/import': imported,
+  }),
   new Fixture('notify-a', 'atc-notify', {
     'GET /v1/messages': page([message]),
     [`GET /v1/messages/${messageId}`]: message,
@@ -294,8 +309,68 @@ async function requeues(fixture, path) {
 const pick = (files) => Ui.js(`(() => { const data = new DataTransfer(); for (const [name, size] of ${JSON.stringify(files)}) data.items.add(new File([new Uint8Array(size)], name, { type: 'application/pdf' })); const input = document.querySelector('#media-upload'); input.files = data.files; input.dispatchEvent(new Event('change', { bubbles: true })); })()`);
 const BIG = 9 * 1024 * 1024;
 
+/** Probes and captures whatever is open now, at both widths. @param {string} name */
+async function shoot(name) {
+  for (const [width, height] of [[1280, 800], [375, 812]]) {
+    await harness.viewport(width, height);
+    await Wait.sleep(300);
+    await Ui.layout(`${name} at ${width}`);
+    await harness.screenshot(`screen-${name}-${width}`);
+  }
+  await harness.viewport(1280, 800);
+}
+const topButton = `[...document.querySelectorAll('[role=dialog]')].sort((a, b) => a.parentElement.style.zIndex - b.parentElement.style.zIndex).at(-1).querySelector('.dialog-foot button:last-child')`;
+
 /** @type {[string, () => Promise<void>][]} */
 const scenarios = [
+  ['backup: media copy state, unauthenticated records and the new filters', async () => {
+    await look('/atc-backup/backup-a', 'backups');
+    const text = await Ui.main();
+    for (const part of ['Unauthenticated', 'Refused', 'Not copied to atc-media: media-files']) assert.ok(text.includes(part), part);
+    await Ui.type('#bk-safety', 'true', 'change');
+    await Ui.type('#bk-auth', 'false', 'change');
+    await Wait.until(() => fx['backup-a'].got('GET', 'safety=true&authenticated=false').length > 0, 'both filters reach the service');
+    await look(`/atc-backup/backup-a/backups/${backupId}`, 'backup-detail');
+    assert.match(await Ui.main(), /nobody vouches for this file/);
+  }],
+  ['backup: importing unsigned files explains what is not proven and asks first', async () => {
+    const path = '/atc-backup/backup-a';
+    await asksFirst({ path, names: 'nobody vouches for', open: async () => {
+      await Ui.rowMenu();
+      await Ui.item('Import backup files');
+      await Ui.click(`document.querySelector('#im-unsigned')`);
+      await shoot('import');
+      assert.match(String(await Ui.js(`document.querySelector('[role=dialog]').innerText`)), /Nothing proves who wrote such a file/);
+      await Ui.click(topButton);
+    } });
+    await says('the manifest signature does not hold');
+    assert.equal(fx['backup-a'].got('POST', '/v1/import').length, 1);
+    await shoot('import-result');
+  }],
+  ['backup: orphaned files are deleted only when picked and typed', async () => {
+    let calls = 0;
+    fx['backup-a'].over = { 'POST /v1/reconcile': () => ({ body: reconciled(++calls > 1) }) };
+    await Ui.go('/atc-backup/backup-a');
+    await Ui.wait(`document.querySelector('header [aria-haspopup=menu]') !== null && !document.querySelector('.skeleton')`, 'loaded');
+    await Ui.rowMenu();
+    await Ui.item('Compare with media');
+    await Ui.click(topButton);
+    await says('Delete 0 file(s)');
+    assert.equal(await Ui.js(`${Ui.el('[role=dialog] button', 'Delete 0')}.disabled`), true);
+    await Ui.click(`document.querySelector('#or-fil_a')`);
+    await shoot('orphans');
+    Ui.writes.length = 0;
+    await Ui.click(Ui.el('[role=dialog] button', 'Delete 1'));
+    await Ui.wait(`document.querySelector('#confirm-word') !== null`, 'the typed confirmation');
+    assert.equal(await Ui.js(`${topButton}.disabled`), true, 'the word is required');
+    assert.deepEqual(Ui.writes, []);
+    await shoot('orphans-confirm');
+    await Ui.type('#confirm-word', 'backup-a');
+    await Ui.click(topButton);
+    await says('1 file(s) deleted');
+    assert.equal(calls, 2);
+    await shoot('orphans-deleted');
+  }],
   ['search: syncing a content namespace asks first and shows what changed', async () => {
     const path = '/atc-search/search-a';
     const open = async () => { await Ui.click(Ui.el('header button', 'Sync content')); await Ui.type('#sy-ns', 'storefront'); };

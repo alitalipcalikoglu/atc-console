@@ -19,6 +19,9 @@
   import WalSegments from './WalSegments.svelte';
   import ReconcileResult from './ReconcileResult.svelte';
   import RekeyResult from './RekeyResult.svelte';
+  import ImportDialog from './ImportDialog.svelte';
+  import Notice from '#lib/components/Notice.svelte';
+  import HelpTip from '#lib/components/HelpTip.svelte';
   import AutoRefresh from '#lib/components/AutoRefresh.svelte';
   import PollStats from '#lib/components/PollStats.svelte';
   import { untrack } from 'svelte';
@@ -44,17 +47,19 @@
   const srcItems = $derived(/** @type {any[]} */ (/** @type {any} */ (sources.data)?.items ?? []));
   const STATUSES = /** @type {const} */ (['', 'ok', 'failed']);
   /** @type {''|'ok'|'failed'} */ let status = $state(/** @type {any} */ (STATUSES.includes(/** @type {any} */ (route.url.searchParams.get('status') ?? '')) ? route.url.searchParams.get('status') ?? '' : ''));
-  /** @param {string|null} c */
-  const list = new Paged(() => new URLSearchParams({ limit: '50', ...(status ? { status } : {}) }).toString(), (query, cursor) => api.get(`${base}/backups?${query}${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`));
+  /** `''` lists everything. @type {''|'true'|'false'} */ let safety = $state('');
+  /** @type {''|'true'|'false'} */ let authenticated = $state('');
+  const list = new Paged(() => new URLSearchParams({ limit: '50', ...(status ? { status } : {}), ...(safety ? { safety } : {}), ...(authenticated ? { authenticated } : {}) }).toString(), (query, cursor) => api.get(`${base}/backups?${query}${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`));
   const reloadAll = () => Promise.all([stats.load(), sources.load(), list.load()]);
   $effect(() => service.subscribe(() => reloadAll()));
   $effect(() => { stats.load(); sources.load(); });
-  $effect(() => { const s = status; untrack(() => { Navigation.replaceQuery(route.url, { status: s || null }); list.load(); }); });
+  $effect(() => { const s = status; void safety; void authenticated; untrack(() => { Navigation.replaceQuery(route.url, { status: s || null }); list.load(); }); });
   const refreshNow = () => service.trigger();
   const svc = $derived(services.get(sid));
   // ---- operator actions on the whole service: both are unscoped-key routes of the backup service
   /** @type {'reconcile'|'rekey'|null} */ let confirm = $state(null);
   let opBusy = $state(false);
+  let importOpen = $state(false);
   /** @type {any|null} */ let reconciled = $state(null);
   /** @type {any|null} */ let rekeyed = $state(null);
   async function reconcile() {
@@ -85,6 +90,7 @@
     <AutoRefresh {sid} />
     {#if session.isAdmin}<RowMenu label={t('common.actions')} items={[
       { label: t('bk.reconcile'), icon: 'check', disabled: !st?.media, run: () => { confirm = 'reconcile'; } },
+      { label: t('bk.import'), icon: 'download', run: () => { importOpen = true; } },
       { label: t('bk.rekey'), icon: 'shield', danger: true, run: () => { confirm = 'rekey'; } },
     ]} />{/if}
     <RefreshButton onclick={refreshNow} disabled={service.inFlight} />
@@ -100,13 +106,14 @@
   </div>
 
   <div class="stack">
+    {#if st?.mediaCopyRefused?.length}<Notice tone="warn">{t('bk.copyRefused', { sources: st.mediaCopyRefused.join(', ') })}</Notice>{/if}
     <Panel title={t('bk.sources')} flush>
       {#if sources.error}<ErrorBox error={sources.error} onretry={() => sources.load()} />
       {:else if sources.loading && !srcItems.length}<Skeleton rows={4} />
       {:else if !srcItems.length}<Empty icon="database" title={t('bk.noSources')} desc={t('bk.noSourcesDesc')} />
       {:else}
         <div class="table-wrap"><table class="table">
-          <thead><tr><th>{t('bk.source')}</th><th>{t('bk.last')}</th><th class="hide-m">{t('bk.size')}</th><th class="hide-m">{t('bk.kept')}</th><th class="hide-m">{t('bk.nextDue')}</th>{#if session.isAdmin}<th></th>{/if}</tr></thead>
+          <thead><tr><th>{t('bk.source')}</th><th>{t('bk.last')}</th><th class="hide-m">{t('bk.size')}</th><th class="hide-m">{t('bk.kept')}</th><th class="hide-m">{t('bk.nextDue')}</th><th class="hide-m">{t('bk.mediaCopy')}</th>{#if session.isAdmin}<th></th>{/if}</tr></thead>
           <tbody>
             {#each srcItems as s (s.id)}
               <tr>
@@ -115,6 +122,7 @@
                 <td class="hide-m small">{fmt.bytes(s.size)}</td>
                 <td class="hide-m small">{fmt.int(s.backups)} · {fmt.bytes(s.bytes)}</td>
                 <td class="hide-m small">{#if s.nextDueAt}<Time value={s.nextDueAt} />{:else}–{/if}</td>
+                <td class="hide-m">{#if s.mediaCopy}<StatusBadge status={s.mediaCopy} />{:else}<span class="faint">–</span>{/if}</td>
                 {#if session.isAdmin}<td class="right"><button class="btn sm" onclick={() => backupNow(s.id)} disabled={running !== null || s.running || !s.exists} aria-label={t('bk.runNow')} title={t('bk.runNow')}><Icon name="play" size={14} /><span class="hide-m"> {running === s.id ? t('bk.runningNow') : t('bk.runNow')}</span></button></td>{/if}
               </tr>
             {/each}
@@ -127,6 +135,10 @@
       {#snippet aside()}
         <div class="seg">{#each STATUSES as s (s)}<button aria-pressed={status === s} onclick={() => { status = s; }}>{s ? t(`bk.s.${s}`) : t('bk.all')}</button>{/each}</div>
       {/snippet}
+      <div class="card-body row wrap list-filters">
+        <div class="row"><select id="bk-safety" class="select" aria-label={t('bk.safety')} bind:value={safety}><option value="">{t('bk.safetyAll')}</option><option value="true">{t('bk.safetyOnly')}</option><option value="false">{t('bk.safetyNone')}</option></select><HelpTip text={t('help.backup.safety')} for="bk-safety" /></div>
+        <div class="row"><select id="bk-auth" class="select" aria-label={t('bk.authentication')} bind:value={authenticated}><option value="">{t('bk.authAll')}</option><option value="true">{t('bk.authOnly')}</option><option value="false">{t('bk.authNone')}</option></select><HelpTip text={t('help.backup.authentication')} for="bk-auth" /></div>
+      </div>
       {#if list.error}<ErrorBox error={list.error} onretry={() => list.load()} />
       {:else if list.loading && !list.items.length}<Skeleton rows={4} />
       {:else if !list.items.length}<Empty icon="database" title={t('bk.noBackups')} />
@@ -137,7 +149,7 @@
             {#each list.items as b (b.id)}
               <LinkRow href={`/atc-backup/${sid}/backups/${b.id}`}>
                 {#snippet primary()}<code>{b.source}</code><div class="xs faint mono">{b.id}</div>{/snippet}
-                <td><StatusBadge status={b.status} label={t(`bk.s.${b.status}`)} />{#if b.status === 'failed'}<div class="xs faint truncate err">{b.error}</div>{/if}</td>
+                <td><span class="row wrap tight"><StatusBadge status={b.status} label={t(`bk.s.${b.status}`)} />{#if b.authenticated === false}<StatusBadge status="unauthenticated" />{/if}</span>{#if b.status === 'failed'}<div class="xs faint truncate err">{b.error}</div>{/if}</td>
                 <td class="hide-m small">{t(`bk.t.${b.trigger}`)}</td>
                 <td class="hide-m small">{fmt.bytes(b.size)}{#if b.encrypted}&nbsp;· {t('bk.encrypted')}{/if}</td>
                 <td class="hide-m small">{#if b.keyId}<code>{b.keyId}</code>{:else}<span class="faint">–</span>{/if}</td>
@@ -157,11 +169,13 @@
 
 <Confirm open={confirm === 'reconcile'} title={t('bk.reconcile')} message={t('bk.reconcileDesc')} confirmLabel={t('bk.reconcile')} busy={opBusy} onconfirm={reconcile} oncancel={() => { confirm = null; }} />
 <Confirm open={confirm === 'rekey'} title={t('bk.rekey')} message={t('bk.rekeyDesc')} danger confirmLabel={t('bk.rekey')} busy={opBusy} onconfirm={rekey} oncancel={() => { confirm = null; }} />
-<ReconcileResult {sid} result={reconciled} onclose={() => { reconciled = null; }} />
+<ReconcileResult {sid} result={reconciled} onclose={() => { reconciled = null; }} onreconciled={(r) => { reconciled = r; reloadAll(); }} />
+<ImportDialog {sid} open={importOpen} onclose={() => { importOpen = false; }} onimported={reloadAll} />
 <RekeyResult result={rekeyed} onclose={() => { rekeyed = null; }} />
 
 <style>
   .stat-row { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); margin-bottom: 20px; }
   .tight { gap: 6px; }
   .err { display: block; max-width: 240px; }
+  .list-filters { gap: 12px; padding: 12px 16px; }
 </style>

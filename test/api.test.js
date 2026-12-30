@@ -1393,7 +1393,7 @@ test('v1.41 backup: copy, reconcile, rekey, WAL and restore options (audited, ad
     assert.equal((await t.app.inject({ method: /** @type {'POST'} */ (method), url, headers: { cookie: viewer.cookie, ...CSRF } })).statusCode, 403, `${url} is admin only`);
   }
   assert.equal((await t.app.inject({ method: 'POST', url: `${B}/backups/${K}/copy`, headers: { cookie, ...CSRF } })).json().backup.copy.status, 'pending');
-  assert.equal((await t.app.inject({ method: 'POST', url: `${B}/reconcile`, headers: { cookie, ...CSRF } })).json().checked, 5);
+  assert.equal((await t.app.inject({ method: 'POST', url: `${B}/reconcile`, headers: { cookie, ...CSRF }, payload: {} })).json().checked, 5);
   assert.equal((await t.app.inject({ method: 'POST', url: `${B}/rekey`, headers: { cookie, ...CSRF } })).json().rekeyed, 5);
   let res = await t.app.inject({ url: `${B}/sources/atc-auth/wal?limit=10`, headers: { cookie: viewer.cookie } });
   assert.deepEqual([res.statusCode, res.json().items[0].name, seen.at(-1)?.url], [200, '0000000100000001', '/v1/sources/atc-auth/wal?limit=10']);

@@ -123,7 +123,8 @@
   {:else}
     <div class="stack">
       <Panel title={t('bk.details')}>
-        {#snippet aside()}<StatusBadge status={b.status} label={t(`bk.s.${b.status}`)} />{/snippet}
+        {#snippet aside()}<span class="row wrap">{#if b.authenticated === false}<StatusBadge status="unauthenticated" />{/if}<StatusBadge status={b.status} label={t(`bk.s.${b.status}`)} /></span>{/snippet}
+        {#if b.authenticated === false}<div class="desc-line"><Notice tone="warn">{t('bk.unauthenticatedNote')}</Notice></div>{/if}
         {#if b.error}<p class="small danger-text no-margin desc-line">{b.error}</p>{/if}
         <dl class="kv">
           <dt>{t('bk.source')}</dt><dd><code>{b.source}</code></dd>
