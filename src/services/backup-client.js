@@ -1,4 +1,4 @@
-import { ServiceClient, ServiceError } from './client.js';
+import { ServiceClient } from './client.js';
 
 /** Typed wrapper over the backup API. The console's key has the backup service's `admin` role. */
 export class BackupClient extends ServiceClient {
@@ -54,10 +54,7 @@ export class BackupClient extends ServiceClient {
    */
   async file(id) {
     const res = await this.request('GET', `/v1/backups/${BackupClient.seg(id)}/download`, { timeoutMs: BackupClient.LONG_MS, headers: { accept: 'application/vnd.sqlite3, application/json;q=0.5' } });
-    if (!res.ok) {
-      const data = /** @type {any} */ (await res.json().catch(() => null));
-      throw new ServiceError(data?.error?.message ?? `${this.def.id} responded ${res.status}`, { statusCode: res.status, code: data?.error?.code, service: this.def.id });
-    }
+    if (!res.ok) throw await this.refused(res);
     return res;
   }
 

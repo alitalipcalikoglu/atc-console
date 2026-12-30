@@ -64,11 +64,14 @@ export class ShortlinkClient extends ServiceClient {
   }
 
   /**
-   * Streaming click export (CSV or NDJSON); the caller pipes the body through.
+   * Streaming click export (CSV or NDJSON); the caller pipes the body through. A refusal is a ServiceError with the service's code.
    * @param {string} code @param {{ format: 'csv'|'ndjson', from?: string, to?: string }} q
+   * @returns {Promise<Response>}
    */
-  exportClicks(code, q) {
-    return this.request('GET', `/v1/links/${encodeURIComponent(code)}/clicks/export?${ShortlinkClient.params(q, ['format', 'from', 'to'])}`, { timeoutMs: ShortlinkClient.EXPORT_TIMEOUT_MS });
+  async exportClicks(code, q) {
+    const res = await this.request('GET', `/v1/links/${encodeURIComponent(code)}/clicks/export?${ShortlinkClient.params(q, ['format', 'from', 'to'])}`, { timeoutMs: ShortlinkClient.EXPORT_TIMEOUT_MS });
+    if (!res.ok) throw await this.refused(res);
+    return res;
   }
 
   static EXPORT_TIMEOUT_MS = 120_000;

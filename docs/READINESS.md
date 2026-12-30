@@ -12,7 +12,8 @@ operation sent through per-service client classes.
 Every service listed in `services.json`, each optional at the level of "console still runs and
 serves the UI without it" but required for that service's own pages to work: a call to an
 unreachable service answers `502 UPSTREAM_UNREACHABLE` from the console's own API, the UI shows
-that service as unreachable rather than the console failing. The audit service is additionally
+that service as unreachable rather than the console failing. An answer that breaks off or stalls counts
+as unreachable, one above 64 MiB is `502 UPSTREAM_TOO_LARGE`; files are relayed as streams. The audit service is additionally
 used (when present, with a write-capable key) as the destination for the console's own log
 (`src/lib/server/runtime.js`: `AuditClient` forwarder reading `registry.ofType('atc-audit')[0]`).
 

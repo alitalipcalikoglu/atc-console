@@ -18011,7 +18011,7 @@ components:
               type: string
               description: The downstream service's own `error.code` when it sent one; otherwise `UNKNOWN_SERVICE` (404,
                 unknown `sid` or an instance of the wrong type), `UPSTREAM_UNREACHABLE` (502, transport
-                failure or timeout), `UPSTREAM_ERROR` (downstream 5xx with no parseable code) or
+                failure or timeout), `UPSTREAM_TOO_LARGE` (502, an answer above 64 MiB), `UPSTREAM_ERROR` (downstream 5xx with no parseable code) or
                 `UPSTREAM_REJECTED` (downstream 4xx with no parseable code).
             message:
               type: string

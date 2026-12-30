@@ -15,7 +15,7 @@ function subject(request) {
     },
     any: (/** @type {string} */ id) => {
       if (id !== def.id) throw new Error('unexpected id');
-      return { request };
+      return Object.assign(new ServiceClient(/** @type {any} */ ({ ...def, url: 'http://notify.invalid' }), { timeoutMs: 1_000 }), { request });
     },
   }));
 }
@@ -47,6 +47,8 @@ test('OpenApiDocuments: timeout, reachability, non-2xx, empty, malformed and ove
     [async () => new Response('openapi: [not valid'), 'DOCS_INVALID_DOCUMENT', 502],
     [async () => new Response('openapi: 3.0.3\ninfo: { title: old }\npaths: {}'), 'DOCS_INVALID_DOCUMENT', 502],
     [async () => new Response('x', { headers: { 'content-length': String(OpenApiDocuments.MAX_BYTES + 1) } }), 'DOCS_DOCUMENT_TOO_LARGE', 502],
+    [async () => new Response('x'.repeat(OpenApiDocuments.MAX_BYTES + 1)), 'DOCS_DOCUMENT_TOO_LARGE', 502],
+    [async () => new Response(new ReadableStream({ start: (c) => c.error(new DOMException('super-secret-value', 'TimeoutError')) })), 'DOCS_UPSTREAM_TIMEOUT', 504],
   ];
   for (const [request, code, status] of cases) {
     await assert.rejects(() => subject(/** @type {any} */ (request)).get('notify-prod'), (e) => {

@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { ResponseBody } from '@atc-web/atc-service-core/http';
 import { parse } from 'yaml';
 import { ServiceError } from './client.js';
 
@@ -42,32 +43,30 @@ export class OpenApiDocuments {
       );
     }
 
-    let response;
+    const client = this.clients.any(id);
+    let raw;
     try {
-      response = await this.clients.any(id).request('GET', '/openapi.yaml', {
+      const response = await client.request('GET', '/openapi.yaml', {
         auth: 'none', timeoutMs: this.timeoutMs, distinguishTimeout: true,
         headers: { accept: 'text/yaml, application/yaml;q=0.9, text/plain;q=0.5' },
       });
+      if (!response.ok) {
+        await ResponseBody.discard(response);
+        throw new ServiceError(`${id} documentation endpoint returned an error`, {
+          statusCode: 502, code: 'DOCS_UPSTREAM_ERROR', details: { upstreamStatus: response.status }, service: id,
+        });
+      }
+      raw = await client.text(response, { maxBytes: OpenApiDocuments.MAX_BYTES, distinguishTimeout: true });
     } catch (err) {
-      const timeout = err instanceof ServiceError && err.code === 'UPSTREAM_TIMEOUT';
+      const code = err instanceof ServiceError ? err.code : '';
+      if (code === 'DOCS_UPSTREAM_ERROR') throw err;
+      if (code === 'UPSTREAM_TOO_LARGE') throw new ServiceError(`${id} documentation is too large`, { statusCode: 502, code: 'DOCS_DOCUMENT_TOO_LARGE', service: id });
+      const timeout = code === 'UPSTREAM_TIMEOUT';
       throw new ServiceError(timeout ? `${id} documentation request timed out` : `${id} documentation service is unreachable`, {
         statusCode: timeout ? 504 : 502,
         code: timeout ? 'DOCS_UPSTREAM_TIMEOUT' : 'DOCS_UPSTREAM_UNREACHABLE',
         service: id,
       });
-    }
-    if (!response.ok) {
-      throw new ServiceError(`${id} documentation endpoint returned an error`, {
-        statusCode: 502, code: 'DOCS_UPSTREAM_ERROR', details: { upstreamStatus: response.status }, service: id,
-      });
-    }
-    const declared = Number(response.headers.get('content-length'));
-    if (Number.isFinite(declared) && declared > OpenApiDocuments.MAX_BYTES) {
-      throw new ServiceError(`${id} documentation is too large`, { statusCode: 502, code: 'DOCS_DOCUMENT_TOO_LARGE', service: id });
-    }
-    const raw = await response.text();
-    if (Buffer.byteLength(raw) > OpenApiDocuments.MAX_BYTES) {
-      throw new ServiceError(`${id} documentation is too large`, { statusCode: 502, code: 'DOCS_DOCUMENT_TOO_LARGE', service: id });
     }
     return {
       service: { id: def.id, type: def.type, label: def.label },

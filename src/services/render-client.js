@@ -1,4 +1,4 @@
-import { ServiceClient, ServiceError } from './client.js';
+import { ServiceClient } from './client.js';
 
 /** Typed wrapper over the render API. */
 export class RenderClient extends ServiceClient {
@@ -49,12 +49,7 @@ export class RenderClient extends ServiceClient {
    */
   async preview(body) {
     const res = await this.request('POST', '/v1/render/preview', { body, timeoutMs: 60_000, headers: { accept: 'application/pdf, application/json' } });
-    if (!res.ok) {
-      const text = await res.text();
-      let data;
-      try { data = JSON.parse(text); } catch { data = null; }
-      throw new ServiceError(data?.error?.message ?? `${this.def.id} responded ${res.status}`, { statusCode: res.status, code: data?.error?.code, details: data?.error?.details, service: this.def.id });
-    }
+    if (!res.ok) throw await this.refused(res);
     return res;
   }
 
@@ -66,12 +61,7 @@ export class RenderClient extends ServiceClient {
    */
   async previewTemplate(name, body) {
     const res = await this.request('POST', `/v1/templates/${RenderClient.seg(name)}/preview`, { body, timeoutMs: 60_000, headers: { accept: 'application/pdf, application/json' } });
-    if (!res.ok) {
-      const text = await res.text();
-      let data;
-      try { data = JSON.parse(text); } catch { data = null; }
-      throw new ServiceError(data?.error?.message ?? `${this.def.id} responded ${res.status}`, { statusCode: res.status, code: data?.error?.code, details: data?.error?.details, service: this.def.id });
-    }
+    if (!res.ok) throw await this.refused(res);
     return res;
   }
 
@@ -107,12 +97,7 @@ export class RenderClient extends ServiceClient {
   /** The finished PDF of a job, for relaying. @param {string} id @returns {Promise<Response>} */
   async renderPdf(id) {
     const res = await this.request('GET', `/v1/renders/${RenderClient.seg(id)}/pdf`, { headers: { accept: 'application/pdf, application/json' } });
-    if (!res.ok) {
-      const text = await res.text();
-      let data;
-      try { data = JSON.parse(text); } catch { data = null; }
-      throw new ServiceError(data?.error?.message ?? `${this.def.id} responded ${res.status}`, { statusCode: res.status, code: data?.error?.code, details: data?.error?.details, service: this.def.id });
-    }
+    if (!res.ok) throw await this.refused(res);
     return res;
   }
 

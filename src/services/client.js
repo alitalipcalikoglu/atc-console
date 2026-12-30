@@ -1,5 +1,6 @@
 import { RequestContext } from '@atc-web/atc-service-core/request-context';
 import { ActorToken } from '@atc-web/atc-service-core/actor';
+import { ResponseBody, ResponseTooLargeError } from '@atc-web/atc-service-core/http';
 import { ActingAdmin } from './acting-admin.js';
 
 /** @typedef {import('../types.js').ServiceDef} ServiceDef */
@@ -60,6 +61,11 @@ export class PrometheusText {
  * Base HTTP client for one service instance: bearer auth, timeouts, JSON handling, error mapping.
  */
 export class ServiceClient {
+  /** Limit of an answer that is read into memory; files are relayed as streams instead. */
+  static MAX_BYTES = 64 * 1024 * 1024;
+  /** Kept of an error answer: validation errors list every problem. */
+  static MAX_ERROR_BYTES = 1024 * 1024;
+
   /**
    * @param {ServiceDef} def
    * @param {{ timeoutMs: number, fetch?: typeof fetch }} o
@@ -114,15 +120,42 @@ export class ServiceClient {
         ...(body && typeof body === 'object' && ('pipe' in /** @type {any} */ (body) || 'getReader' in /** @type {any} */ (body)) ? { duplex: 'half' } : {}),
       });
     } catch (err) {
-      const msg = err instanceof Error ? err.message : String(err);
-      const timeout = err instanceof Error && (err.name === 'TimeoutError' || err.name === 'AbortError');
-      const distinguishTimeout = timeout && o.distinguishTimeout;
-      throw new ServiceError(`${this.def.id} ${timeout ? 'timed out' : `unreachable: ${msg}`}`, {
-        statusCode: distinguishTimeout ? 504 : 502,
-        code: distinguishTimeout ? 'UPSTREAM_TIMEOUT' : 'UPSTREAM_UNREACHABLE',
-        service: this.def.id,
-      });
+      throw this.#failed(err, o);
     }
+  }
+
+  /** The error of a call without a (whole) answer. @param {unknown} err @param {{ distinguishTimeout?: boolean }} o */
+  #failed(err, { distinguishTimeout = false }) {
+    const msg = err instanceof Error ? err.message : String(err);
+    const timeout = err instanceof Error && (err.name === 'TimeoutError' || err.name === 'AbortError');
+    const gatewayTimeout = timeout && distinguishTimeout;
+    return new ServiceError(`${this.def.id} ${timeout ? 'timed out' : `unreachable: ${msg}`}`, {
+      statusCode: gatewayTimeout ? 504 : 502,
+      code: gatewayTimeout ? 'UPSTREAM_TIMEOUT' : 'UPSTREAM_UNREACHABLE',
+      service: this.def.id,
+    });
+  }
+
+  /**
+   * The body of an answer to {@link request}, whose timeout covers it as well. A body that breaks off or
+   * does not end in time is the same ServiceError as no answer, one over `maxBytes` is `UPSTREAM_TOO_LARGE`.
+   * @param {Response} res @param {{ maxBytes?: number, distinguishTimeout?: boolean }} [o]
+   */
+  async text(res, { maxBytes = ServiceClient.MAX_BYTES, distinguishTimeout } = {}) {
+    try {
+      return await ResponseBody.text(res, maxBytes);
+    } catch (err) {
+      if (err instanceof ResponseTooLargeError) throw new ServiceError(`${this.def.id} sent more than ${maxBytes} bytes`, { statusCode: 502, code: 'UPSTREAM_TOO_LARGE', service: this.def.id });
+      throw this.#failed(err, { distinguishTimeout });
+    }
+  }
+
+  /** A non-2xx answer as a ServiceError with the service's own code, message and details. @param {Response} res */
+  async refused(res) {
+    /** @type {any} */
+    let data = null;
+    try { data = JSON.parse(await ResponseBody.snippet(res, ServiceClient.MAX_ERROR_BYTES)); } catch { /* not JSON */ }
+    return new ServiceError(data?.error?.message ?? `${this.def.id} responded ${res.status}`, { statusCode: res.status, code: data?.error?.code, details: data?.error?.details, service: this.def.id });
   }
 
   /**
@@ -149,18 +182,14 @@ export class ServiceClient {
   async jsonWithStatus(method, path, o) {
     const res = await this.request(method, path, o);
     if (res.status === 204) return { status: 204, data: /** @type {T} */ (null) };
-    const text = await res.text();
+    if (!res.ok) throw await this.refused(res);
+    const text = await this.text(res, o);
     /** @type {any} */
     let data;
     try {
       data = text ? JSON.parse(text) : null;
     } catch {
       data = null;
-    }
-    if (!res.ok) {
-      const code = data?.error?.code;
-      const message = data?.error?.message ?? `${this.def.id} responded ${res.status}`;
-      throw new ServiceError(message, { statusCode: res.status, code, details: data?.error?.details, service: this.def.id });
     }
     return { status: res.status, data };
   }
@@ -183,7 +212,7 @@ export class ServiceClient {
     const probe = async (/** @type {string} */ path) => {
       try {
         const res = await this.request('GET', path, { auth: 'none', timeoutMs: 3_000 });
-        const text = await res.text();
+        const text = await this.text(res);
         let detail = null;
         try { detail = JSON.parse(text); } catch { detail = text.slice(0, 200); }
         return { ok: res.ok, detail };
@@ -202,14 +231,17 @@ export class ServiceClient {
    * @returns {Promise<{ ok: true, data: Record<string, unknown> } | { ok: false, error: string }>}
    */
   async info() {
-    let res;
+    let text;
     try {
-      res = await this.request('GET', '/v1/info', { auth: 'none', timeoutMs: 3_000 });
+      const res = await this.request('GET', '/v1/info', { auth: 'none', timeoutMs: 3_000 });
+      if (!res.ok) {
+        await ResponseBody.discard(res);
+        return { ok: false, error: res.status === 404 ? 'no /v1/info (older version)' : `responded ${res.status}` };
+      }
+      text = await this.text(res);
     } catch (err) {
       return { ok: false, error: err instanceof Error ? err.message : String(err) };
     }
-    if (!res.ok) return { ok: false, error: res.status === 404 ? 'no /v1/info (older version)' : `responded ${res.status}` };
-    const text = await res.text();
     try {
       const data = JSON.parse(text);
       if (!data || typeof data !== 'object' || Array.isArray(data)) return { ok: false, error: 'malformed /v1/info response' };
@@ -225,6 +257,6 @@ export class ServiceClient {
     if (auth === 'metrics' && !this.def.metricsToken) return null;
     const res = await this.request('GET', '/metrics', { auth });
     if (!res.ok) throw new ServiceError(`${this.def.id} metrics responded ${res.status}`, { statusCode: res.status, service: this.def.id });
-    return PrometheusText.parse(await res.text());
+    return PrometheusText.parse(await this.text(res));
   }
 }
