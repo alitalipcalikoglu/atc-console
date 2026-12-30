@@ -2,6 +2,7 @@
   import { Paged } from '#lib/client/paged.svelte.js';
   import { FormValidation } from '#lib/client/validation.js';
   /** One policy: windows, hourly decisions, overrides, top consumers and a subject lookup with reset. */
+  import RefreshButton from '#lib/components/RefreshButton.svelte';
   import Page from '#lib/components/Page.svelte';
   import HelpTip from '#lib/components/HelpTip.svelte';
   import Panel from '#lib/components/Panel.svelte';
@@ -135,7 +136,7 @@
       <button class="btn danger" onclick={() => { blInitial = null; blSubject = subject; blOpen = true; }} disabled={busy}><Icon name="lock" size={16} /><span class="hide-m"> {t('rl.addBlock')}</span></button>
       <RowMenu label={t('common.actions')} items={[{ label: t('rl.resetMany'), icon: 'history', danger: true, run: () => { resetOpen = true; } }, { label: t('rl.delete'), icon: 'trash', danger: true, run: () => { confirm = 'delete'; } }]} />
     {/if}
-    <button class="btn icon" onclick={reloadAll} aria-label={t('common.refresh')}><Icon name="refresh" size={16} /></button>
+    <RefreshButton onclick={reloadAll} />
   {/snippet}
   {#if res.error}<ErrorBox error={res.error} onretry={() => res.load()} boxed />
   {:else if !x}<Skeleton rows={8} />

@@ -1,5 +1,6 @@
 <script>
   import { Paged } from '#lib/client/paged.svelte.js';
+  import RefreshButton from '#lib/components/RefreshButton.svelte';
   import LinkRow from '#lib/components/LinkRow.svelte';
   import Page from '#lib/components/Page.svelte';
   import HelpTip from '#lib/components/HelpTip.svelte';
@@ -84,7 +85,7 @@
     <AutoRefresh {sid} />
     {#if session.isAdmin}<button class="btn" onclick={() => { batchOpen = true; }} aria-label={t('sl.batch')} title={t('sl.batch')}><Icon name="list" size={16} /><span class="hide-m"> {t('sl.batch')}</span></button>{/if}
     {#if session.isAdmin}<button class="btn primary" onclick={() => { createOpen = true; }} aria-label={t('sl.create')} title={t('sl.create')}><Icon name="plus" size={16} /><span class="hide-m"> {t('sl.create')}</span></button>{/if}
-    <button class="btn icon" onclick={refreshNow} disabled={service.inFlight} aria-label={t('common.refresh')}><Icon name="refresh" size={16} /></button>
+    <RefreshButton onclick={refreshNow} disabled={service.inFlight} />
   {/snippet}
   <ServiceTabs type="atc-shortlink" {sid} />
   <PollStats {sid} />

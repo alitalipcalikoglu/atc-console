@@ -1,4 +1,5 @@
 <script>
+  import RefreshButton from '#lib/components/RefreshButton.svelte';
   import LinkRow from '#lib/components/LinkRow.svelte';
   /** Render service home: last-24h counters and the template list. */
   import Page from '#lib/components/Page.svelte';
@@ -57,7 +58,7 @@
     <AutoRefresh {sid} />
     <a class="btn" href="/atc-render/{sid}/renders" aria-label={t('rd.jobs')} title={t('rd.jobs')}><Icon name="list" size={16} /><span class="hide-m"> {t('rd.jobs')}</span></a>
     {#if session.isAdmin}<button class="btn primary" onclick={() => { createOpen = true; }} aria-label={t('rd.create')} title={t('rd.create')}><Icon name="plus" size={16} /><span class="hide-m"> {t('rd.create')}</span></button>{/if}
-    <button class="btn icon" onclick={refreshNow} disabled={service.inFlight} aria-label={t('common.refresh')}><Icon name="refresh" size={16} /></button>
+    <RefreshButton onclick={refreshNow} disabled={service.inFlight} />
   {/snippet}
   <ServiceTabs type="atc-render" {sid} />
   <PollStats {sid} />

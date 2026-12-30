@@ -1,5 +1,6 @@
 <script>
   import { Paged } from '#lib/client/paged.svelte.js';
+  import RefreshButton from '#lib/components/RefreshButton.svelte';
   import Page from '#lib/components/Page.svelte';
   import FieldLabel from '#lib/components/FieldLabel.svelte';
   import Panel from '#lib/components/Panel.svelte';
@@ -114,7 +115,7 @@
         { label: t('wh.delete'), icon: 'trash', danger: true, run: () => { confirm = 'delete'; } },
       ]} />
     {/if}
-    <button class="btn icon" onclick={() => res.load()} aria-label={t('common.refresh')}><Icon name="refresh" size={16} /></button>
+    <RefreshButton onclick={() => res.load()} />
   {/snippet}
   {#if res.error}<ErrorBox error={res.error} onretry={() => res.load()} boxed />
   {:else if !s}<Skeleton rows={8} />

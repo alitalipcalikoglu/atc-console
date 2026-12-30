@@ -1,5 +1,6 @@
 <script>
   import { Paged } from '#lib/client/paged.svelte.js';
+  import RefreshButton from '#lib/components/RefreshButton.svelte';
   import LinkRow from '#lib/components/LinkRow.svelte';
   import Page from '#lib/components/Page.svelte';
   import FieldLabel from '#lib/components/FieldLabel.svelte';
@@ -114,7 +115,7 @@
     <a class="btn" href="/atc-audit/{sid}/retention" aria-label={t('ev.retention')} title={t('ev.retention')}><Icon name="lock" size={16} /><span class="hide-m"> {t('ev.retention')}</span></a>
     <button class="btn" onclick={verify} disabled={verifying} aria-label={t('ev.verify')} title={t('ev.verify')}><Icon name="shield" size={16} /><span class="hide-m"> {verifying ? t('ev.verifying') : t('ev.verify')}</span></button>
     <button class="btn" onclick={() => { exportOpen = true; }} aria-label={t('ev.export')} title={t('ev.export')}><Icon name="download" size={16} /><span class="hide-m"> {t('ev.export')}</span></button>
-    <button class="btn icon" onclick={refreshNow} disabled={service.inFlight} aria-label={t('common.refresh')}><Icon name="refresh" size={16} /></button>
+    <RefreshButton onclick={refreshNow} disabled={service.inFlight} />
   {/snippet}
   <ServiceTabs type="atc-audit" {sid} />
   <PollStats {sid} />

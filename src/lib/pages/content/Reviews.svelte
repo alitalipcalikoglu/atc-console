@@ -1,12 +1,12 @@
 <script>
   import { Paged } from '#lib/client/paged.svelte.js';
+  import RefreshButton from '#lib/components/RefreshButton.svelte';
   import LinkRow from '#lib/components/LinkRow.svelte';
   /** Review items across namespaces: filter by assignee, state and namespace; a row opens the review to assign it. */
   import { untrack } from 'svelte';
   import HelpTip from '#lib/components/HelpTip.svelte';
   import Page from '#lib/components/Page.svelte';
   import Panel from '#lib/components/Panel.svelte';
-  import Icon from '#lib/components/Icon.svelte';
   import Empty from '#lib/components/Empty.svelte';
   import Skeleton from '#lib/components/Skeleton.svelte';
   import ErrorBox from '#lib/components/ErrorBox.svelte';
@@ -59,7 +59,7 @@
 
 <Page help={t('help.page.contentReviews')} docs={sid} title={t('ct.reviews')} desc={svc?.label} back="/atc-content/{sid}">
   {#snippet actions()}
-    <button class="btn icon" onclick={() => list.load()} disabled={list.loading} aria-label={t('common.refresh')}><Icon name="refresh" size={16} /></button>
+    <RefreshButton onclick={() => list.load()} disabled={list.loading} />
   {/snippet}
   <Panel title={t('ct.reviewItems')} flush>
     {#snippet aside()}

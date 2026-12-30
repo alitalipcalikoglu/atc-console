@@ -1,9 +1,9 @@
 <script>
   import { Paged } from '#lib/client/paged.svelte.js';
+  import RefreshButton from '#lib/components/RefreshButton.svelte';
   import Page from '#lib/components/Page.svelte';
   import HelpTip from '#lib/components/HelpTip.svelte';
   import Panel from '#lib/components/Panel.svelte';
-  import Icon from '#lib/components/Icon.svelte';
   import Empty from '#lib/components/Empty.svelte';
   import Skeleton from '#lib/components/Skeleton.svelte';
   import ErrorBox from '#lib/components/ErrorBox.svelte';
@@ -23,7 +23,7 @@
 </script>
 
 <Page help={t('help.page.consoleLog')} title={t('audit.title')} desc={t('audit.desc')}>
-  {#snippet actions()}<button class="btn icon" onclick={() => list.load()} aria-label={t('common.refresh')}><Icon name="refresh" size={16} /></button>{/snippet}
+  {#snippet actions()}<RefreshButton onclick={() => list.load()} />{/snippet}
   <Panel flush>
     {#snippet head()}
       <div class="seg">{#each QUICK as q (q)}<button aria-pressed={action === q} onclick={() => { action = q; }}>{#if q}<span class="mono">{q}</span>{:else}{t('common.all')}{/if}</button>{/each}</div>

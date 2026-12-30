@@ -1,5 +1,6 @@
 <script>
   import { Paged } from '#lib/client/paged.svelte.js';
+  import RefreshButton from '#lib/components/RefreshButton.svelte';
   import LinkRow from '#lib/components/LinkRow.svelte';
   /** One namespace: locales and chains, the key table with a missing filter, the key editor, import/export, publish and releases. */
   import { untrack } from 'svelte';
@@ -177,7 +178,7 @@
         { label: t('ct.delete'), icon: 'trash', danger: true, run: () => { confirm = 'delete'; } },
       ]} />
     {/if}
-    <button class="btn icon" onclick={reloadAll} aria-label={t('common.refresh')}><Icon name="refresh" size={16} /></button>
+    <RefreshButton onclick={reloadAll} />
   {/snippet}
   {#if res.error}<ErrorBox error={res.error} onretry={() => res.load()} boxed />
   {:else if !ns}<Skeleton rows={8} />

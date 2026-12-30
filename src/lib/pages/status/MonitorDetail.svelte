@@ -1,6 +1,7 @@
 <script>
   /** One monitor: state, uptime, settings, check history and incidents; check now, edit, pause, delete. */
   import { Paged } from '#lib/client/paged.svelte.js';
+  import RefreshButton from '#lib/components/RefreshButton.svelte';
   import Page from '#lib/components/Page.svelte';
   import AuditLink from '#lib/components/AuditLink.svelte';
   import Panel from '#lib/components/Panel.svelte';
@@ -110,7 +111,7 @@
         ...(m.deletable ? [{ label: t('common.delete'), icon: 'trash', danger: true, run: () => { confirmDelete = true; } }] : []),
       ]} />
     {/if}
-    <button class="btn icon" onclick={reloadAll} aria-label={t('common.refresh')}><Icon name="refresh" size={16} /></button>
+    <RefreshButton onclick={reloadAll} />
   {/snippet}
   {#if res.error}<ErrorBox error={res.error} onretry={() => res.load()} boxed />
   {:else if !m}<Skeleton rows={8} />

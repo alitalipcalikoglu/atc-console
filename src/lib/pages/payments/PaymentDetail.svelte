@@ -1,5 +1,6 @@
 <script>
   /** One payment: amounts, provider state, refunds and ledger entries; refund, sync and cancel through Confirm. */
+  import RefreshButton from '#lib/components/RefreshButton.svelte';
   import Page from '#lib/components/Page.svelte';
   import AuditLink from '#lib/components/AuditLink.svelte';
   import FieldLabel from '#lib/components/FieldLabel.svelte';
@@ -98,7 +99,7 @@
         ...(['pending', 'processing', 'requires_capture'].includes(p.status) ? [{ label: t('pm.cancel'), icon: 'x', danger: true, run: () => { confirm = 'cancel'; } }] : []),
       ]} />
     {/if}
-    <button class="btn icon" onclick={() => res.load()} aria-label={t('common.refresh')}><Icon name="refresh" size={16} /></button>
+    <RefreshButton onclick={() => res.load()} />
   {/snippet}
   {#if res.error}<ErrorBox error={res.error} onretry={() => res.load()} boxed />
   {:else if !p}<Skeleton rows={8} />

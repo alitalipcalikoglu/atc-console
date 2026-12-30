@@ -2,6 +2,7 @@
   import { Paged } from '#lib/client/paged.svelte.js';
   import { Html } from '#lib/client/html.js';
   /** Search inside one index: query, facet filters, ranked results with highlights; index and document management. */
+  import RefreshButton from '#lib/components/RefreshButton.svelte';
   import Page from '#lib/components/Page.svelte';
   import HelpTip from '#lib/components/HelpTip.svelte';
   import Panel from '#lib/components/Panel.svelte';
@@ -138,7 +139,7 @@
         { label: t('se.delete'), icon: 'trash', danger: true, run: () => { confirm = 'delete'; } },
       ]} />
     {/if}
-    <button class="btn icon" onclick={() => { res.load(); search(); }} aria-label={t('common.refresh')}><Icon name="refresh" size={16} /></button>
+    <RefreshButton onclick={() => { res.load(); search(); }} />
   {/snippet}
   {#if res.error}<ErrorBox error={res.error} onretry={() => res.load()} boxed />
   {:else if !x}<Skeleton rows={8} />

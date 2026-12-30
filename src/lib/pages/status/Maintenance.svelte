@@ -1,6 +1,7 @@
 <script>
   /** Status page operations: maintenance windows (plan, delete) and e-mail subscribers (list, remove). */
   import { Paged } from '#lib/client/paged.svelte.js';
+  import RefreshButton from '#lib/components/RefreshButton.svelte';
   import Page from '#lib/components/Page.svelte';
   import Panel from '#lib/components/Panel.svelte';
   import Icon from '#lib/components/Icon.svelte';
@@ -78,7 +79,7 @@
 <Page help={t('help.page.statusMaintenance')} docs={sid} title={t('stx.maintenance')} desc={t('stx.maintenanceDesc')} back="/atc-status/{sid}">
   {#snippet actions()}
     {#if session.isAdmin}<button class="btn primary" onclick={() => openForm(null)} aria-label={t('stx.mntCreate')} title={t('stx.mntCreate')}><Icon name="plus" size={16} /><span class="hide-m"> {t('stx.mntCreate')}</span></button>{/if}
-    <button class="btn icon" onclick={load} aria-label={t('common.refresh')}><Icon name="refresh" size={16} /></button>
+    <RefreshButton onclick={load} />
   {/snippet}
   <Panel title={t('stx.mntWindows')} flush>
     {#snippet aside()}

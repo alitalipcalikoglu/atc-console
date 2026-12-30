@@ -1,6 +1,7 @@
 <script>
   /** Notify's suppression list: who gets no mail and why; add an address, allow one again. */
   import { Paged } from '#lib/client/paged.svelte.js';
+  import RefreshButton from '#lib/components/RefreshButton.svelte';
   import Page from '#lib/components/Page.svelte';
   import FieldLabel from '#lib/components/FieldLabel.svelte';
   import HelpTip from '#lib/components/HelpTip.svelte';
@@ -53,7 +54,7 @@
 <Page help={t('help.page.notifySuppressions')} docs={sid} title={t('notify.suppressions')} desc={t('notify.supDesc')} back="/atc-notify/{sid}">
   {#snippet actions()}
     {#if session.isAdmin}<button class="btn primary" onclick={() => { email = ''; note = ''; addOpen = true; }} aria-label={t('notify.supAdd')} title={t('notify.supAdd')}><Icon name="plus" size={16} /><span class="hide-m"> {t('notify.supAdd')}</span></button>{/if}
-    <button class="btn icon" onclick={() => list.load()} aria-label={t('common.refresh')}><Icon name="refresh" size={16} /></button>
+    <RefreshButton onclick={() => list.load()} />
   {/snippet}
   <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(140px,1fr));margin-bottom:20px">
     {#each REASONS as r (r)}<Stat label={t(`notify.reason.${r}`)} value={fmt.int(counts[r] ?? 0)} />{/each}

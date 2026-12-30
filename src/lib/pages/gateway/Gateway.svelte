@@ -1,7 +1,7 @@
 <script>
+  import RefreshButton from '#lib/components/RefreshButton.svelte';
   import Page from '#lib/components/Page.svelte';
   import Panel from '#lib/components/Panel.svelte';
-  import Icon from '#lib/components/Icon.svelte';
   import Stat from '#lib/components/Stat.svelte';
   import StatusBadge from '#lib/components/StatusBadge.svelte';
   import Empty from '#lib/components/Empty.svelte';
@@ -42,7 +42,7 @@
 </script>
 
 <Page help={t('help.page.gateway')} docs={sid} title={svc?.label ?? t('gateway.title')} desc={t('gateway.desc')}>
-  {#snippet actions()}<AutoRefresh {sid} /><button class="btn icon" onclick={refreshNow} disabled={service.inFlight} aria-label={t('common.refresh')}><Icon name="refresh" size={16} /></button>{/snippet}
+  {#snippet actions()}<AutoRefresh {sid} /><RefreshButton onclick={refreshNow} disabled={service.inFlight} />{/snippet}
   <ServiceTabs type="atc-gateway" {sid} />
   <PollStats {sid} />
   {#if res.error}<ErrorBox error={res.error} onretry={() => res.load()} boxed />

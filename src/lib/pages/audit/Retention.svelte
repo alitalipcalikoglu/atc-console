@@ -1,6 +1,7 @@
 <script>
   /** Audit retention: what is kept and why (stats), legal holds, and the chain's self-check with its signed anchors. */
   import { Paged } from '#lib/client/paged.svelte.js';
+  import RefreshButton from '#lib/components/RefreshButton.svelte';
   import Page from '#lib/components/Page.svelte';
   import Panel from '#lib/components/Panel.svelte';
   import Icon from '#lib/components/Icon.svelte';
@@ -68,7 +69,7 @@
 <Page help={t('help.page.auditRetention')} docs={sid} title={t('ev.retention')} desc={t('ev.retentionDesc')} back="/atc-audit/{sid}">
   {#snippet actions()}
     {#if session.isAdmin}<button class="btn primary" onclick={() => { formOpen = true; }} aria-label={t('ev.holdCreate')} title={t('ev.holdCreate')}><Icon name="plus" size={16} /><span class="hide-m"> {t('ev.holdCreate')}</span></button>{/if}
-    <button class="btn icon" onclick={reload} aria-label={t('common.refresh')}><Icon name="refresh" size={16} /></button>
+    <RefreshButton onclick={reload} />
   {/snippet}
   <div class="stack">
     <div class="grid stat-row">

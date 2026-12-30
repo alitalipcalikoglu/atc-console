@@ -1,5 +1,6 @@
 <script>
   import { Paged } from '#lib/client/paged.svelte.js';
+  import RefreshButton from '#lib/components/RefreshButton.svelte';
   import LinkRow from '#lib/components/LinkRow.svelte';
   import Page from '#lib/components/Page.svelte';
   import HelpTip from '#lib/components/HelpTip.svelte';
@@ -113,8 +114,8 @@
     <AutoRefresh {sid} />
     <a class="btn" href="/atc-media/{sid}/quarantine" aria-label={t('media.quarantine')} title={t('media.quarantine')}><Icon name="shield" size={16} /><span class="hide-m"> {t('media.quarantine')}</span></a>
     <button class="btn" aria-pressed={trash} onclick={() => { trash = !trash; }} aria-label={t('media.trash')} title={t('media.trash')}><Icon name="trash" size={16} /><span class="hide-m"> {t('media.trash')}</span></button>
-    {#if !trash}<div class="seg" role="group" aria-label={t('media.view')}><button aria-pressed={view === 'grid'} onclick={() => { view = 'grid'; }} aria-label={t('media.grid')} title={t('media.grid')}><Icon name="grid" size={14} /></button><button aria-pressed={view === 'list'} onclick={() => { view = 'list'; }} aria-label={t('media.list')} title={t('media.list')}><Icon name="list" size={14} /></button></div>{/if}
-    <button class="btn icon" onclick={refreshNow} disabled={service.inFlight} aria-label={t('common.refresh')}><Icon name="refresh" size={16} /></button>
+    {#if !trash}<div class="seg" role="group" aria-label={t('media.view')}><button aria-pressed={view === 'grid'} onclick={() => { view = 'grid'; }} aria-label={t('media.grid')} title={t('media.grid')}><Icon name="grid" size={14} /><span class="menu-only">{t('media.grid')}</span></button><button aria-pressed={view === 'list'} onclick={() => { view = 'list'; }} aria-label={t('media.list')} title={t('media.list')}><Icon name="list" size={14} /><span class="menu-only">{t('media.list')}</span></button></div>{/if}
+    <RefreshButton onclick={refreshNow} disabled={service.inFlight} />
   {/snippet}
   <ServiceTabs type="atc-media" {sid} />
   <PollStats {sid} />

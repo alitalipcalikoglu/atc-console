@@ -1,5 +1,6 @@
 <script>
   import { Paged } from '#lib/client/paged.svelte.js';
+  import RefreshButton from '#lib/components/RefreshButton.svelte';
   import LinkRow from '#lib/components/LinkRow.svelte';
   /** Backup service home: totals, sources with their newest backup and "back up now", and the backup history. */
   import Page from '#lib/components/Page.svelte';
@@ -86,7 +87,7 @@
       { label: t('bk.reconcile'), icon: 'check', disabled: !st?.media, run: () => { confirm = 'reconcile'; } },
       { label: t('bk.rekey'), icon: 'shield', danger: true, run: () => { confirm = 'rekey'; } },
     ]} />{/if}
-    <button class="btn icon" onclick={refreshNow} disabled={service.inFlight} aria-label={t('common.refresh')}><Icon name="refresh" size={16} /></button>
+    <RefreshButton onclick={refreshNow} disabled={service.inFlight} />
   {/snippet}
   <ServiceTabs type="atc-backup" {sid} />
   <PollStats {sid} />

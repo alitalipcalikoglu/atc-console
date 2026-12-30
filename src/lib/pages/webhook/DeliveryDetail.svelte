@@ -1,4 +1,5 @@
 <script>
+  import RefreshButton from '#lib/components/RefreshButton.svelte';
   import Page from '#lib/components/Page.svelte';
   import Panel from '#lib/components/Panel.svelte';
   import Icon from '#lib/components/Icon.svelte';
@@ -41,7 +42,7 @@
   {#snippet actions()}
     {#if session.isAdmin && redeliverable}<button class="btn primary" onclick={() => { confirm = 'redeliver'; }} disabled={busy}><Icon name="refresh" size={16} /><span class="hide-m"> {t('wh.redeliver')}</span></button>{/if}
     {#if session.isAdmin && cancellable}<button class="btn danger" onclick={() => { confirm = 'cancel'; }} disabled={busy}><Icon name="x" size={16} /><span class="hide-m"> {t('wh.cancel')}</span></button>{/if}
-    <button class="btn icon" onclick={() => res.load()} aria-label={t('common.refresh')}><Icon name="refresh" size={16} /></button>
+    <RefreshButton onclick={() => res.load()} />
   {/snippet}
   {#if res.error}<ErrorBox error={res.error} onretry={() => res.load()} boxed />
   {:else if !r}<Skeleton rows={8} />

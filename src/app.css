@@ -120,6 +120,8 @@ kbd { font-family: var(--mono); font-size: .75rem; border: 1px solid var(--borde
    covers the fade once the end is reached, so a table that fits or is scrolled to the end shows none. */
 .table-wrap { background: linear-gradient(to left, var(--surface) 40%, transparent) right / 28px 100% no-repeat local, linear-gradient(to left, color-mix(in srgb, var(--text) 10%, transparent), transparent 14px) right / 100% 100% no-repeat scroll; }
 /* Mobile: secondary columns hide, the rest shrinks. */
+/* Named only among the stacked controls of the app bar menu (RowMenu shows it there). */
+.menu-only { display: none; }
 @media (max-width: 900px) {
   .table th, .table td { padding: 9px 8px; font-size: .85rem; }
   .hide-m { display: none !important; }

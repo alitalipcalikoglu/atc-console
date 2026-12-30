@@ -1,5 +1,6 @@
 <script>
   import { Paged } from '#lib/client/paged.svelte.js';
+  import RefreshButton from '#lib/components/RefreshButton.svelte';
   import LinkRow from '#lib/components/LinkRow.svelte';
   /** Export service home: queue and 24 h counters, the job list, and New export. */
   import { untrack } from 'svelte';
@@ -68,7 +69,7 @@
     <AutoRefresh {sid} />
     <a class="btn" href="/atc-export/{sid}/schedules" aria-label={t('ex.schedules')} title={t('ex.schedules')}><Icon name="clock" size={16} /><span class="hide-m"> {t('ex.schedules')}</span></a>
     {#if session.isAdmin}<button class="btn primary" onclick={() => { createOpen = true; }} aria-label={t('ex.create')} title={t('ex.create')}><Icon name="plus" size={16} /><span class="hide-m"> {t('ex.create')}</span></button>{/if}
-    <button class="btn icon" onclick={refreshNow} disabled={service.inFlight} aria-label={t('common.refresh')}><Icon name="refresh" size={16} /></button>
+    <RefreshButton onclick={refreshNow} disabled={service.inFlight} />
   {/snippet}
   <ServiceTabs type="atc-export" {sid} />
   <PollStats {sid} />

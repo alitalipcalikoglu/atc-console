@@ -1,5 +1,6 @@
 <script>
   import { Paged } from '#lib/client/paged.svelte.js';
+  import RefreshButton from '#lib/components/RefreshButton.svelte';
   import LinkRow from '#lib/components/LinkRow.svelte';
   /** Content service home: totals and the namespace list. */
   import Page from '#lib/components/Page.svelte';
@@ -54,7 +55,7 @@
     <AutoRefresh {sid} />
     <a class="btn" href="/atc-content/{sid}/reviews" aria-label={t('ct.reviews')} title={t('ct.reviews')}><Icon name="check" size={16} /><span class="hide-m"> {t('ct.reviews')}</span></a>
     {#if session.isAdmin}<button class="btn primary" onclick={() => { createOpen = true; }} aria-label={t('ct.create')} title={t('ct.create')}><Icon name="plus" size={16} /><span class="hide-m"> {t('ct.create')}</span></button>{/if}
-    <button class="btn icon" onclick={refreshNow} disabled={service.inFlight} aria-label={t('common.refresh')}><Icon name="refresh" size={16} /></button>
+    <RefreshButton onclick={refreshNow} disabled={service.inFlight} />
   {/snippet}
   <ServiceTabs type="atc-content" {sid} />
   <PollStats {sid} />

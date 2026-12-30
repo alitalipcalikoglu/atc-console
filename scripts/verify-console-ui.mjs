@@ -331,6 +331,20 @@ const scenarios = [
   } })],
   ['confirm: sending a password reset e-mail', () => asksFirst({ path: '/atc-auth/auth-a/users/u1', names: 'ann@example.com', open: async () => { await Ui.rowMenu(); await Ui.item('password reset'); } })],
   ['confirm: turning typo tolerance off', () => asksFirst({ path: '/atc-search/search-a/indexes/products', names: 'products', open: () => Ui.click(`document.querySelector('button[aria-label="Typo tolerance"]')`) })],
+  ['phone: every action in the app bar menu has a visible label', async () => {
+    await harness.viewport(375, 812);
+    for (const path of ['/atc-media/media-a/files/f1', '/atc-flags/flags-a', '/atc-flags/flags-a/flags/alpha', '/atc-queue/queue-a/queues/emails', '/atc-status/status-a/monitors/shop', '/atc-export/export-a/schedules', '/atc-media/media-a', '/atc-payments/payments-a']) {
+      await Ui.go(path);
+      await Ui.wait(`document.querySelector('header [aria-haspopup=menu]') !== null && !document.querySelector('.skeleton')`, `loaded ${path}`);
+      await Ui.layout(path);
+      await Ui.rowMenu();
+      await Wait.sleep(200);
+      const silent = await Ui.js(`[...document.querySelectorAll('[role=menu] button, [role=menu] a')].filter((b) => !b.matches('.helptip-btn') && !b.innerText.trim()).map((b) => b.getAttribute('aria-label') || b.outerHTML.slice(0, 80))`);
+      assert.deepEqual(silent, [], `${path}: icon-only actions in the menu`);
+      await Ui.layout(`${path} with its menu open`);
+      await harness.screenshot(`menu-${path.replaceAll('/', '_')}-375`);
+    }
+  }],
   ['probe: reports an open menu that leaves the viewport', async () => {
     await Ui.go('/atc-flags/flags-a');
     await Ui.wait(`document.querySelector('header [aria-haspopup=menu], header .page-actions') !== null`, 'page');

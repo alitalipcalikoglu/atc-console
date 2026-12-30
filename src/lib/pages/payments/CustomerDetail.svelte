@@ -1,5 +1,6 @@
 <script>
   /** One saved customer: identity, metadata, the saved payment methods read live from Stripe (detach through Confirm) and a link to the customer's payments. */
+  import RefreshButton from '#lib/components/RefreshButton.svelte';
   import Page from '#lib/components/Page.svelte';
   import AuditLink from '#lib/components/AuditLink.svelte';
   import Panel from '#lib/components/Panel.svelte';
@@ -36,7 +37,7 @@
   {#snippet actions()}
     <AuditLink targetId={id} />
     <a class="btn" href="/atc-payments/{sid}?customer={id}" aria-label={t('pm.customerPayments')} title={t('pm.customerPayments')}><Icon name="card" size={16} /><span class="hide-m"> {t('pm.customerPayments')}</span></a>
-    <button class="btn icon" onclick={() => res.load()} aria-label={t('common.refresh')}><Icon name="refresh" size={16} /></button>
+    <RefreshButton onclick={() => res.load()} />
   {/snippet}
   {#if res.error}<ErrorBox error={res.error} onretry={() => res.load()} boxed />
   {:else if !c}<Skeleton rows={6} />

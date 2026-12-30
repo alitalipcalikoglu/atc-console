@@ -1,5 +1,6 @@
 <script>
   import { Paged } from '#lib/client/paged.svelte.js';
+  import RefreshButton from '#lib/components/RefreshButton.svelte';
   import LinkRow from '#lib/components/LinkRow.svelte';
   import Page from '#lib/components/Page.svelte';
   import HelpTip from '#lib/components/HelpTip.svelte';
@@ -121,7 +122,7 @@
       {:else}<button class="btn" onclick={() => { pauseUntil = ''; pauseOpen = true; }} disabled={pauseBusy} aria-label={t('sc.pauseAll')} title={t('sc.pauseAll')}><Icon name="pause" size={16} /><span class="hide-m"> {t('sc.pauseAll')}</span></button>{/if}
     {/if}
     {#if session.isAdmin}<button class="btn primary" onclick={openCreate} aria-label={t('sc.create')} title={t('sc.create')}><Icon name="plus" size={16} /><span class="hide-m"> {t('sc.create')}</span></button>{/if}
-    <button class="btn icon" onclick={refreshNow} disabled={service.inFlight} aria-label={t('common.refresh')}><Icon name="refresh" size={16} /></button>
+    <RefreshButton onclick={refreshNow} disabled={service.inFlight} />
   {/snippet}
   <ServiceTabs type="atc-scheduler" {sid} />
   <PollStats {sid} />

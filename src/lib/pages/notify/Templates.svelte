@@ -4,6 +4,7 @@
    * database. An operator template with a code template's name overrides it; deleting the override
    * brings the code template back.
    */
+  import RefreshButton from '#lib/components/RefreshButton.svelte';
   import LinkRow from '#lib/components/LinkRow.svelte';
   import Page from '#lib/components/Page.svelte';
   import FieldLabel from '#lib/components/FieldLabel.svelte';
@@ -95,7 +96,7 @@
 <Page help={t('help.page.notifyTemplates')} docs={sid} title={t('notify.templates')} desc={t('notify.tplDesc')} back="/atc-notify/{sid}">
   {#snippet actions()}
     {#if session.isAdmin}<button class="btn primary" onclick={openCreate} aria-label={t('notify.tplCreate')} title={t('notify.tplCreate')}><Icon name="plus" size={16} /><span class="hide-m"> {t('notify.tplCreate')}</span></button>{/if}
-    <button class="btn icon" onclick={() => list.load()} aria-label={t('common.refresh')}><Icon name="refresh" size={16} /></button>
+    <RefreshButton onclick={() => list.load()} />
   {/snippet}
   <Panel title={t('notify.templates')} flush>
     {#if list.error}<ErrorBox error={list.error} onretry={() => list.load()} />

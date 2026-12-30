@@ -1,11 +1,11 @@
 <script>
   import { Paged } from '#lib/client/paged.svelte.js';
+  import RefreshButton from '#lib/components/RefreshButton.svelte';
   import LinkRow from '#lib/components/LinkRow.svelte';
   /** Render jobs of the console's key: status filter, newest first, load more; a row opens the job. */
   import { untrack } from 'svelte';
   import Page from '#lib/components/Page.svelte';
   import Panel from '#lib/components/Panel.svelte';
-  import Icon from '#lib/components/Icon.svelte';
   import Empty from '#lib/components/Empty.svelte';
   import Skeleton from '#lib/components/Skeleton.svelte';
   import ErrorBox from '#lib/components/ErrorBox.svelte';
@@ -33,7 +33,7 @@
 
 <Page help={t('help.page.renderJobs')} docs={sid} title={t('rd.jobs')} desc={t('rd.jobsDesc')} back="/atc-render/{sid}">
   {#snippet actions()}
-    <button class="btn icon" onclick={() => list.load()} aria-label={t('common.refresh')}><Icon name="refresh" size={16} /></button>
+    <RefreshButton onclick={() => list.load()} />
   {/snippet}
   <Panel flush>
     {#snippet head()}

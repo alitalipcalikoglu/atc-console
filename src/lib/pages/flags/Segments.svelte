@@ -1,6 +1,7 @@
 <script>
   /** Shared audiences: list with the flags that reference each, create/edit dialog with valueless rules, delete behind a typed confirmation. */
   import { Paged } from '#lib/client/paged.svelte.js';
+  import RefreshButton from '#lib/components/RefreshButton.svelte';
   import Page from '#lib/components/Page.svelte';
   import HelpTip from '#lib/components/HelpTip.svelte';
   import FieldLabel from '#lib/components/FieldLabel.svelte';
@@ -75,7 +76,7 @@
 <Page help={t('help.page.flagsSegments')} docs={sid} title={t('fl.segments')} desc={t('fl.segmentsDesc')} back="/atc-flags/{sid}">
   {#snippet actions()}
     {#if session.isAdmin}<button class="btn primary" onclick={() => openDialog(null)} aria-label={t('fl.createSegment')} title={t('fl.createSegment')}><Icon name="plus" size={16} /><span class="hide-m"> {t('fl.createSegment')}</span></button>{/if}
-    <button class="btn icon" onclick={() => list.load()} disabled={list.loading} aria-label={t('common.refresh')}><Icon name="refresh" size={16} /></button>
+    <RefreshButton onclick={() => list.load()} disabled={list.loading} />
   {/snippet}
   <Panel title={t('fl.segments')} flush>
     {#snippet aside()}

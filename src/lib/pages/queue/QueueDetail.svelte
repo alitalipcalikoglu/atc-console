@@ -1,5 +1,6 @@
 <script>
   import { Paged } from '#lib/client/paged.svelte.js';
+  import RefreshButton from '#lib/components/RefreshButton.svelte';
   import LinkRow from '#lib/components/LinkRow.svelte';
   /** One queue: depth (against its cap), settings, messages by state, dead letters with redrive, dead-lettered messages sent back to their origin, send, purge, delete. */
   import Page from '#lib/components/Page.svelte';
@@ -114,7 +115,7 @@
         { label: t('qu.delete'), icon: 'trash', danger: true, run: () => { confirm = 'delete'; } },
       ]} />
     {/if}
-    <button class="btn icon" onclick={reloadAll} aria-label={t('common.refresh')}><Icon name="refresh" size={16} /></button>
+    <RefreshButton onclick={reloadAll} />
   {/snippet}
   {#if res.error}<ErrorBox error={res.error} onretry={() => res.load()} boxed />
   {:else if !q}<Skeleton rows={8} />

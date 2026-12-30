@@ -1,5 +1,6 @@
 <script>
   /** One backup: file facts and checksum, download, verify, restore to a file or over the live database, delete. */
+  import RefreshButton from '#lib/components/RefreshButton.svelte';
   import Page from '#lib/components/Page.svelte';
   import CheckField from '#lib/components/CheckField.svelte';
   import HelpTip from '#lib/components/HelpTip.svelte';
@@ -115,7 +116,7 @@
         { label: t('common.delete'), icon: 'trash', danger: true, run: () => { confirm = 'delete'; } },
       ]} />
     {/if}
-    <button class="btn icon" onclick={() => res.load()} aria-label={t('common.refresh')}><Icon name="refresh" size={16} /></button>
+    <RefreshButton onclick={() => res.load()} />
   {/snippet}
   {#if res.error}<ErrorBox error={res.error} onretry={() => res.load()} boxed />
   {:else if !b}<Skeleton rows={8} />

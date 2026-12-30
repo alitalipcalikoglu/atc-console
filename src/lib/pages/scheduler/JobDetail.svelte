@@ -1,5 +1,6 @@
 <script>
   import { Paged } from '#lib/client/paged.svelte.js';
+  import RefreshButton from '#lib/components/RefreshButton.svelte';
   import LinkRow from '#lib/components/LinkRow.svelte';
   import Page from '#lib/components/Page.svelte';
   import Panel from '#lib/components/Panel.svelte';
@@ -76,9 +77,9 @@
       <button class="btn" onclick={openEdit} disabled={busy}><Icon name="settings" size={16} /><span class="hide-m"> {t('sc.edit')}</span></button>
       {#if j.enabled}<button class="btn" onclick={() => { confirm = 'pause'; }} disabled={busy}><Icon name="pause" size={16} /><span class="hide-m"> {t('sc.pause')}</span></button>
       {:else}<button class="btn" onclick={resume} disabled={busy}><Icon name="check" size={16} /><span class="hide-m"> {t('sc.resume')}</span></button>{/if}
-      <button class="btn danger" onclick={() => { confirm = 'delete'; }} disabled={busy} aria-label={t('common.delete')}><Icon name="trash" size={16} /></button>
+      <button class="btn danger" onclick={() => { confirm = 'delete'; }} disabled={busy} aria-label={t('common.delete')}><Icon name="trash" size={16} /><span class="menu-only">{t('common.delete')}</span></button>
     {/if}
-    <button class="btn icon" onclick={() => res.load()} aria-label={t('common.refresh')}><Icon name="refresh" size={16} /></button>
+    <RefreshButton onclick={() => res.load()} />
   {/snippet}
   {#if res.error}<ErrorBox error={res.error} onretry={() => res.load()} boxed />
   {:else if !j}<Skeleton rows={8} />

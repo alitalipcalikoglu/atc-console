@@ -94,5 +94,6 @@
   .pop.controls :global(.btn.icon) { width: 100%; padding: 0 10px; }
   .pop.controls :global(.poll) { flex: 1 1 auto; }
   .pop.controls :global(.helptip) { flex: none; }
-  .pop.controls :global(.hide-m) { display: inline !important; }
+  .pop.controls :global(.seg .menu-only) { margin-left: 6px; }
+  .pop.controls :global(.hide-m), .pop.controls :global(.menu-only) { display: inline !important; }
 </style>

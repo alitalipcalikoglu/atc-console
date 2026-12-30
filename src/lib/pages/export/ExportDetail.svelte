@@ -1,5 +1,6 @@
 <script>
   /** One export job: state, progress, filters, error, download, and cancel/retry/delete through Confirm. */
+  import RefreshButton from '#lib/components/RefreshButton.svelte';
   import Page from '#lib/components/Page.svelte';
   import Panel from '#lib/components/Panel.svelte';
   import Icon from '#lib/components/Icon.svelte';
@@ -55,7 +56,7 @@
         ...(canDelete ? [{ label: t('ex.delete'), icon: 'trash', danger: true, run: () => { confirm = 'delete'; } }] : []),
       ]} />{/if}
     {/if}
-    <button class="btn icon" onclick={() => res.load()} aria-label={t('common.refresh')}><Icon name="refresh" size={16} /></button>
+    <RefreshButton onclick={() => res.load()} />
   {/snippet}
   {#if res.error}<ErrorBox error={res.error} onretry={() => res.load()} boxed />
   {:else if !x}<Skeleton rows={8} />

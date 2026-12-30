@@ -1,9 +1,9 @@
 <script>
   /** Media's virus quarantine: uploads ClamAV rejected, kept for review; delete one after review. */
   import { Paged } from '#lib/client/paged.svelte.js';
+  import RefreshButton from '#lib/components/RefreshButton.svelte';
   import Page from '#lib/components/Page.svelte';
   import Panel from '#lib/components/Panel.svelte';
-  import Icon from '#lib/components/Icon.svelte';
   import Empty from '#lib/components/Empty.svelte';
   import Skeleton from '#lib/components/Skeleton.svelte';
   import ErrorBox from '#lib/components/ErrorBox.svelte';
@@ -34,7 +34,7 @@
 
 <Page help={t('help.page.mediaQuarantine')} docs={sid} title={t('media.quarantine')} desc={t('media.qDesc')} back="/atc-media/{sid}">
   {#snippet actions()}
-    <button class="btn icon" onclick={() => list.load()} aria-label={t('common.refresh')}><Icon name="refresh" size={16} /></button>
+    <RefreshButton onclick={() => list.load()} />
   {/snippet}
   <Panel title={t('media.quarantine')} flush>
     {#if list.error}<ErrorBox error={list.error} onretry={() => list.load()} />

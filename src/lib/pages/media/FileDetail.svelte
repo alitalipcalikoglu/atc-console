@@ -1,4 +1,5 @@
 <script>
+  import RefreshButton from '#lib/components/RefreshButton.svelte';
   import Page from '#lib/components/Page.svelte';
   import AuditLink from '#lib/components/AuditLink.svelte';
   import FieldLabel from '#lib/components/FieldLabel.svelte';
@@ -58,7 +59,7 @@
       <button class="btn danger" onclick={() => { confirm = 'delete'; }} disabled={busy} aria-label={t('common.delete')} title={t('common.delete')}><Icon name="trash" size={16} /><span class="hide-m"> {t('common.delete')}</span></button>
       <button class="btn danger" onclick={() => { confirm = 'purge'; }} disabled={busy} aria-label={t('media.purge')} title={t('media.purge')}><Icon name="x" size={16} /><span class="hide-m"> {t('media.purge')}</span></button>
     {/if}
-    <button class="btn icon" onclick={() => res.load()} aria-label={t('common.refresh')}><Icon name="refresh" size={16} /></button>
+    <RefreshButton onclick={() => res.load()} />
   {/snippet}
   {#if res.error}
     {#if notFound && session.isAdmin}

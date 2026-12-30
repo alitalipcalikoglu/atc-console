@@ -1,8 +1,8 @@
 <script>
+  import RefreshButton from '#lib/components/RefreshButton.svelte';
   import Page from '#lib/components/Page.svelte';
   import Panel from '#lib/components/Panel.svelte';
   import StatusBadge from '#lib/components/StatusBadge.svelte';
-  import Icon from '#lib/components/Icon.svelte';
   import Skeleton from '#lib/components/Skeleton.svelte';
   import ErrorBox from '#lib/components/ErrorBox.svelte';
   import Time from '#lib/components/Time.svelte';
@@ -24,7 +24,7 @@
 </script>
 
 <Page help={t('help.page.auditEvent')} docs={sid} title={t('ev.event')} back="/atc-audit/{sid}">
-  {#snippet actions()}<button class="btn icon" onclick={() => res.load()} aria-label={t('common.refresh')}><Icon name="refresh" size={16} /></button>{/snippet}
+  {#snippet actions()}<RefreshButton onclick={() => res.load()} />{/snippet}
   {#if res.error}<ErrorBox error={res.error} onretry={() => res.load()} boxed />
   {:else if !e}<Skeleton rows={10} />
   {:else}

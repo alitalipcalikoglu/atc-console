@@ -1,9 +1,9 @@
 <script>
   /** Reference tables: countries, currencies, time zones, in the console language or another. */
+  import RefreshButton from '#lib/components/RefreshButton.svelte';
   import Page from '#lib/components/Page.svelte';
   import HelpTip from '#lib/components/HelpTip.svelte';
   import Panel from '#lib/components/Panel.svelte';
-  import Icon from '#lib/components/Icon.svelte';
   import Skeleton from '#lib/components/Skeleton.svelte';
   import ErrorBox from '#lib/components/ErrorBox.svelte';
   import Empty from '#lib/components/Empty.svelte';
@@ -31,7 +31,7 @@
 
 <Page help={t('help.page.geoReference')} docs={sid} title={t('ge.reference')} desc={t('ge.referenceDesc')} back="/atc-geo/{sid}">
   {#snippet actions()}
-    <button class="btn icon" onclick={() => data.load()} disabled={data.loading} aria-label={t('common.refresh')}><Icon name="refresh" size={16} /></button>
+    <RefreshButton onclick={() => data.load()} disabled={data.loading} />
   {/snippet}
   <div class="stack">
     <div class="row wrap" style="gap:10px">

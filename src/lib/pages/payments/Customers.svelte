@@ -1,10 +1,10 @@
 <script>
   /** Saved customers of the payments service: list by e-mail, open one to see and detach its saved methods. */
   import { Paged } from '#lib/client/paged.svelte.js';
+  import RefreshButton from '#lib/components/RefreshButton.svelte';
   import Page from '#lib/components/Page.svelte';
   import HelpTip from '#lib/components/HelpTip.svelte';
   import Panel from '#lib/components/Panel.svelte';
-  import Icon from '#lib/components/Icon.svelte';
   import Empty from '#lib/components/Empty.svelte';
   import Skeleton from '#lib/components/Skeleton.svelte';
   import ErrorBox from '#lib/components/ErrorBox.svelte';
@@ -29,7 +29,7 @@
 
 <Page help={t('help.page.paymentsCustomers')} docs={sid} title={t('pm.customers')} desc={t('pm.customersDesc')} back="/atc-payments/{sid}">
   {#snippet actions()}
-    <button class="btn icon" onclick={() => list.load()} aria-label={t('common.refresh')}><Icon name="refresh" size={16} /></button>
+    <RefreshButton onclick={() => list.load()} />
   {/snippet}
   <Panel title={t('pm.customers')} flush>
     {#snippet aside()}<div class="row"><input id="cst-email" class="input search" type="search" bind:value={email} placeholder={t('pm.customerSearch')} aria-label={t('pm.customerSearch')} maxlength="254" /><HelpTip text={t('help.pm.customerSearch')} for="cst-email" /></div>{/snippet}

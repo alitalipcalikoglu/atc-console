@@ -1,4 +1,5 @@
 <script>
+  import RefreshButton from '#lib/components/RefreshButton.svelte';
   import Page from '#lib/components/Page.svelte';
   import AuditLink from '#lib/components/AuditLink.svelte';
   import FieldLabel from '#lib/components/FieldLabel.svelte';
@@ -69,7 +70,7 @@
         { label: t('auth.anonymize'), icon: 'shield', danger: true, run: () => { confirm = 'anonymize'; } },
       ]} />
     {/if}
-    <button class="btn icon" onclick={() => res.load()} aria-label={t('common.refresh')}><Icon name="refresh" size={16} /></button>
+    <RefreshButton onclick={() => res.load()} />
   {/snippet}
 
   {#if res.error}<ErrorBox error={res.error} onretry={() => res.load()} boxed />

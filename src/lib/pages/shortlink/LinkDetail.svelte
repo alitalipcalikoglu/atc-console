@@ -1,4 +1,5 @@
 <script>
+  import RefreshButton from '#lib/components/RefreshButton.svelte';
   import Page from '#lib/components/Page.svelte';
   import Panel from '#lib/components/Panel.svelte';
   import RankedList from '#lib/components/RankedList.svelte';
@@ -54,9 +55,9 @@
       <button class="btn" onclick={() => { editOpen = true; }} disabled={busy}><Icon name="settings" size={16} /><span class="hide-m"> {t('sl.edit')}</span></button>
       {#if l.enabled}<button class="btn danger" onclick={() => { confirm = 'disable'; }} disabled={busy}><Icon name="lock" size={16} /><span class="hide-m"> {t('sl.disable')}</span></button>
       {:else}<button class="btn primary" onclick={() => run(() => api.patch(base, { enabled: true }), t('sl.updated'))} disabled={busy}><Icon name="unlock" size={16} /><span class="hide-m"> {t('sl.enable')}</span></button>{/if}
-      <button class="btn danger" onclick={() => { confirm = 'delete'; }} disabled={busy} aria-label={t('common.delete')}><Icon name="trash" size={16} /></button>
+      <button class="btn danger" onclick={() => { confirm = 'delete'; }} disabled={busy} aria-label={t('common.delete')}><Icon name="trash" size={16} /><span class="menu-only">{t('common.delete')}</span></button>
     {/if}
-    <button class="btn icon" onclick={() => res.load()} aria-label={t('common.refresh')}><Icon name="refresh" size={16} /></button>
+    <RefreshButton onclick={() => res.load()} />
   {/snippet}
   {#if res.error}<ErrorBox error={res.error} onretry={() => res.load()} boxed />
   {:else if !l}<Skeleton rows={10} />

@@ -1,4 +1,5 @@
 <script>
+  import RefreshButton from '#lib/components/RefreshButton.svelte';
   import LinkRow from '#lib/components/LinkRow.svelte';
   /** Status service home: monitors by state, open incidents and the monitor list with uptime and latency. */
   import Page from '#lib/components/Page.svelte';
@@ -77,7 +78,7 @@
     {#if feedHref}<a class="btn" href={feedHref} target="_blank" rel="noopener noreferrer" aria-label={t('stx.rss')} title={t('stx.rss')}><Icon name="rss" size={16} /><span class="hide-m"> {t('stx.rss')}</span></a>{/if}
     <a class="btn" href="/atc-status/{sid}/maintenance" aria-label={t('stx.maintenance')} title={t('stx.maintenance')}><Icon name="settings" size={16} /><span class="hide-m"> {t('stx.maintenance')}</span></a>
     {#if session.isAdmin}<button class="btn primary" onclick={() => { createOpen = true; }} aria-label={t('stx.create')} title={t('stx.create')}><Icon name="plus" size={16} /><span class="hide-m"> {t('stx.create')}</span></button>{/if}
-    <button class="btn icon" onclick={refreshNow} disabled={service.inFlight} aria-label={t('common.refresh')}><Icon name="refresh" size={16} /></button>
+    <RefreshButton onclick={refreshNow} disabled={service.inFlight} />
   {/snippet}
   <ServiceTabs type="atc-status" {sid} />
   <PollStats {sid} />

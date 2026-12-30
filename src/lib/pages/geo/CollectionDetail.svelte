@@ -2,6 +2,7 @@
   import { Paged } from '#lib/client/paged.svelte.js';
   import { FormValidation } from '#lib/client/validation.js';
   /** One place collection: places, JSON upload, nearby test, clear and delete. */
+  import RefreshButton from '#lib/components/RefreshButton.svelte';
   import Page from '#lib/components/Page.svelte';
   import HelpTip from '#lib/components/HelpTip.svelte';
   import Panel from '#lib/components/Panel.svelte';
@@ -88,7 +89,7 @@
         { label: t('ge.delete'), icon: 'trash', danger: true, run: () => { confirm = 'delete'; } },
       ]} />
     {/if}
-    <button class="btn icon" onclick={reloadAll} aria-label={t('common.refresh')}><Icon name="refresh" size={16} /></button>
+    <RefreshButton onclick={reloadAll} />
   {/snippet}
   {#if res.error}<ErrorBox error={res.error} onretry={() => res.load()} boxed />
   {:else if !x}<Skeleton rows={8} />

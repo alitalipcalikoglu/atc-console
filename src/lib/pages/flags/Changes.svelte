@@ -1,10 +1,10 @@
 <script>
   /** Change requests of protected environments: what was asked, by whom; approve or reject (four eyes). */
   import { Paged } from '#lib/client/paged.svelte.js';
+  import RefreshButton from '#lib/components/RefreshButton.svelte';
   import Page from '#lib/components/Page.svelte';
   import HelpTip from '#lib/components/HelpTip.svelte';
   import Panel from '#lib/components/Panel.svelte';
-  import Icon from '#lib/components/Icon.svelte';
   import Empty from '#lib/components/Empty.svelte';
   import Skeleton from '#lib/components/Skeleton.svelte';
   import ErrorBox from '#lib/components/ErrorBox.svelte';
@@ -47,7 +47,7 @@
 
 <Page help={t('help.page.flagsChanges')} docs={sid} title={t('fl.changes')} desc={t('fl.changesDesc')} back="/atc-flags/{sid}">
   {#snippet actions()}
-    <button class="btn icon" onclick={() => list.load()} aria-label={t('common.refresh')}><Icon name="refresh" size={16} /></button>
+    <RefreshButton onclick={() => list.load()} />
   {/snippet}
   <div class="row" style="margin-bottom:12px;flex-wrap:wrap;gap:8px">
     <select id="ch-status" class="select" style="width:auto" bind:value={status} aria-label={t('fl.chStatus')}>

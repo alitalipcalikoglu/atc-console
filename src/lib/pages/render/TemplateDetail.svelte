@@ -1,6 +1,7 @@
 <script>
   /** One render template: versions, the layout editor with sample data, preview, publish, delete. */
   import { untrack } from 'svelte';
+  import RefreshButton from '#lib/components/RefreshButton.svelte';
   import FieldLabel from '#lib/components/FieldLabel.svelte';
   import Page from '#lib/components/Page.svelte';
   import Panel from '#lib/components/Panel.svelte';
@@ -131,7 +132,7 @@
         { label: t('rd.delete'), icon: 'trash', danger: true, run: () => { confirm = 'delete'; } },
       ]} />
     {/if}
-    <button class="btn icon" onclick={() => res.load()} aria-label={t('common.refresh')}><Icon name="refresh" size={16} /></button>
+    <RefreshButton onclick={() => res.load()} />
   {/snippet}
   {#if res.error}<ErrorBox error={res.error} onretry={() => res.load()} boxed />
   {:else if !x}<Skeleton rows={8} />

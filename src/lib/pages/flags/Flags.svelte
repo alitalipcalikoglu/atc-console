@@ -1,4 +1,5 @@
 <script>
+  import RefreshButton from '#lib/components/RefreshButton.svelte';
   import Confirm from '#lib/components/Confirm.svelte';
   import { Paged } from '#lib/client/paged.svelte.js';
   import LinkRow from '#lib/components/LinkRow.svelte';
@@ -95,7 +96,7 @@
     <a class="btn" href="/atc-flags/{sid}/segments" aria-label={t('fl.segments')} title={t('fl.segments')}><Icon name="users" size={16} /><span class="hide-m"> {t('fl.segments')}</span></a>
     <a class="btn" href="/atc-flags/{sid}/changes" aria-label={t('fl.changes')} title={t('fl.changes')}><Icon name="check" size={16} /><span class="hide-m"> {t('fl.changes')}</span></a>
     {#if session.isAdmin}<button class="btn primary" onclick={() => { createOpen = true; }} aria-label={t('fl.create')} title={t('fl.create')}><Icon name="plus" size={16} /><span class="hide-m"> {t('fl.create')}</span></button>{/if}
-    <button class="btn icon" onclick={refreshNow} disabled={service.inFlight} aria-label={t('common.refresh')}><Icon name="refresh" size={16} /></button>
+    <RefreshButton onclick={refreshNow} disabled={service.inFlight} />
   {/snippet}
   <ServiceTabs type="atc-flags" {sid} />
   <PollStats {sid} />

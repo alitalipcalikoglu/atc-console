@@ -1,9 +1,9 @@
 <script>
   /** Money leaving Stripe: the live provider balance against the ledger net per currency, and the mirrored payouts. */
   import { Paged } from '#lib/client/paged.svelte.js';
+  import RefreshButton from '#lib/components/RefreshButton.svelte';
   import Page from '#lib/components/Page.svelte';
   import Panel from '#lib/components/Panel.svelte';
-  import Icon from '#lib/components/Icon.svelte';
   import Empty from '#lib/components/Empty.svelte';
   import Skeleton from '#lib/components/Skeleton.svelte';
   import ErrorBox from '#lib/components/ErrorBox.svelte';
@@ -30,7 +30,7 @@
 
 <Page help={t('help.page.paymentsPayouts')} docs={sid} title={t('pm.payouts')} desc={t('pm.payoutsDesc')} back="/atc-payments/{sid}">
   {#snippet actions()}
-    <button class="btn icon" onclick={refresh} aria-label={t('common.refresh')}><Icon name="refresh" size={16} /></button>
+    <RefreshButton onclick={refresh} />
   {/snippet}
   <div class="stack">
     <Panel title={t('pm.providerBalance')} flush>

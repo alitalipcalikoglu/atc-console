@@ -109,3 +109,10 @@ test('ui contracts: a repetition count in a pattern attribute is written as a st
   const eaten = svelteFiles(join(ROOT, 'src')).filter((f) => /\bpattern="[^"]*\{\d/.test(readFileSync(f, 'utf8'))).map(rel);
   assert.deepEqual(eaten, []);
 });
+
+test('ui contracts: a page refreshes through the shared button, which names itself in the phone menu', () => {
+  // A hand-written icon button shows nothing but the icon among the stacked controls of the app bar menu.
+  const own = svelteFiles(join(ROOT, 'src')).filter((f) => /<button class="btn[^"]*icon[^"]*"[^\n]*<Icon name="refresh"[^>]*\/><\/button>/.test(readFileSync(f, 'utf8')))
+    .map(rel).filter((f) => !f.endsWith('Overview.svelte'));
+  assert.deepEqual(own, []);
+});

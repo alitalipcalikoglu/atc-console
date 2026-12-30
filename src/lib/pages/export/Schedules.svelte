@@ -1,5 +1,6 @@
 <script>
   import { Paged } from '#lib/client/paged.svelte.js';
+  import RefreshButton from '#lib/components/RefreshButton.svelte';
   import LinkRow from '#lib/components/LinkRow.svelte';
   /** Recurring exports: cron, source and output, next and last run; create, edit, pause or resume, and delete (typed confirmation). */
   import HelpTip from '#lib/components/HelpTip.svelte';
@@ -74,7 +75,7 @@
 <Page help={t('help.page.exportSchedules')} docs={sid} title={t('ex.schedules')} desc={svc?.label} back="/atc-export/{sid}">
   {#snippet actions()}
     {#if session.isAdmin}<button class="btn primary" onclick={() => { editing = null; formError = null; formOpen = true; }} aria-label={t('ex.createSchedule')} title={t('ex.createSchedule')}><Icon name="plus" size={16} /><span class="hide-m"> {t('ex.createSchedule')}</span></button>{/if}
-    <button class="btn icon" onclick={() => list.load()} disabled={list.loading} aria-label={t('common.refresh')}><Icon name="refresh" size={16} /></button>
+    <RefreshButton onclick={() => list.load()} disabled={list.loading} />
   {/snippet}
   <Panel title={t('ex.schedules')} flush>
     {#snippet aside()}

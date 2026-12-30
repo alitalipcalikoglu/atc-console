@@ -1,7 +1,7 @@
 <script>
+  import RefreshButton from '#lib/components/RefreshButton.svelte';
   import Page from '#lib/components/Page.svelte';
   import Panel from '#lib/components/Panel.svelte';
-  import Icon from '#lib/components/Icon.svelte';
   import Skeleton from '#lib/components/Skeleton.svelte';
   import ErrorBox from '#lib/components/ErrorBox.svelte';
   import ConsoleDatabase from './ConsoleDatabase.svelte';
@@ -23,7 +23,7 @@
 </script>
 
 <Page help={t('help.page.about')} title={t('about.title')} desc={t('about.desc')}>
-  {#snippet actions()}<button class="btn ghost icon sm" onclick={() => { list.load(); database?.reload(); }} disabled={list.loading} aria-label={t('common.refresh')} title={t('common.refresh')}><Icon name="refresh" size={14} /></button>{/snippet}
+  {#snippet actions()}<RefreshButton onclick={() => { list.load(); database?.reload(); }} disabled={list.loading} />{/snippet}
   <Panel title={t('about.title')} flush>
     {#if list.error}<ErrorBox error={list.error} onretry={() => list.load()} />
     {:else if !list.loaded}<Skeleton rows={4} />

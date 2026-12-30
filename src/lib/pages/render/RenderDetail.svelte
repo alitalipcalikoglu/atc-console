@@ -1,5 +1,6 @@
 <script>
   /** One render job: state, template and version, outcome, the PDF download, and cancel through Confirm. */
+  import RefreshButton from '#lib/components/RefreshButton.svelte';
   import Page from '#lib/components/Page.svelte';
   import Panel from '#lib/components/Panel.svelte';
   import Icon from '#lib/components/Icon.svelte';
@@ -54,7 +55,7 @@
     {#if downloadable}<a class="btn primary" href="/api/services/{encodeURIComponent(sid)}/atc-render/renders/{encodeURIComponent(id)}/pdf" download={j.filename}><Icon name="download" size={16} /><span class="hide-m"> {t('rd.downloadPdf')}</span></a>{/if}
     {#if stored}<button class="btn" onclick={openPdf} disabled={opening}><Icon name="image" size={16} /><span class="hide-m"> {t('rd.openPdf')}</span></button>{/if}
     {#if (j?.status === 'queued' || j?.status === 'running') && session.isAdmin}<button class="btn danger" onclick={() => { confirm = true; }} disabled={busy}><Icon name="x" size={16} /><span class="hide-m"> {t('rd.cancelJob')}</span></button>{/if}
-    <button class="btn icon" onclick={() => res.load()} aria-label={t('common.refresh')}><Icon name="refresh" size={16} /></button>
+    <RefreshButton onclick={() => res.load()} />
   {/snippet}
   {#if res.error}<ErrorBox error={res.error} onretry={() => res.load()} boxed />
   {:else if !j}<Skeleton rows={8} />

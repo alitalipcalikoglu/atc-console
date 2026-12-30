@@ -1,11 +1,11 @@
 <script>
   /** Payment disputes (chargebacks): deadlines, text evidence (save, then submit) and acceptance, each final step through Confirm. */
   import { Paged } from '#lib/client/paged.svelte.js';
+  import RefreshButton from '#lib/components/RefreshButton.svelte';
   import Page from '#lib/components/Page.svelte';
   import FieldLabel from '#lib/components/FieldLabel.svelte';
   import CheckField from '#lib/components/CheckField.svelte';
   import Panel from '#lib/components/Panel.svelte';
-  import Icon from '#lib/components/Icon.svelte';
   import Empty from '#lib/components/Empty.svelte';
   import Skeleton from '#lib/components/Skeleton.svelte';
   import ErrorBox from '#lib/components/ErrorBox.svelte';
@@ -64,7 +64,7 @@
 
 <Page help={t('help.page.paymentsDisputes')} docs={sid} title={t('pm.disputes')} desc={t('pm.disputesDesc')} back="/atc-payments/{sid}">
   {#snippet actions()}
-    <button class="btn icon" onclick={() => list.load()} aria-label={t('common.refresh')}><Icon name="refresh" size={16} /></button>
+    <RefreshButton onclick={() => list.load()} />
   {/snippet}
   <div class="row" style="margin-bottom:12px;flex-wrap:wrap;gap:8px">
     <CheckField id="ds-open" bind:checked={openOnly} help={t('help.pm.dsOpenOnly')}>{t('pm.dsOpenOnly')}</CheckField>

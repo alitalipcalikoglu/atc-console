@@ -1,5 +1,6 @@
 <script>
   import { FormValidation } from '#lib/client/validation.js';
+  import RefreshButton from '#lib/components/RefreshButton.svelte';
   import LinkRow from '#lib/components/LinkRow.svelte';
   /** Geo service home: IP, phone and distance lookups, the IP database, place collections. */
   import Page from '#lib/components/Page.svelte';
@@ -100,7 +101,7 @@
     <AutoRefresh {sid} />
     <a class="btn" href="/atc-geo/{sid}/reference"><Icon name="globe" size={16} /><span class="hide-m"> {t('ge.reference')}</span></a>
     {#if session.isAdmin}<button class="btn primary" onclick={() => { createOpen = true; }} aria-label={t('ge.createCollection')} title={t('ge.createCollection')}><Icon name="plus" size={16} /><span class="hide-m"> {t('ge.createCollection')}</span></button>{/if}
-    <button class="btn icon" onclick={() => service.trigger()} disabled={service.inFlight} aria-label={t('common.refresh')}><Icon name="refresh" size={16} /></button>
+    <RefreshButton onclick={() => service.trigger()} disabled={service.inFlight} />
   {/snippet}
   <ServiceTabs type="atc-geo" {sid} />
   <PollStats {sid} />
