@@ -3,8 +3,11 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { HELP } from '../src/lib/client/help.js';
+import { Dictionary } from '../src/lib/client/i18n/dictionary.js';
 
+const DICT = Dictionary.join();
+/** The texts behind the "?" tips, per language. */
+const HELP = Object.fromEntries((/** @type {const} */ (['en', 'tr'])).map((lang) => [lang, Object.fromEntries(Object.entries(DICT[lang]).filter(([key]) => key.startsWith('help.')))]));
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const PAGES = join(ROOT, 'src/lib/pages');
 /** Shared form pieces that render controls themselves. */

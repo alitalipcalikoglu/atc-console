@@ -3,6 +3,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { Dictionary } from '../src/lib/client/i18n/dictionary.js';
 
 /**
  * Static contracts of the console UI that a reviewer would otherwise re-check by hand on every
@@ -51,10 +52,8 @@ test('ui contracts: every status word StatusBadge colours has a translation in b
   assert.ok(tone);
   const words = [...tone[1].matchAll(/(?:'([^']+)'|([a-z_]+)):\s*'/g)].map((m) => m[1] ?? m[2]);
   assert.ok(words.length > 60);
-  const dict = readFileSync(join(LIB, 'client/i18n.svelte.js'), 'utf8');
-  const tr = dict.slice(dict.indexOf('tr: {'), dict.indexOf('en: {'));
-  const en = dict.slice(dict.indexOf('en: {'));
-  const missing = words.filter((w) => !tr.includes(`'status.${w}'`) || !en.includes(`'status.${w}'`));
+  const dict = Dictionary.join();
+  const missing = words.filter((w) => !(`status.${w}` in dict.tr) || !(`status.${w}` in dict.en));
   assert.deepEqual(missing, []);
   assert.match(badge, /\?\? 'plain'/, 'an unknown word gets the plain tone');
 });
