@@ -108,9 +108,18 @@ const uploadRoutes = {
   [`DELETE /v1/uploads/${uploadToken}`]: {},
 };
 
+const messageId = 'msg_mv8abcde0123456789abcdef';
+const message = { id: messageId, keyId: 'shop', template: 'order-confirmation', to: ['ann@example.com', 'a.very.long.recipient.address.for.wrapping@subdomain.example.com'], status: 'failed', attempts: 5, maxAttempts: 5, lastError: 'some recipients were refused', providerId: '<20261230.abc@mail.example.com>', nextAttemptAt: null, sendAt: null, createdAt: at, updatedAt: at, sentAt: null, suppressed: [],
+  rejected: [{ field: 'to', email: 'a.very.long.recipient.address.for.wrapping@subdomain.example.com', error: '550 5.1.1', permanent: true }, { field: 'bcc', error: '451 4.2.0', permanent: false }] };
+
 const fixtures = [
   new Fixture('flags-a', 'atc-flags', flagRoutes('alpha')),
   new Fixture('flags-b', 'atc-flags', flagRoutes('beta')),
+  new Fixture('notify-a', 'atc-notify', {
+    'GET /v1/messages': page([message]),
+    [`GET /v1/messages/${messageId}`]: message,
+    ...deadRoutes('message.failed'),
+  }),
   new Fixture('media-a', 'atc-media', {
     'GET /v1/files': page([]), 'GET /v1/files/f1': { file }, 'PATCH /v1/files/f1': { file }, 'PUT /v1/files': { file },
     'GET /v1/usage': usage,
@@ -285,6 +294,13 @@ const BIG = 9 * 1024 * 1024;
 
 /** @type {[string, () => Promise<void>][]} */
 const scenarios = [
+  ['notify: dead events are read and retried after a confirmation', () => requeues(fx['notify-a'], '/atc-notify/notify-a/dead-events')],
+  ['notify: a message shows its refused recipients and that a retry reaches only them', async () => {
+    await look(`/atc-notify/notify-a/messages/${messageId}`, 'message');
+    const text = await Ui.main();
+    for (const part of ['550 5.1.1', '451 4.2.0', 'address not shown', 'Retry sends to these recipients only']) assert.ok(text.includes(part), part);
+    await look('/atc-notify/notify-a', 'messages');
+  }],
   ['media: dead events are read and retried after a confirmation', () => requeues(fx['media-a'], '/atc-media/media-a/dead-events')],
   ['media: the list shows usage and end users and filters by them without putting an id in the address', async () => {
     fx['media-a'].over = { 'GET /v1/files': page([owned, { ...owned, id: 'f2', name: 'b.pdf', endUser: null }]) };

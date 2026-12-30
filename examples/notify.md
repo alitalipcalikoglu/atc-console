@@ -12,6 +12,12 @@ The message table filters by status, loads more with a button, and shows attempt
 
 **Retry** appears on failed rows and on the detail page. It calls `POST /api/services/:id/atc-notify/messages/:mid/retry`, the message goes back to `queued` with attempts reset, and the audit log records `atc-notify.message.retry`. Only `failed` messages can be retried; the service answers `409` for other states and the toast shows that message.
 
+When the mail server refused or deferred only some recipients, the message page lists them (field, address, the server's reply, **Refused** for a permanent refusal, **Deferred** otherwise). The address is shown for `to` only; the message view does not carry cc and bcc addresses. **Retry** then sends to these recipients only; everyone else already has the message.
+
+## Undelivered events
+
+**Undelivered events** (app bar) lists `message.*` events that could not be handed to atc-webhook-out: type, attempts, last error and data. An administrator queues one or all again after a confirmation; the console log records `atc-notify.outbox.requeue` with counts, never event content.
+
 ## Send a test message
 
 **Send message** opens a dialog:
@@ -29,5 +35,7 @@ The message is really queued and delivered, marked `transactional: true` (it rea
 | `GET /api/services/:id/atc-notify/messages?status=&limit=&cursor=` | `GET /v1/messages` |
 | `GET /api/services/:id/atc-notify/messages/:mid` | `GET /v1/messages/:id` |
 | `POST /api/services/:id/atc-notify/messages/:mid/retry` | `POST /v1/messages/:id/retry` |
+| `GET /api/services/:id/atc-notify/outbox/dead?limit=&cursor=` | `GET /v1/outbox/dead` |
+| `POST /api/services/:id/atc-notify/outbox/dead/requeue` | `POST /v1/outbox/dead/requeue` |
 | `GET /api/services/:id/atc-notify/templates` | `GET /v1/templates` |
 | `POST /api/services/:id/atc-notify/messages` | `POST /v1/messages` |

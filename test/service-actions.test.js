@@ -55,7 +55,7 @@ async function logged(action) {
 const svc = (type) => `/api/services/${type}/${type}`;
 
 test('dead events: a viewer reads them, only an administrator queues them again, and the log holds counts, not content', async () => {
-  for (const type of ['atc-payments', 'atc-media']) {
+  for (const type of ['atc-payments', 'atc-media', 'atc-notify']) {
     routes['GET /v1/outbox/dead'] = { body: { items: [{ seq: 7, type: 'x', data: { email: 'ann@example.com' } }], nextCursor: null } };
     routes['POST /v1/outbox/dead/requeue'] = { body: { requeued: 1 } };
     seen.length = 0;

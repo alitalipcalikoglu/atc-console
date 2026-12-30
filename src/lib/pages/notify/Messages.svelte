@@ -142,6 +142,7 @@
     <AutoRefresh {sid} />
     <a class="btn icon" href="/atc-notify/{sid}/templates" aria-label={t('notify.templates')} title={t('notify.templates')}><Icon name="file" size={16} /><span class="menu-only">{t('notify.templates')}</span></a>
     <a class="btn icon" href="/atc-notify/{sid}/suppressions" aria-label={t('notify.suppressions')} title={t('notify.suppressions')}><Icon name="shield" size={16} /><span class="menu-only">{t('notify.suppressions')}</span></a>
+    <a class="btn icon" href="/atc-notify/{sid}/dead-events" aria-label={t('outbox.title')} title={t('outbox.title')}><Icon name="webhook" size={16} /><span class="menu-only">{t('outbox.title')}</span></a>
     {#if session.isAdmin}<button class="btn" onclick={() => { retryAllOpen = true; }} disabled={!failedCount} aria-label={t('notify.retryAll')} title={t('notify.retryAll')}><Icon name="undo" size={16} /><span class="hide-m"> {t('notify.retryAll')}</span></button>{/if}
     {#if session.isAdmin}<button class="btn primary" onclick={openSend} aria-label={t('notify.send')} title={t('notify.send')}><Icon name="mail" size={16} /><span class="hide-m"> {t('notify.send')}</span></button>{/if}
     <RefreshButton onclick={refreshNow} disabled={service.inFlight} />

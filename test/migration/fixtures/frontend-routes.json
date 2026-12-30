@@ -64,5 +64,6 @@
   "/atc-audit/:sid/retention",
   "/atc-payments/:sid/ledger",
   "/atc-payments/:sid/dead-events",
-  "/atc-media/:sid/dead-events"
+  "/atc-media/:sid/dead-events",
+  "/atc-notify/:sid/dead-events"
 ]

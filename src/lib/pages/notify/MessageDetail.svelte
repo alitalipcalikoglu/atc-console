@@ -8,6 +8,8 @@
   import Time from '#lib/components/Time.svelte';
   import CopyButton from '#lib/components/CopyButton.svelte';
   import Confirm from '#lib/components/Confirm.svelte';
+  import Panel from '#lib/components/Panel.svelte';
+  import Notice from '#lib/components/Notice.svelte';
   import { api } from '#lib/client/api.js';
   import { Resource } from '#lib/client/resource.svelte.js';
   import { useSession } from '#lib/client/session.svelte.js';
@@ -38,6 +40,7 @@
   {#if res.error}<ErrorBox error={res.error} onretry={() => res.load()} boxed />
   {:else if !m}<Skeleton rows={8} />
   {:else}
+    <div class="stack">
     <div class="card"><div class="card-body">
       <div class="row wrap" style="margin-bottom:14px"><StatusBadge status={m.status} label={t(`notify.${m.status}`)} /><span class="mono small muted">{m.id}</span><CopyButton text={m.id} /></div>
       <dl class="kv">
@@ -54,7 +57,29 @@
         {#if m.sentAt}<dt>{t('notify.sent')}</dt><dd><Time value={m.sentAt} mode="absolute" /></dd>{/if}
       </dl>
     </div></div>
+    {#if m.rejected?.length}
+      <Panel title={t('notify.rejected')} flush>
+        {#if m.status === 'failed'}<div class="card-body"><Notice tone="warn">{t('notify.retryRejected')}</Notice></div>{/if}
+        <div class="table-wrap"><table class="table">
+          <thead><tr><th>{t('notify.recipient')}</th><th>{t('notify.reply')}</th><th>{t('common.status')}</th></tr></thead>
+          <tbody>
+            {#each m.rejected as r, i (i)}
+              <tr>
+                <td><div class="xs faint">{t(`notify.field.${r.field}`)}</div><div class="address">{r.email ?? t('notify.addressHidden')}</div></td>
+                <td class="mono small">{r.error}</td>
+                <td><StatusBadge status={r.permanent ? 'refused' : 'deferred'} /></td>
+              </tr>
+            {/each}
+          </tbody>
+        </table></div>
+      </Panel>
+    {/if}
+    </div>
   {/if}
 </Page>
 
 <Confirm open={confirmCancel} title={t('notify.cancel')} message={t('notify.cancelDesc', { to: m?.to.join(', ') ?? '' })} danger confirmLabel={t('notify.cancel')} {busy} onconfirm={cancel} oncancel={() => { confirmCancel = false; }} />
+
+<style>
+  .address { overflow-wrap: anywhere; min-width: 130px; }
+</style>

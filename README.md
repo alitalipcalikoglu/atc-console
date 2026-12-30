@@ -58,7 +58,7 @@ npm run lint
 | Overview | health, readiness, latency and headline numbers of every service; cards with auto-refresh enabled tick at their own interval | refresh one service at a time (no global refresh) |
 | Global search | Ctrl+K: every page, any generated id (`pay_`, `usr_`, …) straight to its detail page, audit events about any target; Audit buttons on payment, queue, monitor, file and user pages, and links back from audit events | – |
 | Service pages | – | auto-refresh per service (Off / 15 s / 30 s / 1 min / 5 min), stored in `services.json` |
-| Notify | queue counters, messages by status, delivery errors, attempts | retry failed messages, send a test message from a template |
+| Notify | queue counters, messages by status, delivery errors, attempts, refused recipients, undelivered events | retry failed messages, send a test message from a template, retry undelivered events |
 | Auth | users, verification state, MFA state, lockouts, sessions per device, audit trail | create user, disable/enable, delete, revoke one or all sessions, resend verification, send password reset, change email, export, anonymize, reset MFA |
 | Media | files as grid or list with previews, storage numbers, the console key's usage and quota, end user column and filters, undelivered events | drag-and-drop upload (public/private), rename, switch visibility, soft delete and restore, generate signed links, create upload tickets, change a file's owner, retry undelivered events |
 | Gateway | readiness per route, requests by status class, p50/p95 latency, bytes, rejections; circuit breaker state per upstream (kept across restarts), requests in flight, WebSocket tunnels and retries per route | – (gateway has no write API) |
