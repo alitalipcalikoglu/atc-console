@@ -241,8 +241,8 @@ paths:
       description: "Pre-session in the same sense as login: no CSRF header is required and `requireSession` is never
         called — but the pending session cookie from `POST /api/session/login` must already be present,
         otherwise the answer is `401 UNAUTHENTICATED`. Rate-limited per client IP. A wrong code counts towards
-        the same lockout counter as a wrong password, so enough bad codes lock the account (`423`) and destroy
-        the pending session."
+        the same lockout counter as a wrong password, across all sign-ins of the account, so enough bad codes
+        lock it (`423`) and end every pending session. A locked account is refused even with the right code."
       security: []
       x-stack-visibility: operator
       requestBody:
@@ -282,7 +282,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorEnvelope"
         "423":
-          description: "`ACCOUNT_LOCKED` — the failure threshold was reached; the pending session was deleted."
+          description: "`ACCOUNT_LOCKED` — the account is locked, or this code reached the failure threshold and ended every pending session of the account."
           content:
             application/json:
               schema:
@@ -1012,7 +1012,7 @@ paths:
       operationId: atc-console.docs.services.list
       tags: [documentation]
       summary: List services with API documentation.
-      description: Returns Console plus every explicitly configured service instance. No credentials or internal URLs are exposed.
+      description: Returns Console plus every explicitly configured service instance; an account limited to some services gets only those. No credentials or internal URLs are exposed.
       x-required-role: session
       x-stack-visibility: operator
       responses:
@@ -5910,6 +5910,10 @@ paths:
 
         Unlike scheduler's job patch, `name` IS patchable here — console accepts the same field set for create
         and patch.
+
+
+        A `url` on another origin drops the stored credential and custom headers unless the same request sets
+        them again: `authDropped` and `headersDropped` (names) in the answer say so.
 
 
         **Requires the `admin` role** (`requireAdmin`): a signed-in `viewer` gets `403 FORBIDDEN`.

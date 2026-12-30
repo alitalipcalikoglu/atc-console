@@ -148,13 +148,13 @@ test('downstream oracle: the configured request deadline maps an unresponsive se
   });
 });
 
-test('trace oracle: inbound trace is rejected by default and adopted only with TRUST_PROXY=true', async () => {
+test('trace oracle: inbound trace is rejected by default and adopted only with TRUST_PROXY_HOPS=1', async () => {
   const claimedTrace = 'a'.repeat(32);
   const claimedParent = 'b'.repeat(16);
   const inbound = `00-${claimedTrace}-${claimedParent}-01`;
   /** @param {boolean} trustProxy */
   async function exercise(trustProxy) {
-    const app = await startConsole({ urls: { notify: downstreamOrigin }, env: { TRUST_PROXY: String(trustProxy) } });
+    const app = await startConsole({ urls: { notify: downstreamOrigin }, env: { TRUST_PROXY_HOPS: trustProxy ? '1' : '0' } });
     try {
       const username = `${trustProxy ? 'trusted' : 'untrusted'}`;
       await app.adminService.create({ username, name: 'Trace', password: ADMIN_PASSWORD, role: 'admin' }, null, { ip: null, userAgent: null });

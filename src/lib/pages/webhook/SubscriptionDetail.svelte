@@ -59,8 +59,12 @@
   /** @param {Record<string, unknown>} patch */
   async function save(patch) {
     if (!Object.keys(patch).length) { toasts.info(t('wh.noChanges')); editOpen = false; return; }
-    // A receiver moved to another origin without a new credential loses the stored one; the service says so.
-    await run(async () => { const r = /** @type {any} */ (await api.patch(base, patch)); if (r?.authDropped) toasts.info(t('wh.authDropped')); }, t('wh.updated'));
+    // A receiver moved to another origin loses the stored credential and headers it was not given again; the service says which.
+    await run(async () => {
+      const r = /** @type {any} */ (await api.patch(base, patch));
+      if (r?.authDropped) toasts.info(t('wh.authDropped'));
+      if (r?.headersDropped?.length) toasts.info(t('wh.headersDropped', { names: r.headersDropped.join(', ') }));
+    }, t('wh.updated'));
     editOpen = false;
   }
   // Bulk redelivery of a window: dialog for the window, confirmation before the receiver gets traffic, result with a cursor to continue.

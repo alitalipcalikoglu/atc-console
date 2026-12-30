@@ -1,3 +1,5 @@
+import { ErrorText } from './error-text.js';
+
 /** @typedef {{ id: number, kind: 'ok'|'danger'|'info'|'warn', text: string, action?: { label: string, run: () => void }, sticky?: boolean, onDismiss?: () => void }} Toast */
 
 /** Small global notification queue. */
@@ -42,8 +44,8 @@ export class Toasts {
    * @param {string} [fallback]
    */
   error(err, fallback = 'Something went wrong') {
-    const e = /** @type {{ message?: string, code?: string, service?: string, details?: any }} */ (err ?? {});
-    const parts = [e.message || fallback];
+    const e = /** @type {{ service?: string, details?: any }} */ (err ?? {});
+    const parts = [ErrorText.of(err, fallback)];
     if (e.service) parts.push(`(${e.service})`);
     if (Array.isArray(e.details?.problems)) parts.push(e.details.problems.join('; '));
     return this.push('danger', parts.join(' '));

@@ -25,7 +25,7 @@ The process must be reloaded after a build so `server.mjs` starts the new adapte
 
 ## TLS
 
-Either terminate at a reverse proxy (set `TRUST_PROXY=true` so lockouts and rate limits use the real client IP) or set `TLS_CERT_PATH` / `TLS_KEY_PATH` to serve HTTPS directly with HSTS.
+Either terminate at a reverse proxy (set `TRUST_PROXY_HOPS` to the number of proxies, `1` for a single one, so lockouts and rate limits use the real client IP) or set `TLS_CERT_PATH` / `TLS_KEY_PATH` to serve HTTPS directly with HSTS.
 
 ## Docker
 

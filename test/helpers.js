@@ -34,9 +34,9 @@ export function servicesDoc(urls = {}) {
     { id: 'atc-search', type: 'atc-search', url: urls.search ?? 'http://127.0.0.1:1', apiKeyEnv: 'SEARCH_API_KEY' },
     { id: 'atc-ratelimit', type: 'atc-ratelimit', url: urls.ratelimit ?? 'http://127.0.0.1:1', apiKeyEnv: 'RATELIMIT_API_KEY' },
     { id: 'atc-geo', type: 'atc-geo', url: urls.geo ?? 'http://127.0.0.1:1', apiKeyEnv: 'GEO_API_KEY' },
-    { id: 'atc-content', type: 'atc-content', url: urls.content ?? 'http://127.0.0.1:1', apiKeyEnv: 'CONTENT_API_KEY' },
-    { id: 'atc-export', type: 'atc-export', url: urls.export ?? 'http://127.0.0.1:1', apiKeyEnv: 'EXPORT_API_KEY' },
-    { id: 'atc-render', type: 'atc-render', url: urls.render ?? 'http://127.0.0.1:1', apiKeyEnv: 'RENDER_API_KEY' },
+    { id: 'atc-content', type: 'atc-content', url: urls.content ?? 'http://127.0.0.1:1', apiKeyEnv: 'CONTENT_API_KEY', actorSigningKeyEnv: 'CONTENT_ACTOR_SIGNING_KEY' },
+    { id: 'atc-export', type: 'atc-export', url: urls.export ?? 'http://127.0.0.1:1', apiKeyEnv: 'EXPORT_API_KEY', actorSigningKeyEnv: 'EXPORT_ACTOR_SIGNING_KEY' },
+    { id: 'atc-render', type: 'atc-render', url: urls.render ?? 'http://127.0.0.1:1', apiKeyEnv: 'RENDER_API_KEY', actorSigningKeyEnv: 'RENDER_ACTOR_SIGNING_KEY' },
     { id: 'atc-queue', type: 'atc-queue', url: urls.queue ?? 'http://127.0.0.1:1', apiKeyEnv: 'QUEUE_API_KEY' },
     { id: 'atc-backup', type: 'atc-backup', url: urls.backup ?? 'http://127.0.0.1:1', apiKeyEnv: 'BACKUP_API_KEY' },
     { id: 'atc-status', type: 'atc-status', url: urls.status ?? 'http://127.0.0.1:1', apiKeyEnv: 'STATUS_API_KEY' },
@@ -44,7 +44,7 @@ export function servicesDoc(urls = {}) {
   ] };
 }
 
-export const servicesEnv = { NOTIFY_API_KEY: SECRET, AUTH_API_KEY: 'a'.repeat(40), MEDIA_API_KEY: 'm'.repeat(40), GATEWAY_METRICS_TOKEN: 'g'.repeat(40), AUDIT_API_KEY: 'd'.repeat(40), SHORTLINK_API_KEY: 's'.repeat(40), FLAGS_API_KEY: 'f'.repeat(40), FLAGS_ACTOR_SIGNING_KEY: 'z'.repeat(64), SCHEDULER_API_KEY: 'j'.repeat(40), WEBHOOK_OUT_API_KEY: 'h'.repeat(40), SEARCH_API_KEY: 'q'.repeat(40), RATELIMIT_API_KEY: 'l'.repeat(40), GEO_API_KEY: 'e'.repeat(40), CONTENT_API_KEY: 'c'.repeat(40), EXPORT_API_KEY: 'x'.repeat(40), RENDER_API_KEY: 'p'.repeat(40), QUEUE_API_KEY: 'u'.repeat(40), BACKUP_API_KEY: 'b'.repeat(40), STATUS_API_KEY: 't'.repeat(40), PAYMENTS_API_KEY: 'y'.repeat(40) };
+export const servicesEnv = { NOTIFY_API_KEY: SECRET, AUTH_API_KEY: 'a'.repeat(40), MEDIA_API_KEY: 'm'.repeat(40), GATEWAY_METRICS_TOKEN: 'g'.repeat(40), AUDIT_API_KEY: 'd'.repeat(40), SHORTLINK_API_KEY: 's'.repeat(40), FLAGS_API_KEY: 'f'.repeat(40), FLAGS_ACTOR_SIGNING_KEY: 'z'.repeat(64), CONTENT_ACTOR_SIGNING_KEY: '1'.repeat(64), EXPORT_ACTOR_SIGNING_KEY: '2'.repeat(64), RENDER_ACTOR_SIGNING_KEY: '3'.repeat(64), SCHEDULER_API_KEY: 'j'.repeat(40), WEBHOOK_OUT_API_KEY: 'h'.repeat(40), SEARCH_API_KEY: 'q'.repeat(40), RATELIMIT_API_KEY: 'l'.repeat(40), GEO_API_KEY: 'e'.repeat(40), CONTENT_API_KEY: 'c'.repeat(40), EXPORT_API_KEY: 'x'.repeat(40), RENDER_API_KEY: 'p'.repeat(40), QUEUE_API_KEY: 'u'.repeat(40), BACKUP_API_KEY: 'b'.repeat(40), STATUS_API_KEY: 't'.repeat(40), PAYMENTS_API_KEY: 'y'.repeat(40) };
 
 /** @param {Parameters<typeof servicesDoc>[0]} [urls] */
 export function testRegistry(urls) { return ServiceRegistry.parse(servicesDoc(urls), servicesEnv); }

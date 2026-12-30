@@ -6,6 +6,9 @@ import { ConfigError } from '../config.js';
 
 const TYPES = new Set(['atc-notify', 'atc-auth', 'atc-media', 'atc-gateway', 'atc-audit', 'atc-shortlink', 'atc-flags', 'atc-scheduler', 'atc-webhook-out', 'atc-search', 'atc-ratelimit', 'atc-geo', 'atc-content', 'atc-export', 'atc-render', 'atc-queue', 'atc-backup', 'atc-status', 'atc-payments']);
 
+/** Types that take a signed `X-Actor` from the console (`ACTOR_KEYS` and `ACTOR_SIGNING_KEY` on their side). */
+const ACTOR_TYPES = new Set(['atc-content', 'atc-export', 'atc-flags', 'atc-render']);
+
 /**
  * Loads and validates services.json; resolves secrets from the environment. Keeps the raw
  * document so non-secret settings (auto-refresh) can be written back without losing fields.
@@ -57,7 +60,23 @@ export class ServiceRegistry {
     if (list.length === 0) throw new ConfigError('services must contain at least one service');
     const services = list.map((item, i) => ServiceRegistry.#service(item, `services[${i}]`, env));
     if (new Set(services.map((s) => s.id)).size !== services.length) throw new ConfigError('service ids must be unique');
+    ServiceRegistry.#assertSigningKeys(services);
     return new ServiceRegistry(services, { raw: doc, path });
+  }
+
+  /**
+   * A signing key speaks for every admin at the service that holds it, so no service may know the key
+   * of another, and it must not double as an API key.
+   * @param {ServiceDef[]} services
+   */
+  static #assertSigningKeys(services) {
+    const taken = new Map(services.flatMap((s) => (s.apiKey ? [[s.apiKey, `the API key of ${s.id}`]] : [])));
+    for (const s of services) {
+      if (!s.actorSigningKey) continue;
+      const other = taken.get(s.actorSigningKey);
+      if (other) throw new ConfigError(`the actor signing key of ${s.id} is the same as ${other}; every service needs its own`);
+      taken.set(s.actorSigningKey, `the actor signing key of ${s.id}`);
+    }
   }
 
   /**
@@ -79,6 +98,7 @@ export class ServiceRegistry {
     let apiKey = null;
     let metricsToken = null;
     const actorSigningKey = o.actorSigningKeyEnv === undefined || o.actorSigningKeyEnv === null ? null : ServiceRegistry.#secret(o.actorSigningKeyEnv, `${where}.actorSigningKeyEnv`, env);
+    if (actorSigningKey && !ACTOR_TYPES.has(type)) throw new ConfigError(`${where}.actorSigningKeyEnv is only for ${[...ACTOR_TYPES].join(', ')}`);
     const actorKeyId = o.actorKeyId === undefined ? 'atc-console' : ServiceRegistry.#string(o.actorKeyId, `${where}.actorKeyId`, 1, 64);
     if (!/^[A-Za-z0-9_-]{1,64}$/.test(actorKeyId)) throw new ConfigError(`${where}.actorKeyId must match [A-Za-z0-9_-]{1,64}`);
     if (type === 'atc-gateway') {

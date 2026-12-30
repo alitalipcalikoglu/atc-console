@@ -12,7 +12,7 @@
     { "id": "atc-gateway", "type": "atc-gateway", "label": "Gateway",    "url": "http://10.0.0.4:3000", "metricsTokenEnv": "GATEWAY_METRICS_TOKEN" },
     { "id": "atc-audit",   "type": "atc-audit",   "label": "Audit",      "url": "http://10.0.0.5:3005", "apiKeyEnv": "AUDIT_API_KEY" },
     { "id": "atc-shortlink","type": "atc-shortlink","label": "Shortlink", "url": "http://10.0.0.6:3006", "apiKeyEnv": "SHORTLINK_API_KEY" },
-    { "id": "atc-flags",   "type": "atc-flags",   "label": "Flags",      "url": "http://10.0.0.7:3007", "apiKeyEnv": "FLAGS_API_KEY" },
+    { "id": "atc-flags",   "type": "atc-flags",   "label": "Flags",      "url": "http://10.0.0.7:3007", "apiKeyEnv": "FLAGS_API_KEY", "actorSigningKeyEnv": "FLAGS_ACTOR_SIGNING_KEY" },
     { "id": "atc-scheduler", "type": "atc-scheduler", "label": "Scheduler", "url": "http://10.0.0.8:3008", "apiKeyEnv": "SCHEDULER_API_KEY" },
     { "id": "webhooks", "type": "atc-webhook-out", "label": "Webhooks", "url": "http://10.0.0.9:3009", "apiKeyEnv": "WEBHOOK_OUT_API_KEY" },
     { "id": "atc-search", "type": "atc-search", "label": "Search", "url": "http://10.0.0.10:3010", "apiKeyEnv": "SEARCH_API_KEY" }
@@ -24,6 +24,7 @@
 - `type`: `atc-notify`, `atc-auth`, `atc-media`, `atc-gateway`, `atc-audit`, `atc-shortlink`, `atc-flags`, `atc-scheduler`, `atc-webhook-out` or `atc-search`. Decides the screens.
 - `url`: bare origin the console calls. Private network addresses are fine and preferred.
 - `apiKeyEnv` / `metricsTokenEnv`: **names** of environment variables in `.env`, never the secret itself. Missing or short (< 32 chars) values stop the process at start.
+- `actorSigningKeyEnv` (flags, content, export, render): names the variable holding that service's `ACTOR_SIGNING_KEY`. `actorKeyId` (default `atc-console`): the console's key id there. See "Acting for people" below.
 - `polling` (optional): `{ "enabled": true, "intervalSec": 30 }` makes the service's page, and its card on the overview, refresh at that interval while open and visible. The interval is a floor: the console times every run, keeps the last ten, and never polls faster than 1.3× the average response time (avg 10 s → effective 13 s), restarting the timer when that changes. Runs are serialised per service; a tick during a run is coalesced into one follow-up. Changed from the UI by admins; the console rewrites the file (atomic temp-file rename) and keeps every other field untouched. Allowed interval 5–3600 s.
 - Two instances of the same type show as tabs on that service's page.
 
@@ -38,9 +39,34 @@ In each service add an entry for the console and use its secret here:
 NOTIFY_API_KEYS=auth:…,gateway:…,console:6f1c…
 ```
 
-For the audit service use a **read** role key (`AUDIT_API_KEYS=…,console:<secret>:read`): the console only reads events, verifies the chain and exports; it never writes there. The shortlink key needs `readwrite` (default role) because admins create and edit links from the console. The flags key needs `readwrite` **without** an environment scope, so the console can manage every environment. The scheduler key needs `readwrite` (default role): admins create jobs, run them on demand and cancel runs from the console. The webhook-out key needs `readwrite` too (subscriptions, tests, replays, redeliveries); your backends get their own `publish` keys there, never the console's. The search key needs `readwrite` without an index scope, so the console can manage every index.
+For the audit service use a **read** role key (`AUDIT_API_KEYS=…,console:<secret>:read`): the console only reads events, verifies the chain and exports; it never writes there. The shortlink key needs `readwrite` (default role) because admins create and edit links from the console. The auth key needs `admin` (`AUTH_API_KEYS=…,atc-console:<secret>:admin`): unlocking an account, changing an address, removing MFA and forcing a password change are refused to a lesser key. The flags key needs `readwrite` **without** an environment scope, so the console can manage every environment. The scheduler key needs `readwrite` (default role): admins create jobs, run them on demand and cancel runs from the console. The webhook-out key needs `readwrite` too (subscriptions, tests, replays, redeliveries); your backends get their own `publish` keys there, never the console's. The search key needs `readwrite` without an index scope, so the console can manage every index.
 
 Rotating the console's access to one service is then a change in two files and a reload, without touching other callers.
+
+## Acting for people
+
+Flags, content, export and render record who did something, and some refuse a person approving their own change. They take the name from the console only with proof. On the service:
+
+```
+# content .env
+ACTOR_KEYS=atc-console
+ACTOR_SIGNING_KEY=<openssl rand -hex 32>
+```
+
+In the console, the same secret under the name `actorSigningKeyEnv` points to:
+
+```
+CONTENT_ACTOR_SIGNING_KEY=<the same value>
+```
+
+Every request then carries `X-Actor: ayse` and `X-Actor-Signature: t=…,r=admin,v1=…`, valid for five minutes, for that service only. Use a different secret per service: the console does not start when two services share one, or when it equals an API key.
+
+| Answer | Meaning | Fix |
+|---|---|---|
+| `400 ACTOR_REQUIRED` | the service expects a person, the console has no signing key for it | set `actorSigningKeyEnv` and restart the console |
+| `403 ACTOR_SIGNATURE_INVALID` | the proof does not verify | compare the two secrets, `actorKeyId` and the server clocks |
+
+Both keep their code and service name, and the page shows what to do in the interface language. Reading works without the key; only writes are refused.
 
 ## When a service is down
 

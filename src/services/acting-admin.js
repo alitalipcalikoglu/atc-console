@@ -2,8 +2,7 @@ import { AsyncLocalStorage } from 'node:async_hooks';
 
 /**
  * The signed-in admin a console API request runs for, available to downstream clients for the
- * whole async lifetime of that request (`X-Actor`, and the console role a service that verifies
- * the actor may ask to have signed as well). Set only by the route wrappers after the session is
+ * whole async lifetime of that request (the signed `X-Actor` and console role). Set only by the route wrappers after the session is
  * resolved; never read for any authorization decision of the console itself.
  */
 export class ActingAdmin {

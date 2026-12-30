@@ -98,12 +98,12 @@ Forwards its own request id (`X-Request-Id`) on every outbound call to a service
 `src/services/client.js`) — no route handler or client method has to thread it through explicitly.
 The console's own inbound id is always self-generated (`requestIdHeader: false`) — unlike the
 gateway, there is no upstream proxy whose header would make sense to trust here, so there is no
-`TRUST_PROXY`-style gate on it.
+`TRUST_PROXY_HOPS`-style gate on it.
 
 `traceparent` handling uses the shared `@atc-web/atc-service-core/trace` and `/request-context`
 primitives every backend service uses, wired by `src/hooks.server.ts` — the same behavior and trust
-policy without a framework-specific route plugin. Console's `trustProxy` (default
-`false`, since a browser reaches console directly with no proxy in front of it) gates whether an
+policy without a framework-specific route plugin. Console's `trustProxyHops` (default
+`0`, since a browser reaches console directly with no proxy in front of it) gates whether an
 inbound `traceparent` is ever adopted: untrusted or absent, console mints a fresh W3C trace for
 every inbound request; trusted and well-formed, the caller's trace-id is continued instead. A fresh
 span id is minted per *outbound hop* (`TraceContext#span()`, via `propagationHeaders()`), not once
@@ -112,12 +112,20 @@ and each of those is genuinely a separate hop under the same trace. The trace-id
 the browser on the response (`traceparent` response header) so it correlates with what was forwarded
 to whichever service(s) the request called. Regression-tested in `test/trace-context.test.js`:
 forwarding, per-request trace-id isolation (including under real concurrency), per-hop span
-freshness, trusted-inbound-adoption under `TRUST_PROXY=true`, and a malformed or spoofed inbound
+freshness, trusted-inbound-adoption under `TRUST_PROXY_HOPS` above 0, and a malformed or spoofed inbound
 `traceparent` never crashing the request or leaking through to a downstream call. A real,
 separate-process console → audit E2E (`atc-stack/test/integration/console-audit-trace.test.js`) proves
 the same trace-id crosses into a real downstream service with a fresh span-id there.
 
 ## Security model
+
+The client address (rate limits, lockout log, sessions) is the socket address, or with
+`TRUST_PROXY_HOPS` above 0 the entry the outermost trusted proxy appended to `X-Forwarded-For`
+(`ProxyChain`). Requests to flags, content, export and render name the signed-in admin with an
+`ActorToken` under that service's own signing key, bound to the service and to the console role; the
+registry refuses a signing key shared by two services or equal to an API key. The lockout counts wrong
+passwords and codes on the account and ends every half-finished sign-in. An account's service scope
+filters every listing (`AuthRequest.visible`) and every `sid` route (`AuthRequest.assertService`).
 
 Cookie session (`HttpOnly`, `SameSite=Strict`, `Secure` when `COOKIE_SECURE`), CSRF via a required
 `X-Console-Request` header on every mutating call, TOTP (RFC 6238, ±1 step, replay-guarded via

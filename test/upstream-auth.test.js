@@ -11,6 +11,7 @@ const fake = createServer((req, res) => {
   if (p === '/v1/flags') return res.writeHead(401, { 'content-type': 'application/json' }).end(JSON.stringify({ error: { code: 'UNAUTHORIZED', message: 'invalid api key' } }));
   if (p === '/v1/history') return res.writeHead(403, { 'content-type': 'application/json' }).end(JSON.stringify({ error: { code: 'INVALID_API_KEY', message: 'bad key' } }));
   if (p === '/v1/stats') return res.writeHead(403, { 'content-type': 'application/json' }).end(JSON.stringify({ error: { code: 'PROTECTED_ENV', message: 'prod is protected' } }));
+  if (p === '/v1/segments') return res.writeHead(400, { 'content-type': 'application/json' }).end(JSON.stringify({ error: { code: 'ACTOR_REQUIRED', message: 'this key acts for people' } }));
   return res.writeHead(403, { 'content-type': 'application/json' }).end(JSON.stringify({ error: { code: 'FORBIDDEN', message: 'actor not allowed' } }));
 });
 
@@ -49,6 +50,11 @@ test('a service rejecting the console key is reported as 502 UPSTREAM_AUTH and t
   const me = await t.app.inject({ url: '/api/session', headers: { cookie } });
   assert.equal(me.statusCode, 200);
   assert.equal(me.json().admin.username, 'root', 'the console session is untouched');
+});
+
+test('a service that wants a signed person: the refusal keeps its code and service', async () => {
+  const res = await t.app.inject({ url: '/api/services/atc-flags/atc-flags/segments', headers: { cookie } });
+  assert.deepEqual([res.statusCode, res.json().error.code, res.json().error.service], [400, 'ACTOR_REQUIRED', 'atc-flags']);
 });
 
 test('client: only the console\'s own session codes trigger onUnauthenticated', async () => {

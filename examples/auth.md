@@ -24,6 +24,10 @@ Header shows status (active / disabled / locked), verification state and the use
 | Delete | hard delete; you must type the email | `DELETE /v1/users/:id` |
 | Create user (list page) | account + verification email | `POST /v1/users` |
 
+The console's key on auth needs the `admin` role: changing an address, resetting MFA, unlocking and forcing a password change answer `403 FORBIDDEN` to a lesser key.
+
+`409 ACCOUNT_CHANGED` means another request kept changing the account while yours ran. Nothing was saved; the page says so in the interface language, refresh and try again.
+
 Every action is written to the console audit log (`atc-auth.user.*`) with the target user id and the service id, in addition to auth's own trail.
 
 ## Lockouts

@@ -1,3 +1,9 @@
+declare module '@atc-web/atc-service-core/proxy-chain' {
+  export class ProxyChain {
+    static clientAddress(header: string | string[] | null | undefined, socketAddress: string, hops: number): string;
+  }
+}
+
 declare module '@atc-web/atc-service-core/trace' {
   export class TraceContext {
     readonly traceId: string;

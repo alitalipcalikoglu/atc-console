@@ -143,6 +143,9 @@ test('ServiceRegistry parses, resolves secrets, rejects broken files', () => {
   bad((d) => { d.services[0].apiKeyEnv = 'lower'; });
   bad((d) => { d.services[1].id = 'atc-notify'; });
   bad((d) => { d.services[0].id = 'Notify'; });
+  bad((d) => { d.services[0].actorSigningKeyEnv = 'FLAGS_ACTOR_SIGNING_KEY'; }); // notify takes no person
+  bad(() => {}, { ...servicesEnv, CONTENT_ACTOR_SIGNING_KEY: servicesEnv.FLAGS_ACTOR_SIGNING_KEY }); // one secret for two services
+  bad(() => {}, { ...servicesEnv, CONTENT_ACTOR_SIGNING_KEY: servicesEnv.CONTENT_API_KEY });
   bad(() => {}, { ...servicesEnv, NOTIFY_API_KEY: 'short' });
   bad(() => {}, { ...servicesEnv, NOTIFY_API_KEY: undefined });
   assert.throws(() => ServiceRegistry.load('/nonexistent.json'), /cannot read/);

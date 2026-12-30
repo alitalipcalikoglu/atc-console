@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { createHmac } from 'node:crypto';
+import { ActorToken } from '@atc-web/atc-service-core/actor';
 import { createServer } from 'node:http';
 import { after, before, test } from 'node:test';
 import { ADMIN_PASSWORD, CSRF, servicesEnv, signIn, testConsole } from './helpers.js';
@@ -317,7 +317,7 @@ const fake = createServer((req, res) => {
     if (p === '/v1/subscriptions' && req.method === 'GET') return json(200, { items: [{ id: 'sub_mv8abcde0000000000000001', name: 'kargocu-a', status: 'active' }], nextCursor: null });
     if (p === '/v1/subscriptions' && req.method === 'POST') return json(201, { subscription: { id: 'sub_mv8abcde0000000000000002', name: JSON.parse(body).name, status: 'active' }, secret: 'whsec_x' });
     if (p === '/v1/subscriptions/sub_mv8abcde0000000000000001' && req.method === 'GET') return json(200, { subscription: { id: 'sub_mv8abcde0000000000000001', name: 'kargocu-a', status: 'active' } });
-    if (p === '/v1/subscriptions/sub_mv8abcde0000000000000001' && req.method === 'PATCH') return json(200, { subscription: { id: 'sub_mv8abcde0000000000000001', status: 'paused' } });
+    if (p === '/v1/subscriptions/sub_mv8abcde0000000000000001' && req.method === 'PATCH') return json(200, { subscription: { id: 'sub_mv8abcde0000000000000001', status: 'paused' }, authDropped: false, headersDropped: ['X-Old'] });
     if (p === '/v1/subscriptions/sub_mv8abcde0000000000000001' && req.method === 'DELETE') return res.writeHead(204).end();
     if (p === '/v1/subscriptions/sub_mv8abcde0000000000000001/rotate') return json(200, { subscription: { id: 'sub_mv8abcde0000000000000001' }, secret: 'whsec_new', previousValidUntil: '2026-09-18T10:00:00.000Z' });
     if (p === '/v1/subscriptions/sub_mv8abcde0000000000000001/test') return json(202, { event: { id: 'evt_0000000000000009', type: 'webhook.test' }, delivery: { id: 9, status: 'pending' } });
@@ -1253,29 +1253,27 @@ test('render: templates, versions, preview relay (attachment, sandbox, validatio
   assert.deepEqual(log.json().items.map((/** @type {any} */ e) => e.action), ['atc-render.job.url', 'atc-render.job.download', 'atc-render.job.cancel', 'atc-render.job.create', 'atc-render.template.delete', 'atc-render.document.preview', 'atc-render.version.create', 'atc-render.template.update', 'atc-render.template.create']);
 });
 
-test('acting admin: X-Actor carries the signed-in username to content, export, render and flags only; document routes take 2 MiB', async () => {
+test('acting admin: content, export, render and flags get the signed-in person and role, signed with their own key for them alone; document routes take 2 MiB', async () => {
   const { cookie } = await signIn(t, { username: 'ayse.k' });
-  seen.length = 0;
-  await t.app.inject({ url: '/api/services/atc-content/atc-content/namespaces', headers: { cookie } });
-  assert.equal(seen.at(-1)?.headers['x-actor'], 'ayse.k');
-  await t.app.inject({ url: '/api/services/atc-export/atc-export/sources', headers: { cookie } });
-  assert.equal(seen.at(-1)?.headers['x-actor'], 'ayse.k');
-  await t.app.inject({ url: '/api/services/atc-render/atc-render/templates', headers: { cookie } });
-  assert.equal(seen.at(-1)?.headers['x-actor'], 'ayse.k');
-  await t.app.inject({ url: '/api/services/atc-flags/atc-flags/stats', headers: { cookie } });
-  assert.equal(seen.at(-1)?.headers['x-actor'], 'ayse.k', 'flags approvals are four-eyes per person');
-  const signature = String(seen.at(-1)?.headers['x-actor-signature']);
-  const sig = /^t=(\d+),r=(admin),v1=([0-9a-f]{64})$/.exec(signature);
-  assert.ok(sig, `flags gets a signed actor with the console role: ${signature}`);
-  assert.ok(Math.abs(Date.now() - Number(sig[1])) < 60_000);
-  assert.equal(sig[3], createHmac('sha256', servicesEnv.FLAGS_ACTOR_SIGNING_KEY).update(`ayse.k\natc-console\n${sig[1]}\nadmin`).digest('hex'), 'HMAC over actor, key id, timestamp and role under FLAGS_ACTOR_SIGNING_KEY');
   const viewer = await signIn(t, { username: 'viewer.k', role: 'viewer' });
-  await t.app.inject({ url: '/api/services/atc-flags/atc-flags/stats', headers: { cookie: viewer.cookie } });
-  assert.match(String(seen.at(-1)?.headers['x-actor-signature']), /^t=\d+,r=viewer,v1=[0-9a-f]{64}$/, 'a viewer is signed as a viewer, so flags refuses approvals through the console key');
-  await t.app.inject({ url: '/api/services/atc-content/atc-content/namespaces', headers: { cookie } });
-  assert.equal(seen.at(-1)?.headers['x-actor-signature'], undefined, 'only flags verifies a signature');
+  /** @type {[string, string, string][]} */
+  const services = [
+    ['atc-content', 'namespaces', servicesEnv.CONTENT_ACTOR_SIGNING_KEY], ['atc-export', 'sources', servicesEnv.EXPORT_ACTOR_SIGNING_KEY],
+    ['atc-render', 'templates', servicesEnv.RENDER_ACTOR_SIGNING_KEY], ['atc-flags', 'stats', servicesEnv.FLAGS_ACTOR_SIGNING_KEY],
+  ];
+  for (const [id, path, secret] of services) {
+    for (const [who, session, role] of [['ayse.k', cookie, 'admin'], ['viewer.k', viewer.cookie, 'viewer']]) {
+      seen.length = 0;
+      await t.app.inject({ url: `/api/services/${id}/${id}/${path}`, headers: { cookie: session } });
+      const headers = seen.at(-1)?.headers ?? {};
+      assert.equal(headers['x-actor'], who, id);
+      const claims = { actor: who, keyId: 'atc-console', audience: id };
+      assert.deepEqual(ActorToken.verify(secret, String(headers['x-actor-signature']), claims), { role }, `${id} can verify the person and the console role`);
+      assert.equal(ActorToken.verify(secret, String(headers['x-actor-signature']), { ...claims, audience: 'atc-other' }), null, 'useless at another service');
+    }
+  }
   await t.app.inject({ url: '/api/services/atc-queue/atc-queue/stats', headers: { cookie } });
-  assert.equal(seen.at(-1)?.headers['x-actor'], undefined, 'other services never receive it');
+  assert.deepEqual([seen.at(-1)?.headers['x-actor'], seen.at(-1)?.headers['x-actor-signature']], [undefined, undefined], 'other services never receive it');
   const big = { locale: 'tr', strings: Object.fromEntries(Array.from({ length: 4000 }, (_, i) => [`k${i}`, 'x'.repeat(40)])) };
   assert.ok(JSON.stringify(big).length > 64 * 1024 && JSON.stringify(big).length < 2 * 1024 * 1024);
   let res = await t.app.inject({ method: 'POST', url: '/api/services/atc-content/atc-content/namespaces/web/import', headers: { cookie, ...CSRF }, payload: big });
@@ -1629,13 +1627,16 @@ test('v1.38: flags segments, scheduler pause-all and webhook bulk redelivery are
   assert.equal((await t.app.inject({ method: 'POST', url: `${W}/redeliver`, headers: { cookie, ...CSRF }, payload: {} })).statusCode, 400, 'since is required');
   res = await t.app.inject({ method: 'POST', url: `${W}/redeliver`, headers: { cookie, ...CSRF }, payload: { since: '2026-09-18T00:00:00.000Z', types: ['order.paid'], limit: 200 } });
   assert.deepEqual([res.statusCode, res.json().queued], [202, 17], res.body);
-  res = await t.app.inject({ method: 'PATCH', url: W, headers: { cookie, ...CSRF }, payload: { retry: { maxAttempts: 8, backoffBaseSec: 30, backoffCapSec: 600 }, timeoutMs: 15000, maxPerSecond: 5, filter: [{ path: 'order.total', op: 'eq', value: 10 }], auth: { type: 'bearer', token: 'secret-token' } } });
+  res = await t.app.inject({ method: 'PATCH', url: W, headers: { cookie, ...CSRF }, payload: { retry: { maxAttempts: 8, backoffBaseSec: 30, backoffCapSec: 600 }, timeoutMs: 15000, maxPerSecond: 5, filter: [{ path: 'order.total', op: 'eq', value: 10 }], auth: { type: 'bearer', token: 'secret-token' }, headers: { 'X-Tenant-Key': 'header-secret' } } });
   assert.equal(res.statusCode, 200, res.body);
+  assert.deepEqual(res.json().headersDropped, ['X-Old'], 'the service tells which headers a move to another origin dropped');
   assert.equal((await t.app.inject({ method: 'PATCH', url: W, headers: { cookie, ...CSRF }, payload: { filter: [{ path: 'order total', op: 'eq' }] } })).statusCode, 400);
 
   const log = (await t.app.inject({ url: '/api/audit?limit=20', headers: { cookie } })).json().items;
   const update = log.find((/** @type {any} */ e) => e.action === 'atc-webhook-out.subscription.update');
   assert.deepEqual(update.meta.patch.auth, { type: 'bearer' }, 'the credential never reaches the console log');
+  assert.deepEqual([update.meta.patch.headers, update.meta.headersDropped], [['X-Tenant-Key'], ['X-Old']], 'custom headers are logged by name only');
+  assert.ok(!JSON.stringify(log).includes('header-secret'));
   assert.deepEqual(log.map((/** @type {any} */ e) => e.action).filter((/** @type {string} */ a) => a.includes('segment') || a.includes('pause') || a.includes('redeliver')), ['atc-webhook-out.subscription.redeliver', 'atc-scheduler.pause.clear', 'atc-scheduler.pause.set', 'atc-flags.segment.delete', 'atc-flags.segment.update', 'atc-flags.segment.create']);
 });
 

@@ -3,7 +3,7 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
-import { Config } from '../../src/config.js';
+import { Config, ConfigError } from '../../src/config.js';
 import { TotpKeyring } from '../../src/crypto/totp-keyring.js';
 import { Database } from '../../src/db.js';
 import { AdminStore } from '../../src/store/admin-store.js';
@@ -64,13 +64,14 @@ test('environment oracle: every documented variable is classified and defaults r
   const config = Config.fromEnv({});
   assert.deepEqual({
     PORT: String(config.port), HOST: config.host, LOG_LEVEL: config.logLevel,
-    TRUST_PROXY: String(config.trustProxy), COOKIE_SECURE: String(config.cookieSecure),
+    TRUST_PROXY_HOPS: String(config.trustProxyHops), COOKIE_SECURE: String(config.cookieSecure),
     DB_PATH: config.dbPath, SERVICES_FILE: config.servicesFile,
     AUDIT_RETENTION_DAYS: String(config.auditRetentionDays), CONSOLE_SESSION_TTL_MIN: String(config.sessionTtlMin),
     CONSOLE_SESSION_IDLE_MIN: String(config.sessionIdleMin), CONSOLE_LOGIN_MAX_FAILURES: String(config.loginMaxFailures),
     CONSOLE_LOGIN_LOCKOUT_MIN: String(config.loginLockoutMin), SCRYPT_LOG_N: String(config.scryptLogN),
     CONSOLE_REQUIRE_TOTP: String(config.requireTotp), TOTP_ISSUER: config.totpIssuer, RATE_LIMIT_MAX: String(config.rateLimitMax), SERVICE_TIMEOUT_MS: String(config.serviceTimeoutMs), AUDIT_DRAIN_MS: String(config.auditDrainMs),
   }, Object.fromEntries(Object.entries(inventory).filter(([, value]) => value.default !== undefined).map(([name, value]) => [name, value.default])));
+  for (const env of [{ TRUST_PROXY: 'true' }, { TRUST_PROXY: 'false' }, { TRUST_PROXY_HOPS: '11' }]) assert.throws(() => Config.fromEnv(env), ConfigError, 'a leftover TRUST_PROXY stops the start');
   assert.equal(config.tls, null);
   assert.equal(config.dbBackupDir, undefined);
   assert.equal(config.secretsKey, null);

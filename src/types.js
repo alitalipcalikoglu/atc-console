@@ -5,7 +5,7 @@
  * @property {number} port
  * @property {string} host
  * @property {string} logLevel
- * @property {boolean} trustProxy
+ * @property {number} trustProxyHops  Reverse proxies in front of the console; 0 = none.
  * @property {{ certPath: string, keyPath: string }|null} tls
  * @property {string} dbPath
  * @property {string} [dbBackupDir]
@@ -83,7 +83,7 @@
  * @property {string} url             Internal origin, no trailing slash.
  * @property {string|null} apiKey     Resolved secret (null for gateway).
  * @property {string|null} metricsToken
- * @property {string|null} actorSigningKey  Shared secret `X-Actor` is signed with for a service that verifies it (flags' `ACTOR_SIGNING_KEY`).
+ * @property {string|null} actorSigningKey  The service's `ACTOR_SIGNING_KEY`: every request names the signed-in admin in a signed `X-Actor`. Null = the service gets no name.
  * @property {string} actorKeyId          The id this console's key has on that service (the signature is bound to it).
  * @property {string|null} publicUrl  Browser-facing origin, if different.
  * @property {string} label

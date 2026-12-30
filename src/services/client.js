@@ -1,4 +1,5 @@
 import { RequestContext } from '@atc-web/atc-service-core/request-context';
+import { ActorToken } from '@atc-web/atc-service-core/actor';
 import { ActingAdmin } from './acting-admin.js';
 
 /** @typedef {import('../types.js').ServiceDef} ServiceDef */
@@ -59,9 +60,6 @@ export class PrometheusText {
  * Base HTTP client for one service instance: bearer auth, timeouts, JSON handling, error mapping.
  */
 export class ServiceClient {
-  /** Service types that accept `X-Actor` from the console key (`ACTOR_KEYS` on their side). */
-  static ACTOR_TYPES = new Set(['atc-content', 'atc-export', 'atc-render', 'atc-flags']);
-
   /**
    * @param {ServiceDef} def
    * @param {{ timeoutMs: number, fetch?: typeof fetch }} o
@@ -77,12 +75,17 @@ export class ServiceClient {
   }
 
   /**
-   * Hook for a service that verifies the actor name rather than trusting it (flags): add the proof
-   * next to `X-Actor`, with the person's console role when the service wants to check it too.
-   * The base client sends the name alone.
-   * @param {Record<string, string>} _headers @param {string} _actor @param {import('../types.js').Role|undefined} _role
+   * `X-Actor` and `X-Actor-Signature` for a service the console acts for people on (flags, content,
+   * export, render): the signed-in admin and their console role, signed with that service's own key
+   * and bound to it, so it can attribute the request and tell a viewer from an admin. Reads are
+   * signed too: a download is attributed to the person as well.
+   * @returns {Record<string, string>} Empty for a service without `actorSigningKeyEnv` and outside a request.
    */
-  signActor(_headers, _actor, _role) {}
+  #actorHeaders() {
+    const actor = ActingAdmin.get();
+    if (!actor || !this.def.actorSigningKey) return {};
+    return ActorToken.headers(this.def.actorSigningKey, { actor, keyId: this.def.actorKeyId, audience: this.def.type, role: ActingAdmin.role() });
+  }
 
   /**
    * @param {string} method
@@ -93,14 +96,9 @@ export class ServiceClient {
   async request(method, path, o = {}) {
     /** @type {Record<string, string>} */
     const headers = { accept: 'application/json, text/plain;q=0.9, */*;q=0.1', ...RequestContext.get()?.propagationHeaders() };
-    // Services that attribute records to a person get the signed-in admin's username.
-    const actor = ActingAdmin.get();
-    if (actor && ServiceClient.ACTOR_TYPES.has(this.def.type)) {
-      headers['x-actor'] = actor;
-      this.signActor(headers, actor, ActingAdmin.role());
-    }
-    Object.assign(headers, o.headers);
     const auth = o.auth ?? 'apiKey';
+    if (auth === 'apiKey') Object.assign(headers, this.#actorHeaders());
+    Object.assign(headers, o.headers);
     if (auth === 'apiKey' && this.def.apiKey) headers.authorization = `Bearer ${this.def.apiKey}`;
     if (auth === 'metrics' && this.def.metricsToken) headers.authorization = `Bearer ${this.def.metricsToken}`;
     let body = o.raw;

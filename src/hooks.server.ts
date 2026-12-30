@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { ProxyChain } from '@atc-web/atc-service-core/proxy-chain';
 import { RequestContext } from '@atc-web/atc-service-core/request-context';
 import { TraceContext } from '@atc-web/atc-service-core/trace';
 import type { Handle } from '@sveltejs/kit/hooks';
@@ -10,13 +11,11 @@ import { Runtime } from '#lib/server/runtime.js';
 
 const CSRF_EXEMPT = new Set(['/api/session/login', '/api/session/totp']);
 
-// Behind one trusted proxy the LAST X-Forwarded-For entry is the address that proxy saw; everything
-// before it was written by the client and would let it pick its own rate-limit key and audit IP.
-const clientIp = (event: Parameters<Handle>[0]['event'], trustProxy: boolean) => {
-  const direct = event.getClientAddress() || null;
-  if (!trustProxy) return direct;
-  return event.request.headers.get('x-forwarded-for')?.split(',').at(-1)?.trim() || direct;
-};
+// Only the entries the operator's own proxies appended count; anything left of them was written by the
+// client and would let it pick its own rate-limit key and audit IP.
+const clientIp = (event: Parameters<Handle>[0]['event'], hops: number) => (
+  ProxyChain.clientAddress(event.request.headers.get('x-forwarded-for'), event.getClientAddress(), hops) || null
+);
 
 /** The answer to every request while the console stops: 503, a retry hint and no keep-alive. */
 const drained = (config: Parameters<typeof OperationalResponse.json>[0]) => {
@@ -31,7 +30,7 @@ export const handle: Handle = async ({ event, resolve }) => {
   // SIGTERM arrived: the listener is closing, requests that still reach us are told to go elsewhere.
   if (Runtime.isStopping(current)) return drained(current.config);
   const runtime = current;
-  const trace = TraceContext.forRequest(event.request.headers.get('traceparent'), runtime.config.trustProxy);
+  const trace = TraceContext.forRequest(event.request.headers.get('traceparent'), runtime.config.trustProxyHops > 0);
   const context = new RequestContext({ requestId: randomUUID(), trace });
 
   return RequestContext.run(context, async () => {
@@ -42,7 +41,7 @@ export const handle: Handle = async ({ event, resolve }) => {
       parentSpanId: trace.parentSpanId,
       traceparent: trace.toString(),
     };
-    event.locals.clientIp = clientIp(event, runtime.config.trustProxy);
+    event.locals.clientIp = clientIp(event, runtime.config.trustProxyHops);
     AuthRequest.attach(runtime, event.cookies, event.locals);
     const mutation = !['GET', 'HEAD', 'OPTIONS'].includes(event.request.method);
     // Login and TOTP skip the header only for JSON, which a cross-site form cannot send without CORS.

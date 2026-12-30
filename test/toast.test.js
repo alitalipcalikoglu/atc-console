@@ -20,3 +20,26 @@ test('toast queue represents success and API errors as text without interpreting
     delete /** @type {any} */ (globalThis).$state;
   }
 });
+
+test('failures an admin has to act on are worded in the interface language, everything else as the service said it', async () => {
+  globalThis.$state = (value) => value;
+  try {
+    const lib = '../src/lib/client'; // a computed path keeps the rune modules out of the plain type check
+    const { ErrorText } = await import(`${lib}/error-text.js`);
+    const { I18n, i18n } = await import(`${lib}/i18n.svelte.js`);
+    const lang = i18n.lang;
+    for (const l of ['tr', 'en']) {
+      i18n.lang = l;
+      for (const code of ['ACTOR_REQUIRED', 'ACTOR_SIGNATURE_INVALID', 'ACCOUNT_CHANGED', 'CHANGE_STALE']) {
+        assert.ok(I18n.DICT[l][`err.${code}`], `${code} in ${l}`);
+        assert.equal(ErrorText.of({ code, message: 'raw' }), I18n.DICT[l][`err.${code}`]);
+      }
+      assert.match(ErrorText.of({ code: 'ACTOR_REQUIRED' }), /actorSigningKeyEnv/, 'says what to set up');
+      assert.equal(ErrorText.of({ code: 'OTHER', message: 'raw' }), 'raw');
+      assert.equal(ErrorText.of(null, 'fallback'), 'fallback');
+    }
+    i18n.lang = lang;
+  } finally {
+    delete globalThis.$state;
+  }
+});
