@@ -39,10 +39,12 @@ class Fixture {
       const route = this.over[key] ?? this.routes[key];
       /** @type {Answer} */
       const answer = typeof route === 'function' ? route(url, method) : route === undefined ? { status: 404, body: { error: { code: 'NOT_FOUND', message: `no fixture for ${key}` } } } : { body: route };
-      setTimeout(() => {
+      // Answered only once the body has arrived, as the services do: an early answer breaks a chunk that is
+      // still being sent, and the uploader then sends it again.
+      request.on('end', () => setTimeout(() => {
         response.writeHead(answer.status ?? 200, { 'content-type': 'application/json' });
         response.end(JSON.stringify(answer.body ?? {}));
-      }, answer.delay ?? 0);
+      }, answer.delay ?? 0));
     });
     this.port = 0;
   }
@@ -121,6 +123,8 @@ const imported = { files: 9, registered: 5, imported: 2, importedIds: [backupId]
 
 const policy = { name: 'login', description: '', algorithm: 'sliding', limits: [{ window: 60, limit: 10 }], dryRun: false, createdBy: 'shop', createdAt: at, updatedAt: at, last24h: { allowed: 5, denied: 0 }, activeSubjects: 1, overrides: 0, blocks: 0 };
 const empty = { items: [], total: 0, nextCursor: null };
+
+let usedTotpStep = 0;
 
 const fixtures = [
   new Fixture('flags-a', 'atc-flags', flagRoutes('alpha')),
@@ -484,8 +488,9 @@ const scenarios = [
     await Ui.go('/atc-media/media-a');
     await Ui.wait(`document.querySelector('#media-upload') !== null && !document.querySelector('.skeleton')`, 'uploader');
     await pick([['big.pdf', BIG]]);
+    // A toast of an earlier scenario may still say the same: wait for the second completion itself.
+    await Wait.until(() => completes === 2, 'the upload is completed after the resend', 15_000);
     await says('Uploaded: big.pdf');
-    assert.equal(completes, 2);
     assert.deepEqual([0, 1, 2].map((i) => fx['media-a'].got('PUT', chunkPath(i)).length), [1, 2, 1]);
   }],
   ['media: a full storage stops the upload and the files after it', async () => {
@@ -678,6 +683,7 @@ const scenarios = [
       await Ui.click(Ui.el('main button', 'Disable'));
       await Ui.type('#dp', BrowserHarness.PASSWORD);
       await Ui.type('#dc', Totp.code(secret, step + 1));
+      usedTotpStep = step + 1;
       await Ui.click(`document.querySelector('[role=dialog] .dialog-foot button:last-child')`);
     } });
   }],
@@ -685,7 +691,11 @@ const scenarios = [
   ['login: leaving the second-factor step needs no confirmation and drops the half-finished sign-in', async () => {
     await Ui.go('/account');
     const secret = /** @type {any} */ (await Ui.js(`fetch('/api/me/totp/start', { method: 'POST', headers: { 'x-console-request': '1' } }).then((r) => r.json())`)).secret;
-    await Ui.js(`fetch('/api/me/totp/confirm', { method: 'POST', headers: { 'content-type': 'application/json', 'x-console-request': '1' }, body: JSON.stringify({ code: '${Totp.code(secret, Math.floor(Date.now() / 30_000))}' }) }).then((r) => r.status)`);
+    // The console refuses a time step it has already accepted, and the scenario above that turns the
+    // factor off used the current one and the next: wait until both are in the past.
+    await Wait.until(() => Math.floor(Date.now() / 30_000) > usedTotpStep, 'a fresh TOTP step', 70_000);
+    const enabled = await Ui.js(`fetch('/api/me/totp/confirm', { method: 'POST', headers: { 'content-type': 'application/json', 'x-console-request': '1' }, body: JSON.stringify({ code: '${Totp.code(secret, Math.floor(Date.now() / 30_000))}' }) }).then((r) => r.status)`);
+    assert.equal(enabled, 204, 'the second factor is on');
     await harness.cdp.send('Network.clearBrowserCookies');
     await Ui.go('/login');
     await Ui.type('#username', 'admin');

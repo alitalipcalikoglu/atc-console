@@ -135,7 +135,7 @@
       {#snippet aside()}
         <div class="seg">{#each STATUSES as s (s)}<button aria-pressed={status === s} onclick={() => { status = s; }}>{s ? t(`bk.s.${s}`) : t('bk.all')}</button>{/each}</div>
       {/snippet}
-      <div class="card-body row wrap list-filters">
+      <div class="row wrap list-filters">
         <div class="row"><select id="bk-safety" class="select" aria-label={t('bk.safety')} bind:value={safety}><option value="">{t('bk.safetyAll')}</option><option value="true">{t('bk.safetyOnly')}</option><option value="false">{t('bk.safetyNone')}</option></select><HelpTip text={t('help.backup.safety')} for="bk-safety" /></div>
         <div class="row"><select id="bk-auth" class="select" aria-label={t('bk.authentication')} bind:value={authenticated}><option value="">{t('bk.authAll')}</option><option value="true">{t('bk.authOnly')}</option><option value="false">{t('bk.authNone')}</option></select><HelpTip text={t('help.backup.authentication')} for="bk-auth" /></div>
       </div>

@@ -59,15 +59,14 @@
     </div></div>
     {#if m.rejected?.length}
       <Panel title={t('notify.rejected')} flush>
-        {#if m.status === 'failed'}<div class="card-body"><Notice tone="warn">{t('notify.retryRejected')}</Notice></div>{/if}
+        {#if m.status === 'failed'}<div class="retry-note"><Notice tone="warn">{t('notify.retryRejected')}</Notice></div>{/if}
         <div class="table-wrap"><table class="table">
-          <thead><tr><th>{t('notify.recipient')}</th><th>{t('notify.reply')}</th><th>{t('common.status')}</th></tr></thead>
+          <thead><tr><th>{t('notify.recipient')}</th><th>{t('notify.reply')}</th></tr></thead>
           <tbody>
             {#each m.rejected as r, i (i)}
               <tr>
                 <td><div class="xs faint">{t(`notify.field.${r.field}`)}</div><div class="address">{r.email ?? t('notify.addressHidden')}</div></td>
-                <td class="mono small">{r.error}</td>
-                <td><StatusBadge status={r.permanent ? 'refused' : 'deferred'} /></td>
+                <td><span class="row wrap tight"><span class="mono small">{r.error}</span><StatusBadge status={r.permanent ? 'refused' : 'deferred'} /></span></td>
               </tr>
             {/each}
           </tbody>
@@ -81,5 +80,6 @@
 <Confirm open={confirmCancel} title={t('notify.cancel')} message={t('notify.cancelDesc', { to: m?.to.join(', ') ?? '' })} danger confirmLabel={t('notify.cancel')} {busy} onconfirm={cancel} oncancel={() => { confirmCancel = false; }} />
 
 <style>
+  .retry-note { padding: 12px 16px; }
   .address { overflow-wrap: anywhere; min-width: 130px; }
 </style>
