@@ -66,7 +66,8 @@ class ActionScan {
     for (const call of calls) {
       const literal = /'([a-z][^'\s]*\.[^'\s]*)'/i.exec(call[1])?.[1];
       if (literal) this.#expression(file, `'${literal}'`);
-      else if (!/\baction\b/.test(call[1])) this.#unknown(file, call[0]);
+      else if (/\baction\b/.test(call[1])) this.#parameter(file, source, call.index); // handed on by another method
+      else this.#unknown(file, call[0]);
     }
   }
 

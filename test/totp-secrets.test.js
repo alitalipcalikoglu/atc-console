@@ -82,6 +82,9 @@ test('reseal is a no-op (no ConfigError even without a keyring) when no admin ha
   assert.equal(AdminStore.reseal(db, null), 0, 'a fresh install with zero TOTP rows never demands SECRETS_KEY');
 });
 
+/** A half-finished sign-in. @param {Database} db @param {string} adminId */
+const pendingSession = (db, adminId) => new SessionStore(db).create({ adminId, ttlMs: 60_000, totpPending: true, ip: null, userAgent: null }).session;
+
 test('a totp_secret that is not a sealed value fails the TOTP step with TOTP_SECRET_CORRUPT, never verifies as a secret', () => {
   const db = new Database(':memory:');
   const keyring = new TotpKeyring({ current: key1 });
@@ -90,9 +93,9 @@ test('a totp_secret that is not a sealed value fails the TOTP step with TOTP_SEC
 
   const auth = fullAuth(db, keyring);
   const code = Totp.code('PLAINVALUE', Math.floor(Date.now() / 1000 / 30));
-  const session = { id: 's1', admin_id: admin.id, totp_pending: 1 };
+  const session = pendingSession(db, admin.id);
   assert.throws(
-    () => auth.completeTotp(/** @type {any} */ (session), code, { ip: null, userAgent: null }),
+    () => auth.completeTotp(session, code, { ip: null, userAgent: null }),
     (/** @type {any} */ err) => err.code === 'TOTP_SECRET_CORRUPT' && err.statusCode === 500,
   );
 });
@@ -105,9 +108,9 @@ test('a secret sealed under an unconfigured key fails the TOTP step with TOTP_SE
   admins.enableTotp(admin.id, 1000);
 
   const auth = fullAuth(db, new TotpKeyring({ current: key1 }));
-  const session = { id: 's1', admin_id: admin.id, totp_pending: 1 };
+  const session = pendingSession(db, admin.id);
   assert.throws(
-    () => auth.completeTotp(/** @type {any} */ (session), '123456', { ip: null, userAgent: null }),
+    () => auth.completeTotp(session, '123456', { ip: null, userAgent: null }),
     (/** @type {any} */ err) => err.code === 'TOTP_SECRET_CORRUPT' && err.statusCode === 500,
   );
 });
@@ -121,9 +124,9 @@ test('a sealed secret throws TOTP_UNAVAILABLE (not a wrong-code failure) when th
   admins.enableTotp(admin.id, 1000);
 
   const authNoKeyring = fullAuth(db, null);
-  const session = { id: 's1', admin_id: admin.id, totp_pending: 1 };
+  const session = pendingSession(db, admin.id);
   assert.throws(
-    () => authNoKeyring.completeTotp(/** @type {any} */ (session), '123456', { ip: null, userAgent: null }),
+    () => authNoKeyring.completeTotp(session, '123456', { ip: null, userAgent: null }),
     (/** @type {any} */ err) => err.code === 'TOTP_UNAVAILABLE' && err.statusCode === 503,
   );
 });

@@ -19,6 +19,7 @@ export class SessionStore {
       clearPending: db.prepare(`UPDATE sessions SET totp_pending = 0, last_seen_at = ?, expires_at = ? WHERE id = ?`),
       remove: db.prepare(`DELETE FROM sessions WHERE id = ?`),
       removeForAdmin: db.prepare(`DELETE FROM sessions WHERE admin_id = ? AND id != ?`),
+      removePending: db.prepare(`DELETE FROM sessions WHERE admin_id = ? AND totp_pending = 1`),
       forAdmin: db.prepare(`SELECT ${C} FROM sessions WHERE admin_id = ? AND expires_at > ? AND last_seen_at > ? AND totp_pending = 0 ORDER BY last_seen_at DESC`),
       purge: db.prepare(`DELETE FROM sessions WHERE expires_at < ? OR last_seen_at < ?`),
       totpUsed: db.prepare(`INSERT INTO totp_used (admin_id, step) VALUES (?, ?) ON CONFLICT DO NOTHING`),
@@ -77,6 +78,11 @@ export class SessionStore {
    */
   removeOthers(adminId, keepId) {
     return Number(this.stmt.removeForAdmin.run(adminId, keepId).changes);
+  }
+
+  /** End every half-finished sign-in of an admin (lockout). @param {string} adminId */
+  removePending(adminId) {
+    return Number(this.stmt.removePending.run(adminId).changes);
   }
 
   /**

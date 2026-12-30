@@ -16,7 +16,7 @@ Nothing changes until the code is confirmed, so a half-finished enrolment cannot
 
 After the password step the console asks for the code ("Second step"). The session is not usable until the code is accepted; `GET /api/session` reports `totpPending: true` meanwhile. A code is valid for its 30-second window plus one window either side, and each code is accepted only once (a replay within the window fails).
 
-Wrong codes count as failed logins towards the lockout.
+Wrong codes count as failed logins towards the lockout, on the account and not per sign-in: opening several sign-ins gives no extra tries. While the account is locked even the right code answers `423 ACCOUNT_LOCKED`, and the lockout ends every half-finished sign-in, so start again with the password afterwards. Sessions that already finished signing in stay.
 
 ## Disable
 

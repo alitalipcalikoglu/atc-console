@@ -72,20 +72,19 @@ export class ConsoleAuth {
    * @returns {Promise<{ token: string, totpRequired: boolean, admin: AdminRow }>}
    */
   async login(input, ctx) {
+    const found = this.admins.byUsername(input.username);
+    const matches = await this.hasher.verify(input.password, found?.password_hash ?? ConsoleAuth.DUMMY_HASH);
+    // Hashing takes a while: a lockout, a disabled account or a new password that arrived meanwhile counts.
     const now = this.now();
-    const admin = this.admins.byUsername(input.username);
-    const ok = admin ? await this.hasher.verify(input.password, admin.password_hash) : await this.hasher.verify(input.password, ConsoleAuth.DUMMY_HASH).then(() => false);
+    const admin = found && this.admins.byId(found.id);
+    const ok = matches && admin?.password_hash === found?.password_hash;
     if (!admin) {
       this.audit.record({ action: 'login.failed', ip: ctx.ip, meta: { reason: 'unknown_username' } }, now);
       throw new ConsoleError('INVALID_CREDENTIALS', 'username or password is incorrect');
     }
-    if (admin.locked_until !== null && admin.locked_until > now) {
-      this.audit.record({ adminId: admin.id, adminUsername: admin.username, action: 'login.failed', ip: ctx.ip, meta: { reason: 'locked' } }, now);
-      throw new ConsoleError('ACCOUNT_LOCKED', 'too many failed attempts, try again later', { retryAfterSec: Math.ceil((admin.locked_until - now) / 1000) });
-    }
+    this.#assertNotLocked(admin, ctx, 'login.failed', now);
     if (!ok) {
-      const r = this.admins.recordLoginFailure(admin.id, { maxFailures: this.options.loginMaxFailures, lockoutMs: this.options.lockoutMs, now });
-      this.audit.record({ adminId: admin.id, adminUsername: admin.username, action: 'login.failed', ip: ctx.ip, meta: { reason: 'bad_password', failures: r.failed_logins } }, now);
+      this.#countFailure(admin, ctx, 'login.failed', 'bad_password');
       throw new ConsoleError('INVALID_CREDENTIALS', 'username or password is incorrect');
     }
     if (admin.status === 'disabled') {
@@ -103,23 +102,24 @@ export class ConsoleAuth {
   }
 
   /**
-   * Second step for admins with TOTP enabled.
+   * Second step for admins with TOTP enabled. The lockout belongs to the account, not to the pending
+   * session: every open one is refused while the account is locked, and reaching the limit ends them all.
    * @param {SessionRow} session  Pending session resolved from the cookie.
    * @param {string} code
    * @param {Ctx} ctx
    */
   completeTotp(session, code, ctx) {
     const now = this.now();
-    const admin = this.admins.byId(session.admin_id);
-    if (!admin || !admin.totp_secret || session.totp_pending !== 1) throw new ConsoleError('INVALID_TOTP', 'no second factor pending');
+    // The caller resolved the session before it read the request body; a lockout may have ended it since.
+    const live = this.sessions.byId(session.id);
+    if (!live || live.expires_at <= now) throw new ConsoleError('UNAUTHENTICATED', 'sign in first');
+    const admin = this.admins.byId(live.admin_id);
+    if (!admin || !admin.totp_secret || live.totp_pending !== 1) throw new ConsoleError('INVALID_TOTP', 'no second factor pending');
+    this.#assertNotLocked(admin, ctx, 'login.failed', now);
     const step = Totp.verify(/** @type {string} */ (this.#totpSecret(admin)), code, now);
     if (step === null || !this.sessions.claimTotpStep(admin.id, step)) {
-      const r = this.admins.recordLoginFailure(admin.id, { maxFailures: this.options.loginMaxFailures, lockoutMs: this.options.lockoutMs, now });
-      this.audit.record({ adminId: admin.id, adminUsername: admin.username, action: 'login.failed', ip: ctx.ip, meta: { reason: 'bad_totp', failures: r.failed_logins } }, now);
-      if (r.locked_until) {
-        this.sessions.remove(session.id);
-        throw new ConsoleError('ACCOUNT_LOCKED', 'too many failed attempts, try again later', { retryAfterSec: Math.ceil((r.locked_until - now) / 1000) });
-      }
+      const lockedUntil = this.#countFailure(admin, ctx, 'login.failed', 'bad_totp');
+      if (lockedUntil !== null) throw ConsoleAuth.#locked(lockedUntil, now);
       throw new ConsoleError('INVALID_TOTP', 'code is incorrect');
     }
     this.sessions.completeTotp(session.id, now, now + this.options.sessionTtlMs);
@@ -179,24 +179,41 @@ export class ConsoleAuth {
    * @param {AdminRow} admin @param {string} password @param {Ctx} ctx @param {string} action
    */
   async #verifyOwnPassword(admin, password, ctx, action) {
-    const now = this.now();
-    const fresh = /** @type {AdminRow} */ (this.admins.byId(admin.id));
     const ok = await this.hasher.verify(password, admin.password_hash);
-    if (fresh.locked_until !== null && fresh.locked_until > now) {
-      this.audit.record({ adminId: admin.id, adminUsername: admin.username, action, ip: ctx.ip, meta: { reason: 'locked' } }, now);
-      throw new ConsoleError('ACCOUNT_LOCKED', 'too many failed attempts, try again later', { retryAfterSec: Math.ceil((fresh.locked_until - now) / 1000) });
-    }
+    const fresh = this.admins.byId(admin.id);
+    if (!fresh) throw new ConsoleError('UNAUTHENTICATED', 'sign in required');
+    this.#assertNotLocked(fresh, ctx, action, this.now());
     if (!ok) {
       this.#countFailure(admin, ctx, action, 'bad_password');
       throw new ConsoleError('INVALID_CREDENTIALS', 'password is incorrect');
     }
   }
 
-  /** @param {AdminRow} admin @param {Ctx} ctx @param {string} action @param {string} reason */
+  /** @param {number} until @param {number} now */
+  static #locked(until, now) {
+    return new ConsoleError('ACCOUNT_LOCKED', 'too many failed attempts, try again later', { retryAfterSec: Math.ceil((until - now) / 1000) });
+  }
+
+  /** @param {AdminRow} admin A row read after the last `await`. @param {Ctx} ctx @param {string} action @param {number} now */
+  #assertNotLocked(admin, ctx, action, now) {
+    if (admin.locked_until === null || admin.locked_until <= now) return;
+    this.audit.record({ adminId: admin.id, adminUsername: admin.username, action, ip: ctx.ip, meta: { reason: 'locked' } }, now);
+    throw ConsoleAuth.#locked(admin.locked_until, now);
+  }
+
+  /**
+   * One wrong password or code, counted on the account whichever session it came through. Reaching the
+   * limit locks the account and ends its half-finished sign-ins.
+   * @param {AdminRow} admin @param {Ctx} ctx @param {string} action @param {string} reason
+   * @returns {number|null} Locked until, when this failure reached the limit.
+   */
   #countFailure(admin, ctx, action, reason) {
     const now = this.now();
     const r = this.admins.recordLoginFailure(admin.id, { maxFailures: this.options.loginMaxFailures, lockoutMs: this.options.lockoutMs, now });
     this.audit.record({ adminId: admin.id, adminUsername: admin.username, action, ip: ctx.ip, meta: { reason, failures: r.failed_logins } }, now);
+    if (r.failed_logins < this.options.loginMaxFailures) return null;
+    this.sessions.removePending(admin.id);
+    return r.locked_until;
   }
 
   /**

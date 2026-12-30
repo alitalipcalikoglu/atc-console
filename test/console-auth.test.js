@@ -152,3 +152,64 @@ test('re-checking your own password (change password, turn two-factor off) share
   await rejectsWith(t.auth.login({ username: 'a', password: ADMIN_PASSWORD }, ctx), 'ACCOUNT_LOCKED');
   assert.ok(t.audit.list({ limit: 20 }).some((e) => e.action === 'password.change_failed'), 'failures are recorded');
 });
+
+/** @param {Record<string, string>} [env] An account with a second factor, and a way to open half-finished sign-ins. */
+async function withTotp(env) {
+  const t = await testRuntime({ env: { CONSOLE_LOGIN_MAX_FAILURES: '3', CONSOLE_LOGIN_LOCKOUT_MIN: '2', ...env } });
+  await t.adminService.create({ username: 'a', name: 'A', password: ADMIN_PASSWORD, role: 'admin' }, null, ctx);
+  const admin = /** @type {any} */ (t.admins.byUsername('a'));
+  const { secret } = t.auth.startTotp(admin);
+  const code = () => Totp.code(secret, Math.floor(t.clock.now / 1000 / 30));
+  t.auth.confirmTotp(admin, code(), ctx);
+  t.clock.now += 60_000;
+  const pending = async () => /** @type {any} */ (t.auth.resolve((await t.auth.login({ username: 'a', password: ADMIN_PASSWORD }, ctx)).token)).session;
+  const refused = (/** @type {any} */ session, /** @type {string} */ c, /** @type {string} */ expected) => assert.throws(() => t.auth.completeTotp(session, c, ctx), (e) => e instanceof ConsoleError && e.code === expected);
+  return { t, admin, code, pending, refused };
+}
+
+test('second step: wrong codes count on the account across sessions, and the lockout ends every half-finished sign-in', async () => {
+  const { t, admin, code, pending, refused } = await withTotp();
+  const done = await t.auth.login({ username: 'a', password: ADMIN_PASSWORD }, ctx);
+  t.auth.completeTotp(/** @type {any} */ (t.auth.resolve(done.token)).session, code(), ctx);
+  t.clock.now += 30_000;
+  const open = [await pending(), await pending(), await pending(), await pending()];
+  refused(open[0], '000000', 'INVALID_TOTP');
+  refused(open[1], '000000', 'INVALID_TOTP');
+  refused(open[2], '000000', 'ACCOUNT_LOCKED');
+  for (const s of open) assert.equal(t.sessions.byId(s.id), undefined, 'every pending session ended, not only the one that hit the limit');
+  refused(open[3], code(), 'UNAUTHENTICATED');
+  assert.ok(t.auth.resolve(done.token), 'a finished sign-in stays');
+  // A caller that resolved its session before the lockout must not clear the lockout with a right code later.
+  assert.ok(Number(t.admins.byId(admin.id)?.locked_until) > t.clock.now);
+});
+
+test('second step: a locked account is refused even with the right code, and nothing resets the count', async () => {
+  const { t, admin, code, pending, refused } = await withTotp();
+  const session = await pending();
+  t.admins.recordLoginFailure(admin.id, { maxFailures: 1, lockoutMs: 120_000, now: t.clock.now });
+  refused(session, code(), 'ACCOUNT_LOCKED');
+  assert.equal(t.sessions.byId(session.id)?.totp_pending, 1);
+  assert.equal(t.audit.list({ limit: 1 })[0].meta, JSON.stringify({ reason: 'locked' }));
+  t.clock.now += 121_000;
+  t.auth.completeTotp(session, code(), ctx);
+  assert.equal(t.sessions.byId(session.id)?.totp_pending, 0, 'after the lockout the same sign-in can finish');
+});
+
+test('second step: wrong passwords that lock the account end its half-finished sign-ins too', async () => {
+  const { t, pending } = await withTotp();
+  const session = await pending();
+  for (let i = 0; i < 3; i++) await rejectsWith(t.auth.login({ username: 'a', password: 'wrong password!!' }, ctx), 'INVALID_CREDENTIALS');
+  assert.equal(t.sessions.byId(session.id), undefined);
+});
+
+test('sign-in: a lockout reached or a password changed while the password was being hashed counts', async () => {
+  const { t, admin } = await withTotp();
+  const guesses = await Promise.allSettled(Array.from({ length: 8 }, () => t.auth.login({ username: 'a', password: 'wrong password!!' }, ctx)));
+  const codes = guesses.map((g) => (g.status === 'rejected' ? g.reason.code : 'ok')).sort();
+  assert.deepEqual(codes, [...Array(5).fill('ACCOUNT_LOCKED'), ...Array(3).fill('INVALID_CREDENTIALS')], 'parallel guesses get no more tries than sequential ones');
+  t.admins.recordLoginSuccess(admin.id, t.clock.now);
+  const changed = await t.hasher.hash('a brand new password');
+  const inFlight = t.auth.login({ username: 'a', password: ADMIN_PASSWORD }, ctx);
+  t.admins.setPassword(admin.id, changed, t.clock.now);
+  await rejectsWith(inFlight, 'INVALID_CREDENTIALS');
+});
