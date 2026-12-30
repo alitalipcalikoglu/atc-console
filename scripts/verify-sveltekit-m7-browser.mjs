@@ -206,6 +206,7 @@ try {
       const report = await evaluate(probeExpression);
       assert.equal(report.page, false, `${path} at ${width}px overflows the page: ${JSON.stringify(report)}`);
       assert.deepEqual(report.nested, [], `${path} at ${width}px has elements outside their parent: ${JSON.stringify(report.nested)}`);
+      assert.deepEqual(report.menus, [], `${path} at ${width}px has a menu outside the viewport: ${JSON.stringify(report.menus)}`);
     }
   }
   console.log('M7 browser: overflow probe clean on the main pages at 1280 and 375 px');

@@ -8,6 +8,8 @@
  *               (text cut with an ellipsis by a `.truncate` parent is intentional and not reported)
  *   scrollers – intentional scroll containers that currently scroll, and whether the mobile
  *               fade hint is visible
+ *   menus     – an open menu or help bubble that leaves the viewport (they float above the page, so
+ *               neither of the first two checks sees them); open the menu, then run the probe
  * Everything inside toasts, dialogs' backdrops and scroll containers is skipped by design.
  */
 export const probe = () => {
@@ -31,7 +33,15 @@ export const probe = () => {
   }
   const scrollers = [...document.querySelectorAll('.table-wrap, .seg')].filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => ({ cls: e.className, hint: getComputedStyle(e).backgroundImage !== 'none' }));
   const seen = new Set();
-  return { path: location.pathname, width: innerWidth, page: document.documentElement.scrollWidth > innerWidth, nested: nested.filter((n) => !seen.has(n.el) && seen.add(n.el)).slice(0, 12), scrollers };
+  const menus = [];
+  for (const el of document.querySelectorAll('[role=menu], [role=listbox], .helptip-pop.open')) {
+    const r = el.getBoundingClientRect();
+    if (!r.width || !r.height || getComputedStyle(el).visibility === 'hidden') continue;
+    for (const [side, over] of [['left', -r.left], ['right', r.right - innerWidth], ['top', -r.top], ['bottom', r.bottom - innerHeight]]) {
+      if (/** @type {number} */ (over) > 1) menus.push({ el: path(el), side, over: Math.round(/** @type {number} */ (over)) });
+    }
+  }
+  return { path: location.pathname, width: innerWidth, page: document.documentElement.scrollWidth > innerWidth, nested: nested.filter((n) => !seen.has(n.el) && seen.add(n.el)).slice(0, 12), menus, scrollers };
 };
 
 export default `(${probe.toString()})()`;

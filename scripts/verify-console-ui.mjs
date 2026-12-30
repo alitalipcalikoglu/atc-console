@@ -68,6 +68,7 @@ const flagRoutes = (/** @type {string} */ name) => ({
   'GET /v1/flags': page([flag(name)]),
   'GET /v1/stats': flagStats,
   [`GET /v1/flags/${name}`]: { flag: flag(name), history: [] },
+  [`GET /v1/flags/${name}/history`]: page([]),
   'GET /v1/segments': page([]),
   [`PATCH /v1/flags/${name}/envs/prod`]: { state: flag(name, true).environments.prod },
   [`POST /v1/flags/${name}/envs/prod/copy`]: { state: flag(name).environments.staging },
@@ -76,9 +77,9 @@ const file = { id: 'f1', name: 'logo.png', mime: 'application/pdf', size: 10, wi
 const queue = { name: 'emails', description: '', visibilitySec: 30, maxAttempts: 5, backoffBaseSec: 5, backoffMaxSec: 60, defaultTtlSec: 0, deadLetterQueue: null, maxDepth: 0, push: null, paused: false };
 const monitor = { id: 'shop', name: 'Shop health', kind: 'http', method: 'GET', url: 'http://shop.test/health', intervalSec: 60, timeoutMs: 5000, expectStatus: [200], failThreshold: 2, state: 'up', paused: false, public: true, origin: 'api', deletable: true, createdBy: 'ops', nextCheckAt: at, lastCheck: { ok: true, status: 200, latencyMs: 9 } };
 const schedule = { id: 'exs_1', name: 'Nightly users', source: 'users', format: 'csv', cron: '0 3 * * *', timezone: 'UTC', enabled: true, nextRunAt: at, lastRunAt: null, lastExportId: null, createdBy: 'ops', createdAt: at, columns: [], filters: {}, delimiter: ',', compress: false, bom: false };
-const job = { name: 'nightly', description: '', cron: '0 3 * * *', timezone: 'UTC', enabled: true, disabledReason: null, nextRunAt: at, lastRunAt: null, lastStatus: null, tags: [], target: { url: 'http://shop.test/run', method: 'POST' }, consecutiveFailures: 0 };
+const job = { name: 'nightly', description: '', schedule: { cron: '0 3 * * *', timezone: 'UTC' }, enabled: true, disabledReason: null, nextRunAt: at, lastRunAt: null, lastStatus: null, tags: [], target: { url: 'http://shop.test/run', method: 'POST' }, consecutiveFailures: 0 };
 const user = { id: 'u1', email: 'ann@example.com', name: 'Ann', status: 'active', emailVerified: true, mustChangePassword: false, lockedUntil: null, roles: [], createdAt: at, updatedAt: at, lastLoginAt: null, mfa: { totp: false, passkeys: 0 } };
-const index = { name: 'products', description: '', documents: 0, fields: [{ name: 'title', type: 'text', searchable: true }], typoTolerance: true, synonyms: [], stopwords: [], createdAt: at, updatedAt: at };
+const index = { name: 'products', description: '', documents: 0, fields: [{ name: 'title', type: 'text', searchable: true }], typoTolerance: true, facets: [], sortable: [], weights: { title: 5, body: 1, tags: 3 }, language: 'none', synonyms: [], stopwords: [], createdAt: at, updatedAt: at };
 
 const fixtures = [
   new Fixture('flags-a', 'atc-flags', flagRoutes('alpha')),
@@ -88,6 +89,8 @@ const fixtures = [
   new Fixture('auth-a', 'atc-auth', {
     'GET /v1/users': (url) => ({ body: url.searchParams.get('cursor') ? page([{ ...user, id: 'u2', email: 'anna@example.com' }]) : page([user], 'c1') }),
     'GET /v1/users/u1': { user, sessions: [], devices: [], events: [] },
+    'GET /v1/users/u1/events': page([]),
+    'GET /v1/users/u1/sessions': page([]),
     'GET /v1/users/u1/devices': { items: [] },
     'GET /v1/users/u1/passkeys': { items: [] },
     'POST /v1/password/forgot': {},
@@ -111,7 +114,7 @@ const fixtures = [
   }),
   new Fixture('scheduler-a', 'atc-scheduler', {
     'GET /v1/jobs': page([job]), 'GET /v1/runs': page([]), 'GET /v1/pause': { paused: false, until: null },
-    'GET /v1/stats': { jobs: { total: 1, enabled: 1 }, runs: {} },
+    'GET /v1/stats': { jobs: { total: 1, enabled: 1, autoDisabled: 0, nextDueAt: null }, runs: { last24h: { succeeded: 0, failed: 0 } }, worker: { running: true, inFlight: 0, concurrency: 4 } },
     'PATCH /v1/jobs/nightly': { job: { ...job, enabled: false } },
   }),
   new Fixture('search-a', 'atc-search', {
@@ -119,7 +122,7 @@ const fixtures = [
     'POST /v1/indexes/products/search': { items: [], nextCursor: null, total: 0, facets: {} },
   }),
   new Fixture('payments-a', 'atc-payments', {
-    'GET /v1/payments': page([]), 'GET /v1/stats': { payments: {}, volume: [] }, 'GET /v1/provider-events': page([]),
+    'GET /v1/payments': page([]), 'GET /v1/stats': { provider: 'stripe', webhooks: 'enabled', webhookOut: 'enabled', byStatus: {}, volume24h: [], balance: [], outbox: { pending: 0, dead: 0 }, alerts: {} }, 'GET /v1/provider-events': page([]),
     'POST /v1/reconciliation': { checked: 0, mismatches: [], repaired: 0, truncated: false },
   }),
 ];
@@ -170,7 +173,7 @@ class Ui {
   /** Clicks the confirm button when a confirmation is open. */
   static async confirmIfAsked() {
     await Wait.sleep(300);
-    if ((await Ui.dialogs()).length) await Ui.click(`[...document.querySelectorAll('[role=dialog]')].at(-1).querySelector('.dialog-foot button:last-child')`);
+    if ((await Ui.dialogs()).length) await Ui.click(`[...document.querySelectorAll('[role=dialog]')].sort((a, b) => a.parentElement.style.zIndex - b.parentElement.style.zIndex).at(-1).querySelector('.dialog-foot button:last-child')`);
   }
 
   /** The layout probe; no page overflow, nothing outside its box, no open menu outside the viewport. */
@@ -256,6 +259,15 @@ const scenarios = [
     assert.match(/** @type {string} */ (await Ui.js(`document.querySelector('.toasts').innerText`)), /waits for approval/);
     assert.equal(await Ui.js(`document.querySelector('button[aria-label="alpha · prod"]')?.getAttribute('aria-checked') ?? 'gone'`), 'false');
   }],
+  ['probe: reports an open menu that leaves the viewport', async () => {
+    await Ui.go('/atc-flags/flags-a');
+    await Ui.wait(`document.querySelector('header [aria-haspopup=menu], header .page-actions') !== null`, 'page');
+    await Ui.js(`(() => { const m = document.createElement('div'); m.id = 'broken-menu'; m.setAttribute('role', 'menu'); m.style.cssText = 'position:fixed;top:40px;left:-60px;width:220px;height:100px'; document.body.append(m); })()`);
+    const report = /** @type {any} */ (await Ui.js(`(${probe.toString()})()`));
+    assert.deepEqual(report.menus?.map((/** @type {any} */ m) => [m.side, m.over]), [['left', 60]]);
+    await Ui.js(`document.querySelector('#broken-menu').style.left = 'calc(100vw - 100px)'`);
+    assert.equal((/** @type {any} */ (await Ui.js(`(${probe.toString()})()`))).menus[0].side, 'right');
+  }],
 ];
 
 const failed = [];
@@ -283,6 +295,7 @@ try {
     } catch (error) {
       failed.push(name);
       await harness.screenshot(`failed-${failed.length}`).catch(() => {});
+      console.log(harness.pageExceptions.slice(exceptions).join('\n').slice(0, 600), String(await Ui.main().catch(() => '')).slice(0, 300));
       console.log(`FAIL [${new Date().toISOString().slice(11, 19)}] ${name}\n     ${/** @type {Error} */ (error).message.split('\n').slice(0, 6).join('\n     ')}`);
     }
   }
