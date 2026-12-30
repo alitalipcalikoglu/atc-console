@@ -14,7 +14,7 @@
   let namespace = $state('');
   let asking = $state(false);
   let busy = $state(false);
-  /** @type {{ index: string, release: number, indexed: number, removed: number, skipped?: boolean, mirrored?: number }|null} */
+  /** @type {{ index: string, release: number, indexed: number, removed: number, skipped?: boolean, mirrored?: number, oversizedCount?: number, oversized?: string[] }|null} */
   let result = $state(null);
   const fmt = $derived(new Fmt(i18n.lang));
   const valid = $derived(namespace.length <= 64 && NAMESPACE_RE.test(namespace));
@@ -39,6 +39,14 @@
           <dt>{t('se.contentIndexed')}</dt><dd>{fmt.int(result.indexed)}</dd>
           <dt>{t('se.contentRemoved')}</dt><dd>{fmt.int(result.removed)}</dd>
         </dl>
+        {#if result.oversizedCount}
+          {const shown = $derived(result.oversized ?? [])}
+          <Notice tone="warn">
+            {t('se.contentOversized', { count: fmt.int(result.oversizedCount) })}
+            {#if result.oversizedCount > shown.length}{t('se.contentOversizedFirst', { shown: fmt.int(shown.length) })}{/if}
+          </Notice>
+          <ul class="small break-all no-margin">{#each shown as id (id)}<li><code>{id}</code></li>{/each}</ul>
+        {/if}
       {/if}
     {/if}
   </div>

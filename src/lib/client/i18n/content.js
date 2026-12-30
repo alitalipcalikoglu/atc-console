@@ -223,7 +223,7 @@ export const CONTENT = {
     'help.ct.assigneeFilter': 'Only reviews assigned to this person.',
     'help.ct.stateFilter': 'Only reviews in this state.',
     'help.ct.namespaceFilter': 'Only reviews of this namespace.',
-    'help.dialog.contentSync': 'Runs what the content release webhook would run, for one namespace. Useful when a release event was missed or the index was cleared.',
+    'help.dialog.contentSync': 'Runs what the content release webhook would run, for one namespace. Useful when a release event was missed or the index was cleared. Texts too large to index are left out and listed with the result.',
   },
   tr: {
     'ct.review': 'İnceleme',
@@ -445,6 +445,6 @@ export const CONTENT = {
     'help.ct.assigneeFilter': 'Yalnızca bu kişiye atanmış incelemeler.',
     'help.ct.stateFilter': 'Yalnızca bu durumdaki incelemeler.',
     'help.ct.namespaceFilter': 'Yalnızca bu ad alanının incelemeleri.',
-    'help.dialog.contentSync': 'İçerik yayın webhook\'unun yaptığını tek bir ad alanı için çalıştırır. Bir yayın olayı kaçtığında ya da indeks boşaltıldığında işe yarar.',
+    'help.dialog.contentSync': 'İçerik yayın webhook\'unun yaptığını tek bir ad alanı için çalıştırır. Bir yayın olayı kaçtığında ya da indeks boşaltıldığında işe yarar. İndekslenemeyecek kadar büyük metinler dışarıda bırakılır ve sonuçla birlikte listelenir.',
   },
 };

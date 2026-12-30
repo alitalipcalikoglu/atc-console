@@ -349,7 +349,7 @@ export class Schemas {
   static flagsSegmentCreate = Schemas.body(['key'], { key: { type: 'string', pattern: '^[a-z0-9]+([.\\-_][a-z0-9]+)*$', maxLength: 80 }, description: { type: 'string', maxLength: 500 }, rules: Schemas.flagsSegmentRules });
   static flagsSegmentPatch = { type: 'object', additionalProperties: false, minProperties: 1, properties: { description: { type: 'string', maxLength: 500 }, rules: Schemas.flagsSegmentRules } };
   static flagsPrerequisites = { type: 'array', maxItems: 10, items: { type: 'object', additionalProperties: false, required: ['flagKey'], properties: { flagKey: { type: 'string', maxLength: 80 }, variation: { type: 'string', pattern: '^[a-z0-9][a-z0-9_-]{0,39}$' } } } };
-  static flagsChangesQuery = { type: 'object', additionalProperties: false, properties: { status: { type: 'string', enum: ['pending', 'approved', 'rejected', 'expired'] }, key: { type: 'string', maxLength: 80 }, limit: { type: 'string', pattern: '^([1-9]|[1-9][0-9]|100)$' }, cursor: Schemas.cursor } };
+  static flagsChangesQuery = { type: 'object', additionalProperties: false, properties: { status: { type: 'string', enum: ['pending', 'approved', 'rejected', 'expired'] }, key: { type: 'string', maxLength: 80 }, segment: { type: 'string', maxLength: 80 }, limit: { type: 'string', pattern: '^([1-9]|[1-9][0-9]|100)$' }, cursor: Schemas.cursor } };
   static flagsChangeParams = { type: 'object', properties: { sid: Schemas.sid, id: { type: 'string', pattern: Ids.pattern('chg') } }, required: ['sid', 'id'] };
   static flagsReject = { type: 'object', additionalProperties: false, properties: { note: { type: 'string', maxLength: 500 } } };
   static flagsEnv = { type: 'string', pattern: '^[a-z][a-z0-9-]{0,31}$' };

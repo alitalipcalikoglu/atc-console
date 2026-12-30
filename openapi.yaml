@@ -13841,6 +13841,11 @@ paths:
           in: query
           required: false
           schema: {"type":"string","maxLength":80}
+        - name: segment
+          in: query
+          required: false
+          description: Changes of this segment; `key` selects the changes of a flag only.
+          schema: {"type":"string","maxLength":80}
         - name: limit
           in: query
           required: false

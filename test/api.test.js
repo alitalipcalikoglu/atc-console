@@ -1561,6 +1561,9 @@ test('v1.29 routes: approvals, quarantine, disputes, maintenance, subscribers, i
   assert.equal((await t.app.inject({ url: `${svc('atc-flags')}/changes?status=maybe`, headers: { cookie } })).statusCode, 400);
   assert.equal((await t.app.inject({ url: `${svc('atc-flags')}/changes?status=pending&limit=50&cursor=chg_0`, headers: { cookie } })).statusCode, 200);
   assert.equal(seen.at(-1)?.url, '/v1/changes?status=pending&limit=50&cursor=chg_0', 'the cursor reaches the flags service');
+  assert.equal((await t.app.inject({ url: `${svc('atc-flags')}/changes?segment=beta-testers`, headers: { cookie } })).statusCode, 200);
+  assert.equal(seen.at(-1)?.url, '/v1/changes?segment=beta-testers', 'the segment filter reaches the flags service');
+  assert.equal((await t.app.inject({ url: `${svc('atc-flags')}/changes?segment=${'x'.repeat(81)}`, headers: { cookie } })).statusCode, 400);
   assert.equal((await t.app.inject({ method: 'POST', url: `${svc('atc-flags')}/changes/${CHG}/approve`, headers: V })).statusCode, 403);
   assert.equal((await t.app.inject({ method: 'POST', url: `${svc('atc-flags')}/changes/${CHG}/approve`, headers: H })).json().change.status, 'approved');
   assert.equal((await t.app.inject({ method: 'POST', url: `${svc('atc-flags')}/changes/${CHG}/reject`, headers: H, payload: { note: 'not now' } })).json().change.note, 'not now');

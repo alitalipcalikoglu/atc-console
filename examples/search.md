@@ -28,7 +28,7 @@ Console log: `atc-search.index.synonyms`, `atc-search.index.stopwords`, `atc-sea
 
 ## Syncing content now
 
-**Sync content** (app bar of the search page, admin) mirrors one atc-content namespace into its index without waiting for a release event: enter the namespace, confirm, and the dialog shows the index, the release, how many strings were indexed and how many documents it held before (`POST /api/services/:id/atc-search/sync/content/:namespace`, relayed to `POST /v1/sync/content/{namespace}`). The index then holds exactly the release's strings. A release older than the one already mirrored changes nothing and the dialog says so. `SYNC_DISABLED` means the search service has no `CONTENT_URL`; `NAMESPACE_NOT_FOUND` means atc-content does not know the name.
+**Sync content** (app bar of the search page, admin) mirrors one atc-content namespace into its index without waiting for a release event: enter the namespace, confirm, and the dialog shows the index, the release, how many strings were indexed and how many documents it held before (`POST /api/services/:id/atc-search/sync/content/:namespace`, relayed to `POST /v1/sync/content/{namespace}`). The index then holds exactly the release's strings. A release older than the one already mirrored changes nothing and the dialog says so. Texts whose document is over `MAX_DOC_BYTES` are left out: the dialog then shows how many (`oversizedCount`) and lists their ids (`oversized`, the first 100). `SYNC_DISABLED` means the search service has no `CONTENT_URL`; `NAMESPACE_NOT_FOUND` means atc-content does not know the name.
 
 ## Recorded in the console log
 

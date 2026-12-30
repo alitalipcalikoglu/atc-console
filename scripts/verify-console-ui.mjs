@@ -190,7 +190,7 @@ const fixtures = [
   }),
   new Fixture('search-a', 'atc-search', {
     'GET /v1/indexes': { items: [] }, 'GET /v1/stats': { indexes: 0, documents: 0, searchesSinceStart: 0, dbBytes: 0 },
-    'POST /v1/sync/content/storefront': { index: 'content-storefront', release: 12, removed: 140, indexed: 156 },
+    'POST /v1/sync/content/storefront': { index: 'content-storefront', release: 12, removed: 140, indexed: 156, oversizedCount: 120, oversized: ['tr:legal.terms-and-conditions.distance-sales-agreement-long-form-text-of-the-whole-contract', 'en:legal.privacy'] },
     'GET /v1/indexes/products': { index }, 'PATCH /v1/indexes/products': { index },
     'POST /v1/indexes/products/search': { items: [], nextCursor: null, total: 0, facets: {} },
   }),
@@ -390,6 +390,9 @@ const scenarios = [
     await asksFirst({ path, names: 'storefront will hold', open: async () => { await open(); await Ui.click(`document.querySelector('[role=dialog] .dialog-foot button:last-child')`); } });
     await says('content-storefront');
     assert.equal(fx['search-a'].got('POST', '/v1/sync/content/storefront').length, 1);
+    await says('120 text(s) were left out');
+    await says('en:legal.privacy');
+    await says('the first 2.');
     for (const [width, height] of [[1280, 800], [375, 812]]) {
       await harness.viewport(width, height);
       await Wait.sleep(300);
