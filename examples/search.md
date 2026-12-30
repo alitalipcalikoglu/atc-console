@@ -26,6 +26,12 @@ The index page has a **Search tuning** panel. The **typo tolerance** switch sets
 
 Console log: `atc-search.index.synonyms`, `atc-search.index.stopwords`, `atc-search.index.optimize`, `atc-search.index.integrity`.
 
+## Syncing content now
+
+**Sync content** (app bar of the search page, admin) mirrors one atc-content namespace into its index without waiting for a release event: enter the namespace, confirm, and the dialog shows the index, the release, how many strings were indexed and how many documents it held before (`POST /api/services/:id/atc-search/sync/content/:namespace`, relayed to `POST /v1/sync/content/{namespace}`). The index then holds exactly the release's strings. A release older than the one already mirrored changes nothing and the dialog says so. `SYNC_DISABLED` means the search service has no `CONTENT_URL`; `NAMESPACE_NOT_FOUND` means atc-content does not know the name.
+
 ## Recorded in the console log
 
 `atc-search.index.create`, `atc-search.index.update` (the patch), `atc-search.index.clear` (removed count), `atc-search.index.delete`, `atc-search.documents.upsert` (count), `atc-search.document.delete` (index in meta).
+
+`atc-search.content.sync` records the namespace, the release and the counts.

@@ -527,6 +527,8 @@ export const HELP = {
     'help.dialog.mediaOwner': "Gives the file to another API key or end user. Emits file.updated and is recorded in the audit log.",
     'help.media.ownerKey': "Id of an API key configured in media. Leave as is to keep the current key.",
     'help.media.ownerEndUser': "The user the key acts for. Empty gives the file to the key itself; a user is only possible for a key that acts for end users.",
+    'help.dialog.contentSync': "Runs what the content release webhook would run, for one namespace. Useful when a release event was missed or the index was cleared.",
+    'help.search.namespace': "The namespace's name in atc-content. Its index is content-<name> unless the search service sets another prefix.",
   },
   tr: {
     'help.account.current': "Siz olduğunuzu kanıtlamak için şu anki parolanız. Yanlış denemeler giriş kilidine sayılır.",
@@ -1050,5 +1052,7 @@ export const HELP = {
     'help.dialog.mediaOwner': "Dosyayı başka bir API anahtarına ya da son kullanıcıya verir. file.updated olayı üretilir ve denetim günlüğüne yazılır.",
     'help.media.ownerKey': "Medya servisinde tanımlı bir API anahtarının kimliği. Mevcut anahtarı korumak için değiştirmeyin.",
     'help.media.ownerEndUser': "Anahtarın adına çalıştığı kullanıcı. Boş bırakılırsa dosya anahtarın kendisine geçer; kullanıcı yalnız son kullanıcılar adına çalışan anahtarlarda yazılabilir.",
+    'help.dialog.contentSync': "İçerik yayın webhook'unun yaptığını tek bir ad alanı için çalıştırır. Bir yayın olayı kaçtığında ya da indeks boşaltıldığında işe yarar.",
+    'help.search.namespace': "Ad alanının atc-content'teki adı. Arama servisinde başka bir önek ayarlanmadıysa indeksi content-<ad> olur.",
   },
 };

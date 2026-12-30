@@ -13,6 +13,7 @@
   import AutoRefresh from '#lib/components/AutoRefresh.svelte';
   import PollStats from '#lib/components/PollStats.svelte';
   import IndexForm from './IndexForm.svelte';
+  import ContentSync from './ContentSync.svelte';
   import { poller } from '#lib/client/poller.svelte.js';
   import { api } from '#lib/client/api.js';
   import { Resource } from '#lib/client/resource.svelte.js';
@@ -36,6 +37,7 @@
   const st = $derived(/** @type {any} */ (stats.data));
   const items = $derived(/** @type {any[]} */ (list.data?.items ?? []));
   let createOpen = $state(false);
+  let syncOpen = $state(false);
   let creating = $state(false);
   /** @param {any} body */
   async function create(body) {
@@ -49,6 +51,7 @@
 <Page help={t('help.page.search')} docs={sid} title={svc?.label ?? t('se.title')} desc={t('se.desc')}>
   {#snippet actions()}
     <AutoRefresh {sid} />
+    {#if session.isAdmin}<button class="btn" onclick={() => { syncOpen = true; }} aria-label={t('se.contentSync')} title={t('se.contentSync')}><Icon name="undo" size={16} /><span class="hide-m"> {t('se.contentSync')}</span></button>{/if}
     {#if session.isAdmin}<button class="btn primary" onclick={() => { createOpen = true; }} aria-label={t('se.create')} title={t('se.create')}><Icon name="plus" size={16} /><span class="hide-m"> {t('se.create')}</span></button>{/if}
     <RefreshButton onclick={refreshNow} disabled={service.inFlight} />
   {/snippet}
@@ -84,4 +87,5 @@
   </Panel>
 </Page>
 
+<ContentSync {sid} open={syncOpen} onclose={() => { syncOpen = false; }} onsynced={refreshNow} />
 <IndexForm open={createOpen} busy={creating} onsubmit={create} onclose={() => { createOpen = false; }} />

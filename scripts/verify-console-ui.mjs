@@ -161,6 +161,8 @@ const fixtures = [
     'PATCH /v1/jobs/nightly': { job: { ...job, enabled: false } },
   }),
   new Fixture('search-a', 'atc-search', {
+    'GET /v1/indexes': { items: [] }, 'GET /v1/stats': { indexes: 0, documents: 0, searchesSinceStart: 0, dbBytes: 0 },
+    'POST /v1/sync/content/storefront': { index: 'content-storefront', release: 12, removed: 140, indexed: 156 },
     'GET /v1/indexes/products': { index }, 'PATCH /v1/indexes/products': { index },
     'POST /v1/indexes/products/search': { items: [], nextCursor: null, total: 0, facets: {} },
   }),
@@ -294,6 +296,19 @@ const BIG = 9 * 1024 * 1024;
 
 /** @type {[string, () => Promise<void>][]} */
 const scenarios = [
+  ['search: syncing a content namespace asks first and shows what changed', async () => {
+    const path = '/atc-search/search-a';
+    const open = async () => { await Ui.click(Ui.el('header button', 'Sync content')); await Ui.type('#sy-ns', 'storefront'); };
+    await asksFirst({ path, names: 'storefront will hold', open: async () => { await open(); await Ui.click(`document.querySelector('[role=dialog] .dialog-foot button:last-child')`); } });
+    await says('content-storefront');
+    assert.equal(fx['search-a'].got('POST', '/v1/sync/content/storefront').length, 1);
+    for (const [width, height] of [[1280, 800], [375, 812]]) {
+      await harness.viewport(width, height);
+      await Wait.sleep(300);
+      await Ui.layout(`sync result at ${width}`);
+      await harness.screenshot(`screen-sync-result-${width}`);
+    }
+  }],
   ['notify: dead events are read and retried after a confirmation', () => requeues(fx['notify-a'], '/atc-notify/notify-a/dead-events')],
   ['notify: a message shows its refused recipients and that a retry reaches only them', async () => {
     await look(`/atc-notify/notify-a/messages/${messageId}`, 'message');

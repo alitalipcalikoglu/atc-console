@@ -2,6 +2,9 @@ import { PrometheusText, ServiceClient } from './client.js';
 
 /** Typed wrapper over the search API. */
 export class SearchClient extends ServiceClient {
+  /** A sync reads a whole content release and rewrites an index, which outlasts an ordinary call. */
+  static SYNC_MS = 120_000;
+
   /**
    * @param {Record<string, string|number|undefined>} q
    * @param {readonly string[]} keys
@@ -10,6 +13,11 @@ export class SearchClient extends ServiceClient {
     const p = new URLSearchParams();
     for (const k of keys) if (q[k] !== undefined && q[k] !== '') p.set(k, String(q[k]));
     return p;
+  }
+
+  /** Makes the namespace's content index hold exactly the newest published release. @param {string} namespace */
+  syncContent(namespace) {
+    return this.json('POST', `/v1/sync/content/${encodeURIComponent(namespace)}`, { timeoutMs: SearchClient.SYNC_MS });
   }
 
   listIndexes() {

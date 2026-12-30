@@ -17005,6 +17005,52 @@ paths:
           $ref: "#/components/responses/Unreachable"
         default:
           $ref: "#/components/responses/DownstreamDefault"
+  /api/services/{sid}/atc-search/sync/content/{namespace}:
+    post:
+      operationId: atc-console.atc-search.content.sync
+      tags:
+        - atc-search
+      summary: "Mirror a content namespace's newest release into its search index."
+      description: >-
+        Typed pass-through to the **search** service instance named by `sid` — console relays this to its
+        `POST /v1/sync/content/{namespace}`. There is no generic proxy anywhere in console: this route is
+        hand-written, individually schema-validated and individually role-gated.
+
+
+        **Requires the `admin` role** (`requireAdmin`): a signed-in `viewer` gets `403 FORBIDDEN`.
+
+
+        Recorded in console's own activity log (`GET /api/audit`).
+      parameters:
+        - $ref: "#/components/parameters/SidParam"
+        - name: namespace
+          in: path
+          required: true
+          schema: {"type": "string", "pattern": "^[a-z0-9]+([.\\-_][a-z0-9]+)*$", "maxLength": 64}
+        - $ref: "#/components/parameters/CsrfHeader"
+      x-required-role: admin
+      x-stack-visibility: operator
+      responses:
+        "200":
+          description: Pass-through of the search service's own `POST /v1/sync/content/{namespace}` response body, relayed
+            unchanged. See the search service's own OpenAPI document for the authoritative body.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PassThrough"
+          x-stack-contract-confidence: low
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/ProxyNotFound"
+        "502":
+          $ref: "#/components/responses/Unreachable"
+        default:
+          $ref: "#/components/responses/DownstreamDefault"
 components:
   securitySchemes:
     SessionCookie:

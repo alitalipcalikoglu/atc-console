@@ -106,3 +106,14 @@ test('media: usage and the end user filters pass through; only an administrator 
   assert.deepEqual(seen.at(-1)?.body, { endUser: 'user-42' });
   assert.deepEqual((await logged('atc-media.file.assign')).meta, { service: 'atc-media', owner: 'shop', assigned: true });
 });
+
+test('search: an administrator syncs a content namespace and sees what changed', async () => {
+  routes['POST /v1/sync/content/shop'] = { body: { index: 'content-shop', release: 4, removed: 2, indexed: 3 } };
+  seen.length = 0;
+  assert.equal((await post(`${svc('atc-search')}/sync/content/shop`, undefined, viewer)).statusCode, 403);
+  assert.equal((await post(`${svc('atc-search')}/sync/content/Sh%20op`)).statusCode, 400);
+  assert.equal(seen.length, 0);
+  assert.equal((await post(`${svc('atc-search')}/sync/content/shop`)).json().indexed, 3);
+  assert.equal(seen.at(-1)?.url, '/v1/sync/content/shop');
+  assert.deepEqual((await logged('atc-search.content.sync')).meta, { service: 'atc-search', release: 4, indexed: 3, removed: 2 });
+});
