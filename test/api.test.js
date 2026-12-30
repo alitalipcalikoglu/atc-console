@@ -105,7 +105,7 @@ const fake = createServer((req, res) => {
       if (p === '/v1/balance') return json(200, { checkedAt: '2026-10-14T10:05:00.000Z', currencies: [{ currency: 'eur', provider: { available: 70, pending: 20, total: 90 }, ledgerNet: 100, delta: -10 }] });
     }
     if (String(req.headers.authorization).endsWith('t'.repeat(40))) {
-      const MON = { id: 'shop', name: 'Shop', url: 'https://shop.example.com/health', state: 'up', origin: 'api', expectStatus: [200], lastCheck: { ok: true, latencyMs: 12 } };
+      const MON = { id: 'shop', name: 'Shop', url: 'https://shop.example.com/health', state: 'up', origin: 'api', deletable: true, expectStatus: [200], lastCheck: { ok: true, latencyMs: 12 } };
       const I = 'inc_mv8abcde0123456789abcdef';
       if (p === '/v1/stats') return json(200, { monitors: 3, up: 2, down: 1, degraded: 0, unknown: 0, paused: 0, openIncidents: 1, incidents24h: 2, notify: true });
       if (p === '/v1/monitors') return json(200, { items: [MON] });

@@ -25,7 +25,9 @@
   let expectText = $state('');
   let warnDays = $state(14);
   let graceSec = $state(60);
-  let failThreshold = $state(2);
+  /** One missed ping is a loss: the next would be a whole interval later. @param {boolean} forHeartbeat */
+  const defaultThreshold = (forHeartbeat) => (forHeartbeat ? 1 : 2);
+  let failThreshold = $state(defaultThreshold(false));
   let isPublic = $state(false);
   // Own alert routing. The webhook URL may carry a token, so it is write-only: the form knows only whether one is set.
   let routeOn = $state(false);
@@ -40,7 +42,7 @@
       id = initial?.id ?? ''; name = initial?.name ?? ''; description = initial?.description ?? ''; url = initial?.url ?? (kind === 'http' ? 'https://' : 'https://');
       method = initial?.method ?? 'GET'; intervalSec = initial?.intervalSec ?? 60; timeoutMs = initial?.timeoutMs ?? 5000;
       expect = (initial?.expectStatus ?? [200]).join(', '); expectText = initial?.expectText ?? ''; warnDays = initial?.warnDays ?? 14; graceSec = initial?.graceSec ?? 60;
-      failThreshold = initial?.failThreshold ?? 2; isPublic = initial?.public ?? false; dnsType = initial?.dnsType ?? 'A';
+      failThreshold = initial?.failThreshold ?? defaultThreshold(false); wasHeartbeat = false; isPublic = initial?.public ?? false; dnsType = initial?.dnsType ?? 'A';
       routeOn = Boolean(initial?.alerts); emails = (initial?.alerts?.emails ?? []).join(', '); severity = initial?.alerts?.severity ?? 'all'; webhookUrl = ''; removeWebhook = false;
     });
   });
@@ -55,6 +57,13 @@
   const emailsOk = $derived(!routeOn || (emailList.length <= 10 && emailList.every((e) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e) && e.length <= 254)));
   const webhookOk = $derived(!routeOn || AlertWebhook.valid(webhookUrl));
   const valid = $derived((initial || /^[a-z0-9][a-z0-9-]{0,63}$/.test(id.trim())) && (seeded || urlOk) && statusesOk && textOk && emailsOk && webhookOk && intervalSec >= 10 && (heartbeat || (timeoutMs >= 500 && timeoutMs <= intervalSec * 1000)) && failThreshold >= 1);
+  let wasHeartbeat = false;
+  /** Carry the defaults that depend on the kind; what was typed stays. */
+  function kindChanged() {
+    if (kind === 'dns' && url === 'https://') url = ''; else if (kind !== 'dns' && !url) url = 'https://';
+    if (heartbeat !== wasHeartbeat && failThreshold === defaultThreshold(wasHeartbeat)) failThreshold = defaultThreshold(heartbeat);
+    wasHeartbeat = heartbeat;
+  }
   function submit() {
     /** @type {Record<string, unknown>} */
     const body = { name: name.trim() || (initial ? initial.name : id.trim()), description: description.trim(), intervalSec: Number(intervalSec), failThreshold: Number(failThreshold), public: isPublic };
@@ -83,7 +92,7 @@
   <form {@attach FormValidation.attach} bind:this={formEl} class="stack" onsubmit={(e) => { e.preventDefault(); if (valid) submit(); }}>
     <div class="grid two-cols">
       {#if !initial}<div class="field"><FieldLabel for="mf-id" help={t('help.st.id')}>{t('stx.id')}</FieldLabel><input id="mf-id" class="input mono" bind:value={id} required placeholder="shop-api" /><span class="hint">{t('stx.idHint')}</span></div>{/if}
-      {#if !initial}<div class="field"><FieldLabel for="mf-kind" help={t('help.st.kind')}>{t('stx.kind')}</FieldLabel><select id="mf-kind" class="select" bind:value={kind} onchange={() => { if (kind === 'dns' && url === 'https://') url = ''; else if (kind !== 'dns' && !url) url = 'https://'; }}>{#each ['http', 'tcp', 'tls', 'dns', 'heartbeat'] as k (k)}<option value={k}>{t(`stx.k.${k}`)}</option>{/each}</select><span class="hint">{t('stx.kindHint')}</span></div>{/if}
+      {#if !initial}<div class="field"><FieldLabel for="mf-kind" help={t('help.st.kind')}>{t('stx.kind')}</FieldLabel><select id="mf-kind" class="select" bind:value={kind} onchange={kindChanged}>{#each ['http', 'tcp', 'tls', 'dns', 'heartbeat'] as k (k)}<option value={k}>{t(`stx.k.${k}`)}</option>{/each}</select><span class="hint">{t('stx.kindHint')}</span></div>{/if}
       <div class="field"><FieldLabel for="mf-name" help={t('help.st.name')}>{t('stx.name')}</FieldLabel><input id="mf-name" class="input" bind:value={name} maxlength="100" placeholder={initial?.name ?? t('stx.namePlaceholder')} /><span class="hint">{t('stx.nameHint')}</span></div>
     </div>
     {#if !heartbeat}

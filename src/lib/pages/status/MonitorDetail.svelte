@@ -121,7 +121,7 @@
         { label: t('stx.edit'), icon: 'settings', run: () => { editOpen = true; } },
         m.paused ? { label: t('stx.resume'), icon: 'play', run: () => setPaused(false) } : { label: t('stx.pause'), icon: 'pause', run: () => setPaused(true) },
         ...(m.kind === 'heartbeat' ? [{ label: t('stx.rotate'), icon: 'refresh', run: () => { confirmRotate = true; } }] : []),
-        ...(m.origin === 'api' ? [{ label: t('common.delete'), icon: 'trash', danger: true, run: () => { confirmDelete = true; } }] : []),
+        ...(m.deletable ? [{ label: t('common.delete'), icon: 'trash', danger: true, run: () => { confirmDelete = true; } }] : []),
       ]} />
     {/if}
     <button class="btn icon" onclick={reloadAll} aria-label={t('common.refresh')}><Icon name="refresh" size={16} /></button>
