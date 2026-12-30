@@ -97,10 +97,28 @@ const deadRoutes = (type, subject = false) => {
   };
 };
 
+const owned = { ...file, id: 'fil_mv8abcde0123456789abcdef', name: 'quarterly-report-with-a-long-name.pdf', owner: 'storefront-api', endUser: 'user-7f3a9c21-b6d4-4e0a-9d15-0c2b8a4e6f10', size: 2_500_000 };
+const usage = { keyId: 'console', endUser: null, usedBytes: 734_003_200, retainedBytes: 12_582_912, quotaBytes: 5_368_709_120, maxUploadBytes: 104_857_600 };
+/** The upload ticket of a 9 MiB file: three chunks. */
+const uploadToken = 't'.repeat(43);
+const chunkPath = (/** @type {number} */ i) => `/v1/uploads/${uploadToken}/chunks/${i}`;
+const uploadRoutes = {
+  'POST /v1/uploads': { token: uploadToken, chunked: { chunkSize: 4 * 1024 * 1024, chunkCount: 3 } },
+  [`PUT ${chunkPath(0)}`]: {}, [`PUT ${chunkPath(1)}`]: {}, [`PUT ${chunkPath(2)}`]: {},
+  [`DELETE /v1/uploads/${uploadToken}`]: {},
+};
+
 const fixtures = [
   new Fixture('flags-a', 'atc-flags', flagRoutes('alpha')),
   new Fixture('flags-b', 'atc-flags', flagRoutes('beta')),
-  new Fixture('media-a', 'atc-media', { 'GET /v1/files': page([]), 'GET /v1/files/f1': { file }, 'PATCH /v1/files/f1': { file }, 'PUT /v1/files': { file } }),
+  new Fixture('media-a', 'atc-media', {
+    'GET /v1/files': page([]), 'GET /v1/files/f1': { file }, 'PATCH /v1/files/f1': { file }, 'PUT /v1/files': { file },
+    'GET /v1/usage': usage,
+    [`GET /v1/files/${owned.id}`]: { file: owned },
+    [`PUT /v1/files/${owned.id}/owner`]: { file: owned, previous: { owner: 'storefront-api', endUser: null } },
+    ...deadRoutes('file.created'),
+    ...uploadRoutes,
+  }),
   new Fixture('media-b', 'atc-media', { 'GET /v1/files': page([]), 'PUT /v1/files': { file } }),
   new Fixture('auth-a', 'atc-auth', {
     'GET /v1/users': (url) => ({ body: url.searchParams.get('cursor') ? page([{ ...user, id: 'u2', email: 'anna@example.com' }]) : page([user], 'c1') }),
@@ -261,8 +279,69 @@ async function requeues(fixture, path) {
   assert.equal(fixture.got('POST', '/v1/outbox/dead/requeue').length, 1);
 }
 
+/** Picks files in the uploader, as the file dialog would. @param {[string, number][]} files name and size */
+const pick = (files) => Ui.js(`(() => { const data = new DataTransfer(); for (const [name, size] of ${JSON.stringify(files)}) data.items.add(new File([new Uint8Array(size)], name, { type: 'application/pdf' })); const input = document.querySelector('#media-upload'); input.files = data.files; input.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+const BIG = 9 * 1024 * 1024;
+
 /** @type {[string, () => Promise<void>][]} */
 const scenarios = [
+  ['media: dead events are read and retried after a confirmation', () => requeues(fx['media-a'], '/atc-media/media-a/dead-events')],
+  ['media: the list shows usage and end users and filters by them without putting an id in the address', async () => {
+    fx['media-a'].over = { 'GET /v1/files': page([owned, { ...owned, id: 'f2', name: 'b.pdf', endUser: null }]) };
+    await look('/atc-media/media-a', 'files', () => Ui.click(`document.querySelector('header [aria-label="List"]')`));
+    assert.match(await Ui.main(), /700(\.\d)? MB[\s\S]*quota 5(\.\d)? GB/);
+    assert.ok((await Ui.main()).includes(owned.endUser));
+    await Ui.type('#media-enduser', owned.endUser);
+    await Wait.until(() => fx['media-a'].got('GET', `endUser=${owned.endUser}`).length > 0, 'the end user filter reaches media');
+    assert.equal(await Ui.js(`location.search.includes('user-')`), false);
+    await Ui.click(`document.querySelector('#media-unassigned')`);
+    await Wait.until(() => fx['media-a'].got('GET', 'unassigned=true').length > 0, 'the unassigned filter reaches media');
+    assert.equal(fx['media-a'].got('GET', 'unassigned=true').some((r) => r.url.includes('endUser=')), false, 'the two filters exclude each other');
+  }],
+  ['media: giving a file to another end user asks first', async () => {
+    const path = `/atc-media/media-a/files/${owned.id}`;
+    await look(path, 'file');
+    const change = async () => { await Ui.rowMenu(); await Ui.item('Change owner'); };
+    await look(path, 'file-owner', change);
+    Ui.writes.length = 0;
+    await asksFirst({ path, names: 'user-42', open: async () => {
+      await change();
+      await Ui.type('#ow-user', 'user-42');
+      await Ui.click(`document.querySelector('[role=dialog] .dialog-foot button:last-child')`);
+    } });
+    await says('Owner changed');
+    assert.equal(fx['media-a'].got('PUT', '/owner').length, 1);
+  }],
+  ['media: a 409 with missing chunks sends only those again', async () => {
+    let completes = 0;
+    fx['media-a'].over = { [`POST /v1/uploads/${uploadToken}/complete`]: () => (++completes === 1
+      ? { status: 409, body: { error: { code: 'UPLOAD_INCOMPLETE', message: 'chunks are missing', details: { missing: [1] } } } }
+      : { status: 201, body: { file: { ...owned, name: 'big.pdf' } } }) };
+    await Ui.go('/atc-media/media-a');
+    await Ui.wait(`document.querySelector('#media-upload') !== null && !document.querySelector('.skeleton')`, 'uploader');
+    await pick([['big.pdf', BIG]]);
+    await says('Uploaded: big.pdf');
+    assert.equal(completes, 2);
+    assert.deepEqual([0, 1, 2].map((i) => fx['media-a'].got('PUT', chunkPath(i)).length), [1, 2, 1]);
+  }],
+  ['media: a full storage stops the upload and the files after it', async () => {
+    fx['media-a'].over = { [`PUT ${chunkPath(0)}`]: () => ({ status: 507, body: { error: { code: 'STORAGE_FULL', message: 'full' } } }) };
+    await Ui.go('/atc-media/media-a');
+    await Ui.wait(`document.querySelector('#media-upload') !== null && !document.querySelector('.skeleton')`, 'uploader');
+    await pick([['big.pdf', BIG], ['next.pdf', 100]]);
+    await says('storage volume is nearly full');
+    await says('1 more file(s) were not uploaded');
+    await Wait.until(() => fx['media-a'].got('DELETE', uploadToken).length === 1, 'the session is aborted');
+    assert.equal(fx['media-a'].got('PUT', chunkPath(0)).length, 1, 'a 507 is not retried');
+    assert.equal(fx['media-a'].got('POST', '/complete').length, 0);
+    assert.equal(fx['media-a'].got('PUT', '/v1/files').length, 0, 'the next file is not sent');
+    for (const [width, height] of [[1280, 800], [375, 812]]) {
+      await harness.viewport(width, height);
+      await Wait.sleep(300);
+      await Ui.layout(`full storage at ${width}`);
+      await harness.screenshot(`screen-storage-full-${width}`);
+    }
+  }],
   ['payments: dead events are read and retried after a confirmation', () => requeues(fx['payments-a'], '/atc-payments/payments-a/dead-events')],
   ['payments: the ledger lists entries and balances', async () => {
     await look('/atc-payments/payments-a/ledger', 'ledger');

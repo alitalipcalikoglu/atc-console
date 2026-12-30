@@ -11,13 +11,24 @@ export class MediaClient extends ServiceClient {
   /**
    * `owner` narrows the list (the console's key is an admin key in media); `deleted: 'true'` lists the
    * trash instead; `q`, `mime`, `sha256` and `tag` are media's search filters and combine with AND.
-   * @param {{ limit?: number, cursor?: string, owner?: string, deleted?: string, q?: string, mime?: string, sha256?: string, tag?: string }} q
+   * `endUser` and `unassigned` (files without an end user) narrow an admin key's list and exclude each other.
+   * @param {{ limit?: number, cursor?: string, owner?: string, deleted?: string, q?: string, mime?: string, sha256?: string, tag?: string, endUser?: string, unassigned?: string }} q
    */
   listFiles(q) {
     const p = new URLSearchParams();
     if (q.limit) p.set('limit', String(q.limit));
-    for (const name of /** @type {const} */ (['cursor', 'owner', 'deleted', 'q', 'mime', 'sha256', 'tag'])) if (q[name]) p.set(name, /** @type {string} */ (q[name]));
+    for (const name of /** @type {const} */ (['cursor', 'owner', 'deleted', 'q', 'mime', 'sha256', 'tag', 'endUser', 'unassigned'])) if (q[name]) p.set(name, /** @type {string} */ (q[name]));
     return this.json('GET', `/v1/files?${p}`);
+  }
+
+  /** Bytes the console's own key uses, and its limits. */
+  usage() {
+    return this.json('GET', '/v1/usage');
+  }
+
+  /** Gives a file to another key or end user. @param {string} id @param {{ owner?: string, endUser: string|null }} body */
+  assignOwner(id, body) {
+    return this.json('PUT', `/v1/files/${encodeURIComponent(id)}/owner`, { body });
   }
 
   /** Uploads the virus scan rejected. */

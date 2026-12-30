@@ -62,8 +62,11 @@ export class Schemas {
       limit: { type: 'string', pattern: '^([1-9]|[1-9][0-9]|100)$' }, cursor: Schemas.cursor, owner: { type: 'string', pattern: '^[A-Za-z0-9_.-]{1,64}$' },
       deleted: { type: 'string', enum: ['true', 'false'] }, q: { type: 'string', minLength: 1, maxLength: 120 }, mime: { type: 'string', pattern: '^[a-z]+/[a-z0-9.+-]+$', maxLength: 100 },
       sha256: { type: 'string', pattern: '^[0-9a-f]{64}$' }, tag: Schemas.mediaTag,
+      endUser: { type: 'string', pattern: '^[A-Za-z0-9._:@|-]{1,128}$' }, unassigned: { type: 'string', enum: ['true', 'false'] },
     },
   };
+  /** `endUser` null gives the file to the key itself; `owner` defaults to the file's current key. */
+  static mediaOwner = { type: 'object', additionalProperties: false, required: ['endUser'], properties: { owner: { type: 'string', pattern: '^[A-Za-z0-9_-]{1,64}$' }, endUser: { anyOf: [{ type: 'string', pattern: '^[A-Za-z0-9._:@|-]{1,128}$' }, { type: 'null' }] } } };
   static mediaUploadQuery = { type: 'object', additionalProperties: false, properties: { visibility: { type: 'string', enum: ['public', 'private'] }, name: { type: 'string', maxLength: 255 }, tags: { type: 'string', minLength: 1, maxLength: 820 } } };
   static mediaDeleteQuery = { type: 'object', additionalProperties: false, properties: { permanent: { type: 'string', enum: ['true', 'false'] } } };
   static mediaFilePatch = { type: 'object', additionalProperties: false, minProperties: 1, properties: { name: { type: 'string', minLength: 1, maxLength: 255 }, visibility: { type: 'string', enum: ['public', 'private'] }, tags: { type: 'array', maxItems: 20, items: Schemas.mediaTag } } };

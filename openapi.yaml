@@ -2358,6 +2358,14 @@ paths:
         - name: sha256
           in: query
           schema: { type: string, pattern: '^[0-9a-f]{64}$' }
+        - name: endUser
+          in: query
+          required: false
+          schema: {"type":"string","pattern":"^[A-Za-z0-9._:@|-]{1,128}$"}
+        - name: unassigned
+          in: query
+          required: false
+          schema: {"type":"string","enum":["true","false"]}
         - name: tag
           in: query
           description: Files carrying this tag, exact.
@@ -16714,6 +16722,181 @@ paths:
         "200":
           description: Pass-through of the payments service's own `POST /v1/customers/{id}/anonymize` response body, relayed
             unchanged. See the payments service's own OpenAPI document for the authoritative body.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PassThrough"
+          x-stack-contract-confidence: low
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/ProxyNotFound"
+        "502":
+          $ref: "#/components/responses/Unreachable"
+        default:
+          $ref: "#/components/responses/DownstreamDefault"
+  /api/services/{sid}/atc-media/outbox/dead:
+    get:
+      operationId: atc-console.atc-media.outbox.listDead
+      tags:
+        - atc-media
+      summary: "Events for atc-webhook-out that used up their attempts."
+      description: >-
+        Typed pass-through to the **media** service instance named by `sid` — console relays this to its
+        `GET /v1/outbox/dead`. There is no generic proxy anywhere in console: this route is
+        hand-written, individually schema-validated and individually role-gated.
+
+
+        Requires any signed-in session (`requireSession`); both `admin` and `viewer` may call it.
+      parameters:
+        - $ref: "#/components/parameters/SidParam"
+        - name: limit
+          in: query
+          required: false
+          schema: {"type": "string", "pattern": "^([1-9]|[1-9][0-9]|100)$"}
+        - name: cursor
+          in: query
+          required: false
+          schema: {"type": "string", "minLength": 1, "maxLength": 4096}
+      x-required-role: session
+      x-stack-visibility: operator
+      responses:
+        "200":
+          description: Pass-through of the media service's own `GET /v1/outbox/dead` response body, relayed
+            unchanged. See the media service's own OpenAPI document for the authoritative body.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PassThrough"
+          x-stack-contract-confidence: low
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/ProxyNotFound"
+        "502":
+          $ref: "#/components/responses/Unreachable"
+        default:
+          $ref: "#/components/responses/DownstreamDefault"
+  /api/services/{sid}/atc-media/outbox/dead/requeue:
+    post:
+      operationId: atc-console.atc-media.outbox.requeueDead
+      tags:
+        - atc-media
+      summary: "Give dead events a new set of attempts."
+      description: >-
+        Typed pass-through to the **media** service instance named by `sid` — console relays this to its
+        `POST /v1/outbox/dead/requeue`. There is no generic proxy anywhere in console: this route is
+        hand-written, individually schema-validated and individually role-gated.
+
+
+        **Requires the `admin` role** (`requireAdmin`): a signed-in `viewer` gets `403 FORBIDDEN`.
+
+
+        Recorded in console's own activity log (`GET /api/audit`).
+      parameters:
+        - $ref: "#/components/parameters/SidParam"
+        - $ref: "#/components/parameters/CsrfHeader"
+      x-required-role: admin
+      x-stack-visibility: operator
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {"type":"object","additionalProperties":false,"minProperties":1,"maxProperties":1,"properties":{"seqs":{"type":"array","minItems":1,"maxItems":500,"uniqueItems":true,"items":{"type":"integer","minimum":1}},"all":{"type":"boolean","const":true}}}
+      responses:
+        "200":
+          description: Pass-through of the media service's own `POST /v1/outbox/dead/requeue` response body, relayed
+            unchanged. See the media service's own OpenAPI document for the authoritative body.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PassThrough"
+          x-stack-contract-confidence: low
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/ProxyNotFound"
+        "502":
+          $ref: "#/components/responses/Unreachable"
+        default:
+          $ref: "#/components/responses/DownstreamDefault"
+  /api/services/{sid}/atc-media/usage:
+    get:
+      operationId: atc-console.atc-media.usage.get
+      tags:
+        - atc-media
+      summary: "Storage used by the console's own key, and its limits."
+      description: >-
+        Typed pass-through to the **media** service instance named by `sid` — console relays this to its
+        `GET /v1/usage`. There is no generic proxy anywhere in console: this route is
+        hand-written, individually schema-validated and individually role-gated.
+
+
+        Requires any signed-in session (`requireSession`); both `admin` and `viewer` may call it.
+      parameters:
+        - $ref: "#/components/parameters/SidParam"
+      x-required-role: session
+      x-stack-visibility: operator
+      responses:
+        "200":
+          description: Pass-through of the media service's own `GET /v1/usage` response body, relayed
+            unchanged. See the media service's own OpenAPI document for the authoritative body.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PassThrough"
+          x-stack-contract-confidence: low
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/ProxyNotFound"
+        "502":
+          $ref: "#/components/responses/Unreachable"
+        default:
+          $ref: "#/components/responses/DownstreamDefault"
+  /api/services/{sid}/atc-media/files/{id}/owner:
+    put:
+      operationId: atc-console.atc-media.files.assign
+      tags:
+        - atc-media
+      summary: "Give a file to another key or end user."
+      description: >-
+        Typed pass-through to the **media** service instance named by `sid` — console relays this to its
+        `PUT /v1/files/{id}/owner`. There is no generic proxy anywhere in console: this route is
+        hand-written, individually schema-validated and individually role-gated.
+
+
+        **Requires the `admin` role** (`requireAdmin`): a signed-in `viewer` gets `403 FORBIDDEN`.
+
+
+        Recorded in console's own activity log (`GET /api/audit`).
+      parameters:
+        - $ref: "#/components/parameters/SidParam"
+        - $ref: "#/components/parameters/IdParam"
+        - $ref: "#/components/parameters/CsrfHeader"
+      x-required-role: admin
+      x-stack-visibility: operator
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {"type":"object","additionalProperties":false,"required":["endUser"],"properties":{"owner":{"type":"string","pattern":"^[A-Za-z0-9_-]{1,64}$"},"endUser":{"anyOf":[{"type":"string","pattern":"^[A-Za-z0-9._:@|-]{1,128}$"},{"type":"null"}]}}}
+      responses:
+        "200":
+          description: Pass-through of the media service's own `PUT /v1/files/{id}/owner` response body, relayed
+            unchanged. See the media service's own OpenAPI document for the authoritative body.
           content:
             application/json:
               schema:

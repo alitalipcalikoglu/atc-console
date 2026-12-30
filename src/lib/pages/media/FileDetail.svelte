@@ -14,6 +14,7 @@
   import CopyButton from '#lib/components/CopyButton.svelte';
   import Confirm from '#lib/components/Confirm.svelte';
   import Dialog from '#lib/components/Dialog.svelte';
+  import RowMenu from '#lib/components/RowMenu.svelte';
   import Tags from '#lib/components/Tags.svelte';
   import { api } from '#lib/client/api.js';
   import { Resource } from '#lib/client/resource.svelte.js';
@@ -45,6 +46,21 @@
   let ttl = $state('900');
   /** @type {Record<string, { url: string, expiresAt: string|null }>|null} */
   let signed = $state(null);
+  // ---- giving the file to another key or end user: a dialog collects the new owner, Confirm sends it
+  let ownerOpen = $state(false);
+  let newOwner = $state('');
+  let newEndUser = $state('');
+  /** @type {{ owner?: string, endUser: string|null }|null} */ let assigning = $state(null);
+  const ownerValid = $derived(/^[A-Za-z0-9_-]{0,64}$/.test(newOwner.trim()) && /^[A-Za-z0-9._:@|-]{0,128}$/.test(newEndUser.trim()));
+  const ownerChanged = $derived(Boolean(f) && ((newOwner.trim() && newOwner.trim() !== f.owner) || (newEndUser.trim() || null) !== (f.endUser ?? null)));
+  function openOwner() { newOwner = f.owner ?? ''; newEndUser = f.endUser ?? ''; ownerOpen = true; }
+  function chooseOwner() {
+    assigning = { ...(newOwner.trim() && newOwner.trim() !== f.owner ? { owner: newOwner.trim() } : {}), endUser: newEndUser.trim() || null };
+  }
+  async function assign() {
+    await run(async () => { await api.put(`${base}/owner`, assigning); ownerOpen = false; }, t('media.assigned'));
+    assigning = null;
+  }
   /** @param {() => Promise<unknown>} fn @param {string} ok */
   async function run(fn, ok) { busy = true; try { await fn(); toasts.ok(ok); await res.load(); } catch (e) { toasts.error(e); } finally { busy = false; confirm = null; renameOpen = false; } }
   async function sign() { try { signed = /** @type {any} */ (await api.post(`${base}/urls?ttl=${Number(ttl) || 900}`)).urls; } catch (e) { toasts.error(e); } }
@@ -57,7 +73,10 @@
       <button class="btn" onclick={() => { newName = f.name.replace(/\.[^.]+$/, ''); renameOpen = true; }} disabled={busy}>{t('media.rename')}</button>
       <button class="btn" onclick={() => { visibility = f.visibility === 'public' ? 'private' : 'public'; }} disabled={busy}><Icon name={f.visibility === 'public' ? 'lock' : 'globe'} size={16} /> {f.visibility === 'public' ? t('media.private') : t('media.public')}</button>
       <button class="btn danger" onclick={() => { confirm = 'delete'; }} disabled={busy} aria-label={t('common.delete')} title={t('common.delete')}><Icon name="trash" size={16} /><span class="hide-m"> {t('common.delete')}</span></button>
-      <button class="btn danger" onclick={() => { confirm = 'purge'; }} disabled={busy} aria-label={t('media.purge')} title={t('media.purge')}><Icon name="x" size={16} /><span class="hide-m"> {t('media.purge')}</span></button>
+      <RowMenu label={t('common.actions')} items={[
+        { label: t('media.assign'), icon: 'users', disabled: busy, run: openOwner },
+        { label: t('media.purge'), icon: 'x', danger: true, disabled: busy, run: () => { confirm = 'purge'; } },
+      ]} />
     {/if}
     <RefreshButton onclick={() => res.load()} />
   {/snippet}
@@ -80,6 +99,7 @@
             <dt>{t('common.size')}</dt><dd>{fmt.bytes(f.size)}</dd>
             {#if f.width}<dt>{t('media.dimensions')}</dt><dd>{f.width} × {f.height}</dd>{/if}
             <dt>{t('media.owner')}</dt><dd class="mono small">{f.owner ?? '–'}</dd>
+            <dt>{t('media.endUser')}</dt><dd class="mono small" style="overflow-wrap:anywhere">{f.endUser ?? '–'}</dd>
             <dt>{t('media.sha')}</dt><dd class="mono xs row" style="word-break:break-all">{f.sha256}<CopyButton text={f.sha256} /></dd>
             <dt>{t('common.created')}</dt><dd><Time value={f.createdAt} mode="absolute" /></dd>
           </dl>
@@ -112,6 +132,14 @@
   <div class="field"><FieldLabel for="nn" help={t('help.media.name')}>{t('media.newName')}</FieldLabel><input id="nn" class="input" bind:value={newName} /></div>
   {#snippet footer()}<button class="btn" onclick={() => { renameOpen = false; }}>{t('common.cancel')}</button><button class="btn primary" onclick={() => run(() => api.patch(base, { name: newName.trim() }), t('common.updated'))} disabled={busy || !newName.trim()}>{t('common.save')}</button>{/snippet}
 </Dialog>
+<Dialog help={t('help.dialog.mediaOwner')} open={ownerOpen} title={t('media.assign')} onclose={() => { ownerOpen = false; }}>
+  <div class="stack">
+    <div class="field"><FieldLabel for="ow-key" help={t('help.media.ownerKey')}>{t('media.owner')}</FieldLabel><input id="ow-key" class="input mono" bind:value={newOwner} maxlength="64" autocomplete="off" /></div>
+    <div class="field"><FieldLabel for="ow-user" help={t('help.media.ownerEndUser')}>{t('media.endUser')}</FieldLabel><input id="ow-user" class="input mono" bind:value={newEndUser} maxlength="128" autocomplete="off" /></div>
+  </div>
+  {#snippet footer()}<button class="btn" onclick={() => { ownerOpen = false; }} disabled={busy}>{t('common.cancel')}</button><button class="btn primary" onclick={chooseOwner} disabled={busy || !ownerValid || !ownerChanged}>{t('common.save')}</button>{/snippet}
+</Dialog>
+<Confirm open={assigning !== null} title={t('media.assign')} message={t(assigning?.endUser ? 'media.assignDesc' : 'media.unassignDesc', { name: f?.name ?? '', owner: assigning?.owner ?? f?.owner ?? '', user: assigning?.endUser ?? '' })} irreversible={false} confirmLabel={t('media.assign')} {busy} onconfirm={assign} oncancel={() => { assigning = null; }} />
 
 <style>
   .detail { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 16px; align-items: start; }

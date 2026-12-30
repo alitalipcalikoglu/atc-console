@@ -55,7 +55,7 @@ async function logged(action) {
 const svc = (type) => `/api/services/${type}/${type}`;
 
 test('dead events: a viewer reads them, only an administrator queues them again, and the log holds counts, not content', async () => {
-  for (const type of ['atc-payments']) {
+  for (const type of ['atc-payments', 'atc-media']) {
     routes['GET /v1/outbox/dead'] = { body: { items: [{ seq: 7, type: 'x', data: { email: 'ann@example.com' } }], nextCursor: null } };
     routes['POST /v1/outbox/dead/requeue'] = { body: { requeued: 1 } };
     seen.length = 0;
@@ -83,4 +83,26 @@ test('payments: the ledger is readable, anonymizing a customer is an administrat
   assert.equal((await post(`${svc('atc-payments')}/customers/${C}/anonymize`, undefined, viewer)).statusCode, 403);
   assert.equal((await post(`${svc('atc-payments')}/customers/${C}/anonymize`)).json().remaining, 3);
   assert.deepEqual((await logged('atc-payments.customer.anonymize')).meta, { service: 'atc-payments', payments: 2, remaining: 3 });
+});
+
+test('media: usage and the end user filters pass through; only an administrator reassigns a file, and the log leaves the end user out', async () => {
+  const F = 'fil_mv8abcde0123456789abcdef';
+  routes['GET /v1/usage'] = { body: { keyId: 'console', endUser: null, usedBytes: 1, retainedBytes: 0, quotaBytes: null, maxUploadBytes: 2 } };
+  routes['GET /v1/files'] = { body: { items: [], nextCursor: null } };
+  routes[`PUT /v1/files/${F}/owner`] = { body: { file: { id: F, owner: 'shop', endUser: 'user-42' }, previous: { owner: 'shop', endUser: null } } };
+  seen.length = 0;
+  assert.equal((await get(`${svc('atc-media')}/usage`)).json().usedBytes, 1);
+  assert.equal((await get(`${svc('atc-media')}/files?endUser=user-42`)).statusCode, 200);
+  assert.equal(seen.at(-1)?.url, '/v1/files?endUser=user-42');
+  assert.equal((await get(`${svc('atc-media')}/files?unassigned=true`)).statusCode, 200);
+  assert.equal(seen.at(-1)?.url, '/v1/files?unassigned=true');
+  assert.equal((await get(`${svc('atc-media')}/files?endUser=a%20b`)).statusCode, 400);
+  seen.length = 0;
+  const put = (/** @type {unknown} */ payload, who = admin) => t.app.inject({ method: 'PUT', url: `${svc('atc-media')}/files/${F}/owner`, headers: { cookie: who.cookie, ...CSRF }, payload: /** @type {any} */ (payload) });
+  assert.equal((await put({ endUser: 'user-42' }, viewer)).statusCode, 403);
+  assert.equal((await put({ owner: 'shop' })).statusCode, 400, 'endUser is required, null to clear it');
+  assert.equal(seen.length, 0);
+  assert.equal((await put({ endUser: 'user-42' })).statusCode, 200);
+  assert.deepEqual(seen.at(-1)?.body, { endUser: 'user-42' });
+  assert.deepEqual((await logged('atc-media.file.assign')).meta, { service: 'atc-media', owner: 'shop', assigned: true });
 });

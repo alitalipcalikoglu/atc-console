@@ -104,7 +104,7 @@ export class Api {
   /**
    * Upload with progress (XHR, because fetch has no upload progress yet).
    * @param {string} path
-   * @param {File} file
+   * @param {Blob} file
    * @param {(fraction: number) => void} onProgress
    * @returns {Promise<any>}
    */

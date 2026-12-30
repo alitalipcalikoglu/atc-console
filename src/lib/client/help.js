@@ -522,6 +522,11 @@ export const HELP = {
     'help.page.paymentsLedger': "The service's ledger: one signed entry per charge, refund and dispute movement. The balance per currency is the sum of all entries, not only the ones loaded.",
     'help.page.deadEvents': "Events this service could not hand to atc-webhook-out after all attempts. They are kept for a limited time; retrying gives them a new set of attempts.",
     'help.dialog.deadEvent': "What the event carries and why its last attempt failed.",
+    'help.media.endUserFilter': "Only the files of this end user, exactly as the gateway names them. The id is not kept in the page address.",
+    'help.media.unassigned': "Only files no end user owns, for example those stored before their key acted for users. Cannot be combined with an end user id.",
+    'help.dialog.mediaOwner': "Gives the file to another API key or end user. Emits file.updated and is recorded in the audit log.",
+    'help.media.ownerKey': "Id of an API key configured in media. Leave as is to keep the current key.",
+    'help.media.ownerEndUser': "The user the key acts for. Empty gives the file to the key itself; a user is only possible for a key that acts for end users.",
   },
   tr: {
     'help.account.current': "Siz olduğunuzu kanıtlamak için şu anki parolanız. Yanlış denemeler giriş kilidine sayılır.",
@@ -1040,5 +1045,10 @@ export const HELP = {
     'help.page.paymentsLedger': "Servisin defteri: her tahsilat, iade ve itiraz hareketi için işaretli bir kayıt. Para birimi bakiyesi yalnız yüklenen değil tüm kayıtların toplamıdır.",
     'help.page.deadEvents': "Bu servisin tüm denemelere rağmen atc-webhook-out'a veremediği olaylar. Sınırlı süre saklanır; yeniden deneme yeni deneme hakkı verir.",
     'help.dialog.deadEvent': "Olayın taşıdığı veri ve son denemenin neden başarısız olduğu.",
+    'help.media.endUserFilter': "Yalnız bu son kullanıcının dosyaları; kimlik gateway'in gönderdiği biçimde yazılır. Sayfa adresine eklenmez.",
+    'help.media.unassigned': "Yalnız hiçbir son kullanıcıya ait olmayan dosyalar; örneğin anahtarı kullanıcı adına çalışmaya başlamadan önce yüklenenler. Son kullanıcı kimliğiyle birlikte kullanılamaz.",
+    'help.dialog.mediaOwner': "Dosyayı başka bir API anahtarına ya da son kullanıcıya verir. file.updated olayı üretilir ve denetim günlüğüne yazılır.",
+    'help.media.ownerKey': "Medya servisinde tanımlı bir API anahtarının kimliği. Mevcut anahtarı korumak için değiştirmeyin.",
+    'help.media.ownerEndUser': "Anahtarın adına çalıştığı kullanıcı. Boş bırakılırsa dosya anahtarın kendisine geçer; kullanıcı yalnız son kullanıcılar adına çalışan anahtarlarda yazılabilir.",
   },
 };
