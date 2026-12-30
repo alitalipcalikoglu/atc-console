@@ -58,7 +58,7 @@
         {#each prereqs as p, i (i)}
           <div class="row" style="gap:8px;align-items:flex-end;flex-wrap:wrap">
             <div class="field" style="flex:2 1 160px;margin:0"><FieldLabel for="ff-pre-{i}" help={t('help.fl.prereqFlag')}>{t('fl.flag')}</FieldLabel><input id="ff-pre-{i}" class="input mono" bind:value={p.flagKey} pattern="[a-z0-9]+([.\-_][a-z0-9]+)*" placeholder="checkout.base" /></div>
-            <div class="field" style="flex:1 1 120px;margin:0"><FieldLabel for="ff-pre-{i}-var" help={t('help.fl.prereqVariation')}>{t('fl.prereqVariation')}</FieldLabel><input id="ff-pre-{i}-var" class="input mono" bind:value={p.variation} pattern="[a-z0-9][a-z0-9_\-]{0,39}" /></div>
+            <div class="field" style="flex:1 1 120px;margin:0"><FieldLabel for="ff-pre-{i}-var" help={t('help.fl.prereqVariation')}>{t('fl.prereqVariation')}</FieldLabel><input id="ff-pre-{i}-var" class="input mono" bind:value={p.variation} pattern={'[a-z0-9][a-z0-9_\\-]{0,39}'} /></div>
             <button type="button" class="btn ghost icon sm danger" style="margin-bottom:4px" onclick={() => { prereqs = prereqs.filter((_, j) => j !== i); }} aria-label={t('common.remove')} title={t('common.remove')}><Icon name="trash" size={14} /></button>
           </div>
         {/each}

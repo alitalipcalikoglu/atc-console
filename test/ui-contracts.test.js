@@ -103,3 +103,9 @@ test('ui contracts: every paged list goes through Paged, so a next page never mi
   const appended = pages.filter(([, s]) => /\[\.\.\.\w+, \.\.\.\w+\.items\]/.test(s)).map(([f]) => f);
   assert.deepEqual(appended, []);
 });
+
+test('ui contracts: a repetition count in a pattern attribute is written as a string, not read as a Svelte expression', () => {
+  // `pattern="[0-9]{6}"` renders as `[0-9]6`: every correct value is then refused before it is sent.
+  const eaten = svelteFiles(join(ROOT, 'src')).filter((f) => /\bpattern="[^"]*\{\d/.test(readFileSync(f, 'utf8'))).map(rel);
+  assert.deepEqual(eaten, []);
+});

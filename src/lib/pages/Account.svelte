@@ -110,7 +110,7 @@
   <p class="small muted" style="margin-bottom:12px">{t('account.disableTotpDesc')}</p>
   <form {@attach FormValidation.attach} bind:this={disableForm} class="stack" onsubmit={(e) => { e.preventDefault(); disableTotp(); }}>
     <div class="field"><FieldLabel for="dp" help={t('help.account.disablePassword')}>{t('common.password')}</FieldLabel><input id="dp" class="input" type="password" autocomplete="current-password" bind:value={dPassword} required /></div>
-    <div class="field"><FieldLabel for="dc" help={t('help.account.disableCode')}>{t('login.code')}</FieldLabel><input id="dc" class="input mono" inputmode="numeric" minlength="6" maxlength="6" pattern="[0-9]{6}" bind:value={dCode} required /></div>
+    <div class="field"><FieldLabel for="dc" help={t('help.account.disableCode')}>{t('login.code')}</FieldLabel><input id="dc" class="input mono" inputmode="numeric" minlength="6" maxlength="6" pattern={'[0-9]{6}'} bind:value={dCode} required /></div>
     <button type="submit" class="sr-only">ok</button>
   </form>
   {#snippet footer()}<button class="btn" onclick={() => { disableOpen = false; }}>{t('common.cancel')}</button><button class="btn danger solid" onclick={() => disableForm?.requestSubmit()} disabled={busy}>{t('account.disableTotp')}</button>{/snippet}
