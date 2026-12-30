@@ -401,6 +401,12 @@ const scenarios = [
     await asksFirst({ path: '/atc-ratelimit/rl-a/policies/login', names: 'key_9', open: async () => {
       await Ui.click(Ui.el('header button', 'Block subject'));
       await Ui.type('#bf-subject', 'key_9');
+      for (const [width, height] of [[375, 812], [1280, 800]]) {
+        await harness.viewport(width, height);
+        await Wait.sleep(400); // the navigation slides out of the way when the window narrows
+        await Ui.layout(`block subject dialog at ${width}`);
+        await harness.screenshot(`block-subject-dialog-${width}`);
+      }
       await Ui.click(topButton);
     } });
     await says('Block saved');
@@ -702,8 +708,29 @@ const scenarios = [
     await Ui.type('#password', BrowserHarness.PASSWORD);
     await Ui.click(`document.querySelector('form button[type=submit]')`);
     await Ui.wait(`document.querySelector('#code') !== null`, 'the second factor step');
+    for (const [width, height] of [[375, 812], [1280, 800]]) {
+      await harness.viewport(width, height);
+      await Ui.layout(`the second step at ${width}`);
+      await harness.screenshot(`login-second-step-${width}`);
+    }
+    // The server cannot be reached: the form says so, as for a failed sign-in.
+    await harness.cdp.send('Network.setBlockedURLs', { urls: ['*/api/session/logout'] });
+    await Ui.click(Ui.el('form button', 'Use another account'));
+    await Ui.wait(`document.querySelector('form [role=alert]')?.textContent.includes('could not be reached')`, 'the failure is shown');
+    assert.deepEqual(await Ui.js(`[document.querySelector('#username').value, document.querySelector('#password').value]`), ['', ''], 'nothing of the previous account is left in the form');
+    for (const [width, height] of [[1280, 800], [375, 812]]) {
+      await harness.viewport(width, height);
+      await Ui.layout(`leaving the second step fails at ${width}`);
+      await harness.screenshot(`login-abandon-failed-${width}`);
+    }
+    await harness.viewport(1280, 800);
+    await harness.cdp.send('Network.setBlockedURLs', { urls: [] });
+    // Nothing was dropped on the server, so the step is still there; leaving it now works.
+    await Ui.go('/login');
+    await Ui.wait(`document.querySelector('#code') !== null`, 'the second factor step again');
     await Ui.click(Ui.el('form button', 'Use another account'));
     await Ui.wait(`document.querySelector('#username') !== null`, 'back at the sign-in form');
+    assert.equal(await Ui.js(`document.querySelector('form [role=alert]')`), null);
     assert.equal((await Ui.dialogs()).length, 0);
     const state = /** @type {any} */ (await Ui.js(`fetch('/api/session').then((r) => r.json())`));
     assert.equal(state.totpPending, false);

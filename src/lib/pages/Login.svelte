@@ -47,6 +47,13 @@
     catch (err) { error = describe(err); code = ''; }
     finally { busy = false; }
   }
+  /** "Use another account" at the second step. A failure is shown under the form, where it now is. */
+  async function leave() {
+    busy = true; error = null; username = ''; password = ''; code = '';
+    try { await session.abandonSignIn(); }
+    catch (err) { error = describe(err); }
+    finally { busy = false; }
+  }
 </script>
 
 <svelte:head><title>{t('login.title')} · Console</title></svelte:head>
@@ -62,7 +69,7 @@
     {/if}
     {#if error}<p class="small danger-text" role="alert">{error}</p>{/if}
     <button class="btn primary submit" type="submit" disabled={busy}>{busy ? t('common.loading') : session.totpPending ? t('login.totpSubmit') : t('login.submit')}</button>
-    {#if session.totpPending}<button type="button" class="btn ghost sm" onclick={() => session.abandonSignIn()}>{t('login.backToLogin')}</button>{/if}
+    {#if session.totpPending}<button type="button" class="btn ghost sm" onclick={leave} disabled={busy}>{t('login.backToLogin')}</button>{/if}
     <div class="row xs faint languages">
       <button type="button" class="btn ghost sm" onclick={() => i18n.set(i18n.lang === 'tr' ? 'en' : 'tr')}><Icon name="globe" size={12} /> {i18n.lang === 'tr' ? 'English' : 'Türkçe'}</button>
     </div>
