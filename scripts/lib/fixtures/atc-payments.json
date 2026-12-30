@@ -1,0 +1,524 @@
+{
+ "/v1/info": {
+  "service": "atc-payments",
+  "version": "Sample version 1",
+  "apiVersion": "v1",
+  "capabilities": [
+   "Sample capabilities 1",
+   "Sample capabilities 2"
+  ],
+  "schemaVersion": 3,
+  "serviceCore": "Sample serviceCore 1"
+ },
+ "/v1/payments": {
+  "items": [
+   {
+    "id": "id_1abc123",
+    "status": "pending",
+    "amount": 3,
+    "currency": "eur",
+    "amountRefunded": 3,
+    "captureMethod": "automatic",
+    "amountCaptured": 3,
+    "customerId": "customer_1abc123",
+    "paymentMethodId": "paymentMethod_1abc123",
+    "description": "Sample description 1",
+    "customerEmail": "ada@example.com",
+    "metadata": {
+     "sample": "Sample sample 1"
+    },
+    "lastError": "Sample lastError 1",
+    "provider": {
+     "name": "stripe",
+     "id": "id_1abc123",
+     "status": "Sample status 1"
+    },
+    "createdBy": "Sample createdBy 1",
+    "createdAt": "2026-06-15T10:30:00.000Z",
+    "updatedAt": "2026-06-15T10:30:00.000Z",
+    "anonymizedAt": "2026-06-15T10:30:00.000Z"
+   },
+   {
+    "id": "id_2abc123",
+    "status": "processing",
+    "amount": 4,
+    "currency": "usd",
+    "amountRefunded": 4,
+    "captureMethod": "manual",
+    "amountCaptured": 4,
+    "customerId": "customer_2abc123",
+    "paymentMethodId": "paymentMethod_2abc123",
+    "description": "Sample description 2",
+    "customerEmail": "a.very.long.recipient.address@subdomain.example.com",
+    "metadata": {
+     "sample": "Sample sample 2"
+    },
+    "lastError": "Sample lastError 2",
+    "provider": {
+     "name": "stripe",
+     "id": "id_2abc123",
+     "status": "Sample status 2"
+    },
+    "createdBy": "Sample createdBy 2",
+    "createdAt": "2026-06-15T10:30:00.000Z",
+    "updatedAt": "2026-06-15T10:30:00.000Z",
+    "anonymizedAt": "2026-06-15T10:30:00.000Z"
+   }
+  ],
+  "nextCursor": null
+ },
+ "/v1/payments/{id}": {
+  "payment": {
+   "id": "id_1abc123",
+   "status": "pending",
+   "amount": 3,
+   "currency": "eur",
+   "amountRefunded": 3,
+   "captureMethod": "automatic",
+   "amountCaptured": 3,
+   "customerId": "customer_1abc123",
+   "paymentMethodId": "paymentMethod_1abc123",
+   "description": "Sample description 1",
+   "customerEmail": "ada@example.com",
+   "metadata": {
+    "sample": "Sample sample 1"
+   },
+   "lastError": "Sample lastError 1",
+   "provider": {
+    "name": "stripe",
+    "id": "id_1abc123",
+    "status": "Sample status 1"
+   },
+   "createdBy": "Sample createdBy 1",
+   "createdAt": "2026-06-15T10:30:00.000Z",
+   "updatedAt": "2026-06-15T10:30:00.000Z",
+   "anonymizedAt": "2026-06-15T10:30:00.000Z"
+  },
+  "refunds": [
+   {
+    "id": "id_1abc123",
+    "paymentId": "payment_1abc123",
+    "status": "pending",
+    "amount": 3,
+    "reason": "Sample reason 1",
+    "failureReason": "Sample failureReason 1",
+    "providerId": "provider_1abc123",
+    "createdBy": "Sample createdBy 1",
+    "createdAt": "2026-06-15T10:30:00.000Z",
+    "updatedAt": "2026-06-15T10:30:00.000Z"
+   },
+   {
+    "id": "id_2abc123",
+    "paymentId": "payment_2abc123",
+    "status": "succeeded",
+    "amount": 4,
+    "reason": "Sample reason 2",
+    "failureReason": "Sample failureReason 2",
+    "providerId": "provider_2abc123",
+    "createdBy": "Sample createdBy 2",
+    "createdAt": "2026-06-15T10:30:00.000Z",
+    "updatedAt": "2026-06-15T10:30:00.000Z"
+   }
+  ],
+  "disputes": [
+   {
+    "id": "id_1abc123",
+    "paymentId": "payment_1abc123",
+    "amount": 3,
+    "currency": "eur",
+    "reason": "Sample reason 1",
+    "status": "Sample status 1",
+    "evidenceDueBy": "2026-06-15T10:30:00.000Z",
+    "evidence": {
+     "sample": "Sample sample 1"
+    },
+    "submittedAt": "2026-06-15T10:30:00.000Z",
+    "submittedBy": "Sample submittedBy 1",
+    "dueSoon": false,
+    "dueWarnedAt": "2026-06-15T10:30:00.000Z",
+    "createdAt": "2026-06-15T10:30:00.000Z",
+    "updatedAt": "2026-06-15T10:30:00.000Z"
+   },
+   {
+    "id": "id_2abc123",
+    "paymentId": "payment_2abc123",
+    "amount": 4,
+    "currency": "usd",
+    "reason": "Sample reason 2",
+    "status": "Sample status 2",
+    "evidenceDueBy": "2026-06-15T10:30:00.000Z",
+    "evidence": {
+     "sample": "Sample sample 2"
+    },
+    "submittedAt": "2026-06-15T10:30:00.000Z",
+    "submittedBy": "Sample submittedBy 2",
+    "dueSoon": false,
+    "dueWarnedAt": "2026-06-15T10:30:00.000Z",
+    "createdAt": "2026-06-15T10:30:00.000Z",
+    "updatedAt": "2026-06-15T10:30:00.000Z"
+   }
+  ],
+  "ledger": [
+   {
+    "seq": 3,
+    "paymentId": "payment_1abc123",
+    "kind": "charge",
+    "amount": 3,
+    "currency": "eur",
+    "ref": "Sample ref 1",
+    "at": "2026-06-15T10:30:00.000Z"
+   },
+   {
+    "seq": 4,
+    "paymentId": "payment_2abc123",
+    "kind": "refund",
+    "amount": 4,
+    "currency": "usd",
+    "ref": "Sample ref 2",
+    "at": "2026-06-15T10:30:00.000Z"
+   }
+  ],
+  "refundable": 3
+ },
+ "/v1/ledger": {
+  "items": [
+   {
+    "seq": 3,
+    "paymentId": "payment_1abc123",
+    "kind": "charge",
+    "amount": 3,
+    "currency": "eur",
+    "ref": "Sample ref 1",
+    "at": "2026-06-15T10:30:00.000Z"
+   },
+   {
+    "seq": 4,
+    "paymentId": "payment_2abc123",
+    "kind": "refund",
+    "amount": 4,
+    "currency": "usd",
+    "ref": "Sample ref 2",
+    "at": "2026-06-15T10:30:00.000Z"
+   }
+  ],
+  "balance": [
+   {
+    "currency": "eur",
+    "charged": 3,
+    "refunded": 3,
+    "disputed": 3,
+    "net": 3,
+    "entries": 3
+   },
+   {
+    "currency": "usd",
+    "charged": 4,
+    "refunded": 4,
+    "disputed": 4,
+    "net": 4,
+    "entries": 4
+   }
+  ],
+  "nextCursor": null
+ },
+ "/v1/provider-events": {
+  "nextCursor": null,
+  "items": [
+   {
+    "id": "id_1abc123",
+    "type": "type-1",
+    "paymentId": "payment_1abc123",
+    "outcome": "applied",
+    "detail": "Sample detail 1",
+    "receivedAt": "2026-06-15T10:30:00.000Z"
+   },
+   {
+    "id": "id_2abc123",
+    "type": "type-2",
+    "paymentId": "payment_2abc123",
+    "outcome": "ignored",
+    "detail": "Sample detail 2",
+    "receivedAt": "2026-06-15T10:30:00.000Z"
+   }
+  ]
+ },
+ "/v1/outbox/dead": {
+  "nextCursor": null,
+  "items": [
+   {
+    "seq": 3,
+    "type": "type-1",
+    "subject": "Sample subject 1",
+    "data": {},
+    "attempts": 3,
+    "lastError": "Sample lastError 1",
+    "createdAt": "2026-06-15T10:30:00.000Z",
+    "deadAt": "2026-06-15T10:30:00.000Z"
+   },
+   {
+    "seq": 4,
+    "type": "type-2",
+    "subject": "Sample subject 2",
+    "data": {},
+    "attempts": 4,
+    "lastError": "Sample lastError 2",
+    "createdAt": "2026-06-15T10:30:00.000Z",
+    "deadAt": "2026-06-15T10:30:00.000Z"
+   }
+  ]
+ },
+ "/v1/customers": {
+  "items": [
+   {
+    "id": "id_1abc123",
+    "email": "ada@example.com",
+    "name": "name-1",
+    "metadata": {
+     "sample": "Sample sample 1"
+    },
+    "provider": {
+     "name": "stripe",
+     "id": "id_1abc123"
+    },
+    "createdBy": "Sample createdBy 1",
+    "createdAt": "2026-06-15T10:30:00.000Z",
+    "updatedAt": "2026-06-15T10:30:00.000Z",
+    "anonymizedAt": "2026-06-15T10:30:00.000Z"
+   },
+   {
+    "id": "id_2abc123",
+    "email": "a.very.long.recipient.address@subdomain.example.com",
+    "name": "name-2",
+    "metadata": {
+     "sample": "Sample sample 2"
+    },
+    "provider": {
+     "name": "stripe",
+     "id": "id_2abc123"
+    },
+    "createdBy": "Sample createdBy 2",
+    "createdAt": "2026-06-15T10:30:00.000Z",
+    "updatedAt": "2026-06-15T10:30:00.000Z",
+    "anonymizedAt": "2026-06-15T10:30:00.000Z"
+   }
+  ],
+  "nextCursor": null
+ },
+ "/v1/customers/{id}": {
+  "customer": {
+   "id": "id_1abc123",
+   "email": "ada@example.com",
+   "name": "name-1",
+   "metadata": {
+    "sample": "Sample sample 1"
+   },
+   "provider": {
+    "name": "stripe",
+    "id": "id_1abc123"
+   },
+   "createdBy": "Sample createdBy 1",
+   "createdAt": "2026-06-15T10:30:00.000Z",
+   "updatedAt": "2026-06-15T10:30:00.000Z",
+   "anonymizedAt": "2026-06-15T10:30:00.000Z"
+  }
+ },
+ "/v1/customers/{id}/payment-methods": {
+  "items": [
+   {
+    "id": "id_1abc123",
+    "type": "type-1",
+    "brand": "Sample brand 1",
+    "last4": "Sample last4 1",
+    "expMonth": 3,
+    "expYear": 3,
+    "createdAt": "2026-06-15T10:30:00.000Z"
+   },
+   {
+    "id": "id_2abc123",
+    "type": "type-2",
+    "brand": "Sample brand 2",
+    "last4": "Sample last4 2",
+    "expMonth": 4,
+    "expYear": 4,
+    "createdAt": "2026-06-15T10:30:00.000Z"
+   }
+  ],
+  "nextCursor": null
+ },
+ "/v1/payouts": {
+  "items": [
+   {
+    "id": "id_1abc123",
+    "amount": 3,
+    "currency": "eur",
+    "status": "Sample status 1",
+    "type": "type-1",
+    "method": "Sample method 1",
+    "description": "Sample description 1",
+    "arrivalDate": "2026-06-15T10:30:00.000Z",
+    "createdAt": "2026-06-15T10:30:00.000Z",
+    "syncedAt": "2026-06-15T10:30:00.000Z"
+   },
+   {
+    "id": "id_2abc123",
+    "amount": 4,
+    "currency": "usd",
+    "status": "Sample status 2",
+    "type": "type-2",
+    "method": "Sample method 2",
+    "description": "Sample description 2",
+    "arrivalDate": "2026-06-15T10:30:00.000Z",
+    "createdAt": "2026-06-15T10:30:00.000Z",
+    "syncedAt": "2026-06-15T10:30:00.000Z"
+   }
+  ],
+  "syncedAt": "2026-06-15T10:30:00.000Z",
+  "nextCursor": null
+ },
+ "/v1/balance": {
+  "checkedAt": "2026-06-15T10:30:00.000Z",
+  "currencies": [
+   {
+    "currency": "eur",
+    "provider": {
+     "available": 3,
+     "pending": 3,
+     "total": 3
+    },
+    "ledgerNet": 3,
+    "delta": 3
+   },
+   {
+    "currency": "usd",
+    "provider": {
+     "available": 4,
+     "pending": 4,
+     "total": 4
+    },
+    "ledgerNet": 4,
+    "delta": 4
+   }
+  ]
+ },
+ "/v1/disputes": {
+  "items": [
+   {
+    "id": "id_1abc123",
+    "paymentId": "payment_1abc123",
+    "amount": 3,
+    "currency": "eur",
+    "reason": "Sample reason 1",
+    "status": "Sample status 1",
+    "evidenceDueBy": "2026-06-15T10:30:00.000Z",
+    "evidence": {
+     "sample": "Sample sample 1"
+    },
+    "submittedAt": "2026-06-15T10:30:00.000Z",
+    "submittedBy": "Sample submittedBy 1",
+    "dueSoon": false,
+    "dueWarnedAt": "2026-06-15T10:30:00.000Z",
+    "createdAt": "2026-06-15T10:30:00.000Z",
+    "updatedAt": "2026-06-15T10:30:00.000Z"
+   },
+   {
+    "id": "id_2abc123",
+    "paymentId": "payment_2abc123",
+    "amount": 4,
+    "currency": "usd",
+    "reason": "Sample reason 2",
+    "status": "Sample status 2",
+    "evidenceDueBy": "2026-06-15T10:30:00.000Z",
+    "evidence": {
+     "sample": "Sample sample 2"
+    },
+    "submittedAt": "2026-06-15T10:30:00.000Z",
+    "submittedBy": "Sample submittedBy 2",
+    "dueSoon": false,
+    "dueWarnedAt": "2026-06-15T10:30:00.000Z",
+    "createdAt": "2026-06-15T10:30:00.000Z",
+    "updatedAt": "2026-06-15T10:30:00.000Z"
+   }
+  ],
+  "nextCursor": null
+ },
+ "/v1/disputes/{id}": {
+  "dispute": {
+   "id": "id_1abc123",
+   "paymentId": "payment_1abc123",
+   "amount": 3,
+   "currency": "eur",
+   "reason": "Sample reason 1",
+   "status": "Sample status 1",
+   "evidenceDueBy": "2026-06-15T10:30:00.000Z",
+   "evidence": {
+    "sample": "Sample sample 1"
+   },
+   "submittedAt": "2026-06-15T10:30:00.000Z",
+   "submittedBy": "Sample submittedBy 1",
+   "dueSoon": false,
+   "dueWarnedAt": "2026-06-15T10:30:00.000Z",
+   "createdAt": "2026-06-15T10:30:00.000Z",
+   "updatedAt": "2026-06-15T10:30:00.000Z"
+  }
+ },
+ "/v1/stats": {
+  "provider": "stripe",
+  "webhooks": "enabled",
+  "webhookOut": "enabled",
+  "byStatus": {
+   "sample": 3
+  },
+  "volume24h": [
+   {
+    "currency": "eur",
+    "payments": 3,
+    "amount": 3
+   },
+   {
+    "currency": "usd",
+    "payments": 4,
+    "amount": 4
+   }
+  ],
+  "balance": [
+   {
+    "currency": "eur",
+    "charged": 3,
+    "refunded": 3,
+    "disputed": 3,
+    "net": 3,
+    "entries": 3
+   },
+   {
+    "currency": "usd",
+    "charged": 4,
+    "refunded": 4,
+    "disputed": 4,
+    "net": 4,
+    "entries": 4
+   }
+  ],
+  "outbox": {
+   "pending": 3,
+   "dead": 3
+  },
+  "currencies": [
+   "Sample currencies 1",
+   "Sample currencies 2"
+  ],
+  "disputes": {
+   "sample": 3
+  },
+  "customers": 3,
+  "payouts": {
+   "count": 3,
+   "syncedAt": 3
+  },
+  "alerts": {
+   "orphanIntents": 3,
+   "disputesDueSoon": 3,
+   "webhookLastReceivedAt": 3,
+   "webhookLastReceivedSeconds": 3
+  }
+ }
+}

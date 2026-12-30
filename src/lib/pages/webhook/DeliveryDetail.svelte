@@ -1,6 +1,7 @@
 <script>
   import RefreshButton from '#lib/components/RefreshButton.svelte';
   import Page from '#lib/components/Page.svelte';
+  import Empty from '#lib/components/Empty.svelte';
   import Panel from '#lib/components/Panel.svelte';
   import Icon from '#lib/components/Icon.svelte';
   import Skeleton from '#lib/components/Skeleton.svelte';
@@ -68,7 +69,7 @@
       </div></div>
 
       <Panel title={t('wh.attempts')} flush>
-        {#if !r.attempts.length}<p class="small faint" style="padding:16px;margin:0">–</p>{:else}
+        {#if !r.attempts.length}<Empty icon="history" title={t('common.noAttempts')} />{:else}
         <div class="table-wrap"><table class="table">
           <thead><tr><th>#</th><th>{t('wh.started')}</th><th>{t('wh.duration')}</th><th>HTTP</th><th>{t('wh.error')}</th></tr></thead>
           <tbody>{#each r.attempts as a (a.n)}<tr><td class="mono small">{a.n}</td><td style="white-space:nowrap"><Time value={a.startedAt} mode="absolute" /></td><td class="small">{fmt.ms(a.durationMs)}</td><td class="mono small">{a.httpStatus ?? '–'}</td><td class="small truncate" style="max-width:280px" title={a.error ?? ''}>{#if a.error}<span class="danger-text">{a.error}</span>{:else}<span class="faint">–</span>{/if}</td></tr>{/each}</tbody>

@@ -1,0 +1,364 @@
+{
+ "/v1/info": {
+  "service": "atc-backup",
+  "version": "Sample version 1",
+  "apiVersion": "v1",
+  "capabilities": [
+   "Sample capabilities 1",
+   "Sample capabilities 2"
+  ],
+  "schemaVersion": 3,
+  "serviceCore": "Sample serviceCore 1"
+ },
+ "/v1/sources": {
+  "items": [
+   {
+    "id": "id_1abc123",
+    "kind": "sqlite",
+    "lastDrill": {
+     "at": "2026-06-15T10:30:00.000Z",
+     "ok": true
+    },
+    "file": "Sample file 1",
+    "exists": true,
+    "size": 3,
+    "running": true,
+    "lastBackup": {
+     "id": "id_1abc123",
+     "source": "source-1",
+     "status": "running",
+     "trigger": "schedule",
+     "format": "sqlite",
+     "encrypted": false,
+     "authenticated": false,
+     "file": "Sample file 1",
+     "size": 3,
+     "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "pages": 3,
+     "error": "Sample error 1",
+     "createdBy": "Sample createdBy 1",
+     "startedAt": "2026-06-15T10:30:00.000Z",
+     "finishedAt": "2026-06-15T10:30:00.000Z",
+     "durationMs": 3,
+     "verifiedAt": "2026-06-15T10:30:00.000Z",
+     "verified": true,
+     "drill": {
+      "at": "2026-06-15T10:30:00.000Z",
+      "ok": true,
+      "detail": {}
+     },
+     "media": {
+      "fileId": "file_1abc123",
+      "error": "Sample error 1"
+     },
+     "copy": {
+      "status": "pending",
+      "attempts": 3,
+      "lastError": "Sample lastError 1",
+      "mediaId": "media_1abc123",
+      "nextAttemptAt": "2026-06-15T10:30:00.000Z"
+     },
+     "keyId": "key_1abc123"
+    },
+    "lastOkAt": "2026-06-15T10:30:00.000Z",
+    "backups": 3,
+    "bytes": 3,
+    "nextDueAt": "2026-06-15T10:30:00.000Z",
+    "mediaCopy": "off"
+   },
+   {
+    "id": "id_2abc123",
+    "kind": "tree",
+    "lastDrill": {
+     "at": "2026-06-15T10:30:00.000Z",
+     "ok": true
+    },
+    "file": "Sample file 2",
+    "exists": true,
+    "size": 4,
+    "running": true,
+    "lastBackup": {
+     "id": "id_2abc123",
+     "source": "source-2",
+     "status": "ok",
+     "trigger": "manual",
+     "format": "tar.gz",
+     "encrypted": false,
+     "authenticated": false,
+     "file": "Sample file 2",
+     "size": 4,
+     "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "pages": 4,
+     "error": "Sample error 2",
+     "createdBy": "Sample createdBy 2",
+     "startedAt": "2026-06-15T10:30:00.000Z",
+     "finishedAt": "2026-06-15T10:30:00.000Z",
+     "durationMs": 4,
+     "verifiedAt": "2026-06-15T10:30:00.000Z",
+     "verified": true,
+     "drill": {
+      "at": "2026-06-15T10:30:00.000Z",
+      "ok": true,
+      "detail": {}
+     },
+     "media": {
+      "fileId": "file_2abc123",
+      "error": "Sample error 2"
+     },
+     "copy": {
+      "status": "stored",
+      "attempts": 4,
+      "lastError": "Sample lastError 2",
+      "mediaId": "media_2abc123",
+      "nextAttemptAt": "2026-06-15T10:30:00.000Z"
+     },
+     "keyId": "key_2abc123"
+    },
+    "lastOkAt": "2026-06-15T10:30:00.000Z",
+    "backups": 4,
+    "bytes": 4,
+    "nextDueAt": "2026-06-15T10:30:00.000Z",
+    "mediaCopy": "on"
+   }
+  ],
+  "nextCursor": null
+ },
+ "/v1/sources/{id}": {
+  "source": {
+   "id": "id_1abc123",
+   "kind": "sqlite",
+   "lastDrill": {
+    "at": "2026-06-15T10:30:00.000Z",
+    "ok": true
+   },
+   "file": "Sample file 1",
+   "exists": true,
+   "size": 3,
+   "running": true,
+   "lastBackup": {
+    "id": "id_1abc123",
+    "source": "source-1",
+    "status": "running",
+    "trigger": "schedule",
+    "format": "sqlite",
+    "encrypted": false,
+    "authenticated": false,
+    "file": "Sample file 1",
+    "size": 3,
+    "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "pages": 3,
+    "error": "Sample error 1",
+    "createdBy": "Sample createdBy 1",
+    "startedAt": "2026-06-15T10:30:00.000Z",
+    "finishedAt": "2026-06-15T10:30:00.000Z",
+    "durationMs": 3,
+    "verifiedAt": "2026-06-15T10:30:00.000Z",
+    "verified": true,
+    "drill": {
+     "at": "2026-06-15T10:30:00.000Z",
+     "ok": true,
+     "detail": {}
+    },
+    "media": {
+     "fileId": "file_1abc123",
+     "error": "Sample error 1"
+    },
+    "copy": {
+     "status": "pending",
+     "attempts": 3,
+     "lastError": "Sample lastError 1",
+     "mediaId": "media_1abc123",
+     "nextAttemptAt": "2026-06-15T10:30:00.000Z"
+    },
+    "keyId": "key_1abc123"
+   },
+   "lastOkAt": "2026-06-15T10:30:00.000Z",
+   "backups": 3,
+   "bytes": 3,
+   "nextDueAt": "2026-06-15T10:30:00.000Z",
+   "mediaCopy": "off"
+  }
+ },
+ "/v1/sources/{id}/wal": {
+  "items": [
+   {
+    "seq": 3,
+    "file": "Sample file 1",
+    "size": 3,
+    "frames": 3,
+    "pageSize": 3,
+    "checkpointSeq": 3,
+    "salt1": 3,
+    "salt2": 3,
+    "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "shippedAt": "2026-06-15T10:30:00.000Z"
+   },
+   {
+    "seq": 4,
+    "file": "Sample file 2",
+    "size": 4,
+    "frames": 4,
+    "pageSize": 4,
+    "checkpointSeq": 4,
+    "salt1": 4,
+    "salt2": 4,
+    "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "shippedAt": "2026-06-15T10:30:00.000Z"
+   }
+  ],
+  "nextCursor": null,
+  "lastShippedAt": "2026-06-15T10:30:00.000Z",
+  "lastCheckedAt": "2026-06-15T10:30:00.000Z",
+  "lastError": "Sample lastError 1"
+ },
+ "/v1/backups": {
+  "items": [
+   {
+    "id": "id_1abc123",
+    "source": "source-1",
+    "status": "running",
+    "trigger": "schedule",
+    "format": "sqlite",
+    "encrypted": false,
+    "authenticated": false,
+    "file": "Sample file 1",
+    "size": 3,
+    "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "pages": 3,
+    "error": "Sample error 1",
+    "createdBy": "Sample createdBy 1",
+    "startedAt": "2026-06-15T10:30:00.000Z",
+    "finishedAt": "2026-06-15T10:30:00.000Z",
+    "durationMs": 3,
+    "verifiedAt": "2026-06-15T10:30:00.000Z",
+    "verified": true,
+    "drill": {
+     "at": "2026-06-15T10:30:00.000Z",
+     "ok": true,
+     "detail": {}
+    },
+    "media": {
+     "fileId": "file_1abc123",
+     "error": "Sample error 1"
+    },
+    "copy": {
+     "status": "pending",
+     "attempts": 3,
+     "lastError": "Sample lastError 1",
+     "mediaId": "media_1abc123",
+     "nextAttemptAt": "2026-06-15T10:30:00.000Z"
+    },
+    "keyId": "key_1abc123"
+   },
+   {
+    "id": "id_2abc123",
+    "source": "source-2",
+    "status": "ok",
+    "trigger": "manual",
+    "format": "tar.gz",
+    "encrypted": false,
+    "authenticated": false,
+    "file": "Sample file 2",
+    "size": 4,
+    "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "pages": 4,
+    "error": "Sample error 2",
+    "createdBy": "Sample createdBy 2",
+    "startedAt": "2026-06-15T10:30:00.000Z",
+    "finishedAt": "2026-06-15T10:30:00.000Z",
+    "durationMs": 4,
+    "verifiedAt": "2026-06-15T10:30:00.000Z",
+    "verified": true,
+    "drill": {
+     "at": "2026-06-15T10:30:00.000Z",
+     "ok": true,
+     "detail": {}
+    },
+    "media": {
+     "fileId": "file_2abc123",
+     "error": "Sample error 2"
+    },
+    "copy": {
+     "status": "stored",
+     "attempts": 4,
+     "lastError": "Sample lastError 2",
+     "mediaId": "media_2abc123",
+     "nextAttemptAt": "2026-06-15T10:30:00.000Z"
+    },
+    "keyId": "key_2abc123"
+   }
+  ],
+  "nextCursor": null
+ },
+ "/v1/backups/{id}": {
+  "backup": {
+   "id": "id_1abc123",
+   "source": "source-1",
+   "status": "running",
+   "trigger": "schedule",
+   "format": "sqlite",
+   "encrypted": false,
+   "authenticated": false,
+   "file": "Sample file 1",
+   "size": 3,
+   "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "pages": 3,
+   "error": "Sample error 1",
+   "createdBy": "Sample createdBy 1",
+   "startedAt": "2026-06-15T10:30:00.000Z",
+   "finishedAt": "2026-06-15T10:30:00.000Z",
+   "durationMs": 3,
+   "verifiedAt": "2026-06-15T10:30:00.000Z",
+   "verified": true,
+   "drill": {
+    "at": "2026-06-15T10:30:00.000Z",
+    "ok": true,
+    "detail": {}
+   },
+   "media": {
+    "fileId": "file_1abc123",
+    "error": "Sample error 1"
+   },
+   "copy": {
+    "status": "pending",
+    "attempts": 3,
+    "lastError": "Sample lastError 1",
+    "mediaId": "media_1abc123",
+    "nextAttemptAt": "2026-06-15T10:30:00.000Z"
+   },
+   "keyId": "key_1abc123"
+  }
+ },
+ "/v1/stats": {
+  "sources": 3,
+  "backups": 3,
+  "bytes": 3,
+  "failing": [
+   "Sample failing 1",
+   "Sample failing 2"
+  ],
+  "stale": [
+   "Sample stale 1",
+   "Sample stale 2"
+  ],
+  "running": [
+   "Sample running 1",
+   "Sample running 2"
+  ],
+  "intervalMin": 3,
+  "retentionCount": 3,
+  "retentionDays": 3,
+  "media": false,
+  "liveRestore": false,
+  "encrypted": false,
+  "drillIntervalHours": 3,
+  "mediaCopyRefused": [
+   "Sample mediaCopyRefused 1",
+   "Sample mediaCopyRefused 2"
+  ],
+  "drillFailing": [
+   "Sample drillFailing 1",
+   "Sample drillFailing 2"
+  ]
+ }
+}

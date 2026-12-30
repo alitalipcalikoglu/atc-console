@@ -4,6 +4,7 @@
   import Panel from '#lib/components/Panel.svelte';
   import Skeleton from '#lib/components/Skeleton.svelte';
   import ErrorBox from '#lib/components/ErrorBox.svelte';
+  import Empty from '#lib/components/Empty.svelte';
   import ConsoleDatabase from './ConsoleDatabase.svelte';
   import { api } from '#lib/client/api.js';
   import { Resource } from '#lib/client/resource.svelte.js';
@@ -27,6 +28,7 @@
   <Panel title={t('about.title')} flush>
     {#if list.error}<ErrorBox error={list.error} onretry={() => list.load()} />
     {:else if !list.loaded}<Skeleton rows={4} />
+    {:else if !items.length}<Empty icon="inbox" title={t('overview.emptyTitle')} desc={t('overview.emptyDesc')} />
     {:else}
       <div class="table-wrap"><table class="table">
         <thead><tr>

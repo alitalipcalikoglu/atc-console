@@ -19,6 +19,8 @@ export class Services {
     this.refreshedAt = $state({});
     /** @type {Record<string, boolean>} */
     this.refreshing = $state({});
+    /** Why the latest status read of a service failed; gone with the next one that works. @type {Record<string, unknown>} */
+    this.failed = $state({});
     this.loaded = $state(false);
   }
 
@@ -42,6 +44,10 @@ export class Services {
       const r = /** @type {Omit<ServiceOverview, keyof ServiceInfo>} */ (await api.get(`/services/${id}/status`));
       this.overview = { ...this.overview, [id]: { ...def, ...r } };
       this.refreshedAt = { ...this.refreshedAt, [id]: Date.now() };
+      this.failed = Object.fromEntries(untrack(() => Object.entries(this.failed)).filter(([key]) => key !== id));
+    } catch (error) {
+      this.failed = { ...untrack(() => this.failed), [id]: error };
+      throw error;
     } finally {
       untrack(() => { this.refreshing = { ...this.refreshing, [id]: false }; });
     }
@@ -89,6 +95,7 @@ export class Services {
     this.overview = {};
     this.refreshedAt = {};
     this.refreshing = {};
+    this.failed = {};
     this.loaded = false;
   }
 }

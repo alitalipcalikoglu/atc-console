@@ -1,0 +1,174 @@
+{
+ "/v1/info": {
+  "service": "atc-auth",
+  "version": "Sample version 1",
+  "apiVersion": "v1",
+  "capabilities": [
+   "jwks",
+   "email-verification"
+  ],
+  "schemaVersion": 3,
+  "serviceCore": "Sample serviceCore 1"
+ },
+ "/v1/users": {
+  "items": [
+   {
+    "id": "id_1abc123",
+    "email": "ada@example.com",
+    "name": "name-1",
+    "status": "active",
+    "emailVerified": true,
+    "emailVerifiedAt": "2026-06-15T10:30:00.000Z",
+    "lockedUntil": "2026-06-15T10:30:00.000Z",
+    "mustChangePassword": false,
+    "passwordChangedAt": "2026-06-15T10:30:00.000Z",
+    "mfaEnabled": false,
+    "mfaEnabledAt": "2026-06-15T10:30:00.000Z",
+    "passkeys": 3,
+    "createdAt": "2026-06-15T10:30:00.000Z",
+    "updatedAt": "2026-06-15T10:30:00.000Z"
+   },
+   {
+    "id": "id_2abc123",
+    "email": "a.very.long.recipient.address@subdomain.example.com",
+    "name": "name-2",
+    "status": "disabled",
+    "emailVerified": true,
+    "emailVerifiedAt": "2026-06-15T10:30:00.000Z",
+    "lockedUntil": "2026-06-15T10:30:00.000Z",
+    "mustChangePassword": false,
+    "passwordChangedAt": "2026-06-15T10:30:00.000Z",
+    "mfaEnabled": false,
+    "mfaEnabledAt": "2026-06-15T10:30:00.000Z",
+    "passkeys": 4,
+    "createdAt": "2026-06-15T10:30:00.000Z",
+    "updatedAt": "2026-06-15T10:30:00.000Z"
+   }
+  ],
+  "nextCursor": null
+ },
+ "/v1/users/{id}": {
+  "user": {
+   "id": "id_1abc123",
+   "email": "ada@example.com",
+   "name": "name-1",
+   "status": "active",
+   "emailVerified": true,
+   "emailVerifiedAt": "2026-06-15T10:30:00.000Z",
+   "lockedUntil": "2026-06-15T10:30:00.000Z",
+   "mustChangePassword": false,
+   "passwordChangedAt": "2026-06-15T10:30:00.000Z",
+   "mfaEnabled": false,
+   "mfaEnabledAt": "2026-06-15T10:30:00.000Z",
+   "passkeys": 3,
+   "createdAt": "2026-06-15T10:30:00.000Z",
+   "updatedAt": "2026-06-15T10:30:00.000Z"
+  }
+ },
+ "/v1/users/{id}/devices": {
+  "items": [
+   {
+    "id": "id_1abc123",
+    "ip": "Sample ip 1",
+    "userAgent": "Sample userAgent 1",
+    "createdAt": "2026-06-15T10:30:00.000Z",
+    "lastUsedAt": "2026-06-15T10:30:00.000Z",
+    "expiresAt": "2026-06-15T10:30:00.000Z"
+   },
+   {
+    "id": "id_2abc123",
+    "ip": "Sample ip 2",
+    "userAgent": "Sample userAgent 2",
+    "createdAt": "2026-06-15T10:30:00.000Z",
+    "lastUsedAt": "2026-06-15T10:30:00.000Z",
+    "expiresAt": "2026-06-15T10:30:00.000Z"
+   }
+  ],
+  "nextCursor": null
+ },
+ "/v1/users/{id}/passkeys": {
+  "items": [
+   {
+    "id": "id_1abc123",
+    "name": "name-1",
+    "credentialId": "credential_1abc123",
+    "alg": "ES256",
+    "transports": [
+     "Sample transports 1",
+     "Sample transports 2"
+    ],
+    "signCount": 3,
+    "backedUp": false,
+    "createdAt": "2026-06-15T10:30:00.000Z",
+    "lastUsedAt": "2026-06-15T10:30:00.000Z"
+   },
+   {
+    "id": "id_2abc123",
+    "name": "name-2",
+    "credentialId": "credential_2abc123",
+    "alg": "RS256",
+    "transports": [
+     "Sample transports 1",
+     "Sample transports 2"
+    ],
+    "signCount": 4,
+    "backedUp": false,
+    "createdAt": "2026-06-15T10:30:00.000Z",
+    "lastUsedAt": "2026-06-15T10:30:00.000Z"
+   }
+  ],
+  "nextCursor": null
+ },
+ "/v1/users/{id}/sessions": {
+  "items": [
+   {
+    "id": "id_1abc123",
+    "createdAt": "2026-06-15T10:30:00.000Z",
+    "lastUsedAt": "2026-06-15T10:30:00.000Z",
+    "expiresAt": "2026-06-15T10:30:00.000Z",
+    "ip": "Sample ip 1",
+    "userAgent": "Sample userAgent 1"
+   },
+   {
+    "id": "id_2abc123",
+    "createdAt": "2026-06-15T10:30:00.000Z",
+    "lastUsedAt": "2026-06-15T10:30:00.000Z",
+    "expiresAt": "2026-06-15T10:30:00.000Z",
+    "ip": "Sample ip 2",
+    "userAgent": "Sample userAgent 2"
+   }
+  ],
+  "nextCursor": null
+ },
+ "/v1/users/{id}/events": {
+  "items": [
+   {
+    "seq": 3,
+    "type": "type-1",
+    "ip": "Sample ip 1",
+    "meta": {},
+    "at": "2026-06-15T10:30:00.000Z"
+   },
+   {
+    "seq": 4,
+    "type": "type-2",
+    "ip": "Sample ip 2",
+    "meta": {},
+    "at": "2026-06-15T10:30:00.000Z"
+   }
+  ],
+  "nextCursor": null
+ },
+ "/v1/users/{id}/export": {
+  "exportedAt": "2026-06-15T10:30:00.000Z",
+  "user": {},
+  "sessions": [
+   {},
+   {}
+  ],
+  "events": [
+   {},
+   {}
+  ]
+ }
+}

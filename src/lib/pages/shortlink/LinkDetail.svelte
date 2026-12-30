@@ -1,6 +1,7 @@
 <script>
   import RefreshButton from '#lib/components/RefreshButton.svelte';
   import Page from '#lib/components/Page.svelte';
+  import Empty from '#lib/components/Empty.svelte';
   import Panel from '#lib/components/Panel.svelte';
   import RankedList from '#lib/components/RankedList.svelte';
   import Bars from '#lib/components/Bars.svelte';
@@ -146,7 +147,7 @@
           </Panel>
         </div>
       {:else if st}
-        <p class="small faint">{t('sl.noClicks')}</p>
+        <Empty icon="activity" title={t('sl.noClicks')} />
       {/if}
     </div>
   {/if}

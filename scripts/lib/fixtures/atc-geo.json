@@ -1,0 +1,654 @@
+{
+ "/v1/info": {
+  "service": "atc-geo",
+  "version": "Sample version 1",
+  "apiVersion": "v1",
+  "capabilities": [
+   "ip-lookup",
+   "phone-normalize",
+   "distance",
+   "place-search",
+   "manual-reload",
+   "ip-cidr",
+   "reverse",
+   "place-name-search",
+   "timezone-lookup"
+  ],
+  "schemaVersion": 3,
+  "serviceCore": "Sample serviceCore 1"
+ },
+ "/v1/ip/self": {
+  "ip": "Sample ip 1",
+  "version": 4,
+  "kind": "public",
+  "flags": [
+   "vpn",
+   "hosting"
+  ],
+  "found": false,
+  "network": "Sample network 1",
+  "country": {
+   "code": "code-1",
+   "name": "name-1",
+   "eu": false,
+   "callingCodes": [
+    "+90"
+   ],
+   "currency": "eur"
+  },
+  "registeredCountry": {
+   "code": "code-1",
+   "name": "name-1",
+   "eu": false,
+   "callingCodes": [
+    "+90"
+   ],
+   "currency": "eur"
+  },
+  "continent": {
+   "code": "code-1",
+   "name": "name-1"
+  },
+  "region": {
+   "code": "code-1",
+   "name": "name-1"
+  },
+  "city": {
+   "name": "name-1"
+  },
+  "postal": "Sample postal 1",
+  "location": {
+   "lat": 41.01,
+   "lng": 28.97,
+   "accuracyKm": 3
+  },
+  "timezone": "Europe/Istanbul",
+  "asn": {
+   "number": 3,
+   "organization": "Sample organization 1",
+   "network": "Sample network 1"
+  },
+  "source": "source-1"
+ },
+ "/v1/ip/{ip}": {
+  "ip": "Sample ip 1",
+  "version": 4,
+  "kind": "public",
+  "flags": [
+   "vpn",
+   "hosting"
+  ],
+  "found": false,
+  "network": "Sample network 1",
+  "country": {
+   "code": "code-1",
+   "name": "name-1",
+   "eu": false,
+   "callingCodes": [
+    "+90"
+   ],
+   "currency": "eur"
+  },
+  "registeredCountry": {
+   "code": "code-1",
+   "name": "name-1",
+   "eu": false,
+   "callingCodes": [
+    "+90"
+   ],
+   "currency": "eur"
+  },
+  "continent": {
+   "code": "code-1",
+   "name": "name-1"
+  },
+  "region": {
+   "code": "code-1",
+   "name": "name-1"
+  },
+  "city": {
+   "name": "name-1"
+  },
+  "postal": "Sample postal 1",
+  "location": {
+   "lat": 41.01,
+   "lng": 28.97,
+   "accuracyKm": 3
+  },
+  "timezone": "Europe/Istanbul",
+  "asn": {
+   "number": 3,
+   "organization": "Sample organization 1",
+   "network": "Sample network 1"
+  },
+  "source": "source-1"
+ },
+ "/v1/timezone": {
+  "lat": 41.01,
+  "lon": 28.97,
+  "zone": "Sample zone 1",
+  "source": "polygon",
+  "timezone": {
+   "name": "name-1",
+   "offset": "+03:00",
+   "offsetMinutes": 3,
+   "abbreviation": "+03",
+   "longName": "longname-1",
+   "dst": false,
+   "observesDst": false,
+   "localTime": "Sample localTime 1",
+   "countries": [
+    "Sample countries 1",
+    "Sample countries 2"
+   ]
+  }
+ },
+ "/v1/database": {
+  "refresh": {
+   "enabled": true,
+   "everyHours": 3,
+   "running": true,
+   "lastAttemptAt": "2026-06-15T10:30:00.000Z",
+   "lastResult": "updated",
+   "lastError": "Sample lastError 1",
+   "lastSuccessAt": "2026-06-15T10:30:00.000Z",
+   "nextAt": "2026-06-15T10:30:00.000Z",
+   "runs": {
+    "updated": 3,
+    "unchanged": 3,
+    "failed": 3
+   }
+  },
+  "flags": {
+   "configured": false,
+   "loaded": false,
+   "entries": 3,
+   "byFlag": {},
+   "loadedAt": "2026-06-15T10:30:00.000Z",
+   "modifiedAt": "2026-06-15T10:30:00.000Z",
+   "error": "Sample error 1"
+  },
+  "timezones": {
+   "configured": false,
+   "loaded": false,
+   "zones": 3,
+   "polygons": 3,
+   "loadedAt": "2026-06-15T10:30:00.000Z",
+   "error": "Sample error 1"
+  },
+  "configured": false,
+  "loaded": false,
+  "error": "Sample error 1",
+  "loadedAt": "2026-06-15T10:30:00.000Z",
+  "city": {
+   "type": "GeoLite2-City",
+   "buildEpoch": 3,
+   "builtAt": "2026-06-15T10:30:00.000Z",
+   "ipVersion": 4,
+   "nodeCount": 3,
+   "recordSize": 24,
+   "languages": [
+    "en",
+    "tr"
+   ],
+   "description": {},
+   "path": "Sample path 1",
+   "sizeBytes": 3,
+   "modifiedAt": "2026-06-15T10:30:00.000Z"
+  },
+  "asn": {
+   "type": "GeoLite2-City",
+   "buildEpoch": 3,
+   "builtAt": "2026-06-15T10:30:00.000Z",
+   "ipVersion": 4,
+   "nodeCount": 3,
+   "recordSize": 24,
+   "languages": [
+    "en",
+    "tr"
+   ],
+   "description": {},
+   "path": "Sample path 1",
+   "sizeBytes": 3,
+   "modifiedAt": "2026-06-15T10:30:00.000Z"
+  },
+  "lookups": {
+   "hit": 3,
+   "miss": 3,
+   "special": 3
+  }
+ },
+ "/v1/countries": {
+  "nextCursor": null,
+  "items": [
+   {
+    "code": "code-1",
+    "alpha3": "Sample alpha3 1",
+    "numeric": "Sample numeric 1",
+    "name": "name-1",
+    "continent": {
+     "code": "AF",
+     "name": "name-1"
+    },
+    "eu": false,
+    "callingCodes": [
+     "+90"
+    ],
+    "currency": {
+     "code": "code-1",
+     "name": "name-1"
+    },
+    "timezones": [
+     "Europe/Istanbul",
+     "Europe/Istanbul"
+    ],
+    "flag": "Sample flag 1"
+   },
+   {
+    "code": "code-2",
+    "alpha3": "Sample alpha3 2",
+    "numeric": "Sample numeric 2",
+    "name": "name-2",
+    "continent": {
+     "code": "AN",
+     "name": "name-2"
+    },
+    "eu": false,
+    "callingCodes": [
+     "+90"
+    ],
+    "currency": {
+     "code": "code-2",
+     "name": "name-2"
+    },
+    "timezones": [
+     "Europe/Istanbul",
+     "Europe/Istanbul"
+    ],
+    "flag": "Sample flag 2"
+   }
+  ]
+ },
+ "/v1/countries/{code}": {
+  "country": {
+   "code": "code-1",
+   "alpha3": "Sample alpha3 1",
+   "numeric": "Sample numeric 1",
+   "name": "name-1",
+   "continent": {
+    "code": "AF",
+    "name": "name-1"
+   },
+   "eu": false,
+   "callingCodes": [
+    "+90"
+   ],
+   "currency": {
+    "code": "code-1",
+    "name": "name-1"
+   },
+   "timezones": [
+    "Europe/Istanbul",
+    "Europe/Istanbul"
+   ],
+   "flag": "Sample flag 1"
+  }
+ },
+ "/v1/currencies": {
+  "nextCursor": null,
+  "items": [
+   {
+    "code": "code-1",
+    "name": "name-1",
+    "symbol": "Sample symbol 1",
+    "decimals": 3,
+    "countries": [
+     "Sample countries 1",
+     "Sample countries 2"
+    ]
+   },
+   {
+    "code": "code-2",
+    "name": "name-2",
+    "symbol": "Sample symbol 2",
+    "decimals": 4,
+    "countries": [
+     "Sample countries 1",
+     "Sample countries 2"
+    ]
+   }
+  ]
+ },
+ "/v1/currencies/{code}": {
+  "currency": {
+   "code": "code-1",
+   "name": "name-1",
+   "symbol": "Sample symbol 1",
+   "decimals": 3,
+   "countries": [
+    "Sample countries 1",
+    "Sample countries 2"
+   ]
+  }
+ },
+ "/v1/timezones": {
+  "nextCursor": null,
+  "items": [
+   {
+    "name": "name-1",
+    "offset": "+03:00",
+    "offsetMinutes": 3,
+    "abbreviation": "+03",
+    "longName": "longname-1",
+    "dst": false,
+    "observesDst": false,
+    "localTime": "Sample localTime 1",
+    "countries": [
+     "Sample countries 1",
+     "Sample countries 2"
+    ]
+   },
+   {
+    "name": "name-2",
+    "offset": "+03:00",
+    "offsetMinutes": 4,
+    "abbreviation": "+03",
+    "longName": "longname-2",
+    "dst": false,
+    "observesDst": false,
+    "localTime": "Sample localTime 2",
+    "countries": [
+     "Sample countries 1",
+     "Sample countries 2"
+    ]
+   }
+  ]
+ },
+ "/v1/timezones/{tzPath}": {
+  "timezone": {
+   "name": "name-1",
+   "offset": "+03:00",
+   "offsetMinutes": 3,
+   "abbreviation": "+03",
+   "longName": "longname-1",
+   "dst": false,
+   "observesDst": false,
+   "localTime": "Sample localTime 1",
+   "countries": [
+    "Sample countries 1",
+    "Sample countries 2"
+   ]
+  }
+ },
+ "/v1/phone": {
+  "input": "Sample input 1",
+  "e164": "Sample e164 1",
+  "valid": false,
+  "reason": "Sample reason 1",
+  "type": "mobile",
+  "country": "TR",
+  "countries": [
+   "Sample countries 1",
+   "Sample countries 2"
+  ],
+  "callingCode": "+90",
+  "national": "Sample national 1"
+ },
+ "/v1/distance": {
+  "from": {
+   "lat": 41.01,
+   "lng": 28.97
+  },
+  "to": {
+   "lat": 41.01,
+   "lng": 28.97
+  },
+  "km": 3,
+  "m": 3,
+  "mi": 3,
+  "bearing": 3
+ },
+ "/v1/collections": {
+  "nextCursor": null,
+  "items": [
+   {
+    "name": "name-1",
+    "description": "Sample description 1",
+    "places": 3,
+    "createdBy": "Sample createdBy 1",
+    "createdAt": "2026-06-15T10:30:00.000Z",
+    "updatedAt": "2026-06-15T10:30:00.000Z"
+   },
+   {
+    "name": "name-2",
+    "description": "Sample description 2",
+    "places": 4,
+    "createdBy": "Sample createdBy 2",
+    "createdAt": "2026-06-15T10:30:00.000Z",
+    "updatedAt": "2026-06-15T10:30:00.000Z"
+   }
+  ]
+ },
+ "/v1/collections/{name}": {
+  "collection": {
+   "name": "name-1",
+   "description": "Sample description 1",
+   "places": 3,
+   "createdBy": "Sample createdBy 1",
+   "createdAt": "2026-06-15T10:30:00.000Z",
+   "updatedAt": "2026-06-15T10:30:00.000Z"
+  }
+ },
+ "/v1/collections/{name}/places": {
+  "items": [
+   {
+    "id": "id_1abc123",
+    "name": "name-1",
+    "lat": 41.01,
+    "lng": 28.97,
+    "attrs": {},
+    "updatedAt": "2026-06-15T10:30:00.000Z"
+   },
+   {
+    "id": "id_2abc123",
+    "name": "name-2",
+    "lat": 41.01,
+    "lng": 28.97,
+    "attrs": {},
+    "updatedAt": "2026-06-15T10:30:00.000Z"
+   }
+  ],
+  "total": 3,
+  "nextCursor": null
+ },
+ "/v1/collections/{name}/places/{id}": {
+  "place": {
+   "id": "id_1abc123",
+   "name": "name-1",
+   "lat": 41.01,
+   "lng": 28.97,
+   "attrs": {},
+   "updatedAt": "2026-06-15T10:30:00.000Z"
+  }
+ },
+ "/v1/collections/{name}/nearby": {
+  "nextCursor": null,
+  "from": {
+   "lat": 41.01,
+   "lng": 28.97
+  },
+  "radiusKm": 3,
+  "total": 3,
+  "items": [
+   {
+    "id": "id_1abc123",
+    "name": "name-1",
+    "lat": 41.01,
+    "lng": 28.97,
+    "attrs": {},
+    "updatedAt": "2026-06-15T10:30:00.000Z",
+    "distanceKm": 3,
+    "bearing": 3
+   },
+   {
+    "id": "id_2abc123",
+    "name": "name-2",
+    "lat": 41.01,
+    "lng": 28.97,
+    "attrs": {},
+    "updatedAt": "2026-06-15T10:30:00.000Z",
+    "distanceKm": 4,
+    "bearing": 4
+   }
+  ]
+ },
+ "/v1/reverse": {
+  "from": {
+   "lat": 41.01,
+   "lng": 28.97
+  },
+  "searchedKm": 3,
+  "nextCursor": null,
+  "items": [
+   {
+    "collection": "Sample collection 1",
+    "id": "id_1abc123",
+    "name": "name-1",
+    "lat": 41.01,
+    "lng": 28.97,
+    "attrs": {},
+    "updatedAt": "2026-06-15T10:30:00.000Z",
+    "distanceKm": 3,
+    "bearing": 3
+   },
+   {
+    "collection": "Sample collection 2",
+    "id": "id_2abc123",
+    "name": "name-2",
+    "lat": 41.01,
+    "lng": 28.97,
+    "attrs": {},
+    "updatedAt": "2026-06-15T10:30:00.000Z",
+    "distanceKm": 4,
+    "bearing": 4
+   }
+  ]
+ },
+ "/v1/places/search": {
+  "q": "Sample q 1",
+  "nextCursor": null,
+  "items": [
+   {
+    "collection": "Sample collection 1",
+    "id": "id_1abc123",
+    "name": "name-1",
+    "lat": 41.01,
+    "lng": 28.97,
+    "attrs": {},
+    "updatedAt": "2026-06-15T10:30:00.000Z"
+   },
+   {
+    "collection": "Sample collection 2",
+    "id": "id_2abc123",
+    "name": "name-2",
+    "lat": 41.01,
+    "lng": 28.97,
+    "attrs": {},
+    "updatedAt": "2026-06-15T10:30:00.000Z"
+   }
+  ]
+ },
+ "/v1/stats": {
+  "database": {
+   "refresh": {
+    "enabled": true,
+    "everyHours": 3,
+    "running": true,
+    "lastAttemptAt": "2026-06-15T10:30:00.000Z",
+    "lastResult": "updated",
+    "lastError": "Sample lastError 1",
+    "lastSuccessAt": "2026-06-15T10:30:00.000Z",
+    "nextAt": "2026-06-15T10:30:00.000Z",
+    "runs": {
+     "updated": 3,
+     "unchanged": 3,
+     "failed": 3
+    }
+   },
+   "flags": {
+    "configured": false,
+    "loaded": false,
+    "entries": 3,
+    "byFlag": {},
+    "loadedAt": "2026-06-15T10:30:00.000Z",
+    "modifiedAt": "2026-06-15T10:30:00.000Z",
+    "error": "Sample error 1"
+   },
+   "timezones": {
+    "configured": false,
+    "loaded": false,
+    "zones": 3,
+    "polygons": 3,
+    "loadedAt": "2026-06-15T10:30:00.000Z",
+    "error": "Sample error 1"
+   },
+   "configured": false,
+   "loaded": false,
+   "error": "Sample error 1",
+   "loadedAt": "2026-06-15T10:30:00.000Z",
+   "city": {
+    "type": "GeoLite2-City",
+    "buildEpoch": 3,
+    "builtAt": "2026-06-15T10:30:00.000Z",
+    "ipVersion": 4,
+    "nodeCount": 3,
+    "recordSize": 24,
+    "languages": [
+     "en",
+     "tr"
+    ],
+    "description": {},
+    "path": "Sample path 1",
+    "sizeBytes": 3,
+    "modifiedAt": "2026-06-15T10:30:00.000Z"
+   },
+   "asn": {
+    "type": "GeoLite2-City",
+    "buildEpoch": 3,
+    "builtAt": "2026-06-15T10:30:00.000Z",
+    "ipVersion": 4,
+    "nodeCount": 3,
+    "recordSize": 24,
+    "languages": [
+     "en",
+     "tr"
+    ],
+    "description": {},
+    "path": "Sample path 1",
+    "sizeBytes": 3,
+    "modifiedAt": "2026-06-15T10:30:00.000Z"
+   },
+   "lookups": {
+    "hit": 3,
+    "miss": 3,
+    "special": 3
+   }
+  },
+  "countries": 3,
+  "collections": 3,
+  "places": 3,
+  "dbBytes": 3,
+  "items": [
+   {
+    "name": "name-1",
+    "places": 3,
+    "updatedAt": "2026-06-15T10:30:00.000Z"
+   },
+   {
+    "name": "name-2",
+    "places": 4,
+    "updatedAt": "2026-06-15T10:30:00.000Z"
+   }
+  ]
+ }
+}

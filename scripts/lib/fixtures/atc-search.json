@@ -1,0 +1,317 @@
+{
+ "/v1/info": {
+  "service": "atc-search",
+  "version": "Sample version 1",
+  "apiVersion": "v1",
+  "capabilities": [
+   "Sample capabilities 1",
+   "Sample capabilities 2"
+  ],
+  "schemaVersion": 3,
+  "serviceCore": "Sample serviceCore 1"
+ },
+ "/v1/indexes": {
+  "nextCursor": null,
+  "items": [
+   {
+    "name": "name-1",
+    "description": "Sample description 1",
+    "weights": {
+     "title": 3,
+     "body": 3,
+     "tags": 3
+    },
+    "facets": [
+     "Sample facets 1",
+     "Sample facets 2"
+    ],
+    "language": "none",
+    "synonyms": [
+     [
+      "Sample synonyms 1",
+      "Sample synonyms 2"
+     ],
+     [
+      "Sample synonyms 1",
+      "Sample synonyms 2"
+     ]
+    ],
+    "stopwords": [
+     "Sample stopwords 1",
+     "Sample stopwords 2"
+    ],
+    "typoTolerance": false,
+    "documents": 3,
+    "lastIndexedAt": "2026-06-15T10:30:00.000Z",
+    "searchesSinceStart": 3,
+    "sync": {
+     "release": 3,
+     "syncedAt": "2026-06-15T10:30:00.000Z",
+     "lagSeconds": 3
+    },
+    "createdBy": "Sample createdBy 1",
+    "createdAt": "2026-06-15T10:30:00.000Z",
+    "updatedAt": "2026-06-15T10:30:00.000Z"
+   },
+   {
+    "name": "name-2",
+    "description": "Sample description 2",
+    "weights": {
+     "title": 4,
+     "body": 4,
+     "tags": 4
+    },
+    "facets": [
+     "Sample facets 1",
+     "Sample facets 2"
+    ],
+    "language": "tr",
+    "synonyms": [
+     [
+      "Sample synonyms 1",
+      "Sample synonyms 2"
+     ],
+     [
+      "Sample synonyms 1",
+      "Sample synonyms 2"
+     ]
+    ],
+    "stopwords": [
+     "Sample stopwords 1",
+     "Sample stopwords 2"
+    ],
+    "typoTolerance": false,
+    "documents": 4,
+    "lastIndexedAt": "2026-06-15T10:30:00.000Z",
+    "searchesSinceStart": 4,
+    "sync": {
+     "release": 4,
+     "syncedAt": "2026-06-15T10:30:00.000Z",
+     "lagSeconds": 4
+    },
+    "createdBy": "Sample createdBy 2",
+    "createdAt": "2026-06-15T10:30:00.000Z",
+    "updatedAt": "2026-06-15T10:30:00.000Z"
+   }
+  ]
+ },
+ "/v1/indexes/{name}": {
+  "index": {
+   "name": "name-1",
+   "description": "Sample description 1",
+   "weights": {
+    "title": 3,
+    "body": 3,
+    "tags": 3
+   },
+   "facets": [
+    "Sample facets 1",
+    "Sample facets 2"
+   ],
+   "language": "none",
+   "synonyms": [
+    [
+     "Sample synonyms 1",
+     "Sample synonyms 2"
+    ],
+    [
+     "Sample synonyms 1",
+     "Sample synonyms 2"
+    ]
+   ],
+   "stopwords": [
+    "Sample stopwords 1",
+    "Sample stopwords 2"
+   ],
+   "typoTolerance": false,
+   "documents": 3,
+   "lastIndexedAt": "2026-06-15T10:30:00.000Z",
+   "searchesSinceStart": 3,
+   "sync": {
+    "release": 3,
+    "syncedAt": "2026-06-15T10:30:00.000Z",
+    "lagSeconds": 3
+   },
+   "createdBy": "Sample createdBy 1",
+   "createdAt": "2026-06-15T10:30:00.000Z",
+   "updatedAt": "2026-06-15T10:30:00.000Z"
+  }
+ },
+ "/v1/indexes/{name}/integrity": {
+  "index": "Sample index 1",
+  "status": "ok",
+  "message": "Sample message 1"
+ },
+ "/v1/indexes/{name}/documents": {
+  "items": [
+   {
+    "id": "id_1abc123",
+    "title": "Sample title 1",
+    "body": "Sample body 1",
+    "tags": [
+     "Sample tags 1",
+     "Sample tags 2"
+    ],
+    "attrs": {},
+    "url": "https://shop.example.com/hooks/orders",
+    "source": "source-1",
+    "createdAt": "2026-06-15T10:30:00.000Z",
+    "updatedAt": "2026-06-15T10:30:00.000Z"
+   },
+   {
+    "id": "id_2abc123",
+    "title": "Sample title 2",
+    "body": "Sample body 2",
+    "tags": [
+     "Sample tags 1",
+     "Sample tags 2"
+    ],
+    "attrs": {},
+    "url": "https://shop.example.com/hooks/orders",
+    "source": "source-2",
+    "createdAt": "2026-06-15T10:30:00.000Z",
+    "updatedAt": "2026-06-15T10:30:00.000Z"
+   }
+  ],
+  "total": 3,
+  "query": "Sample query 1",
+  "corrected": {
+   "from": "2026-06-15T10:30:00.000Z",
+   "to": "2026-06-15T10:30:00.000Z"
+  },
+  "facets": {
+   "sample": [
+    {
+     "value": "Sample value 1",
+     "count": 3
+    },
+    {
+     "value": "Sample value 2",
+     "count": 4
+    }
+   ]
+  },
+  "nextCursor": null
+ },
+ "/v1/indexes/{name}/documents/{id}": {
+  "document": {
+   "id": "id_1abc123",
+   "title": "Sample title 1",
+   "body": "Sample body 1",
+   "tags": [
+    "Sample tags 1",
+    "Sample tags 2"
+   ],
+   "attrs": {},
+   "url": "https://shop.example.com/hooks/orders",
+   "source": "source-1",
+   "createdAt": "2026-06-15T10:30:00.000Z",
+   "updatedAt": "2026-06-15T10:30:00.000Z"
+  }
+ },
+ "/v1/indexes/{name}/search": {
+  "total": 3,
+  "corrected": {
+   "from": "2026-06-15T10:30:00.000Z",
+   "to": "2026-06-15T10:30:00.000Z"
+  },
+  "nextCursor": null,
+  "query": "Sample query 1",
+  "items": [
+   {
+    "id": "id_1abc123",
+    "title": "Sample title 1",
+    "body": "Sample body 1",
+    "tags": [
+     "Sample tags 1",
+     "Sample tags 2"
+    ],
+    "attrs": {},
+    "url": "https://shop.example.com/hooks/orders",
+    "source": "source-1",
+    "createdAt": "2026-06-15T10:30:00.000Z",
+    "updatedAt": "2026-06-15T10:30:00.000Z",
+    "score": 3,
+    "highlights": {
+     "title": "Sample title 1",
+     "body": "Sample body 1"
+    }
+   },
+   {
+    "id": "id_2abc123",
+    "title": "Sample title 2",
+    "body": "Sample body 2",
+    "tags": [
+     "Sample tags 1",
+     "Sample tags 2"
+    ],
+    "attrs": {},
+    "url": "https://shop.example.com/hooks/orders",
+    "source": "source-2",
+    "createdAt": "2026-06-15T10:30:00.000Z",
+    "updatedAt": "2026-06-15T10:30:00.000Z",
+    "score": 4,
+    "highlights": {
+     "title": "Sample title 2",
+     "body": "Sample body 2"
+    }
+   }
+  ],
+  "facets": {
+   "sample": [
+    {
+     "value": "Sample value 1",
+     "count": 3
+    },
+    {
+     "value": "Sample value 2",
+     "count": 4
+    }
+   ]
+  }
+ },
+ "/v1/indexes/{name}/suggest": {
+  "nextCursor": null,
+  "items": [
+   {
+    "id": "id_1abc123",
+    "title": "Sample title 1"
+   },
+   {
+    "id": "id_2abc123",
+    "title": "Sample title 2"
+   }
+  ]
+ },
+ "/v1/stats": {
+  "nextCursor": null,
+  "indexes": 3,
+  "documents": 3,
+  "searchesSinceStart": 3,
+  "dbBytes": 3,
+  "items": [
+   {
+    "sync": {
+     "release": 3,
+     "syncedAt": "2026-06-15T10:30:00.000Z",
+     "lagSeconds": 3
+    },
+    "name": "name-1",
+    "documents": 3,
+    "searchesSinceStart": 3,
+    "lastIndexedAt": "2026-06-15T10:30:00.000Z"
+   },
+   {
+    "sync": {
+     "release": 4,
+     "syncedAt": "2026-06-15T10:30:00.000Z",
+     "lagSeconds": 4
+    },
+    "name": "name-2",
+    "documents": 4,
+    "searchesSinceStart": 4,
+    "lastIndexedAt": "2026-06-15T10:30:00.000Z"
+   }
+  ]
+ }
+}

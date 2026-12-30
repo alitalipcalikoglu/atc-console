@@ -1,0 +1,517 @@
+{
+ "/v1/info": {
+  "service": "atc-webhook-out",
+  "version": "Sample version 1",
+  "apiVersion": "v1",
+  "capabilities": [
+   "replay",
+   "rotate",
+   "test-delivery",
+   "redeliver",
+   "bulk-redeliver",
+   "per-subscription-retry",
+   "payload-filter",
+   "rate-limit",
+   "receiver-auth"
+  ],
+  "schemaVersion": 3,
+  "serviceCore": "Sample serviceCore 1"
+ },
+ "/v1/subscriptions": {
+  "items": [
+   {
+    "id": "id_1abc123",
+    "name": "name-1",
+    "description": "Sample description 1",
+    "url": "https://shop.example.com/hooks/orders",
+    "events": [
+     "events-1",
+     "events-2"
+    ],
+    "headers": {
+     "sample": "Sample sample 1"
+    },
+    "status": "active",
+    "consecutiveFailures": 3,
+    "lastDeliveryAt": "2026-06-15T10:30:00.000Z",
+    "lastStatus": "succeeded",
+    "secretRotatedUntil": "2026-06-15T10:30:00.000Z",
+    "createdBy": "Sample createdBy 1",
+    "createdAt": "2026-06-15T10:30:00.000Z",
+    "updatedAt": "2026-06-15T10:30:00.000Z",
+    "ordered": false,
+    "retry": {
+     "maxAttempts": 3,
+     "backoffBaseSec": 3,
+     "backoffCapSec": 3
+    },
+    "timeoutMs": 3,
+    "filter": [
+     {
+      "path": "Sample path 1",
+      "op": "eq",
+      "value": "Sample value 1"
+     },
+     {
+      "path": "Sample path 2",
+      "op": "neq",
+      "value": "Sample value 2"
+     }
+    ],
+    "maxPerSecond": 3,
+    "auth": {
+     "type": "oauth2",
+     "secret": "set",
+     "tokenUrl": "https://shop.example.com/hooks/orders",
+     "clientId": "client_1abc123",
+     "scope": "Sample scope 1",
+     "username": "username-1"
+    }
+   },
+   {
+    "id": "id_2abc123",
+    "name": "name-2",
+    "description": "Sample description 2",
+    "url": "https://shop.example.com/hooks/orders",
+    "events": [
+     "events-1",
+     "events-2"
+    ],
+    "headers": {
+     "sample": "Sample sample 2"
+    },
+    "status": "paused",
+    "consecutiveFailures": 4,
+    "lastDeliveryAt": "2026-06-15T10:30:00.000Z",
+    "lastStatus": "failed",
+    "secretRotatedUntil": "2026-06-15T10:30:00.000Z",
+    "createdBy": "Sample createdBy 2",
+    "createdAt": "2026-06-15T10:30:00.000Z",
+    "updatedAt": "2026-06-15T10:30:00.000Z",
+    "ordered": false,
+    "retry": {
+     "maxAttempts": 4,
+     "backoffBaseSec": 4,
+     "backoffCapSec": 4
+    },
+    "timeoutMs": 4,
+    "filter": [
+     {
+      "path": "Sample path 1",
+      "op": "eq",
+      "value": "Sample value 1"
+     },
+     {
+      "path": "Sample path 2",
+      "op": "neq",
+      "value": "Sample value 2"
+     }
+    ],
+    "maxPerSecond": 4,
+    "auth": {
+     "type": "bearer",
+     "secret": "set",
+     "tokenUrl": "https://shop.example.com/hooks/orders",
+     "clientId": "client_2abc123",
+     "scope": "Sample scope 2",
+     "username": "username-2"
+    }
+   }
+  ],
+  "nextCursor": null
+ },
+ "/v1/subscriptions/{id}": {
+  "subscription": {
+   "id": "id_1abc123",
+   "name": "name-1",
+   "description": "Sample description 1",
+   "url": "https://shop.example.com/hooks/orders",
+   "events": [
+    "events-1",
+    "events-2"
+   ],
+   "headers": {
+    "sample": "Sample sample 1"
+   },
+   "status": "active",
+   "consecutiveFailures": 3,
+   "lastDeliveryAt": "2026-06-15T10:30:00.000Z",
+   "lastStatus": "succeeded",
+   "secretRotatedUntil": "2026-06-15T10:30:00.000Z",
+   "createdBy": "Sample createdBy 1",
+   "createdAt": "2026-06-15T10:30:00.000Z",
+   "updatedAt": "2026-06-15T10:30:00.000Z",
+   "ordered": false,
+   "retry": {
+    "maxAttempts": 3,
+    "backoffBaseSec": 3,
+    "backoffCapSec": 3
+   },
+   "timeoutMs": 3,
+   "filter": [
+    {
+     "path": "Sample path 1",
+     "op": "eq",
+     "value": "Sample value 1"
+    },
+    {
+     "path": "Sample path 2",
+     "op": "neq",
+     "value": "Sample value 2"
+    }
+   ],
+   "maxPerSecond": 3,
+   "auth": {
+    "type": "oauth2",
+    "secret": "set",
+    "tokenUrl": "https://shop.example.com/hooks/orders",
+    "clientId": "client_1abc123",
+    "scope": "Sample scope 1",
+    "username": "username-1"
+   }
+  }
+ },
+ "/v1/subscriptions/{id}/deliveries": {
+  "items": [
+   {
+    "id": "id_1abc123",
+    "eventId": "event_1abc123",
+    "subscriptionId": "subscription_1abc123",
+    "status": "pending",
+    "attempt": 3,
+    "maxAttempts": 3,
+    "nextAttemptAt": "2026-06-15T10:30:00.000Z",
+    "startedAt": "2026-06-15T10:30:00.000Z",
+    "finishedAt": "2026-06-15T10:30:00.000Z",
+    "durationMs": 3,
+    "httpStatus": 3,
+    "response": "Sample response 1",
+    "error": "Sample error 1",
+    "attempts": [
+     {
+      "n": 3,
+      "startedAt": "2026-06-15T10:30:00.000Z",
+      "durationMs": 3,
+      "httpStatus": 3,
+      "error": "Sample error 1"
+     },
+     {
+      "n": 4,
+      "startedAt": "2026-06-15T10:30:00.000Z",
+      "durationMs": 4,
+      "httpStatus": 4,
+      "error": "Sample error 2"
+     }
+    ],
+    "createdAt": "2026-06-15T10:30:00.000Z"
+   },
+   {
+    "id": "id_2abc123",
+    "eventId": "event_2abc123",
+    "subscriptionId": "subscription_2abc123",
+    "status": "running",
+    "attempt": 4,
+    "maxAttempts": 4,
+    "nextAttemptAt": "2026-06-15T10:30:00.000Z",
+    "startedAt": "2026-06-15T10:30:00.000Z",
+    "finishedAt": "2026-06-15T10:30:00.000Z",
+    "durationMs": 4,
+    "httpStatus": 4,
+    "response": "Sample response 2",
+    "error": "Sample error 2",
+    "attempts": [
+     {
+      "n": 3,
+      "startedAt": "2026-06-15T10:30:00.000Z",
+      "durationMs": 3,
+      "httpStatus": 3,
+      "error": "Sample error 1"
+     },
+     {
+      "n": 4,
+      "startedAt": "2026-06-15T10:30:00.000Z",
+      "durationMs": 4,
+      "httpStatus": 4,
+      "error": "Sample error 2"
+     }
+    ],
+    "createdAt": "2026-06-15T10:30:00.000Z"
+   }
+  ],
+  "nextCursor": null
+ },
+ "/v1/events": {
+  "items": [
+   {
+    "id": "id_1abc123",
+    "type": "type-1",
+    "data": "Sample data 1",
+    "idempotencyKey": "idempotencykey-1",
+    "source": "source-1",
+    "test": false,
+    "createdAt": "2026-06-15T10:30:00.000Z"
+   },
+   {
+    "id": "id_2abc123",
+    "type": "type-2",
+    "data": "Sample data 2",
+    "idempotencyKey": "idempotencykey-2",
+    "source": "source-2",
+    "test": false,
+    "createdAt": "2026-06-15T10:30:00.000Z"
+   }
+  ],
+  "nextCursor": null
+ },
+ "/v1/events/{id}": {
+  "event": {
+   "id": "id_1abc123",
+   "type": "type-1",
+   "data": "Sample data 1",
+   "idempotencyKey": "idempotencykey-1",
+   "source": "source-1",
+   "test": false,
+   "createdAt": "2026-06-15T10:30:00.000Z"
+  },
+  "deliveries": [
+   {
+    "id": "id_1abc123",
+    "eventId": "event_1abc123",
+    "subscriptionId": "subscription_1abc123",
+    "status": "pending",
+    "attempt": 3,
+    "maxAttempts": 3,
+    "nextAttemptAt": "2026-06-15T10:30:00.000Z",
+    "startedAt": "2026-06-15T10:30:00.000Z",
+    "finishedAt": "2026-06-15T10:30:00.000Z",
+    "durationMs": 3,
+    "httpStatus": 3,
+    "response": "Sample response 1",
+    "error": "Sample error 1",
+    "attempts": [
+     {
+      "n": 3,
+      "startedAt": "2026-06-15T10:30:00.000Z",
+      "durationMs": 3,
+      "httpStatus": 3,
+      "error": "Sample error 1"
+     },
+     {
+      "n": 4,
+      "startedAt": "2026-06-15T10:30:00.000Z",
+      "durationMs": 4,
+      "httpStatus": 4,
+      "error": "Sample error 2"
+     }
+    ],
+    "createdAt": "2026-06-15T10:30:00.000Z"
+   },
+   {
+    "id": "id_2abc123",
+    "eventId": "event_2abc123",
+    "subscriptionId": "subscription_2abc123",
+    "status": "running",
+    "attempt": 4,
+    "maxAttempts": 4,
+    "nextAttemptAt": "2026-06-15T10:30:00.000Z",
+    "startedAt": "2026-06-15T10:30:00.000Z",
+    "finishedAt": "2026-06-15T10:30:00.000Z",
+    "durationMs": 4,
+    "httpStatus": 4,
+    "response": "Sample response 2",
+    "error": "Sample error 2",
+    "attempts": [
+     {
+      "n": 3,
+      "startedAt": "2026-06-15T10:30:00.000Z",
+      "durationMs": 3,
+      "httpStatus": 3,
+      "error": "Sample error 1"
+     },
+     {
+      "n": 4,
+      "startedAt": "2026-06-15T10:30:00.000Z",
+      "durationMs": 4,
+      "httpStatus": 4,
+      "error": "Sample error 2"
+     }
+    ],
+    "createdAt": "2026-06-15T10:30:00.000Z"
+   }
+  ]
+ },
+ "/v1/event-types": {
+  "items": [
+   {
+    "type": "type-1",
+    "count": 3,
+    "lastAt": "2026-06-15T10:30:00.000Z"
+   },
+   {
+    "type": "type-2",
+    "count": 4,
+    "lastAt": "2026-06-15T10:30:00.000Z"
+   }
+  ],
+  "nextCursor": null
+ },
+ "/v1/deliveries": {
+  "items": [
+   {
+    "id": "id_1abc123",
+    "eventId": "event_1abc123",
+    "subscriptionId": "subscription_1abc123",
+    "status": "pending",
+    "attempt": 3,
+    "maxAttempts": 3,
+    "nextAttemptAt": "2026-06-15T10:30:00.000Z",
+    "startedAt": "2026-06-15T10:30:00.000Z",
+    "finishedAt": "2026-06-15T10:30:00.000Z",
+    "durationMs": 3,
+    "httpStatus": 3,
+    "response": "Sample response 1",
+    "error": "Sample error 1",
+    "attempts": [
+     {
+      "n": 3,
+      "startedAt": "2026-06-15T10:30:00.000Z",
+      "durationMs": 3,
+      "httpStatus": 3,
+      "error": "Sample error 1"
+     },
+     {
+      "n": 4,
+      "startedAt": "2026-06-15T10:30:00.000Z",
+      "durationMs": 4,
+      "httpStatus": 4,
+      "error": "Sample error 2"
+     }
+    ],
+    "createdAt": "2026-06-15T10:30:00.000Z"
+   },
+   {
+    "id": "id_2abc123",
+    "eventId": "event_2abc123",
+    "subscriptionId": "subscription_2abc123",
+    "status": "running",
+    "attempt": 4,
+    "maxAttempts": 4,
+    "nextAttemptAt": "2026-06-15T10:30:00.000Z",
+    "startedAt": "2026-06-15T10:30:00.000Z",
+    "finishedAt": "2026-06-15T10:30:00.000Z",
+    "durationMs": 4,
+    "httpStatus": 4,
+    "response": "Sample response 2",
+    "error": "Sample error 2",
+    "attempts": [
+     {
+      "n": 3,
+      "startedAt": "2026-06-15T10:30:00.000Z",
+      "durationMs": 3,
+      "httpStatus": 3,
+      "error": "Sample error 1"
+     },
+     {
+      "n": 4,
+      "startedAt": "2026-06-15T10:30:00.000Z",
+      "durationMs": 4,
+      "httpStatus": 4,
+      "error": "Sample error 2"
+     }
+    ],
+    "createdAt": "2026-06-15T10:30:00.000Z"
+   }
+  ],
+  "nextCursor": null
+ },
+ "/v1/deliveries/{id}": {
+  "delivery": {
+   "id": "id_1abc123",
+   "eventId": "event_1abc123",
+   "subscriptionId": "subscription_1abc123",
+   "status": "pending",
+   "attempt": 3,
+   "maxAttempts": 3,
+   "nextAttemptAt": "2026-06-15T10:30:00.000Z",
+   "startedAt": "2026-06-15T10:30:00.000Z",
+   "finishedAt": "2026-06-15T10:30:00.000Z",
+   "durationMs": 3,
+   "httpStatus": 3,
+   "response": "Sample response 1",
+   "error": "Sample error 1",
+   "attempts": [
+    {
+     "n": 3,
+     "startedAt": "2026-06-15T10:30:00.000Z",
+     "durationMs": 3,
+     "httpStatus": 3,
+     "error": "Sample error 1"
+    },
+    {
+     "n": 4,
+     "startedAt": "2026-06-15T10:30:00.000Z",
+     "durationMs": 4,
+     "httpStatus": 4,
+     "error": "Sample error 2"
+    }
+   ],
+   "createdAt": "2026-06-15T10:30:00.000Z"
+  }
+ },
+ "/v1/stats": {
+  "subscriptions": {
+   "active": 3,
+   "paused": 3,
+   "disabled": 3
+  },
+  "events": {
+   "total": 3,
+   "last24h": 3
+  },
+  "deliveries": {
+   "byStatus": {
+    "pending": 3,
+    "running": 3,
+    "retrying": 3,
+    "succeeded": 3,
+    "failed": 3,
+    "cancelled": 3
+   },
+   "last24h": {
+    "pending": 3,
+    "running": 3,
+    "retrying": 3,
+    "succeeded": 3,
+    "failed": 3,
+    "cancelled": 3
+   },
+   "backlog": {
+    "queued": 3,
+    "oldestAt": "2026-06-15T10:30:00.000Z"
+   },
+   "avgDurationMs24h": 3,
+   "topFailures24h": [
+    {
+     "subscriptionId": "subscription_1abc123",
+     "failed": 3
+    },
+    {
+     "subscriptionId": "subscription_2abc123",
+     "failed": 4
+    }
+   ]
+  },
+  "worker": {
+   "running": true,
+   "inFlight": 3,
+   "concurrency": 3,
+   "sinceStart": {
+    "succeeded": 3,
+    "failed": 3,
+    "retried": 3,
+    "disabled": 3,
+    "throttled": 3
+   }
+  }
+ }
+}

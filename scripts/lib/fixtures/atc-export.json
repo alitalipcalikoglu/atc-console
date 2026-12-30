@@ -1,0 +1,375 @@
+{
+ "/v1/info": {
+  "service": "atc-export",
+  "version": "Sample version 1",
+  "apiVersion": "v1",
+  "capabilities": [
+   "Sample capabilities 1",
+   "Sample capabilities 2"
+  ],
+  "schemaVersion": 3,
+  "serviceCore": "Sample serviceCore 1"
+ },
+ "/v1/sources": {
+  "items": [
+   {
+    "id": "id_1abc123",
+    "label": "Sample label 1",
+    "personal": false,
+    "formats": [
+     "csv",
+     "ndjson"
+    ],
+    "columns": [
+     "Sample columns 1",
+     "Sample columns 2"
+    ],
+    "filters": {
+     "sample": {
+      "type": "string",
+      "description": "Sample description 1",
+      "required": false,
+      "enum": [
+       "Sample enum 1",
+       "Sample enum 2"
+      ],
+      "pattern": "Sample pattern 1",
+      "maxLength": 3,
+      "format": "date-time"
+     }
+    }
+   },
+   {
+    "id": "id_2abc123",
+    "label": "Sample label 2",
+    "personal": false,
+    "formats": [
+     "csv",
+     "ndjson"
+    ],
+    "columns": [
+     "Sample columns 1",
+     "Sample columns 2"
+    ],
+    "filters": {
+     "sample": {
+      "type": "string",
+      "description": "Sample description 2",
+      "required": false,
+      "enum": [
+       "Sample enum 1",
+       "Sample enum 2"
+      ],
+      "pattern": "Sample pattern 2",
+      "maxLength": 4,
+      "format": "email"
+     }
+    }
+   }
+  ],
+  "nextCursor": null
+ },
+ "/v1/exports": {
+  "items": [
+   {
+    "id": "id_1abc123",
+    "source": "source-1",
+    "format": "csv",
+    "filters": {
+     "sample": "Sample sample 1"
+    },
+    "csv": {
+     "delimiter": ",",
+     "bom": false
+    },
+    "columns": [
+     {
+      "key": "key-1",
+      "header": "Sample header 1"
+     },
+     {
+      "key": "key-2",
+      "header": "Sample header 2"
+     }
+    ],
+    "compress": "gzip",
+    "notifyEmail": "ada@example.com",
+    "status": "queued",
+    "attempts": 3,
+    "maxAttempts": 3,
+    "nextRunAt": "2026-06-15T10:30:00.000Z",
+    "cancelRequested": false,
+    "progress": {
+     "rows": 3,
+     "bytes": 3
+    },
+    "file": {
+     "name": "name-1"
+    },
+    "error": {
+     "code": "code-1",
+     "message": "Sample message 1"
+    },
+    "notification": "pending",
+    "completionEvent": "sent",
+    "scheduleId": "schedule_1abc123",
+    "createdBy": "Sample createdBy 1",
+    "createdAt": "2026-06-15T10:30:00.000Z",
+    "startedAt": "2026-06-15T10:30:00.000Z",
+    "finishedAt": "2026-06-15T10:30:00.000Z",
+    "updatedAt": "2026-06-15T10:30:00.000Z",
+    "expiresAt": "2026-06-15T10:30:00.000Z"
+   },
+   {
+    "id": "id_2abc123",
+    "source": "source-2",
+    "format": "ndjson",
+    "filters": {
+     "sample": "Sample sample 2"
+    },
+    "csv": {
+     "delimiter": ";",
+     "bom": false
+    },
+    "columns": [
+     {
+      "key": "key-1",
+      "header": "Sample header 1"
+     },
+     {
+      "key": "key-2",
+      "header": "Sample header 2"
+     }
+    ],
+    "compress": "gzip",
+    "notifyEmail": "a.very.long.recipient.address@subdomain.example.com",
+    "status": "running",
+    "attempts": 4,
+    "maxAttempts": 4,
+    "nextRunAt": "2026-06-15T10:30:00.000Z",
+    "cancelRequested": false,
+    "progress": {
+     "rows": 4,
+     "bytes": 4
+    },
+    "file": {
+     "name": "name-2"
+    },
+    "error": {
+     "code": "code-2",
+     "message": "Sample message 2"
+    },
+    "notification": "sent",
+    "completionEvent": "failed",
+    "scheduleId": "schedule_2abc123",
+    "createdBy": "Sample createdBy 2",
+    "createdAt": "2026-06-15T10:30:00.000Z",
+    "startedAt": "2026-06-15T10:30:00.000Z",
+    "finishedAt": "2026-06-15T10:30:00.000Z",
+    "updatedAt": "2026-06-15T10:30:00.000Z",
+    "expiresAt": "2026-06-15T10:30:00.000Z"
+   }
+  ],
+  "nextCursor": null
+ },
+ "/v1/exports/{id}": {
+  "export": {
+   "id": "id_1abc123",
+   "source": "source-1",
+   "format": "csv",
+   "filters": {
+    "sample": "Sample sample 1"
+   },
+   "csv": {
+    "delimiter": ",",
+    "bom": false
+   },
+   "columns": [
+    {
+     "key": "key-1",
+     "header": "Sample header 1"
+    },
+    {
+     "key": "key-2",
+     "header": "Sample header 2"
+    }
+   ],
+   "compress": "gzip",
+   "notifyEmail": "ada@example.com",
+   "status": "queued",
+   "attempts": 3,
+   "maxAttempts": 3,
+   "nextRunAt": "2026-06-15T10:30:00.000Z",
+   "cancelRequested": false,
+   "progress": {
+    "rows": 3,
+    "bytes": 3
+   },
+   "file": {
+    "name": "name-1"
+   },
+   "error": {
+    "code": "code-1",
+    "message": "Sample message 1"
+   },
+   "notification": "pending",
+   "completionEvent": "sent",
+   "scheduleId": "schedule_1abc123",
+   "createdBy": "Sample createdBy 1",
+   "createdAt": "2026-06-15T10:30:00.000Z",
+   "startedAt": "2026-06-15T10:30:00.000Z",
+   "finishedAt": "2026-06-15T10:30:00.000Z",
+   "updatedAt": "2026-06-15T10:30:00.000Z",
+   "expiresAt": "2026-06-15T10:30:00.000Z"
+  }
+ },
+ "/v1/exports/{id}/download": {
+  "url": "https://shop.example.com/hooks/orders",
+  "expiresAt": "2026-06-15T10:30:00.000Z"
+ },
+ "/v1/schedules": {
+  "items": [
+   {
+    "id": "id_1abc123",
+    "name": "name-1",
+    "cron": "0 3 * * *",
+    "timezone": "Europe/Istanbul",
+    "catchUp": "none",
+    "enabled": true,
+    "source": "source-1",
+    "format": "csv",
+    "filters": {
+     "sample": "Sample sample 1"
+    },
+    "csv": {
+     "delimiter": ",",
+     "bom": false
+    },
+    "columns": [
+     {
+      "key": "key-1",
+      "header": "Sample header 1"
+     },
+     {
+      "key": "key-2",
+      "header": "Sample header 2"
+     }
+    ],
+    "compress": "gzip",
+    "notifyEmail": "ada@example.com",
+    "nextRunAt": "2026-06-15T10:30:00.000Z",
+    "lastRunAt": "2026-06-15T10:30:00.000Z",
+    "lastJobId": "lastJob_1abc123",
+    "lastError": "Sample lastError 1",
+    "runs": 3,
+    "createdBy": "Sample createdBy 1",
+    "createdAt": "2026-06-15T10:30:00.000Z",
+    "updatedAt": "2026-06-15T10:30:00.000Z"
+   },
+   {
+    "id": "id_2abc123",
+    "name": "name-2",
+    "cron": "0 3 * * *",
+    "timezone": "Europe/Istanbul",
+    "catchUp": "one",
+    "enabled": true,
+    "source": "source-2",
+    "format": "ndjson",
+    "filters": {
+     "sample": "Sample sample 2"
+    },
+    "csv": {
+     "delimiter": ";",
+     "bom": false
+    },
+    "columns": [
+     {
+      "key": "key-1",
+      "header": "Sample header 1"
+     },
+     {
+      "key": "key-2",
+      "header": "Sample header 2"
+     }
+    ],
+    "compress": "gzip",
+    "notifyEmail": "a.very.long.recipient.address@subdomain.example.com",
+    "nextRunAt": "2026-06-15T10:30:00.000Z",
+    "lastRunAt": "2026-06-15T10:30:00.000Z",
+    "lastJobId": "lastJob_2abc123",
+    "lastError": "Sample lastError 2",
+    "runs": 4,
+    "createdBy": "Sample createdBy 2",
+    "createdAt": "2026-06-15T10:30:00.000Z",
+    "updatedAt": "2026-06-15T10:30:00.000Z"
+   }
+  ],
+  "nextCursor": null
+ },
+ "/v1/schedules/{id}": {
+  "schedule": {
+   "id": "id_1abc123",
+   "name": "name-1",
+   "cron": "0 3 * * *",
+   "timezone": "Europe/Istanbul",
+   "catchUp": "none",
+   "enabled": true,
+   "source": "source-1",
+   "format": "csv",
+   "filters": {
+    "sample": "Sample sample 1"
+   },
+   "csv": {
+    "delimiter": ",",
+    "bom": false
+   },
+   "columns": [
+    {
+     "key": "key-1",
+     "header": "Sample header 1"
+    },
+    {
+     "key": "key-2",
+     "header": "Sample header 2"
+    }
+   ],
+   "compress": "gzip",
+   "notifyEmail": "ada@example.com",
+   "nextRunAt": "2026-06-15T10:30:00.000Z",
+   "lastRunAt": "2026-06-15T10:30:00.000Z",
+   "lastJobId": "lastJob_1abc123",
+   "lastError": "Sample lastError 1",
+   "runs": 3,
+   "createdBy": "Sample createdBy 1",
+   "createdAt": "2026-06-15T10:30:00.000Z",
+   "updatedAt": "2026-06-15T10:30:00.000Z"
+  }
+ },
+ "/v1/stats": {
+  "queued": 3,
+  "running": 3,
+  "total": 3,
+  "last24h": {
+   "succeeded": 3,
+   "failed": 3,
+   "cancelled": 3,
+   "rows": 3,
+   "bytes": 3
+  },
+  "storedBytes": 3,
+  "bySource": {
+   "sample": {
+    "sample": 3
+   }
+  },
+  "sources": [
+   "sources-1",
+   "sources-2"
+  ],
+  "retentionDays": 3,
+  "schedules": {
+   "total": 3,
+   "tick": "enabled"
+  }
+ }
+}

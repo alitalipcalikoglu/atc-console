@@ -1,0 +1,408 @@
+{
+ "/v1/info": {
+  "service": "atc-status",
+  "version": "Sample version 1",
+  "apiVersion": "v1",
+  "capabilities": [
+   "Sample capabilities 1",
+   "Sample capabilities 2"
+  ],
+  "schemaVersion": 3,
+  "serviceCore": "Sample serviceCore 1"
+ },
+ "/v1/monitors": {
+  "items": [
+   {
+    "id": "id_1abc123",
+    "kind": "http",
+    "dnsType": "A",
+    "name": "name-1",
+    "description": "Sample description 1",
+    "url": "https://shop.example.com/hooks/orders",
+    "method": "GET",
+    "expectText": "Sample expectText 1",
+    "warnDays": 3,
+    "graceSec": 3,
+    "lastPingAt": "2026-06-15T10:30:00.000Z",
+    "intervalSec": 3,
+    "timeoutMs": 3,
+    "expectStatus": [
+     3,
+     4
+    ],
+    "failThreshold": 3,
+    "public": true,
+    "paused": false,
+    "origin": "env",
+    "deletable": true,
+    "state": "up",
+    "consecutiveFailures": 3,
+    "lastCheck": {
+     "at": "2026-06-15T10:30:00.000Z",
+     "ok": true,
+     "status": 3,
+     "latencyMs": 3,
+     "error": "Sample error 1"
+    },
+    "nextCheckAt": "2026-06-15T10:30:00.000Z",
+    "uptime24h": 3,
+    "avgLatency24hMs": 3,
+    "warning": "Sample warning 1",
+    "certExpiresAt": "2026-06-15T10:30:00.000Z",
+    "alerts": {
+     "emails": [
+      "ada@example.com",
+      "a.very.long.recipient.address@subdomain.example.com"
+     ],
+     "webhookUrl": "https://shop.example.com/hooks/orders",
+     "severity": "all"
+    },
+    "createdBy": "Sample createdBy 1",
+    "createdAt": "2026-06-15T10:30:00.000Z",
+    "updatedAt": "2026-06-15T10:30:00.000Z"
+   },
+   {
+    "id": "id_2abc123",
+    "kind": "tcp",
+    "dnsType": "AAAA",
+    "name": "name-2",
+    "description": "Sample description 2",
+    "url": "https://shop.example.com/hooks/orders",
+    "method": "HEAD",
+    "expectText": "Sample expectText 2",
+    "warnDays": 4,
+    "graceSec": 4,
+    "lastPingAt": "2026-06-15T10:30:00.000Z",
+    "intervalSec": 4,
+    "timeoutMs": 4,
+    "expectStatus": [
+     3,
+     4
+    ],
+    "failThreshold": 4,
+    "public": true,
+    "paused": false,
+    "origin": "api",
+    "deletable": true,
+    "state": "down",
+    "consecutiveFailures": 4,
+    "lastCheck": {
+     "at": "2026-06-15T10:30:00.000Z",
+     "ok": true,
+     "status": 4,
+     "latencyMs": 4,
+     "error": "Sample error 2"
+    },
+    "nextCheckAt": "2026-06-15T10:30:00.000Z",
+    "uptime24h": 4,
+    "avgLatency24hMs": 4,
+    "warning": "Sample warning 2",
+    "certExpiresAt": "2026-06-15T10:30:00.000Z",
+    "alerts": {
+     "emails": [
+      "ada@example.com",
+      "a.very.long.recipient.address@subdomain.example.com"
+     ],
+     "webhookUrl": "https://shop.example.com/hooks/orders",
+     "severity": "down_only"
+    },
+    "createdBy": "Sample createdBy 2",
+    "createdAt": "2026-06-15T10:30:00.000Z",
+    "updatedAt": "2026-06-15T10:30:00.000Z"
+   }
+  ],
+  "nextCursor": null
+ },
+ "/v1/monitors/{id}": {
+  "monitor": {
+   "id": "id_1abc123",
+   "kind": "http",
+   "dnsType": "A",
+   "name": "name-1",
+   "description": "Sample description 1",
+   "url": "https://shop.example.com/hooks/orders",
+   "method": "GET",
+   "expectText": "Sample expectText 1",
+   "warnDays": 3,
+   "graceSec": 3,
+   "lastPingAt": "2026-06-15T10:30:00.000Z",
+   "intervalSec": 3,
+   "timeoutMs": 3,
+   "expectStatus": [
+    3,
+    4
+   ],
+   "failThreshold": 3,
+   "public": true,
+   "paused": false,
+   "origin": "env",
+   "deletable": true,
+   "state": "up",
+   "consecutiveFailures": 3,
+   "lastCheck": {
+    "at": "2026-06-15T10:30:00.000Z",
+    "ok": true,
+    "status": 3,
+    "latencyMs": 3,
+    "error": "Sample error 1"
+   },
+   "nextCheckAt": "2026-06-15T10:30:00.000Z",
+   "uptime24h": 3,
+   "avgLatency24hMs": 3,
+   "warning": "Sample warning 1",
+   "certExpiresAt": "2026-06-15T10:30:00.000Z",
+   "alerts": {
+    "emails": [
+     "ada@example.com",
+     "a.very.long.recipient.address@subdomain.example.com"
+    ],
+    "webhookUrl": "https://shop.example.com/hooks/orders",
+    "severity": "all"
+   },
+   "createdBy": "Sample createdBy 1",
+   "createdAt": "2026-06-15T10:30:00.000Z",
+   "updatedAt": "2026-06-15T10:30:00.000Z"
+  },
+  "uptime": {
+   "sample": {
+    "checks": 3,
+    "uptime": 99.9,
+    "avgMs": 3,
+    "basis": "checks"
+   }
+  },
+  "openIncident": {
+   "id": "id_1abc123",
+   "monitor": "Sample monitor 1",
+   "state": "open",
+   "openedAt": "2026-06-15T10:30:00.000Z",
+   "closedAt": "2026-06-15T10:30:00.000Z",
+   "durationSec": 3,
+   "cause": "Sample cause 1",
+   "lastError": "Sample lastError 1",
+   "failures": 3,
+   "notifyError": "Sample notifyError 1",
+   "postmortem": "Sample postmortem 1",
+   "postmortemAt": "2026-06-15T10:30:00.000Z"
+  }
+ },
+ "/v1/monitors/{id}/checks": {
+  "items": [
+   {
+    "at": "2026-06-15T10:30:00.000Z",
+    "ok": true,
+    "status": 3,
+    "latencyMs": 3,
+    "error": "Sample error 1"
+   },
+   {
+    "at": "2026-06-15T10:30:00.000Z",
+    "ok": true,
+    "status": 4,
+    "latencyMs": 4,
+    "error": "Sample error 2"
+   }
+  ],
+  "nextCursor": null
+ },
+ "/v1/incidents": {
+  "items": [
+   {
+    "id": "id_1abc123",
+    "monitor": "Sample monitor 1",
+    "state": "open",
+    "openedAt": "2026-06-15T10:30:00.000Z",
+    "closedAt": "2026-06-15T10:30:00.000Z",
+    "durationSec": 3,
+    "cause": "Sample cause 1",
+    "lastError": "Sample lastError 1",
+    "failures": 3,
+    "notifyError": "Sample notifyError 1",
+    "postmortem": "Sample postmortem 1",
+    "postmortemAt": "2026-06-15T10:30:00.000Z"
+   },
+   {
+    "id": "id_2abc123",
+    "monitor": "Sample monitor 2",
+    "state": "closed",
+    "openedAt": "2026-06-15T10:30:00.000Z",
+    "closedAt": "2026-06-15T10:30:00.000Z",
+    "durationSec": 4,
+    "cause": "Sample cause 2",
+    "lastError": "Sample lastError 2",
+    "failures": 4,
+    "notifyError": "Sample notifyError 2",
+    "postmortem": "Sample postmortem 2",
+    "postmortemAt": "2026-06-15T10:30:00.000Z"
+   }
+  ],
+  "nextCursor": null
+ },
+ "/v1/incidents/{id}": {
+  "incident": {
+   "id": "id_1abc123",
+   "monitor": "Sample monitor 1",
+   "state": "open",
+   "openedAt": "2026-06-15T10:30:00.000Z",
+   "closedAt": "2026-06-15T10:30:00.000Z",
+   "durationSec": 3,
+   "cause": "Sample cause 1",
+   "lastError": "Sample lastError 1",
+   "failures": 3,
+   "notifyError": "Sample notifyError 1",
+   "postmortem": "Sample postmortem 1",
+   "postmortemAt": "2026-06-15T10:30:00.000Z"
+  },
+  "updates": [
+   {
+    "at": "2026-06-15T10:30:00.000Z",
+    "status": "investigating",
+    "message": "Sample message 1",
+    "by": "Sample by 1"
+   },
+   {
+    "at": "2026-06-15T10:30:00.000Z",
+    "status": "identified",
+    "message": "Sample message 2",
+    "by": "Sample by 2"
+   }
+  ]
+ },
+ "/v1/maintenance": {
+  "items": [
+   {
+    "id": "id_1abc123",
+    "title": "Sample title 1",
+    "message": "Sample message 1",
+    "monitors": [
+     "Sample monitors 1",
+     "Sample monitors 2"
+    ],
+    "startsAt": "2026-06-15T10:30:00.000Z",
+    "endsAt": "2026-06-15T10:30:00.000Z",
+    "state": "planned",
+    "recurrence": {
+     "every": "day",
+     "count": 3,
+     "until": "2026-06-15T10:30:00.000Z"
+    },
+    "series": "Sample series 1",
+    "occurrence": 3,
+    "nextId": "next_1abc123",
+    "createdBy": "Sample createdBy 1",
+    "createdAt": "2026-06-15T10:30:00.000Z",
+    "updatedAt": "2026-06-15T10:30:00.000Z"
+   },
+   {
+    "id": "id_2abc123",
+    "title": "Sample title 2",
+    "message": "Sample message 2",
+    "monitors": [
+     "Sample monitors 1",
+     "Sample monitors 2"
+    ],
+    "startsAt": "2026-06-15T10:30:00.000Z",
+    "endsAt": "2026-06-15T10:30:00.000Z",
+    "state": "active",
+    "recurrence": {
+     "every": "week",
+     "count": 4,
+     "until": "2026-06-15T10:30:00.000Z"
+    },
+    "series": "Sample series 2",
+    "occurrence": 4,
+    "nextId": "next_2abc123",
+    "createdBy": "Sample createdBy 2",
+    "createdAt": "2026-06-15T10:30:00.000Z",
+    "updatedAt": "2026-06-15T10:30:00.000Z"
+   }
+  ],
+  "nextCursor": null
+ },
+ "/v1/subscribers": {
+  "nextCursor": null,
+  "enabled": true,
+  "counts": {
+   "total": 3,
+   "confirmed": 3
+  },
+  "items": [
+   {
+    "id": "id_1abc123",
+    "email": "ada@example.com",
+    "confirmed": true,
+    "confirmedAt": "2026-06-15T10:30:00.000Z",
+    "createdAt": "2026-06-15T10:30:00.000Z",
+    "monitors": [
+     "Sample monitors 1",
+     "Sample monitors 2"
+    ],
+    "digest": "none"
+   },
+   {
+    "id": "id_2abc123",
+    "email": "a.very.long.recipient.address@subdomain.example.com",
+    "confirmed": true,
+    "confirmedAt": "2026-06-15T10:30:00.000Z",
+    "createdAt": "2026-06-15T10:30:00.000Z",
+    "monitors": [
+     "Sample monitors 1",
+     "Sample monitors 2"
+    ],
+    "digest": "daily"
+   }
+  ]
+ },
+ "/v1/alerts": {
+  "items": [
+   {
+    "id": "id_1abc123",
+    "type": "type-1",
+    "key": "key-1",
+    "severity": "info",
+    "title": "Sample title 1",
+    "message": "Sample message 1",
+    "data": {},
+    "source": "source-1",
+    "count": 3,
+    "firstAt": "2026-06-15T10:30:00.000Z",
+    "lastAt": "2026-06-15T10:30:00.000Z",
+    "state": "open",
+    "ackedAt": "2026-06-15T10:30:00.000Z",
+    "ackedBy": "Sample ackedBy 1",
+    "notifyError": "Sample notifyError 1"
+   },
+   {
+    "id": "id_2abc123",
+    "type": "type-2",
+    "key": "key-2",
+    "severity": "warning",
+    "title": "Sample title 2",
+    "message": "Sample message 2",
+    "data": {},
+    "source": "source-2",
+    "count": 4,
+    "firstAt": "2026-06-15T10:30:00.000Z",
+    "lastAt": "2026-06-15T10:30:00.000Z",
+    "state": "acked",
+    "ackedAt": "2026-06-15T10:30:00.000Z",
+    "ackedBy": "Sample ackedBy 2",
+    "notifyError": "Sample notifyError 2"
+   }
+  ],
+  "nextCursor": null
+ },
+ "/v1/stats": {
+  "monitors": 3,
+  "up": 3,
+  "down": 3,
+  "degraded": 3,
+  "unknown": 3,
+  "paused": 3,
+  "openIncidents": 3,
+  "incidents24h": 3,
+  "openAlerts": 3,
+  "criticalAlerts": 3,
+  "notify": false
+ }
+}

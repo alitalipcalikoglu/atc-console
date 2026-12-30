@@ -102,6 +102,56 @@ export class Cdp {
   close() { this.socket.close(); }
 }
 
+/** One browser tab: its own DevTools connection, viewport and record of errors. */
+export class Tab {
+  /** @param {BrowserHarness} harness @param {Cdp} cdp */
+  constructor(harness, cdp) {
+    this.harness = harness;
+    this.cdp = cdp;
+    /** Uncaught exceptions in the page. @type {string[]} */ this.pageExceptions = [];
+    /** Those plus console errors. @type {string[]} */ this.browserErrors = [];
+  }
+
+  async watch() {
+    await Promise.all(['Page.enable', 'Runtime.enable', 'Network.enable', 'Log.enable'].map((method) => this.cdp.send(method)));
+    this.cdp.on('Runtime.exceptionThrown', ({ exceptionDetails }) => {
+      const message = exceptionDetails.exception?.description ?? exceptionDetails.text;
+      this.browserErrors.push(message);
+      this.pageExceptions.push(message);
+    });
+    this.cdp.on('Runtime.consoleAPICalled', ({ type, args }) => {
+      if (type === 'error') this.browserErrors.push(args.map((/** @type {any} */ a) => a.description ?? String(a.value)).join(' '));
+    });
+    this.cdp.on('Log.entryAdded', ({ entry }) => { if (entry.level === 'error') this.browserErrors.push(`${entry.text}${entry.url ? ` (${entry.url})` : ''}`); });
+  }
+
+  /** @param {string} expression */
+  async evaluate(expression) {
+    const result = await this.cdp.send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true });
+    if (result.exceptionDetails) throw new Error(result.exceptionDetails.exception?.description ?? result.exceptionDetails.text);
+    return result.result.value;
+  }
+
+  /** @param {string} path */
+  async navigate(path) {
+    const { origin } = this.harness;
+    await this.cdp.send('Page.navigate', { url: `${origin}${path}` });
+    await Wait.until(() => this.evaluate(`document.readyState === 'complete' && location.origin === ${JSON.stringify(origin)}`), `navigate ${path}`);
+  }
+
+  /** @param {string} expression @param {string} label @param {number} [timeout] */
+  waitJs(expression, label, timeout) { return Wait.until(() => this.evaluate(expression), label, timeout); }
+
+  /** @param {string} name @param {boolean} [whole]  the whole document, not only what fits the viewport */
+  async screenshot(name, whole = false) {
+    const { data } = await this.cdp.send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: whole });
+    writeFileSync(join(this.harness.artifacts, `${name}.png`), Buffer.from(data, 'base64'));
+  }
+
+  /** @param {number} width @param {number} height */
+  viewport(width, height) { return this.cdp.send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: width < 600 }); }
+}
+
 export class BrowserHarness {
   static PASSWORD = 'CorrectHorseBattery1!';
   static SECRETS_KEY = '47'.repeat(32);
@@ -115,6 +165,10 @@ export class BrowserHarness {
     /** @type {import('node:child_process').ChildProcess|undefined} */ this.runtime = undefined;
     /** @type {import('node:child_process').ChildProcess|undefined} */ this.chrome = undefined;
     /** @type {Cdp} */ this.cdp = /** @type {any} */ (undefined);
+    /** @type {Tab} the first tab */ this.tab = /** @type {any} */ (undefined);
+    /** @type {Tab[]} */ this.tabs = [];
+    this.debuggerPort = 0;
+    /** Browser-level connections kept open. @type {Cdp[]} */ this.connections = [];
     this.origin = '';
     /** Uncaught exceptions in any page. @type {string[]} */ this.pageExceptions = [];
     /** Those plus console errors. @type {string[]} */ this.browserErrors = [];
@@ -152,8 +206,10 @@ export class BrowserHarness {
     const debuggerPort = await Wait.freePort();
     const chrome = spawn(CHROME, [
       '--headless=new', '--no-first-run', '--no-default-browser-check', '--disable-background-networking',
-      '--disable-component-update', '--disable-default-apps', '--disable-sync', '--metrics-recording-only',
+      '--disable-component-update', '--disable-breakpad', '--disable-crash-reporter', '--disable-default-apps', '--disable-sync', '--metrics-recording-only',
       '--safebrowsing-disable-auto-update', '--remote-allow-origins=*', `--remote-debugging-port=${debuggerPort}`,
+      // Several tabs work at once; none of them may be slowed down for being in the background.
+      '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows',
       `--user-data-dir=${join(this.scratch, 'chrome')}`, '--window-size=1440,900', '--lang=en-US',
       '--host-resolver-rules=MAP * 0.0.0.0, EXCLUDE 127.0.0.1', 'about:blank',
     ], { stdio: ['ignore', 'ignore', 'pipe'] });
@@ -161,42 +217,44 @@ export class BrowserHarness {
     // Chrome's stderr is drained so a full pipe never blocks it; its content is not needed.
     chrome.stderr?.resume();
     await Wait.until(async () => (await fetch(`http://127.0.0.1:${debuggerPort}/json/version`)).ok, 'Chrome debugger');
-    const target = /** @type {any} */ (await fetch(`http://127.0.0.1:${debuggerPort}/json/new?${encodeURIComponent('about:blank')}`, { method: 'PUT' }).then((response) => response.json()));
-    this.cdp = new Cdp(target.webSocketDebuggerUrl);
-    await this.cdp.open();
-    await Promise.all([this.cdp.send('Page.enable'), this.cdp.send('Runtime.enable'), this.cdp.send('Network.enable'), this.cdp.send('Log.enable')]);
-    this.cdp.on('Runtime.exceptionThrown', ({ exceptionDetails }) => {
-      const message = exceptionDetails.exception?.description ?? exceptionDetails.text;
-      this.browserErrors.push(message);
-      this.pageExceptions.push(message);
-    });
-    this.cdp.on('Log.entryAdded', ({ entry }) => { if (entry.level === 'error') this.browserErrors.push(entry.text); });
+    this.debuggerPort = debuggerPort;
+    this.tab = await this.newTab();
+    this.cdp = this.tab.cdp;
+    this.pageExceptions = this.tab.pageExceptions;
+    this.browserErrors = this.tab.browserErrors;
+  }
+
+  /** A tab of its own window, so it paints while others work. Closed with the browser. */
+  async newTab({ isolated = false } = {}) {
+    const version = /** @type {any} */ (await fetch(`http://127.0.0.1:${this.debuggerPort}/json/version`).then((r) => r.json()));
+    const browser = new Cdp(version.webSocketDebuggerUrl);
+    await browser.open();
+    // An isolated tab has its own cookies; its context lives as long as this connection does.
+    const context = isolated ? (await browser.send('Target.createBrowserContext')).browserContextId : undefined;
+    const { targetId } = await browser.send('Target.createTarget', { url: 'about:blank', newWindow: true, browserContextId: context });
+    if (isolated) this.connections.push(browser); else browser.close();
+    const cdp = new Cdp(`ws://127.0.0.1:${this.debuggerPort}/devtools/page/${targetId}`);
+    await cdp.open();
+    const tab = new Tab(this, cdp);
+    await tab.watch();
+    this.tabs.push(tab);
+    return tab;
   }
 
   /** @param {string} expression */
-  async evaluate(expression) {
-    const result = await this.cdp.send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true });
-    if (result.exceptionDetails) throw new Error(result.exceptionDetails.exception?.description ?? result.exceptionDetails.text);
-    return result.result.value;
-  }
+  evaluate(expression) { return this.tab.evaluate(expression); }
 
   /** @param {string} path */
-  async navigate(path) {
-    await this.cdp.send('Page.navigate', { url: `${this.origin}${path}` });
-    await Wait.until(() => this.evaluate(`document.readyState === 'complete' && location.origin === ${JSON.stringify(this.origin)}`), `navigate ${path}`);
-  }
+  navigate(path) { return this.tab.navigate(path); }
 
   /** @param {string} expression @param {string} label @param {number} [timeout] */
-  waitJs(expression, label, timeout) { return Wait.until(() => this.evaluate(expression), label, timeout); }
+  waitJs(expression, label, timeout) { return this.tab.waitJs(expression, label, timeout); }
 
   /** @param {string} name */
-  async screenshot(name) {
-    const { data } = await this.cdp.send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false });
-    writeFileSync(join(this.artifacts, `${name}.png`), Buffer.from(data, 'base64'));
-  }
+  screenshot(name) { return this.tab.screenshot(name); }
 
   /** @param {number} width @param {number} height */
-  viewport(width, height) { return this.cdp.send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: width < 600 }); }
+  viewport(width, height) { return this.tab.viewport(width, height); }
 
   /** @param {string} username */
   async login(username) {
@@ -207,7 +265,7 @@ export class BrowserHarness {
   }
 
   async stop() {
-    this.cdp?.close();
+    for (const cdp of [...this.tabs.map((tab) => tab.cdp), ...this.connections]) cdp.close();
     for (const child of [this.chrome, this.runtime]) {
       if (!child || child.exitCode !== null) continue;
       child.kill('SIGTERM');
@@ -216,6 +274,8 @@ export class BrowserHarness {
         await Wait.exit(child).catch(() => {});
       });
     }
+    // Chrome's crash handler outlives the browser and keeps its stderr open, which would keep this process waiting for it.
+    for (const stream of [this.chrome?.stderr, this.runtime?.stdout, this.runtime?.stderr]) stream?.destroy();
     if (!process.env.M7_ARTIFACT_DIR) rmSync(this.scratch, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
   }
 }

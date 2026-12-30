@@ -133,7 +133,8 @@
 
     <div class="grid two-cols">
       <Panel title={t('pm.balance')} flush>
-        {#if !st}<Skeleton rows={2} />
+        {#if stats.error && !st}<ErrorBox error={stats.error} onretry={() => stats.load()} />
+        {:else if !st}<Skeleton rows={2} />
         {:else if !st.balance.length}<Empty icon="card" title={t('pm.noLedger')} />
         {:else}
           <div class="table-wrap"><table class="table">

@@ -6,7 +6,7 @@
    * Among the stacked controls of another menu it lists its items there, instead of a second "⋯" whose
    * menu would open beside the first one and leave a narrow screen.
    */
-  import { getContext, setContext } from 'svelte';
+  import { getContext, setContext, untrack } from 'svelte';
   import Icon from './Icon.svelte';
   import { t } from '#lib/client/i18n.svelte.js';
   import { layers } from '#lib/client/layers.js';
@@ -20,14 +20,23 @@
   let root = $state();
   /** @type {HTMLButtonElement|undefined} */
   let trigger = $state();
-  // Fixed positioning escapes overflow-clipping table wrappers; recomputed on open.
-  let pos = $state({ top: 0, right: 0 });
-  function toggle() {
-    if (!open && trigger) {
+  function toggle() { open = !open; }
+  /**
+   * Fixed positioning escapes overflow-clipping table wrappers. The menu opens below its button, or
+   * above it when there is no room, and at the top when it fits neither side: a fixed menu that leaves
+   * the screen cannot be scrolled to, since scrolling closes it. Placed once, when it is shown.
+   * @param {HTMLElement} node
+   */
+  function place(node) {
+    untrack(() => {
+      if (!trigger) return;
       const r = trigger.getBoundingClientRect();
-      pos = { top: r.bottom + 4, right: Math.max(8, window.innerWidth - r.right) };
-    }
-    open = !open;
+      // Measured against the right margin first, where nothing squeezes it; then moved under its button, never past the left edge.
+      node.style.right = '8px';
+      node.style.right = `${Math.max(8, Math.min(window.innerWidth - r.right, window.innerWidth - 8 - node.offsetWidth))}px`;
+      const below = r.bottom + 4;
+      node.style.top = `${below + node.offsetHeight <= window.innerHeight - 8 ? below : Math.max(8, r.top - 4 - node.offsetHeight)}px`;
+    });
   }
   /**
    * A control inside the menu (an item, or one of the caller's own buttons or links) closes it once used.
@@ -72,7 +81,7 @@
 <div class="menu" bind:this={root}>
   <button class="btn ghost icon sm" bind:this={trigger} aria-haspopup="menu" aria-expanded={open} aria-label={label} onclick={toggle}><Icon name="more" size={16} /></button>
   {#if open}
-    <div class={['pop', { controls: Boolean(children) }]} role="menu" style="top:{pos.top}px;right:{pos.right}px" {@attach closeAfterChoice}>
+    <div class={['pop', { controls: Boolean(children) }]} role="menu" {@attach place} {@attach closeAfterChoice}>
       {@render choices()}
       {#if children}{@render children()}{/if}
     </div>
@@ -82,7 +91,7 @@
 
 <style>
   .menu { position: relative; display: inline-block; }
-  .pop { position: fixed; z-index: 40; min-width: 200px; padding: 4px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow-lg); animation: pop .12s; }
+  .pop { position: fixed; z-index: 40; min-width: 200px; padding: 4px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow-lg); animation: pop .12s; max-height: calc(100dvh - 16px); overflow-y: auto; }
   @keyframes pop { from { transform: translateY(-4px); opacity: 0; } }
   .item { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 36px; padding: 8px 10px; border: 0; background: transparent; border-radius: var(--radius-sm); text-align: left; cursor: pointer; font-size: .9rem; color: var(--text); }
   .item:hover, .item:focus-visible { background: var(--surface-2); }

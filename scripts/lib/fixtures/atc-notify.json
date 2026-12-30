@@ -1,0 +1,277 @@
+{
+ "/v1/info": {
+  "service": "atc-notify",
+  "version": "Sample version 1",
+  "apiVersion": "v1",
+  "capabilities": [
+   "email",
+   "templates",
+   "idempotency"
+  ],
+  "schemaVersion": 3,
+  "serviceCore": "Sample serviceCore 1"
+ },
+ "/v1/messages": {
+  "items": [
+   {
+    "id": "id_1abc123",
+    "keyId": "key_1abc123",
+    "channel": "email",
+    "status": "scheduled",
+    "template": "Sample template 1",
+    "to": [
+     "2026-06-15T10:30:00.000Z",
+     "2026-06-15T10:30:00.000Z"
+    ],
+    "attempts": 3,
+    "maxAttempts": 3,
+    "nextAttemptAt": "2026-06-15T10:30:00.000Z",
+    "sendAt": "2026-06-15T10:30:00.000Z",
+    "attachments": [
+     {
+      "mediaId": "media_1abc123",
+      "filename": "filename-1"
+     },
+     {
+      "mediaId": "media_2abc123",
+      "filename": "filename-2"
+     }
+    ],
+    "lastError": "Sample lastError 1",
+    "providerId": "provider_1abc123",
+    "rejected": [
+     {
+      "field": "to",
+      "email": "ada@example.com",
+      "error": "Sample error 1",
+      "permanent": false
+     },
+     {
+      "field": "cc",
+      "email": "a.very.long.recipient.address@subdomain.example.com",
+      "error": "Sample error 2",
+      "permanent": false
+     }
+    ],
+    "createdAt": "2026-06-15T10:30:00.000Z",
+    "updatedAt": "2026-06-15T10:30:00.000Z",
+    "sentAt": "2026-06-15T10:30:00.000Z",
+    "suppressed": [
+     "Sample suppressed 1",
+     "Sample suppressed 2"
+    ]
+   },
+   {
+    "id": "id_2abc123",
+    "keyId": "key_2abc123",
+    "channel": "email",
+    "status": "queued",
+    "template": "Sample template 2",
+    "to": [
+     "2026-06-15T10:30:00.000Z",
+     "2026-06-15T10:30:00.000Z"
+    ],
+    "attempts": 4,
+    "maxAttempts": 4,
+    "nextAttemptAt": "2026-06-15T10:30:00.000Z",
+    "sendAt": "2026-06-15T10:30:00.000Z",
+    "attachments": [
+     {
+      "mediaId": "media_1abc123",
+      "filename": "filename-1"
+     },
+     {
+      "mediaId": "media_2abc123",
+      "filename": "filename-2"
+     }
+    ],
+    "lastError": "Sample lastError 2",
+    "providerId": "provider_2abc123",
+    "rejected": [
+     {
+      "field": "to",
+      "email": "ada@example.com",
+      "error": "Sample error 1",
+      "permanent": false
+     },
+     {
+      "field": "cc",
+      "email": "a.very.long.recipient.address@subdomain.example.com",
+      "error": "Sample error 2",
+      "permanent": false
+     }
+    ],
+    "createdAt": "2026-06-15T10:30:00.000Z",
+    "updatedAt": "2026-06-15T10:30:00.000Z",
+    "sentAt": "2026-06-15T10:30:00.000Z",
+    "suppressed": [
+     "Sample suppressed 1",
+     "Sample suppressed 2"
+    ]
+   }
+  ],
+  "nextCursor": null
+ },
+ "/v1/messages/{id}": {
+  "id": "id_1abc123",
+  "keyId": "key_1abc123",
+  "channel": "email",
+  "status": "scheduled",
+  "template": "Sample template 1",
+  "to": [
+   "2026-06-15T10:30:00.000Z",
+   "2026-06-15T10:30:00.000Z"
+  ],
+  "attempts": 3,
+  "maxAttempts": 3,
+  "nextAttemptAt": "2026-06-15T10:30:00.000Z",
+  "sendAt": "2026-06-15T10:30:00.000Z",
+  "attachments": [
+   {
+    "mediaId": "media_1abc123",
+    "filename": "filename-1"
+   },
+   {
+    "mediaId": "media_2abc123",
+    "filename": "filename-2"
+   }
+  ],
+  "lastError": "Sample lastError 1",
+  "providerId": "provider_1abc123",
+  "rejected": [
+   {
+    "field": "to",
+    "email": "ada@example.com",
+    "error": "Sample error 1",
+    "permanent": false
+   },
+   {
+    "field": "cc",
+    "email": "a.very.long.recipient.address@subdomain.example.com",
+    "error": "Sample error 2",
+    "permanent": false
+   }
+  ],
+  "createdAt": "2026-06-15T10:30:00.000Z",
+  "updatedAt": "2026-06-15T10:30:00.000Z",
+  "sentAt": "2026-06-15T10:30:00.000Z",
+  "suppressed": [
+   "Sample suppressed 1",
+   "Sample suppressed 2"
+  ]
+ },
+ "/v1/suppressions": {
+  "items": [
+   {
+    "email": "ada@example.com",
+    "reason": "hard_bounce",
+    "source": "source-1",
+    "note": "Sample note 1",
+    "createdAt": "2026-06-15T10:30:00.000Z"
+   },
+   {
+    "email": "a.very.long.recipient.address@subdomain.example.com",
+    "reason": "complaint",
+    "source": "source-2",
+    "note": "Sample note 2",
+    "createdAt": "2026-06-15T10:30:00.000Z"
+   }
+  ],
+  "nextCursor": null,
+  "counts": {
+   "sample": 3
+  }
+ },
+ "/v1/suppressions/{email}": {
+  "suppression": {
+   "email": "ada@example.com",
+   "reason": "hard_bounce",
+   "source": "source-1",
+   "note": "Sample note 1",
+   "createdAt": "2026-06-15T10:30:00.000Z"
+  }
+ },
+ "/v1/outbox/dead": {
+  "items": [
+   {
+    "seq": 3,
+    "type": "message.sent",
+    "data": {},
+    "attempts": 3,
+    "lastError": "Sample lastError 1",
+    "createdAt": "2026-06-15T10:30:00.000Z",
+    "deadAt": "2026-06-15T10:30:00.000Z"
+   },
+   {
+    "seq": 4,
+    "type": "message.failed",
+    "data": {},
+    "attempts": 4,
+    "lastError": "Sample lastError 2",
+    "createdAt": "2026-06-15T10:30:00.000Z",
+    "deadAt": "2026-06-15T10:30:00.000Z"
+   }
+  ],
+  "nextCursor": null
+ },
+ "/v1/templates": {
+  "items": [
+   {
+    "name": "name-1",
+    "description": "Sample description 1",
+    "schema": {},
+    "source": "code",
+    "version": 3,
+    "overrides": false
+   },
+   {
+    "name": "name-2",
+    "description": "Sample description 2",
+    "schema": {},
+    "source": "db",
+    "version": 4,
+    "overrides": false
+   }
+  ],
+  "nextCursor": null
+ },
+ "/v1/templates/{name}": {
+  "template": {
+   "name": "name-1",
+   "description": "Sample description 1",
+   "schema": {},
+   "source": "code",
+   "version": 3,
+   "overrides": false,
+   "content": {
+    "appName": "appname-1",
+    "subject": "Sample subject 1",
+    "title": "Sample title 1",
+    "paragraphs": [
+     "Sample paragraphs 1",
+     "Sample paragraphs 2"
+    ],
+    "button": {
+     "label": "Sample label 1",
+     "url": "https://shop.example.com/hooks/orders"
+    },
+    "footnote": "Sample footnote 1"
+   },
+   "sample": {},
+   "createdBy": "Sample createdBy 1",
+   "createdAt": "2026-06-15T10:30:00.000Z"
+  },
+  "versions": [
+   {
+    "version": 3,
+    "createdBy": "Sample createdBy 1",
+    "createdAt": "2026-06-15T10:30:00.000Z"
+   },
+   {
+    "version": 4,
+    "createdBy": "Sample createdBy 2",
+    "createdAt": "2026-06-15T10:30:00.000Z"
+   }
+  ]
+ }
+}

@@ -1,0 +1,309 @@
+{
+ "/v1/info": {
+  "service": "atc-shortlink",
+  "version": "Sample version 1",
+  "apiVersion": "v1",
+  "capabilities": [
+   "qr-codes",
+   "click-limits",
+   "utm",
+   "targeting",
+   "custom-domains",
+   "password-links",
+   "interstitial",
+   "click-export",
+   "dedupe"
+  ],
+  "schemaVersion": 3,
+  "serviceCore": "Sample serviceCore 1",
+  "hosts": [
+   "s.example.com",
+   "go.brand.example"
+  ]
+ },
+ "/v1/links": {
+  "items": [
+   {
+    "code": "code-1",
+    "shortUrl": "https://shop.example.com/hooks/orders",
+    "previewUrl": "https://shop.example.com/hooks/orders",
+    "qrUrl": "https://shop.example.com/hooks/orders",
+    "url": "https://shop.example.com/hooks/orders",
+    "permanent": false,
+    "enabled": true,
+    "status": "active",
+    "expiresAt": "2026-06-15T10:30:00.000Z",
+    "maxClicks": 3,
+    "clicks": 3,
+    "remainingClicks": 3,
+    "lastClickAt": "2026-06-15T10:30:00.000Z",
+    "tags": [
+     "Sample tags 1",
+     "Sample tags 2"
+    ],
+    "note": "Sample note 1",
+    "createdBy": "Sample createdBy 1",
+    "createdAt": "2026-06-15T10:30:00.000Z",
+    "updatedAt": "2026-06-15T10:30:00.000Z",
+    "domain": "Sample domain 1",
+    "utm": "passthrough",
+    "utmParams": {
+     "utm_source": "utm_source-1",
+     "utm_medium": "Sample utm_medium 1",
+     "utm_campaign": "Sample utm_campaign 1",
+     "utm_term": "Sample utm_term 1",
+     "utm_content": "Sample utm_content 1",
+     "utm_id": "Sample utm_id 1"
+    },
+    "targets": [
+     {
+      "url": "https://shop.example.com/hooks/orders",
+      "weight": 3,
+      "match": {
+       "country": "TR",
+       "device": "bot",
+       "lang": "en"
+      }
+     },
+     {
+      "url": "https://shop.example.com/hooks/orders",
+      "weight": 4,
+      "match": {
+       "country": "DE",
+       "device": "mobile",
+       "lang": "tr"
+      }
+     }
+    ],
+    "passwordProtected": false,
+    "interstitial": false,
+    "webhookUrl": "https://shop.example.com/hooks/orders"
+   },
+   {
+    "code": "code-2",
+    "shortUrl": "https://shop.example.com/hooks/orders",
+    "previewUrl": "https://shop.example.com/hooks/orders",
+    "qrUrl": "https://shop.example.com/hooks/orders",
+    "url": "https://shop.example.com/hooks/orders",
+    "permanent": false,
+    "enabled": true,
+    "status": "disabled",
+    "expiresAt": "2026-06-15T10:30:00.000Z",
+    "maxClicks": 4,
+    "clicks": 4,
+    "remainingClicks": 4,
+    "lastClickAt": "2026-06-15T10:30:00.000Z",
+    "tags": [
+     "Sample tags 1",
+     "Sample tags 2"
+    ],
+    "note": "Sample note 2",
+    "createdBy": "Sample createdBy 2",
+    "createdAt": "2026-06-15T10:30:00.000Z",
+    "updatedAt": "2026-06-15T10:30:00.000Z",
+    "domain": "Sample domain 2",
+    "utm": "strip",
+    "utmParams": {
+     "utm_source": "utm_source-2",
+     "utm_medium": "Sample utm_medium 2",
+     "utm_campaign": "Sample utm_campaign 2",
+     "utm_term": "Sample utm_term 2",
+     "utm_content": "Sample utm_content 2",
+     "utm_id": "Sample utm_id 2"
+    },
+    "targets": [
+     {
+      "url": "https://shop.example.com/hooks/orders",
+      "weight": 3,
+      "match": {
+       "country": "TR",
+       "device": "bot",
+       "lang": "en"
+      }
+     },
+     {
+      "url": "https://shop.example.com/hooks/orders",
+      "weight": 4,
+      "match": {
+       "country": "DE",
+       "device": "mobile",
+       "lang": "tr"
+      }
+     }
+    ],
+    "passwordProtected": false,
+    "interstitial": false,
+    "webhookUrl": "https://shop.example.com/hooks/orders"
+   }
+  ],
+  "nextCursor": null
+ },
+ "/v1/links/{code}": {
+  "link": {
+   "code": "code-1",
+   "shortUrl": "https://shop.example.com/hooks/orders",
+   "previewUrl": "https://shop.example.com/hooks/orders",
+   "qrUrl": "https://shop.example.com/hooks/orders",
+   "url": "https://shop.example.com/hooks/orders",
+   "permanent": false,
+   "enabled": true,
+   "status": "active",
+   "expiresAt": "2026-06-15T10:30:00.000Z",
+   "maxClicks": 3,
+   "clicks": 3,
+   "remainingClicks": 3,
+   "lastClickAt": "2026-06-15T10:30:00.000Z",
+   "tags": [
+    "Sample tags 1",
+    "Sample tags 2"
+   ],
+   "note": "Sample note 1",
+   "createdBy": "Sample createdBy 1",
+   "createdAt": "2026-06-15T10:30:00.000Z",
+   "updatedAt": "2026-06-15T10:30:00.000Z",
+   "domain": "Sample domain 1",
+   "utm": "passthrough",
+   "utmParams": {
+    "utm_source": "utm_source-1",
+    "utm_medium": "Sample utm_medium 1",
+    "utm_campaign": "Sample utm_campaign 1",
+    "utm_term": "Sample utm_term 1",
+    "utm_content": "Sample utm_content 1",
+    "utm_id": "Sample utm_id 1"
+   },
+   "targets": [
+    {
+     "url": "https://shop.example.com/hooks/orders",
+     "weight": 3,
+     "match": {
+      "country": "TR",
+      "device": "bot",
+      "lang": "en"
+     }
+    },
+    {
+     "url": "https://shop.example.com/hooks/orders",
+     "weight": 4,
+     "match": {
+      "country": "DE",
+      "device": "mobile",
+      "lang": "tr"
+     }
+    }
+   ],
+   "passwordProtected": false,
+   "interstitial": false,
+   "webhookUrl": "https://shop.example.com/hooks/orders"
+  }
+ },
+ "/v1/links/{code}/stats": {
+  "code": "code-1",
+  "days": 3,
+  "since": "2026-06-15T10:30:00.000Z",
+  "total": 3,
+  "clicks": 3,
+  "visitors": 3,
+  "bots": 3,
+  "byDay": [
+   {
+    "day": "2026-06-10",
+    "clicks": 3,
+    "visitors": 3
+   },
+   {
+    "day": "2026-06-11",
+    "clicks": 4,
+    "visitors": 4
+   }
+  ],
+  "byReferrer": [
+   {
+    "referrer": "Sample referrer 1",
+    "clicks": 3
+   },
+   {
+    "referrer": "Sample referrer 2",
+    "clicks": 4
+   }
+  ],
+  "byDevice": {
+   "sample": 3
+  },
+  "byTarget": [
+   {
+    "targetIndex": 3,
+    "clicks": 3
+   },
+   {
+    "targetIndex": 4,
+    "clicks": 4
+   }
+  ],
+  "byCountry": [
+   {
+    "country": "TR",
+    "clicks": 3
+   },
+   {
+    "country": "DE",
+    "clicks": 4
+   }
+  ],
+  "recent": [
+   {
+    "at": "2026-06-15T10:30:00.000Z",
+    "visitor": "Sample visitor 1",
+    "referrer": "Sample referrer 1",
+    "device": "bot",
+    "country": "TR",
+    "targetIndex": 3
+   },
+   {
+    "at": "2026-06-15T10:30:00.000Z",
+    "visitor": "Sample visitor 2",
+    "referrer": "Sample referrer 2",
+    "device": "mobile",
+    "country": "DE",
+    "targetIndex": 4
+   }
+  ]
+ },
+ "/v1/stats": {
+  "days": 3,
+  "since": "2026-06-15T10:30:00.000Z",
+  "links": {
+   "total": 3,
+   "active": 3,
+   "clicks": 3
+  },
+  "clicksInWindow": 3,
+  "topLinks": [
+   {
+    "code": "code-1",
+    "url": "https://shop.example.com/hooks/orders",
+    "domain": "Sample domain 1",
+    "clicks": 3,
+    "shortUrl": "https://shop.example.com/hooks/orders"
+   },
+   {
+    "code": "code-2",
+    "url": "https://shop.example.com/hooks/orders",
+    "domain": "Sample domain 2",
+    "clicks": 4,
+    "shortUrl": "https://shop.example.com/hooks/orders"
+   }
+  ],
+  "byDomain": [
+   {
+    "domain": "Sample domain 1",
+    "links": 3,
+    "clicks": 3
+   },
+   {
+    "domain": "Sample domain 2",
+    "links": 4,
+    "clicks": 4
+   }
+  ]
+ }
+}

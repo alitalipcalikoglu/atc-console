@@ -1,0 +1,220 @@
+{
+ "/v1/info": {
+  "service": "atc-media",
+  "version": "Sample version 1",
+  "apiVersion": "v1",
+  "capabilities": [
+   "content-dedup",
+   "signed-urls",
+   "ticketed-uploads",
+   "soft-delete",
+   "variants"
+  ],
+  "schemaVersion": 3,
+  "serviceCore": "Sample serviceCore 1"
+ },
+ "/v1/usage": {
+  "keyId": "key_1abc123",
+  "endUser": "Sample endUser 1",
+  "retainedBytes": 3,
+  "usedBytes": 3,
+  "quotaBytes": 3,
+  "maxUploadBytes": 3
+ },
+ "/v1/files": {
+  "items": [
+   {
+    "id": "id_1abc123",
+    "name": "name-1",
+    "mime": "Sample mime 1",
+    "size": 3,
+    "width": 3,
+    "height": 3,
+    "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "visibility": "public",
+    "owner": "Sample owner 1",
+    "endUser": "Sample endUser 1",
+    "tags": [
+     "Sample tags 1",
+     "Sample tags 2"
+    ],
+    "createdAt": "2026-06-15T10:30:00.000Z",
+    "deletedAt": "2026-06-15T10:30:00.000Z",
+    "urls": {
+     "original": {
+      "url": "https://shop.example.com/hooks/orders",
+      "expiresAt": "2026-06-15T10:30:00.000Z"
+     },
+     "thumb": {
+      "url": "https://shop.example.com/hooks/orders",
+      "expiresAt": "2026-06-15T10:30:00.000Z"
+     },
+     "small": {
+      "url": "https://shop.example.com/hooks/orders",
+      "expiresAt": "2026-06-15T10:30:00.000Z"
+     },
+     "medium": {
+      "url": "https://shop.example.com/hooks/orders",
+      "expiresAt": "2026-06-15T10:30:00.000Z"
+     },
+     "large": {
+      "url": "https://shop.example.com/hooks/orders",
+      "expiresAt": "2026-06-15T10:30:00.000Z"
+     }
+    }
+   },
+   {
+    "id": "id_2abc123",
+    "name": "name-2",
+    "mime": "Sample mime 2",
+    "size": 4,
+    "width": 4,
+    "height": 4,
+    "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "visibility": "private",
+    "owner": "Sample owner 2",
+    "endUser": "Sample endUser 2",
+    "tags": [
+     "Sample tags 1",
+     "Sample tags 2"
+    ],
+    "createdAt": "2026-06-15T10:30:00.000Z",
+    "deletedAt": "2026-06-15T10:30:00.000Z",
+    "urls": {
+     "original": {
+      "url": "https://shop.example.com/hooks/orders",
+      "expiresAt": "2026-06-15T10:30:00.000Z"
+     },
+     "thumb": {
+      "url": "https://shop.example.com/hooks/orders",
+      "expiresAt": "2026-06-15T10:30:00.000Z"
+     },
+     "small": {
+      "url": "https://shop.example.com/hooks/orders",
+      "expiresAt": "2026-06-15T10:30:00.000Z"
+     },
+     "medium": {
+      "url": "https://shop.example.com/hooks/orders",
+      "expiresAt": "2026-06-15T10:30:00.000Z"
+     },
+     "large": {
+      "url": "https://shop.example.com/hooks/orders",
+      "expiresAt": "2026-06-15T10:30:00.000Z"
+     }
+    }
+   }
+  ],
+  "nextCursor": null
+ },
+ "/v1/files/{id}": {
+  "file": {
+   "id": "id_1abc123",
+   "name": "name-1",
+   "mime": "Sample mime 1",
+   "size": 3,
+   "width": 3,
+   "height": 3,
+   "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "visibility": "public",
+   "owner": "Sample owner 1",
+   "endUser": "Sample endUser 1",
+   "tags": [
+    "Sample tags 1",
+    "Sample tags 2"
+   ],
+   "createdAt": "2026-06-15T10:30:00.000Z",
+   "deletedAt": "2026-06-15T10:30:00.000Z",
+   "urls": {
+    "original": {
+     "url": "https://shop.example.com/hooks/orders",
+     "expiresAt": "2026-06-15T10:30:00.000Z"
+    },
+    "thumb": {
+     "url": "https://shop.example.com/hooks/orders",
+     "expiresAt": "2026-06-15T10:30:00.000Z"
+    },
+    "small": {
+     "url": "https://shop.example.com/hooks/orders",
+     "expiresAt": "2026-06-15T10:30:00.000Z"
+    },
+    "medium": {
+     "url": "https://shop.example.com/hooks/orders",
+     "expiresAt": "2026-06-15T10:30:00.000Z"
+    },
+    "large": {
+     "url": "https://shop.example.com/hooks/orders",
+     "expiresAt": "2026-06-15T10:30:00.000Z"
+    }
+   }
+  }
+ },
+ "/v1/quarantine": {
+  "items": [
+   {
+    "id": "id_1abc123",
+    "owner": "Sample owner 1",
+    "endUser": "Sample endUser 1",
+    "name": "name-1",
+    "mime": "Sample mime 1",
+    "size": 3,
+    "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "signature": "Sample signature 1",
+    "createdAt": "2026-06-15T10:30:00.000Z"
+   },
+   {
+    "id": "id_2abc123",
+    "owner": "Sample owner 2",
+    "endUser": "Sample endUser 2",
+    "name": "name-2",
+    "mime": "Sample mime 2",
+    "size": 4,
+    "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "signature": "Sample signature 2",
+    "createdAt": "2026-06-15T10:30:00.000Z"
+   }
+  ],
+  "nextCursor": null
+ },
+ "/v1/outbox/dead": {
+  "items": [
+   {
+    "seq": 3,
+    "type": "file.created",
+    "data": {},
+    "attempts": 3,
+    "lastError": "Sample lastError 1",
+    "createdAt": "2026-06-15T10:30:00.000Z",
+    "deadAt": "2026-06-15T10:30:00.000Z"
+   },
+   {
+    "seq": 4,
+    "type": "file.updated",
+    "data": {},
+    "attempts": 4,
+    "lastError": "Sample lastError 2",
+    "createdAt": "2026-06-15T10:30:00.000Z",
+    "deadAt": "2026-06-15T10:30:00.000Z"
+   }
+  ],
+  "nextCursor": null
+ },
+ "/v1/uploads/{token}": {
+  "upload": {
+   "totalBytes": 3,
+   "chunkSize": 3,
+   "chunkCount": 3,
+   "received": [
+    3,
+    4
+   ],
+   "complete": false,
+   "expiresAt": "2026-06-15T10:30:00.000Z",
+   "visibility": "public",
+   "name": "name-1",
+   "tags": [
+    "Sample tags 1",
+    "Sample tags 2"
+   ]
+  }
+ }
+}

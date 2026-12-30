@@ -1,6 +1,7 @@
 <script>
   import { FormValidation } from '#lib/client/validation.js';
   import Page from '#lib/components/Page.svelte';
+  import ErrorBox from '#lib/components/ErrorBox.svelte';
   import HelpTip from '#lib/components/HelpTip.svelte';
   import FieldLabel from '#lib/components/FieldLabel.svelte';
   import Panel from '#lib/components/Panel.svelte';
@@ -97,10 +98,11 @@
 
       <Panel title={t('account.sessions')} flush>
         {#snippet aside()}{#if items.length > 1}<button class="btn sm danger" onclick={() => { othersOpen = true; }} disabled={busy}>{t('account.logoutOthers')}</button>{/if}{/snippet}
-        <div class="table-wrap"><table class="table">
+        {#if sessions.error}<ErrorBox error={sessions.error} onretry={() => sessions.load()} />
+        {:else}<div class="table-wrap"><table class="table">
         <thead><tr><th>{t('auth.device')}</th><th>{t('common.ip')}</th><th>{t('auth.lastSeen')}</th></tr></thead>
         <tbody>{#each items as s (s.id)}<tr><td class="small truncate" style="max-width:260px">{s.userAgent ?? '–'}{#if s.current} <span class="badge ok plain">{t('account.thisDevice')}</span>{/if}</td><td class="mono small">{s.ip ?? '–'}</td><td><Time value={s.lastSeenAt} /></td></tr>{/each}</tbody>
-      </table></div>
+      </table></div>{/if}
       </Panel>
     </div>
   </div>

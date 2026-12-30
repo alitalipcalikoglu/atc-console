@@ -1,0 +1,527 @@
+{
+ "/v1/info": {
+  "service": "atc-content",
+  "version": "Sample version 1",
+  "apiVersion": "v1",
+  "capabilities": [
+   "Sample capabilities 1",
+   "Sample capabilities 2"
+  ],
+  "schemaVersion": 3,
+  "serviceCore": "Sample serviceCore 1"
+ },
+ "/v1/namespaces": {
+  "items": [
+   {
+    "name": "name-1",
+    "defaultLocale": "en",
+    "description": "Sample description 1",
+    "locales": [
+     {
+      "locale": "en",
+      "fallback": "Sample fallback 1",
+      "chain": [
+       "Sample chain 1",
+       "Sample chain 2"
+      ]
+     },
+     {
+      "locale": "tr",
+      "fallback": "Sample fallback 2",
+      "chain": [
+       "Sample chain 1",
+       "Sample chain 2"
+      ]
+     }
+    ],
+    "keys": 3,
+    "missing": {
+     "sample": 3
+    },
+    "mismatched": 3,
+    "release": {
+     "number": 3,
+     "note": "Sample note 1",
+     "rollbackOf": 3,
+     "keys": 3,
+     "createdBy": "Sample createdBy 1",
+     "createdAt": "2026-06-15T10:30:00.000Z"
+    },
+    "unpublishedChanges": false,
+    "review": {
+     "sample": {
+      "pending": 3,
+      "approved": 3,
+      "rejected": 3
+     }
+    },
+    "createdBy": "Sample createdBy 1",
+    "createdAt": "2026-06-15T10:30:00.000Z",
+    "updatedAt": "2026-06-15T10:30:00.000Z",
+    "draftUpdatedAt": "2026-06-15T10:30:00.000Z"
+   },
+   {
+    "name": "name-2",
+    "defaultLocale": "tr",
+    "description": "Sample description 2",
+    "locales": [
+     {
+      "locale": "en",
+      "fallback": "Sample fallback 1",
+      "chain": [
+       "Sample chain 1",
+       "Sample chain 2"
+      ]
+     },
+     {
+      "locale": "tr",
+      "fallback": "Sample fallback 2",
+      "chain": [
+       "Sample chain 1",
+       "Sample chain 2"
+      ]
+     }
+    ],
+    "keys": 4,
+    "missing": {
+     "sample": 4
+    },
+    "mismatched": 4,
+    "release": {
+     "number": 4,
+     "note": "Sample note 2",
+     "rollbackOf": 4,
+     "keys": 4,
+     "createdBy": "Sample createdBy 2",
+     "createdAt": "2026-06-15T10:30:00.000Z"
+    },
+    "unpublishedChanges": false,
+    "review": {
+     "sample": {
+      "pending": 4,
+      "approved": 4,
+      "rejected": 4
+     }
+    },
+    "createdBy": "Sample createdBy 2",
+    "createdAt": "2026-06-15T10:30:00.000Z",
+    "updatedAt": "2026-06-15T10:30:00.000Z",
+    "draftUpdatedAt": "2026-06-15T10:30:00.000Z"
+   }
+  ],
+  "nextCursor": null
+ },
+ "/v1/namespaces/{ns}": {
+  "namespace": {
+   "name": "name-1",
+   "defaultLocale": "en",
+   "description": "Sample description 1",
+   "locales": [
+    {
+     "locale": "en",
+     "fallback": "Sample fallback 1",
+     "chain": [
+      "Sample chain 1",
+      "Sample chain 2"
+     ]
+    },
+    {
+     "locale": "tr",
+     "fallback": "Sample fallback 2",
+     "chain": [
+      "Sample chain 1",
+      "Sample chain 2"
+     ]
+    }
+   ],
+   "keys": 3,
+   "missing": {
+    "sample": 3
+   },
+   "mismatched": 3,
+   "release": {
+    "number": 3,
+    "note": "Sample note 1",
+    "rollbackOf": 3,
+    "keys": 3,
+    "createdBy": "Sample createdBy 1",
+    "createdAt": "2026-06-15T10:30:00.000Z"
+   },
+   "unpublishedChanges": false,
+   "review": {
+    "sample": {
+     "pending": 3,
+     "approved": 3,
+     "rejected": 3
+    }
+   },
+   "createdBy": "Sample createdBy 1",
+   "createdAt": "2026-06-15T10:30:00.000Z",
+   "updatedAt": "2026-06-15T10:30:00.000Z",
+   "draftUpdatedAt": "2026-06-15T10:30:00.000Z"
+  }
+ },
+ "/v1/namespaces/{ns}/keys": {
+  "items": [
+   {
+    "key": "key-1",
+    "description": "Sample description 1",
+    "placeholders": [
+     "Sample placeholders 1",
+     "Sample placeholders 2"
+    ],
+    "values": {
+     "sample": "Sample sample 1"
+    },
+    "mismatched": [
+     "Sample mismatched 1",
+     "Sample mismatched 2"
+    ],
+    "updatedBy": {
+     "sample": "Sample sample 1"
+    },
+    "origin": {
+     "sample": "human"
+    },
+    "review": {
+     "sample": {
+      "state": "pending",
+      "by": "Sample by 1",
+      "at": "2026-06-15T10:30:00.000Z",
+      "note": "Sample note 1",
+      "assignee": "Sample assignee 1"
+     }
+    },
+    "createdAt": "2026-06-15T10:30:00.000Z",
+    "updatedAt": "2026-06-15T10:30:00.000Z"
+   },
+   {
+    "key": "key-2",
+    "description": "Sample description 2",
+    "placeholders": [
+     "Sample placeholders 1",
+     "Sample placeholders 2"
+    ],
+    "values": {
+     "sample": "Sample sample 2"
+    },
+    "mismatched": [
+     "Sample mismatched 1",
+     "Sample mismatched 2"
+    ],
+    "updatedBy": {
+     "sample": "Sample sample 2"
+    },
+    "origin": {
+     "sample": "mt"
+    },
+    "review": {
+     "sample": {
+      "state": "approved",
+      "by": "Sample by 2",
+      "at": "2026-06-15T10:30:00.000Z",
+      "note": "Sample note 2",
+      "assignee": "Sample assignee 2"
+     }
+    },
+    "createdAt": "2026-06-15T10:30:00.000Z",
+    "updatedAt": "2026-06-15T10:30:00.000Z"
+   }
+  ],
+  "nextCursor": null
+ },
+ "/v1/namespaces/{ns}/keys/{key}": {
+  "key": {
+   "key": "key-1",
+   "description": "Sample description 1",
+   "placeholders": [
+    "Sample placeholders 1",
+    "Sample placeholders 2"
+   ],
+   "values": {
+    "sample": "Sample sample 1"
+   },
+   "mismatched": [
+    "Sample mismatched 1",
+    "Sample mismatched 2"
+   ],
+   "updatedBy": {
+    "sample": "Sample sample 1"
+   },
+   "origin": {
+    "sample": "human"
+   },
+   "review": {
+    "sample": {
+     "state": "pending",
+     "by": "Sample by 1",
+     "at": "2026-06-15T10:30:00.000Z",
+     "note": "Sample note 1",
+     "assignee": "Sample assignee 1"
+    }
+   },
+   "createdAt": "2026-06-15T10:30:00.000Z",
+   "updatedAt": "2026-06-15T10:30:00.000Z"
+  }
+ },
+ "/v1/namespaces/{ns}/keys/{key}/comments": {
+  "items": [
+   {
+    "id": 3,
+    "author": "Sample author 1",
+    "text": "Sample text 1",
+    "mediaId": "media_1abc123",
+    "createdAt": "2026-06-15T10:30:00.000Z"
+   },
+   {
+    "id": 4,
+    "author": "Sample author 2",
+    "text": "Sample text 2",
+    "mediaId": "media_2abc123",
+    "createdAt": "2026-06-15T10:30:00.000Z"
+   }
+  ],
+  "nextCursor": null
+ },
+ "/v1/namespaces/{ns}/keys/{key}/history": {
+  "items": [
+   {
+    "id": 3,
+    "locale": "en",
+    "value": "Sample value 1",
+    "actor": "Sample actor 1",
+    "at": "2026-06-15T10:30:00.000Z",
+    "reason": "edit"
+   },
+   {
+    "id": 4,
+    "locale": "tr",
+    "value": "Sample value 2",
+    "actor": "Sample actor 2",
+    "at": "2026-06-15T10:30:00.000Z",
+    "reason": "import"
+   }
+  ],
+  "nextCursor": null
+ },
+ "/v1/namespaces/{ns}/export/{locale}": {
+  "namespace": "namespace-1",
+  "locale": "en",
+  "source": "draft",
+  "release": 3,
+  "strings": {}
+ },
+ "/v1/reviews": {
+  "items": [
+   {
+    "id": "id_1abc123",
+    "namespace": "namespace-1",
+    "key": "key-1",
+    "locale": "en",
+    "state": "pending",
+    "origin": "human",
+    "assignee": "Sample assignee 1",
+    "assignedBy": "Sample assignedBy 1",
+    "assignedAt": "2026-06-15T10:30:00.000Z",
+    "updatedBy": "Sample updatedBy 1",
+    "updatedAt": "2026-06-15T10:30:00.000Z",
+    "reviewedBy": "Sample reviewedBy 1",
+    "reviewedAt": "2026-06-15T10:30:00.000Z",
+    "note": "Sample note 1"
+   },
+   {
+    "id": "id_2abc123",
+    "namespace": "namespace-2",
+    "key": "key-2",
+    "locale": "tr",
+    "state": "approved",
+    "origin": "mt",
+    "assignee": "Sample assignee 2",
+    "assignedBy": "Sample assignedBy 2",
+    "assignedAt": "2026-06-15T10:30:00.000Z",
+    "updatedBy": "Sample updatedBy 2",
+    "updatedAt": "2026-06-15T10:30:00.000Z",
+    "reviewedBy": "Sample reviewedBy 2",
+    "reviewedAt": "2026-06-15T10:30:00.000Z",
+    "note": "Sample note 2"
+   }
+  ],
+  "nextCursor": null
+ },
+ "/v1/namespaces/{ns}/releases": {
+  "items": [
+   {
+    "number": 3,
+    "note": "Sample note 1",
+    "rollbackOf": 3,
+    "keys": 3,
+    "createdBy": "Sample createdBy 1",
+    "createdAt": "2026-06-15T10:30:00.000Z"
+   },
+   {
+    "number": 4,
+    "note": "Sample note 2",
+    "rollbackOf": 4,
+    "keys": 4,
+    "createdBy": "Sample createdBy 2",
+    "createdAt": "2026-06-15T10:30:00.000Z"
+   }
+  ],
+  "nextCursor": null
+ },
+ "/v1/namespaces/{ns}/releases/{number}": {
+  "release": {
+   "number": 3,
+   "note": "Sample note 1",
+   "rollbackOf": 3,
+   "keys": 3,
+   "createdBy": "Sample createdBy 1",
+   "createdAt": "2026-06-15T10:30:00.000Z",
+   "content": {
+    "defaultLocale": "en",
+    "locales": [
+     {
+      "locale": "en",
+      "fallback": "Sample fallback 1"
+     },
+     {
+      "locale": "tr",
+      "fallback": "Sample fallback 2"
+     }
+    ],
+    "keys": {
+     "sample": {
+      "description": "Sample description 1",
+      "values": {
+       "sample": "Sample sample 1"
+      }
+     }
+    }
+   }
+  }
+ },
+ "/v1/namespaces/{ns}/releases/{a}/diff/{b}": {
+  "namespace": "namespace-1",
+  "from": 3,
+  "to": 3,
+  "added": [
+   {
+    "key": "key-1",
+    "locale": "en",
+    "value": "Sample value 1"
+   },
+   {
+    "key": "key-2",
+    "locale": "tr",
+    "value": "Sample value 2"
+   }
+  ],
+  "removed": [
+   {
+    "key": "key-1",
+    "locale": "en",
+    "value": "Sample value 1"
+   },
+   {
+    "key": "key-2",
+    "locale": "tr",
+    "value": "Sample value 2"
+   }
+  ],
+  "changed": [
+   {
+    "key": "key-1",
+    "locale": "en",
+    "from": "2026-06-15T10:30:00.000Z",
+    "to": "2026-06-15T10:30:00.000Z"
+   },
+   {
+    "key": "key-2",
+    "locale": "tr",
+    "from": "2026-06-15T10:30:00.000Z",
+    "to": "2026-06-15T10:30:00.000Z"
+   }
+  ],
+  "truncated": false
+ },
+ "/v1/bundles/{ns}/{locale}": {
+  "namespace": "namespace-1",
+  "locale": "en",
+  "chain": [
+   "Sample chain 1",
+   "Sample chain 2"
+  ],
+  "release": 3,
+  "publishedAt": "2026-06-15T10:30:00.000Z",
+  "strings": {
+   "sample": "Sample sample 1"
+  }
+ },
+ "/v1/tm": {
+  "items": [
+   {
+    "namespace": "namespace-1",
+    "key": "key-1",
+    "score": 1,
+    "source": "source-1",
+    "target": "Sample target 1",
+    "targetReview": "pending"
+   },
+   {
+    "namespace": "namespace-2",
+    "key": "key-2",
+    "score": 1,
+    "source": "source-2",
+    "target": "Sample target 2",
+    "targetReview": "approved"
+   }
+  ],
+  "nextCursor": null
+ },
+ "/v1/stats": {
+  "namespaces": 3,
+  "keys": 3,
+  "locales": 3,
+  "missing": 3,
+  "mismatched": 3,
+  "releases": 3,
+  "lastPublish": {
+   "namespace": "namespace-1",
+   "release": 3,
+   "at": "2026-06-15T10:30:00.000Z",
+   "by": "Sample by 1"
+  },
+  "items": [
+   {
+    "namespace": "namespace-1",
+    "defaultLocale": "en",
+    "keys": 3,
+    "locales": 3,
+    "missing": 3,
+    "missingByLocale": {
+     "sample": 3
+    },
+    "mismatched": 3,
+    "release": 3,
+    "publishedAt": "2026-06-15T10:30:00.000Z",
+    "publishedBy": "Sample publishedBy 1",
+    "unpublishedChanges": false
+   },
+   {
+    "namespace": "namespace-2",
+    "defaultLocale": "tr",
+    "keys": 4,
+    "locales": 4,
+    "missing": 4,
+    "missingByLocale": {
+     "sample": 4
+    },
+    "mismatched": 4,
+    "release": 4,
+    "publishedAt": "2026-06-15T10:30:00.000Z",
+    "publishedBy": "Sample publishedBy 2",
+    "unpublishedChanges": false
+   }
+  ]
+ }
+}

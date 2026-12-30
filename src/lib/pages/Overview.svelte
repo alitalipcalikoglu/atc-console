@@ -1,6 +1,8 @@
 <script>
   import { untrack } from 'svelte';
   import Page from '#lib/components/Page.svelte';
+  import ErrorBox from '#lib/components/ErrorBox.svelte';
+  import Empty from '#lib/components/Empty.svelte';
   import Icon from '#lib/components/Icon.svelte';
   import Time from '#lib/components/Time.svelte';
   import { Services, services } from '#lib/client/services.svelte.js';
@@ -24,13 +26,15 @@
     const unsubs = services.items.map((s) => poller.for(s.id).subscribe(() => services.refreshOne(s.id)));
     return () => { for (const u of unsubs) u(); };
   });
+  const failed = $derived(services.items.filter((s) => services.failed[s.id]));
+  function retryFailed() { for (const s of failed) refresh(s.id); }
   /** @param {any} o */
   function rank(o) { return o && !o.health ? 0 : o && !o.ready ? 1 : 2; }
   // Unreachable first, then degraded; the sort is stable, so healthy and still-loading cards keep the nav order.
   const sorted = $derived([...services.items].sort((a, b) => rank(services.overview[a.id]) - rank(services.overview[b.id])));
   const summary = $derived.by(() => {
     const n = { ok: 0, warn: 0, danger: 0, loading: 0 };
-    for (const s of services.items) { const o = services.overview[s.id]; n[o ? (tone(o) || 'loading') : 'loading']++; }
+    for (const s of services.items) { const o = services.overview[s.id]; if (!o && services.failed[s.id]) continue; n[o ? (tone(o) || 'loading') : 'loading']++; }
     return n;
   });
   /** @param {any} o */
@@ -74,11 +78,14 @@
     {#if summary.danger}<span class="badge danger">{summary.danger} {t('overview.down')}</span>{/if}
     {#if summary.loading}<span class="badge">{summary.loading} {t('common.loading')}</span>{/if}
   </div>
+  {#if services.loaded && !services.items.length}<div class="card"><Empty icon="inbox" title={t('overview.emptyTitle')} desc={t('overview.emptyDesc')} /></div>{/if}
+  {#if failed.length}<div class="load-failed"><ErrorBox error={services.failed[failed[0].id]} onretry={retryFailed} boxed /></div>{/if}
   <div class="grid services">
     {#each sorted as s (s.id)}
       {@const o = services.overview[s.id]}
       {@const p = poller.for(s.id)}
       {@const rows = facts(s, o)}
+      {@const failure = !o && services.failed[s.id]}
       <div class="card service">
         <div class="head">
           <a href="/{s.type}/{s.id}" class="icon-wrap" aria-label={t('overview.open')}><Icon name={ICONS[s.type]} size={20} /></a>
@@ -86,7 +93,7 @@
             <a href="/{s.type}/{s.id}" class="name truncate">{s.label}</a>
             <div class="xs faint truncate">{s.type} · <span class="mono">{s.url.replace(/^https?:\/\//, '')}</span></div>
           </div>
-          <span class="badge {tone(o)}">{label(o)}</span>
+          <span class="badge {tone(o)}">{failure ? t('overview.loadFailed') : label(o)}</span>
         </div>
         <div class="body">
           {#if o?.summary?.error}
@@ -94,6 +101,8 @@
           {:else if rows.length}
             <dl class="stats">{#each rows as [k, v] (k)}<div><dt class="truncate" title={k}>{k}</dt><dd>{v}</dd></div>{/each}</dl>
           {:else if o}
+            <p class="small faint">{t('overview.noMetrics')}</p>
+          {:else if failure}
             <p class="small faint">{t('overview.noMetrics')}</p>
           {:else}
             <div class="skeleton" style="height:96px"></div>
@@ -115,6 +124,7 @@
   /* At most three cards per row: the third of the row (minus gaps) is the minimum width, so a fourth never fits. */
   .services { grid-template-columns: repeat(auto-fill, minmax(max(290px, calc((100% - 32px) / 3)), 1fr)); align-items: stretch; }
   .summary { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 16px; }
+  .load-failed { margin-bottom: 16px; }
   .count { font-weight: 650; margin-right: 4px; }
   .service { display: flex; flex-direction: column; min-width: 0; }
   .head { display: flex; align-items: center; gap: 12px; padding: 14px 16px 0; min-width: 0; }

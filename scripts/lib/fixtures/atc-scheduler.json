@@ -1,0 +1,420 @@
+{
+ "/v1/info": {
+  "service": "atc-scheduler",
+  "version": "Sample version 1",
+  "apiVersion": "v1",
+  "capabilities": [
+   "cron-schedule",
+   "one-off-schedule",
+   "retry-backoff",
+   "http-target",
+   "misfire-policy",
+   "overlap-policy",
+   "concurrency-limit",
+   "jitter",
+   "auto-disable",
+   "cancel-in-flight",
+   "pause-all"
+  ],
+  "paused": false,
+  "schemaVersion": 3,
+  "serviceCore": "Sample serviceCore 1"
+ },
+ "/v1/jobs": {
+  "items": [
+   {
+    "name": "name-1",
+    "description": "Sample description 1",
+    "tags": [
+     "Sample tags 1",
+     "Sample tags 2"
+    ],
+    "enabled": true,
+    "schedule": {
+     "cron": "0 3 * * *",
+     "timezone": "Europe/Istanbul",
+     "at": "2026-06-15T10:30:00.000Z"
+    },
+    "target": {
+     "url": "https://shop.example.com/hooks/orders",
+     "method": "GET",
+     "headers": {
+      "sample": "Sample sample 1"
+     },
+     "body": "Sample body 1"
+    },
+    "targetKey": "targetkey-1",
+    "timeoutMs": 3,
+    "retry": {
+     "max": 3,
+     "backoffSec": 3
+    },
+    "misfire": "fire_now",
+    "overlap": "skip",
+    "maxConcurrency": 3,
+    "minIntervalSec": 3,
+    "jitterSec": 3,
+    "disableAfterFailures": 3,
+    "consecutiveFailures": 3,
+    "disabledReason": "failures",
+    "nextRunAt": "2026-06-15T10:30:00.000Z",
+    "lastRunAt": "2026-06-15T10:30:00.000Z",
+    "lastStatus": "succeeded",
+    "createdBy": "Sample createdBy 1",
+    "createdAt": "2026-06-15T10:30:00.000Z",
+    "updatedAt": "2026-06-15T10:30:00.000Z"
+   },
+   {
+    "name": "name-2",
+    "description": "Sample description 2",
+    "tags": [
+     "Sample tags 1",
+     "Sample tags 2"
+    ],
+    "enabled": true,
+    "schedule": {
+     "cron": "0 3 * * *",
+     "timezone": "Europe/Istanbul",
+     "at": "2026-06-15T10:30:00.000Z"
+    },
+    "target": {
+     "url": "https://shop.example.com/hooks/orders",
+     "method": "POST",
+     "headers": {
+      "sample": "Sample sample 2"
+     },
+     "body": "Sample body 2"
+    },
+    "targetKey": "targetkey-2",
+    "timeoutMs": 4,
+    "retry": {
+     "max": 4,
+     "backoffSec": 4
+    },
+    "misfire": "skip",
+    "overlap": "queue",
+    "maxConcurrency": 4,
+    "minIntervalSec": 4,
+    "jitterSec": 4,
+    "disableAfterFailures": 4,
+    "consecutiveFailures": 4,
+    "disabledReason": "failures",
+    "nextRunAt": "2026-06-15T10:30:00.000Z",
+    "lastRunAt": "2026-06-15T10:30:00.000Z",
+    "lastStatus": "failed",
+    "createdBy": "Sample createdBy 2",
+    "createdAt": "2026-06-15T10:30:00.000Z",
+    "updatedAt": "2026-06-15T10:30:00.000Z"
+   }
+  ],
+  "nextCursor": null
+ },
+ "/v1/jobs/{name}": {
+  "job": {
+   "name": "name-1",
+   "description": "Sample description 1",
+   "tags": [
+    "Sample tags 1",
+    "Sample tags 2"
+   ],
+   "enabled": true,
+   "schedule": {
+    "cron": "0 3 * * *",
+    "timezone": "Europe/Istanbul",
+    "at": "2026-06-15T10:30:00.000Z"
+   },
+   "target": {
+    "url": "https://shop.example.com/hooks/orders",
+    "method": "GET",
+    "headers": {
+     "sample": "Sample sample 1"
+    },
+    "body": "Sample body 1"
+   },
+   "targetKey": "targetkey-1",
+   "timeoutMs": 3,
+   "retry": {
+    "max": 3,
+    "backoffSec": 3
+   },
+   "misfire": "fire_now",
+   "overlap": "skip",
+   "maxConcurrency": 3,
+   "minIntervalSec": 3,
+   "jitterSec": 3,
+   "disableAfterFailures": 3,
+   "consecutiveFailures": 3,
+   "disabledReason": "failures",
+   "nextRunAt": "2026-06-15T10:30:00.000Z",
+   "lastRunAt": "2026-06-15T10:30:00.000Z",
+   "lastStatus": "succeeded",
+   "createdBy": "Sample createdBy 1",
+   "createdAt": "2026-06-15T10:30:00.000Z",
+   "updatedAt": "2026-06-15T10:30:00.000Z"
+  }
+ },
+ "/v1/jobs/{name}/runs": {
+  "items": [
+   {
+    "id": "id_1abc123",
+    "job": "Sample job 1",
+    "trigger": "schedule",
+    "status": "pending",
+    "scheduledFor": "2026-06-15T10:30:00.000Z",
+    "attempt": 3,
+    "maxAttempts": 3,
+    "nextAttemptAt": "2026-06-15T10:30:00.000Z",
+    "startedAt": "2026-06-15T10:30:00.000Z",
+    "finishedAt": "2026-06-15T10:30:00.000Z",
+    "durationMs": 3,
+    "httpStatus": 3,
+    "response": "Sample response 1",
+    "error": "Sample error 1",
+    "attempts": [
+     {
+      "n": 3,
+      "startedAt": "2026-06-15T10:30:00.000Z",
+      "durationMs": 3,
+      "httpStatus": 3,
+      "error": "Sample error 1"
+     },
+     {
+      "n": 4,
+      "startedAt": "2026-06-15T10:30:00.000Z",
+      "durationMs": 4,
+      "httpStatus": 4,
+      "error": "Sample error 2"
+     }
+    ],
+    "createdAt": "2026-06-15T10:30:00.000Z",
+    "cancelRequested": false
+   },
+   {
+    "id": "id_2abc123",
+    "job": "Sample job 2",
+    "trigger": "manual",
+    "status": "running",
+    "scheduledFor": "2026-06-15T10:30:00.000Z",
+    "attempt": 4,
+    "maxAttempts": 4,
+    "nextAttemptAt": "2026-06-15T10:30:00.000Z",
+    "startedAt": "2026-06-15T10:30:00.000Z",
+    "finishedAt": "2026-06-15T10:30:00.000Z",
+    "durationMs": 4,
+    "httpStatus": 4,
+    "response": "Sample response 2",
+    "error": "Sample error 2",
+    "attempts": [
+     {
+      "n": 3,
+      "startedAt": "2026-06-15T10:30:00.000Z",
+      "durationMs": 3,
+      "httpStatus": 3,
+      "error": "Sample error 1"
+     },
+     {
+      "n": 4,
+      "startedAt": "2026-06-15T10:30:00.000Z",
+      "durationMs": 4,
+      "httpStatus": 4,
+      "error": "Sample error 2"
+     }
+    ],
+    "createdAt": "2026-06-15T10:30:00.000Z",
+    "cancelRequested": false
+   }
+  ],
+  "nextCursor": null
+ },
+ "/v1/runs": {
+  "items": [
+   {
+    "id": "id_1abc123",
+    "job": "Sample job 1",
+    "trigger": "schedule",
+    "status": "pending",
+    "scheduledFor": "2026-06-15T10:30:00.000Z",
+    "attempt": 3,
+    "maxAttempts": 3,
+    "nextAttemptAt": "2026-06-15T10:30:00.000Z",
+    "startedAt": "2026-06-15T10:30:00.000Z",
+    "finishedAt": "2026-06-15T10:30:00.000Z",
+    "durationMs": 3,
+    "httpStatus": 3,
+    "response": "Sample response 1",
+    "error": "Sample error 1",
+    "attempts": [
+     {
+      "n": 3,
+      "startedAt": "2026-06-15T10:30:00.000Z",
+      "durationMs": 3,
+      "httpStatus": 3,
+      "error": "Sample error 1"
+     },
+     {
+      "n": 4,
+      "startedAt": "2026-06-15T10:30:00.000Z",
+      "durationMs": 4,
+      "httpStatus": 4,
+      "error": "Sample error 2"
+     }
+    ],
+    "createdAt": "2026-06-15T10:30:00.000Z",
+    "cancelRequested": false
+   },
+   {
+    "id": "id_2abc123",
+    "job": "Sample job 2",
+    "trigger": "manual",
+    "status": "running",
+    "scheduledFor": "2026-06-15T10:30:00.000Z",
+    "attempt": 4,
+    "maxAttempts": 4,
+    "nextAttemptAt": "2026-06-15T10:30:00.000Z",
+    "startedAt": "2026-06-15T10:30:00.000Z",
+    "finishedAt": "2026-06-15T10:30:00.000Z",
+    "durationMs": 4,
+    "httpStatus": 4,
+    "response": "Sample response 2",
+    "error": "Sample error 2",
+    "attempts": [
+     {
+      "n": 3,
+      "startedAt": "2026-06-15T10:30:00.000Z",
+      "durationMs": 3,
+      "httpStatus": 3,
+      "error": "Sample error 1"
+     },
+     {
+      "n": 4,
+      "startedAt": "2026-06-15T10:30:00.000Z",
+      "durationMs": 4,
+      "httpStatus": 4,
+      "error": "Sample error 2"
+     }
+    ],
+    "createdAt": "2026-06-15T10:30:00.000Z",
+    "cancelRequested": false
+   }
+  ],
+  "nextCursor": null
+ },
+ "/v1/runs/{id}": {
+  "run": {
+   "id": "id_1abc123",
+   "job": "Sample job 1",
+   "trigger": "schedule",
+   "status": "pending",
+   "scheduledFor": "2026-06-15T10:30:00.000Z",
+   "attempt": 3,
+   "maxAttempts": 3,
+   "nextAttemptAt": "2026-06-15T10:30:00.000Z",
+   "startedAt": "2026-06-15T10:30:00.000Z",
+   "finishedAt": "2026-06-15T10:30:00.000Z",
+   "durationMs": 3,
+   "httpStatus": 3,
+   "response": "Sample response 1",
+   "error": "Sample error 1",
+   "attempts": [
+    {
+     "n": 3,
+     "startedAt": "2026-06-15T10:30:00.000Z",
+     "durationMs": 3,
+     "httpStatus": 3,
+     "error": "Sample error 1"
+    },
+    {
+     "n": 4,
+     "startedAt": "2026-06-15T10:30:00.000Z",
+     "durationMs": 4,
+     "httpStatus": 4,
+     "error": "Sample error 2"
+    }
+   ],
+   "createdAt": "2026-06-15T10:30:00.000Z",
+   "cancelRequested": false
+  }
+ },
+ "/v1/pause": {
+  "paused": false,
+  "since": "2026-06-15T10:30:00.000Z",
+  "by": "Sample by 1",
+  "until": "2026-06-15T10:30:00.000Z"
+ },
+ "/v1/schedule/preview": {
+  "cron": "0 3 * * *",
+  "timezone": "Europe/Istanbul",
+  "next": [
+   "2026-06-15T10:30:00.000Z",
+   "2026-06-15T10:30:00.000Z"
+  ]
+ },
+ "/v1/target-keys": {
+  "items": [
+   "Sample items 1",
+   "Sample items 2"
+  ],
+  "nextCursor": null
+ },
+ "/v1/timezones": {
+  "items": [
+   "Sample items 1",
+   "Sample items 2"
+  ],
+  "nextCursor": null
+ },
+ "/v1/stats": {
+  "paused": false,
+  "jobs": {
+   "total": 3,
+   "enabled": 3,
+   "scheduled": 3,
+   "autoDisabled": 3,
+   "nextDueAt": "2026-06-15T10:30:00.000Z"
+  },
+  "runs": {
+   "byStatus": {
+    "pending": 3,
+    "running": 3,
+    "retrying": 3,
+    "succeeded": 3,
+    "failed": 3,
+    "skipped": 3,
+    "cancelled": 3
+   },
+   "last24h": {
+    "pending": 3,
+    "running": 3,
+    "retrying": 3,
+    "succeeded": 3,
+    "failed": 3,
+    "skipped": 3,
+    "cancelled": 3
+   },
+   "avgDurationMs24h": 3,
+   "topFailures24h": [
+    {
+     "job": "Sample job 1",
+     "failed": 3
+    },
+    {
+     "job": "Sample job 2",
+     "failed": 4
+    }
+   ]
+  },
+  "worker": {
+   "running": true,
+   "inFlight": 3,
+   "concurrency": 3,
+   "sinceStart": {
+    "succeeded": 3,
+    "failed": 3,
+    "retried": 3,
+    "skipped": 3,
+    "cancelled": 3,
+    "autoDisabled": 3
+   }
+  }
+ }
+}

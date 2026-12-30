@@ -1,0 +1,337 @@
+{
+ "/v1/info": {
+  "service": "atc-ratelimit",
+  "version": "Sample version 1",
+  "apiVersion": "v1",
+  "capabilities": [
+   "policy-windows",
+   "overrides",
+   "usage-stats"
+  ],
+  "schemaVersion": 3,
+  "serviceCore": "Sample serviceCore 1"
+ },
+ "/v1/policies": {
+  "nextCursor": null,
+  "items": [
+   {
+    "name": "name-1",
+    "description": "Sample description 1",
+    "algorithm": "sliding",
+    "limits": [
+     {
+      "window": 3,
+      "limit": 3
+     },
+     {
+      "window": 4,
+      "limit": 4
+     }
+    ],
+    "capacity": 3,
+    "refillPerSec": 3,
+    "drainPerSec": 3,
+    "dryRun": false,
+    "overrides": 3,
+    "blocks": 3,
+    "activeSubjects": 3,
+    "last24h": {
+     "allowed": 3,
+     "denied": 3
+    },
+    "createdBy": "Sample createdBy 1",
+    "createdAt": "2026-06-15T10:30:00.000Z",
+    "updatedAt": "2026-06-15T10:30:00.000Z"
+   },
+   {
+    "name": "name-2",
+    "description": "Sample description 2",
+    "algorithm": "token_bucket",
+    "limits": [
+     {
+      "window": 3,
+      "limit": 3
+     },
+     {
+      "window": 4,
+      "limit": 4
+     }
+    ],
+    "capacity": 4,
+    "refillPerSec": 4,
+    "drainPerSec": 4,
+    "dryRun": false,
+    "overrides": 4,
+    "blocks": 4,
+    "activeSubjects": 4,
+    "last24h": {
+     "allowed": 4,
+     "denied": 4
+    },
+    "createdBy": "Sample createdBy 2",
+    "createdAt": "2026-06-15T10:30:00.000Z",
+    "updatedAt": "2026-06-15T10:30:00.000Z"
+   }
+  ]
+ },
+ "/v1/policies/{name}": {
+  "policy": {
+   "name": "name-1",
+   "description": "Sample description 1",
+   "algorithm": "sliding",
+   "limits": [
+    {
+     "window": 3,
+     "limit": 3
+    },
+    {
+     "window": 4,
+     "limit": 4
+    }
+   ],
+   "capacity": 3,
+   "refillPerSec": 3,
+   "drainPerSec": 3,
+   "dryRun": false,
+   "overrides": 3,
+   "blocks": 3,
+   "activeSubjects": 3,
+   "last24h": {
+    "allowed": 3,
+    "denied": 3
+   },
+   "createdBy": "Sample createdBy 1",
+   "createdAt": "2026-06-15T10:30:00.000Z",
+   "updatedAt": "2026-06-15T10:30:00.000Z"
+  }
+ },
+ "/v1/policies/{name}/stats": {
+  "hours": 3,
+  "allowed": 3,
+  "denied": 3,
+  "series": [
+   {
+    "hour": "2026-06-15T10:30:00.000Z",
+    "allowed": 3,
+    "denied": 3
+   },
+   {
+    "hour": "2026-06-15T10:30:00.000Z",
+    "allowed": 4,
+    "denied": 4
+   }
+  ]
+ },
+ "/v1/policies/{name}/top": {
+  "nextCursor": null,
+  "window": 3,
+  "limit": 3,
+  "items": [
+   {
+    "subject": "Sample subject 1",
+    "used": 3
+   },
+   {
+    "subject": "Sample subject 2",
+    "used": 4
+   }
+  ]
+ },
+ "/v1/policies/{name}/overrides": {
+  "items": [
+   {
+    "policy": "Sample policy 1",
+    "subject": "Sample subject 1",
+    "limits": [
+     {
+      "window": 3,
+      "limit": 3
+     },
+     {
+      "window": 4,
+      "limit": 4
+     }
+    ],
+    "capacity": 3,
+    "rate": 3,
+    "blocked": false,
+    "note": "Sample note 1",
+    "expiresAt": "2026-06-15T10:30:00.000Z",
+    "expired": false,
+    "createdBy": "Sample createdBy 1",
+    "createdAt": "2026-06-15T10:30:00.000Z",
+    "updatedAt": "2026-06-15T10:30:00.000Z"
+   },
+   {
+    "policy": "Sample policy 2",
+    "subject": "Sample subject 2",
+    "limits": [
+     {
+      "window": 3,
+      "limit": 3
+     },
+     {
+      "window": 4,
+      "limit": 4
+     }
+    ],
+    "capacity": 4,
+    "rate": 4,
+    "blocked": false,
+    "note": "Sample note 2",
+    "expiresAt": "2026-06-15T10:30:00.000Z",
+    "expired": false,
+    "createdBy": "Sample createdBy 2",
+    "createdAt": "2026-06-15T10:30:00.000Z",
+    "updatedAt": "2026-06-15T10:30:00.000Z"
+   }
+  ],
+  "total": 3,
+  "nextCursor": null
+ },
+ "/v1/policies/{name}/subjects/{subject}": {
+  "usage": {
+   "policy": "Sample policy 1",
+   "subject": "Sample subject 1",
+   "allowed": false,
+   "cost": 3,
+   "source": "policy",
+   "algorithm": "sliding",
+   "dryRun": false,
+   "wouldDeny": false,
+   "reason": "blocked",
+   "blocked": false,
+   "limit": 3,
+   "remaining": 3,
+   "resetAt": "2026-06-15T10:30:00.000Z",
+   "retryAfter": 3,
+   "limits": [
+    {
+     "window": 3,
+     "limit": 3,
+     "used": 3,
+     "remaining": 3,
+     "allowed": false,
+     "resetAt": "2026-06-15T10:30:00.000Z",
+     "retryAfter": 3
+    },
+    {
+     "window": 4,
+     "limit": 4,
+     "used": 4,
+     "remaining": 4,
+     "allowed": false,
+     "resetAt": "2026-06-15T10:30:00.000Z",
+     "retryAfter": 4
+    }
+   ],
+   "consumedAt": "2026-06-15T10:30:00.000Z"
+  },
+  "override": {
+   "policy": "Sample policy 1",
+   "subject": "Sample subject 1",
+   "limits": [
+    {
+     "window": 3,
+     "limit": 3
+    },
+    {
+     "window": 4,
+     "limit": 4
+    }
+   ],
+   "capacity": 3,
+   "rate": 3,
+   "blocked": false,
+   "note": "Sample note 1",
+   "expiresAt": "2026-06-15T10:30:00.000Z",
+   "expired": false,
+   "createdBy": "Sample createdBy 1",
+   "createdAt": "2026-06-15T10:30:00.000Z",
+   "updatedAt": "2026-06-15T10:30:00.000Z"
+  },
+  "block": {
+   "policy": "Sample policy 1",
+   "subject": "Sample subject 1",
+   "reason": "Sample reason 1",
+   "expiresAt": "2026-06-15T10:30:00.000Z",
+   "expired": false,
+   "createdBy": "Sample createdBy 1",
+   "createdAt": "2026-06-15T10:30:00.000Z"
+  }
+ },
+ "/v1/policies/{name}/blocks": {
+  "items": [
+   {
+    "policy": "Sample policy 1",
+    "subject": "Sample subject 1",
+    "reason": "Sample reason 1",
+    "expiresAt": "2026-06-15T10:30:00.000Z",
+    "expired": false,
+    "createdBy": "Sample createdBy 1",
+    "createdAt": "2026-06-15T10:30:00.000Z"
+   },
+   {
+    "policy": "Sample policy 2",
+    "subject": "Sample subject 2",
+    "reason": "Sample reason 2",
+    "expiresAt": "2026-06-15T10:30:00.000Z",
+    "expired": false,
+    "createdBy": "Sample createdBy 2",
+    "createdAt": "2026-06-15T10:30:00.000Z"
+   }
+  ],
+  "total": 3,
+  "nextCursor": null
+ },
+ "/v1/stats": {
+  "policies": 3,
+  "last24h": {
+   "allowed": 3,
+   "denied": 3
+  },
+  "counters": 3,
+  "backend": "sqlite",
+  "dbBytes": 3,
+  "items": [
+   {
+    "name": "name-1",
+    "limits": [
+     {
+      "window": 3,
+      "limit": 3
+     },
+     {
+      "window": 4,
+      "limit": 4
+     }
+    ],
+    "overrides": 3,
+    "activeSubjects": 3,
+    "last24h": {
+     "allowed": 3,
+     "denied": 3
+    }
+   },
+   {
+    "name": "name-2",
+    "limits": [
+     {
+      "window": 3,
+      "limit": 3
+     },
+     {
+      "window": 4,
+      "limit": 4
+     }
+    ],
+    "overrides": 4,
+    "activeSubjects": 4,
+    "last24h": {
+     "allowed": 4,
+     "denied": 4
+    }
+   }
+  ]
+ }
+}

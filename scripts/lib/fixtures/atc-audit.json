@@ -1,0 +1,240 @@
+{
+ "/v1/info": {
+  "service": "atc-audit",
+  "version": "Sample version 1",
+  "apiVersion": "v1",
+  "capabilities": [
+   "chain-verification",
+   "anchors"
+  ],
+  "schemaVersion": 3,
+  "serviceCore": "Sample serviceCore 1"
+ },
+ "/v1/events": {
+  "items": [
+   {
+    "id": "id_1abc123",
+    "seq": 3,
+    "clientId": "client_1abc123",
+    "source": "source-1",
+    "action": "Sample action 1",
+    "outcome": "success",
+    "actor": {
+     "type": "type-1",
+     "id": "id_1abc123",
+     "name": "name-1"
+    },
+    "target": {
+     "type": "type-1",
+     "id": "id_1abc123",
+     "name": "name-1"
+    },
+    "ip": "Sample ip 1",
+    "userAgent": "Sample userAgent 1",
+    "requestId": "request_1abc123",
+    "meta": {},
+    "at": "2026-06-15T10:30:00.000Z",
+    "receivedAt": "2026-06-15T10:30:00.000Z",
+    "prevHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+   },
+   {
+    "id": "id_2abc123",
+    "seq": 4,
+    "clientId": "client_2abc123",
+    "source": "source-2",
+    "action": "Sample action 2",
+    "outcome": "failure",
+    "actor": {
+     "type": "type-2",
+     "id": "id_2abc123",
+     "name": "name-2"
+    },
+    "target": {
+     "type": "type-2",
+     "id": "id_2abc123",
+     "name": "name-2"
+    },
+    "ip": "Sample ip 2",
+    "userAgent": "Sample userAgent 2",
+    "requestId": "request_2abc123",
+    "meta": {},
+    "at": "2026-06-15T10:30:00.000Z",
+    "receivedAt": "2026-06-15T10:30:00.000Z",
+    "prevHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+   }
+  ],
+  "nextCursor": null
+ },
+ "/v1/events/{id}": {
+  "event": {
+   "id": "id_1abc123",
+   "seq": 3,
+   "clientId": "client_1abc123",
+   "source": "source-1",
+   "action": "Sample action 1",
+   "outcome": "success",
+   "actor": {
+    "type": "type-1",
+    "id": "id_1abc123",
+    "name": "name-1"
+   },
+   "target": {
+    "type": "type-1",
+    "id": "id_1abc123",
+    "name": "name-1"
+   },
+   "ip": "Sample ip 1",
+   "userAgent": "Sample userAgent 1",
+   "requestId": "request_1abc123",
+   "meta": {},
+   "at": "2026-06-15T10:30:00.000Z",
+   "receivedAt": "2026-06-15T10:30:00.000Z",
+   "prevHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  }
+ },
+ "/v1/chain/head": {
+  "seq": 3,
+  "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+ },
+ "/v1/chain/verify": {
+  "ok": true,
+  "checked": 3,
+  "fromSeq": 3,
+  "toSeq": 3,
+  "firstBroken": 3,
+  "head": {
+   "seq": 3,
+   "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  },
+  "reason": "Sample reason 1",
+  "anchors": {
+   "checked": 3,
+   "invalid": [
+    {
+     "seq": 3,
+     "reason": "Sample reason 1"
+    },
+    {
+     "seq": 4,
+     "reason": "Sample reason 2"
+    }
+   ]
+  }
+ },
+ "/v1/chain/anchors": {
+  "items": [
+   {
+    "seq": 3,
+    "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "at": "2026-06-15T10:30:00.000Z",
+    "keyId": "key_1abc123",
+    "signature": "Sample signature 1"
+   },
+   {
+    "seq": 4,
+    "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "at": "2026-06-15T10:30:00.000Z",
+    "keyId": "key_2abc123",
+    "signature": "Sample signature 2"
+   }
+  ],
+  "nextCursor": null
+ },
+ "/v1/chain/anchors/latest": {
+  "anchor": {
+   "seq": 3,
+   "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "at": "2026-06-15T10:30:00.000Z",
+   "keyId": "key_1abc123",
+   "signature": "Sample signature 1"
+  }
+ },
+ "/v1/holds": {
+  "items": [
+   {
+    "id": "id_1abc123",
+    "source": "source-1",
+    "from": "2026-06-15T10:30:00.000Z",
+    "to": "2026-06-15T10:30:00.000Z",
+    "reason": "Sample reason 1",
+    "createdBy": "Sample createdBy 1",
+    "createdAt": "2026-06-15T10:30:00.000Z"
+   },
+   {
+    "id": "id_2abc123",
+    "source": "source-2",
+    "from": "2026-06-15T10:30:00.000Z",
+    "to": "2026-06-15T10:30:00.000Z",
+    "reason": "Sample reason 2",
+    "createdBy": "Sample createdBy 2",
+    "createdAt": "2026-06-15T10:30:00.000Z"
+   }
+  ],
+  "nextCursor": null
+ },
+ "/v1/stats": {
+  "retention": {
+   "days": 3,
+   "bySource": {
+    "sample": 3
+   },
+   "holds": 3,
+   "held": 3,
+   "retainedLonger": 3,
+   "expiredKept": 3
+  },
+  "windowHours": 3,
+  "since": "2026-06-15T10:30:00.000Z",
+  "total": 3,
+  "byOutcome": {
+   "sample": 3
+  },
+  "bySource": [
+   {
+    "source": "source-1",
+    "count": 3
+   },
+   {
+    "source": "source-2",
+    "count": 4
+   }
+  ],
+  "topActions": [
+   {
+    "action": "Sample action 1",
+    "count": 3
+   },
+   {
+    "action": "Sample action 2",
+    "count": 4
+   }
+  ],
+  "topActors": [
+   {
+    "type": "type-1",
+    "id": "id_1abc123",
+    "name": "name-1",
+    "count": 3
+   },
+   {
+    "type": "type-2",
+    "id": "id_2abc123",
+    "name": "name-2",
+    "count": 4
+   }
+  ],
+  "topFailures": [
+   {
+    "action": "Sample action 1",
+    "count": 3
+   },
+   {
+    "action": "Sample action 2",
+    "count": 4
+   }
+  ]
+ }
+}

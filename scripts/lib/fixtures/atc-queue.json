@@ -1,0 +1,230 @@
+{
+ "/v1/info": {
+  "service": "atc-queue",
+  "version": "Sample version 1",
+  "apiVersion": "v1",
+  "capabilities": [
+   "Sample capabilities 1",
+   "Sample capabilities 2"
+  ],
+  "schemaVersion": 3,
+  "serviceCore": "Sample serviceCore 1"
+ },
+ "/v1/queues": {
+  "items": [
+   {
+    "name": "name-1",
+    "description": "Sample description 1",
+    "visibilitySec": 3,
+    "maxAttempts": 3,
+    "backoffBaseSec": 3,
+    "backoffMaxSec": 3,
+    "paused": false,
+    "defaultTtlSec": 3,
+    "deadLetterQueue": "deadletterqueue-1",
+    "maxDepth": 3,
+    "push": {
+     "url": "https://shop.example.com/hooks/orders",
+     "concurrency": 3,
+     "retry": {
+      "maxAttempts": 3,
+      "backoffBaseSec": 3,
+      "backoffCapSec": 3
+     },
+     "timeoutMs": 3
+    },
+    "createdBy": "Sample createdBy 1",
+    "createdAt": "2026-06-15T10:30:00.000Z",
+    "updatedAt": "2026-06-15T10:30:00.000Z",
+    "ready": 3,
+    "delayed": 3,
+    "leased": 3,
+    "dead": 3,
+    "oldestReadySec": 3
+   },
+   {
+    "name": "name-2",
+    "description": "Sample description 2",
+    "visibilitySec": 4,
+    "maxAttempts": 4,
+    "backoffBaseSec": 4,
+    "backoffMaxSec": 4,
+    "paused": false,
+    "defaultTtlSec": 4,
+    "deadLetterQueue": "deadletterqueue-2",
+    "maxDepth": 4,
+    "push": {
+     "url": "https://shop.example.com/hooks/orders",
+     "concurrency": 4,
+     "retry": {
+      "maxAttempts": 4,
+      "backoffBaseSec": 4,
+      "backoffCapSec": 4
+     },
+     "timeoutMs": 4
+    },
+    "createdBy": "Sample createdBy 2",
+    "createdAt": "2026-06-15T10:30:00.000Z",
+    "updatedAt": "2026-06-15T10:30:00.000Z",
+    "ready": 4,
+    "delayed": 4,
+    "leased": 4,
+    "dead": 4,
+    "oldestReadySec": 4
+   }
+  ],
+  "nextCursor": null
+ },
+ "/v1/queues/{name}": {
+  "queue": {
+   "name": "name-1",
+   "description": "Sample description 1",
+   "visibilitySec": 3,
+   "maxAttempts": 3,
+   "backoffBaseSec": 3,
+   "backoffMaxSec": 3,
+   "paused": false,
+   "defaultTtlSec": 3,
+   "deadLetterQueue": "deadletterqueue-1",
+   "maxDepth": 3,
+   "push": {
+    "url": "https://shop.example.com/hooks/orders",
+    "concurrency": 3,
+    "retry": {
+     "maxAttempts": 3,
+     "backoffBaseSec": 3,
+     "backoffCapSec": 3
+    },
+    "timeoutMs": 3
+   },
+   "createdBy": "Sample createdBy 1",
+   "createdAt": "2026-06-15T10:30:00.000Z",
+   "updatedAt": "2026-06-15T10:30:00.000Z"
+  },
+  "depth": {
+   "ready": 3,
+   "delayed": 3,
+   "leased": 3,
+   "dead": 3
+  },
+  "oldestReadySec": 3,
+  "counters": {
+   "sample": 3
+  }
+ },
+ "/v1/queues/{name}/messages": {
+  "items": [
+   {
+    "id": "id_1abc123",
+    "queue": "queue-1",
+    "body": "Sample body 1",
+    "priority": 3,
+    "dedupeKey": "dedupekey-1",
+    "state": "ready",
+    "attempts": 3,
+    "availableAt": "2026-06-15T10:30:00.000Z",
+    "leaseUntil": "2026-06-15T10:30:00.000Z",
+    "lastError": "Sample lastError 1",
+    "enqueuedBy": "enqueuedby-1",
+    "enqueuedAt": "2026-06-15T10:30:00.000Z",
+    "deadAt": "2026-06-15T10:30:00.000Z",
+    "expiresAt": "2026-06-15T10:30:00.000Z",
+    "meta": {
+     "origin": {
+      "queue": "queue-1",
+      "attempts": 3,
+      "lastError": "Sample lastError 1",
+      "reason": "attempts",
+      "at": "2026-06-15T10:30:00.000Z"
+     },
+     "redrivenFrom": "Sample redrivenFrom 1"
+    }
+   },
+   {
+    "id": "id_2abc123",
+    "queue": "queue-2",
+    "body": "Sample body 2",
+    "priority": 4,
+    "dedupeKey": "dedupekey-2",
+    "state": "delayed",
+    "attempts": 4,
+    "availableAt": "2026-06-15T10:30:00.000Z",
+    "leaseUntil": "2026-06-15T10:30:00.000Z",
+    "lastError": "Sample lastError 2",
+    "enqueuedBy": "enqueuedby-2",
+    "enqueuedAt": "2026-06-15T10:30:00.000Z",
+    "deadAt": "2026-06-15T10:30:00.000Z",
+    "expiresAt": "2026-06-15T10:30:00.000Z",
+    "meta": {
+     "origin": {
+      "queue": "queue-2",
+      "attempts": 4,
+      "lastError": "Sample lastError 2",
+      "reason": "nack",
+      "at": "2026-06-15T10:30:00.000Z"
+     },
+     "redrivenFrom": "Sample redrivenFrom 2"
+    }
+   }
+  ],
+  "nextCursor": null
+ },
+ "/v1/queues/{name}/messages/{id}": {
+  "message": {
+   "id": "id_1abc123",
+   "queue": "queue-1",
+   "body": "Sample body 1",
+   "priority": 3,
+   "dedupeKey": "dedupekey-1",
+   "state": "ready",
+   "attempts": 3,
+   "availableAt": "2026-06-15T10:30:00.000Z",
+   "leaseUntil": "2026-06-15T10:30:00.000Z",
+   "lastError": "Sample lastError 1",
+   "enqueuedBy": "enqueuedby-1",
+   "enqueuedAt": "2026-06-15T10:30:00.000Z",
+   "deadAt": "2026-06-15T10:30:00.000Z",
+   "expiresAt": "2026-06-15T10:30:00.000Z",
+   "meta": {
+    "origin": {
+     "queue": "queue-1",
+     "attempts": 3,
+     "lastError": "Sample lastError 1",
+     "reason": "attempts",
+     "at": "2026-06-15T10:30:00.000Z"
+    },
+    "redrivenFrom": "Sample redrivenFrom 1"
+   }
+  }
+ },
+ "/v1/stats": {
+  "queues": 3,
+  "ready": 3,
+  "delayed": 3,
+  "leased": 3,
+  "dead": 3,
+  "oldestReadySec": 3,
+  "items": [
+   {
+    "queue": "queue-1",
+    "ready": 3,
+    "delayed": 3,
+    "leased": 3,
+    "dead": 3,
+    "counters": {
+     "sample": 3
+    }
+   },
+   {
+    "queue": "queue-2",
+    "ready": 4,
+    "delayed": 4,
+    "leased": 4,
+    "dead": 4,
+    "counters": {
+     "sample": 4
+    }
+   }
+  ]
+ }
+}

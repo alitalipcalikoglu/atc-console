@@ -1,0 +1,738 @@
+{
+ "/v1/info": {
+  "service": "atc-flags",
+  "version": "Sample version 1",
+  "apiVersion": "v1",
+  "capabilities": [
+   "percentage-rollout",
+   "targeting-rules",
+   "snapshot-etag"
+  ],
+  "schemaVersion": 3,
+  "serviceCore": "Sample serviceCore 1"
+ },
+ "/v1/environments": {
+  "nextCursor": null,
+  "items": [
+   {
+    "env": "Sample env 1",
+    "version": 3
+   },
+   {
+    "env": "Sample env 2",
+    "version": 4
+   }
+  ]
+ },
+ "/v1/flags": {
+  "items": [
+   {
+    "key": "key-1",
+    "kind": "boolean",
+    "description": "Sample description 1",
+    "tags": [
+     "Sample tags 1",
+     "Sample tags 2"
+    ],
+    "archived": false,
+    "prerequisites": [
+     {
+      "flagKey": "flagkey-1",
+      "variation": "Sample variation 1"
+     },
+     {
+      "flagKey": "flagkey-2",
+      "variation": "Sample variation 2"
+     }
+    ],
+    "stale": false,
+    "createdBy": "Sample createdBy 1",
+    "createdAt": "2026-06-15T10:30:00.000Z",
+    "updatedAt": "2026-06-15T10:30:00.000Z",
+    "environments": {
+     "sample": {
+      "enabled": true,
+      "value": {
+       "0": "S",
+       "1": "a",
+       "2": "m",
+       "3": "p",
+       "4": "l",
+       "5": "e",
+       "6": " ",
+       "7": "v",
+       "8": "a",
+       "9": "l",
+       "10": "u",
+       "11": "e",
+       "12": " ",
+       "13": "1"
+      },
+      "offValue": {
+       "0": "S",
+       "1": "a",
+       "2": "m",
+       "3": "p",
+       "4": "l",
+       "5": "e",
+       "6": " ",
+       "7": "o",
+       "8": "f",
+       "9": "f",
+       "10": "V",
+       "11": "a",
+       "12": "l",
+       "13": "u",
+       "14": "e",
+       "15": " ",
+       "16": "1"
+      },
+      "percentage": 3,
+      "rules": [
+       {
+        "id": "id_1abc123",
+        "name": "name-1",
+        "match": {
+         "userIds": []
+        },
+        "segment": "Sample segment 1",
+        "value": "Sample value 1"
+       },
+       {
+        "id": "id_2abc123",
+        "name": "name-2",
+        "match": {
+         "userIds": []
+        },
+        "segment": "Sample segment 2",
+        "value": "Sample value 2"
+       }
+      ],
+      "variations": [
+       {
+        "key": "key-1",
+        "value": "Sample value 1",
+        "weight": 3
+       },
+       {
+        "key": "key-2",
+        "value": "Sample value 2",
+        "weight": 4
+       }
+      ],
+      "version": 3,
+      "updatedBy": "Sample updatedBy 1",
+      "updatedAt": "2026-06-15T10:30:00.000Z"
+     }
+    }
+   },
+   {
+    "key": "key-2",
+    "kind": "string",
+    "description": "Sample description 2",
+    "tags": [
+     "Sample tags 1",
+     "Sample tags 2"
+    ],
+    "archived": false,
+    "prerequisites": [
+     {
+      "flagKey": "flagkey-1",
+      "variation": "Sample variation 1"
+     },
+     {
+      "flagKey": "flagkey-2",
+      "variation": "Sample variation 2"
+     }
+    ],
+    "stale": false,
+    "createdBy": "Sample createdBy 2",
+    "createdAt": "2026-06-15T10:30:00.000Z",
+    "updatedAt": "2026-06-15T10:30:00.000Z",
+    "environments": {
+     "sample": {
+      "enabled": true,
+      "value": {
+       "0": "S",
+       "1": "a",
+       "2": "m",
+       "3": "p",
+       "4": "l",
+       "5": "e",
+       "6": " ",
+       "7": "v",
+       "8": "a",
+       "9": "l",
+       "10": "u",
+       "11": "e",
+       "12": " ",
+       "13": "2"
+      },
+      "offValue": {
+       "0": "S",
+       "1": "a",
+       "2": "m",
+       "3": "p",
+       "4": "l",
+       "5": "e",
+       "6": " ",
+       "7": "o",
+       "8": "f",
+       "9": "f",
+       "10": "V",
+       "11": "a",
+       "12": "l",
+       "13": "u",
+       "14": "e",
+       "15": " ",
+       "16": "2"
+      },
+      "percentage": 4,
+      "rules": [
+       {
+        "id": "id_1abc123",
+        "name": "name-1",
+        "match": {
+         "userIds": []
+        },
+        "segment": "Sample segment 1",
+        "value": "Sample value 1"
+       },
+       {
+        "id": "id_2abc123",
+        "name": "name-2",
+        "match": {
+         "userIds": []
+        },
+        "segment": "Sample segment 2",
+        "value": "Sample value 2"
+       }
+      ],
+      "variations": [
+       {
+        "key": "key-1",
+        "value": "Sample value 1",
+        "weight": 3
+       },
+       {
+        "key": "key-2",
+        "value": "Sample value 2",
+        "weight": 4
+       }
+      ],
+      "version": 4,
+      "updatedBy": "Sample updatedBy 2",
+      "updatedAt": "2026-06-15T10:30:00.000Z"
+     }
+    }
+   }
+  ],
+  "nextCursor": null
+ },
+ "/v1/flags/{key}": {
+  "flag": {
+   "key": "key-1",
+   "kind": "boolean",
+   "description": "Sample description 1",
+   "tags": [
+    "Sample tags 1",
+    "Sample tags 2"
+   ],
+   "archived": false,
+   "prerequisites": [
+    {
+     "flagKey": "flagkey-1",
+     "variation": "Sample variation 1"
+    },
+    {
+     "flagKey": "flagkey-2",
+     "variation": "Sample variation 2"
+    }
+   ],
+   "stale": false,
+   "createdBy": "Sample createdBy 1",
+   "createdAt": "2026-06-15T10:30:00.000Z",
+   "updatedAt": "2026-06-15T10:30:00.000Z",
+   "environments": {
+    "sample": {
+     "enabled": true,
+     "value": {
+      "0": "S",
+      "1": "a",
+      "2": "m",
+      "3": "p",
+      "4": "l",
+      "5": "e",
+      "6": " ",
+      "7": "v",
+      "8": "a",
+      "9": "l",
+      "10": "u",
+      "11": "e",
+      "12": " ",
+      "13": "1"
+     },
+     "offValue": {
+      "0": "S",
+      "1": "a",
+      "2": "m",
+      "3": "p",
+      "4": "l",
+      "5": "e",
+      "6": " ",
+      "7": "o",
+      "8": "f",
+      "9": "f",
+      "10": "V",
+      "11": "a",
+      "12": "l",
+      "13": "u",
+      "14": "e",
+      "15": " ",
+      "16": "1"
+     },
+     "percentage": 3,
+     "rules": [
+      {
+       "id": "id_1abc123",
+       "name": "name-1",
+       "match": {
+        "userIds": []
+       },
+       "segment": "Sample segment 1",
+       "value": "Sample value 1"
+      },
+      {
+       "id": "id_2abc123",
+       "name": "name-2",
+       "match": {
+        "userIds": []
+       },
+       "segment": "Sample segment 2",
+       "value": "Sample value 2"
+      }
+     ],
+     "variations": [
+      {
+       "key": "key-1",
+       "value": "Sample value 1",
+       "weight": 3
+      },
+      {
+       "key": "key-2",
+       "value": "Sample value 2",
+       "weight": 4
+      }
+     ],
+     "version": 3,
+     "updatedBy": "Sample updatedBy 1",
+     "updatedAt": "2026-06-15T10:30:00.000Z"
+    }
+   }
+  }
+ },
+ "/v1/segments": {
+  "items": [
+   {
+    "key": "key-1",
+    "description": "Sample description 1",
+    "rules": [
+     {
+      "id": "id_1abc123",
+      "name": "name-1",
+      "match": {
+       "userIds": [
+        "Sample userIds 1",
+        "Sample userIds 2"
+       ]
+      }
+     },
+     {
+      "id": "id_2abc123",
+      "name": "name-2",
+      "match": {
+       "userIds": [
+        "Sample userIds 1",
+        "Sample userIds 2"
+       ]
+      }
+     }
+    ],
+    "version": 3,
+    "createdBy": "Sample createdBy 1",
+    "createdAt": "2026-06-15T10:30:00.000Z",
+    "updatedBy": "Sample updatedBy 1",
+    "updatedAt": "2026-06-15T10:30:00.000Z",
+    "usedBy": [
+     "Sample usedBy 1",
+     "Sample usedBy 2"
+    ]
+   },
+   {
+    "key": "key-2",
+    "description": "Sample description 2",
+    "rules": [
+     {
+      "id": "id_1abc123",
+      "name": "name-1",
+      "match": {
+       "userIds": [
+        "Sample userIds 1",
+        "Sample userIds 2"
+       ]
+      }
+     },
+     {
+      "id": "id_2abc123",
+      "name": "name-2",
+      "match": {
+       "userIds": [
+        "Sample userIds 1",
+        "Sample userIds 2"
+       ]
+      }
+     }
+    ],
+    "version": 4,
+    "createdBy": "Sample createdBy 2",
+    "createdAt": "2026-06-15T10:30:00.000Z",
+    "updatedBy": "Sample updatedBy 2",
+    "updatedAt": "2026-06-15T10:30:00.000Z",
+    "usedBy": [
+     "Sample usedBy 1",
+     "Sample usedBy 2"
+    ]
+   }
+  ],
+  "nextCursor": null
+ },
+ "/v1/segments/{key}": {
+  "segment": {
+   "key": "key-1",
+   "description": "Sample description 1",
+   "rules": [
+    {
+     "id": "id_1abc123",
+     "name": "name-1",
+     "match": {
+      "userIds": [
+       "Sample userIds 1",
+       "Sample userIds 2"
+      ]
+     }
+    },
+    {
+     "id": "id_2abc123",
+     "name": "name-2",
+     "match": {
+      "userIds": [
+       "Sample userIds 1",
+       "Sample userIds 2"
+      ]
+     }
+    }
+   ],
+   "version": 3,
+   "createdBy": "Sample createdBy 1",
+   "createdAt": "2026-06-15T10:30:00.000Z",
+   "updatedBy": "Sample updatedBy 1",
+   "updatedAt": "2026-06-15T10:30:00.000Z",
+   "usedBy": [
+    "Sample usedBy 1",
+    "Sample usedBy 2"
+   ]
+  }
+ },
+ "/v1/flags/{key}/history": {
+  "items": [
+   {
+    "seq": 3,
+    "key": "key-1",
+    "env": "Sample env 1",
+    "action": "flag.create",
+    "actor": "Sample actor 1",
+    "before": "Sample before 1",
+    "after": "Sample after 1",
+    "at": "2026-06-15T10:30:00.000Z"
+   },
+   {
+    "seq": 4,
+    "key": "key-2",
+    "env": "Sample env 2",
+    "action": "flag.update",
+    "actor": "Sample actor 2",
+    "before": "Sample before 2",
+    "after": "Sample after 2",
+    "at": "2026-06-15T10:30:00.000Z"
+   }
+  ],
+  "nextCursor": null
+ },
+ "/v1/changes": {
+  "items": [
+   {
+    "id": "id_1abc123",
+    "key": "key-1",
+    "env": "Sample env 1",
+    "kind": "update",
+    "payload": {},
+    "status": "pending",
+    "requestedBy": "Sample requestedBy 1",
+    "requestedAt": "2026-06-15T10:30:00.000Z",
+    "expiresAt": "2026-06-15T10:30:00.000Z",
+    "decidedBy": "Sample decidedBy 1",
+    "decidedAt": "2026-06-15T10:30:00.000Z",
+    "note": "Sample note 1"
+   },
+   {
+    "id": "id_2abc123",
+    "key": "key-2",
+    "env": "Sample env 2",
+    "kind": "copy",
+    "payload": {},
+    "status": "approved",
+    "requestedBy": "Sample requestedBy 2",
+    "requestedAt": "2026-06-15T10:30:00.000Z",
+    "expiresAt": "2026-06-15T10:30:00.000Z",
+    "decidedBy": "Sample decidedBy 2",
+    "decidedAt": "2026-06-15T10:30:00.000Z",
+    "note": "Sample note 2"
+   }
+  ],
+  "nextCursor": null,
+  "protectedEnvs": [
+   "Sample protectedEnvs 1",
+   "Sample protectedEnvs 2"
+  ],
+  "approvalTtlHours": 3,
+  "approverRole": "read"
+ },
+ "/v1/history": {
+  "items": [
+   {
+    "seq": 3,
+    "key": "key-1",
+    "env": "Sample env 1",
+    "action": "flag.create",
+    "actor": "Sample actor 1",
+    "before": "Sample before 1",
+    "after": "Sample after 1",
+    "at": "2026-06-15T10:30:00.000Z"
+   },
+   {
+    "seq": 4,
+    "key": "key-2",
+    "env": "Sample env 2",
+    "action": "flag.update",
+    "actor": "Sample actor 2",
+    "before": "Sample before 2",
+    "after": "Sample after 2",
+    "at": "2026-06-15T10:30:00.000Z"
+   }
+  ],
+  "nextCursor": null
+ },
+ "/v1/flags/{key}/envs/{env}": {
+  "env": "Sample env 1",
+  "state": {
+   "enabled": true,
+   "value": {
+    "0": "S",
+    "1": "a",
+    "2": "m",
+    "3": "p",
+    "4": "l",
+    "5": "e",
+    "6": " ",
+    "7": "v",
+    "8": "a",
+    "9": "l",
+    "10": "u",
+    "11": "e",
+    "12": " ",
+    "13": "1"
+   },
+   "offValue": {
+    "0": "S",
+    "1": "a",
+    "2": "m",
+    "3": "p",
+    "4": "l",
+    "5": "e",
+    "6": " ",
+    "7": "o",
+    "8": "f",
+    "9": "f",
+    "10": "V",
+    "11": "a",
+    "12": "l",
+    "13": "u",
+    "14": "e",
+    "15": " ",
+    "16": "1"
+   },
+   "percentage": 3,
+   "rules": [
+    {
+     "id": "id_1abc123",
+     "name": "name-1",
+     "match": {
+      "userIds": [
+       "Sample userIds 1",
+       "Sample userIds 2"
+      ]
+     },
+     "segment": "Sample segment 1",
+     "value": "Sample value 1"
+    },
+    {
+     "id": "id_2abc123",
+     "name": "name-2",
+     "match": {
+      "userIds": [
+       "Sample userIds 1",
+       "Sample userIds 2"
+      ]
+     },
+     "segment": "Sample segment 2",
+     "value": "Sample value 2"
+    }
+   ],
+   "variations": [
+    {
+     "key": "key-1",
+     "value": "Sample value 1",
+     "weight": 3
+    },
+    {
+     "key": "key-2",
+     "value": "Sample value 2",
+     "weight": 4
+    }
+   ],
+   "version": 3,
+   "updatedBy": "Sample updatedBy 1",
+   "updatedAt": "2026-06-15T10:30:00.000Z"
+  }
+ },
+ "/v1/evaluate": {
+  "env": "Sample env 1",
+  "version": 3,
+  "flags": {
+   "sample": "Sample sample 1"
+  }
+ },
+ "/v1/snapshot/{env}": {
+  "env": "Sample env 1",
+  "version": 3,
+  "flags": {
+   "sample": {
+    "kind": "boolean",
+    "salt": "Sample salt 1",
+    "enabled": true,
+    "value": "Sample value 1",
+    "offValue": "Sample offValue 1",
+    "percentage": 3,
+    "rules": [
+     {
+      "id": "id_1abc123",
+      "name": "name-1",
+      "match": {
+       "userIds": [
+        "Sample userIds 1",
+        "Sample userIds 2"
+       ]
+      },
+      "segment": "Sample segment 1",
+      "value": "Sample value 1"
+     },
+     {
+      "id": "id_2abc123",
+      "name": "name-2",
+      "match": {
+       "userIds": [
+        "Sample userIds 1",
+        "Sample userIds 2"
+       ]
+      },
+      "segment": "Sample segment 2",
+      "value": "Sample value 2"
+     }
+    ],
+    "variations": [
+     {
+      "key": "key-1",
+      "value": "Sample value 1",
+      "weight": 3
+     },
+     {
+      "key": "key-2",
+      "value": "Sample value 2",
+      "weight": 4
+     }
+    ],
+    "prerequisites": [
+     {
+      "flagKey": "flagkey-1",
+      "variation": "Sample variation 1"
+     },
+     {
+      "flagKey": "flagkey-2",
+      "variation": "Sample variation 2"
+     }
+    ]
+   }
+  },
+  "segments": {
+   "sample": {
+    "rules": [
+     {
+      "id": "id_1abc123",
+      "name": "name-1",
+      "match": {
+       "userIds": [
+        "Sample userIds 1",
+        "Sample userIds 2"
+       ]
+      }
+     },
+     {
+      "id": "id_2abc123",
+      "name": "name-2",
+      "match": {
+       "userIds": [
+        "Sample userIds 1",
+        "Sample userIds 2"
+       ]
+      }
+     }
+    ]
+   }
+  }
+ },
+ "/v1/stats": {
+  "flags": {
+   "total": 3,
+   "archived": 3,
+   "stale": 3
+  },
+  "segments": 3,
+  "changes": {
+   "pending": 3
+  },
+  "environments": [
+   {
+    "env": "Sample env 1",
+    "version": 3,
+    "enabled": 3,
+    "evaluations": 3
+   },
+   {
+    "env": "Sample env 2",
+    "version": 4,
+    "enabled": 4,
+    "evaluations": 4
+   }
+  ]
+ }
+}

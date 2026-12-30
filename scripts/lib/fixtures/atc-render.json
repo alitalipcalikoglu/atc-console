@@ -1,0 +1,251 @@
+{
+ "/v1/info": {
+  "service": "atc-render",
+  "version": "Sample version 1",
+  "apiVersion": "v1",
+  "capabilities": [
+   "Sample capabilities 1",
+   "Sample capabilities 2"
+  ],
+  "schemaVersion": 3,
+  "serviceCore": "Sample serviceCore 1"
+ },
+ "/v1/templates": {
+  "items": [
+   {
+    "name": "name-1",
+    "description": "Sample description 1",
+    "latestVersion": 3,
+    "createdBy": "Sample createdBy 1",
+    "createdAt": "2026-06-15T10:30:00.000Z",
+    "updatedAt": "2026-06-15T10:30:00.000Z"
+   },
+   {
+    "name": "name-2",
+    "description": "Sample description 2",
+    "latestVersion": 4,
+    "createdBy": "Sample createdBy 2",
+    "createdAt": "2026-06-15T10:30:00.000Z",
+    "updatedAt": "2026-06-15T10:30:00.000Z"
+   }
+  ],
+  "nextCursor": null
+ },
+ "/v1/templates/{name}": {
+  "template": {
+   "name": "name-1",
+   "description": "Sample description 1",
+   "latestVersion": 3,
+   "createdBy": "Sample createdBy 1",
+   "createdAt": "2026-06-15T10:30:00.000Z",
+   "updatedAt": "2026-06-15T10:30:00.000Z"
+  },
+  "versions": [
+   {
+    "version": 3,
+    "note": "Sample note 1",
+    "createdBy": "Sample createdBy 1",
+    "createdAt": "2026-06-15T10:30:00.000Z"
+   },
+   {
+    "version": 4,
+    "note": "Sample note 2",
+    "createdBy": "Sample createdBy 2",
+    "createdAt": "2026-06-15T10:30:00.000Z"
+   }
+  ]
+ },
+ "/v1/templates/{name}/versions/{version}": {
+  "version": {
+   "version": 3,
+   "note": "Sample note 1",
+   "createdBy": "Sample createdBy 1",
+   "createdAt": "2026-06-15T10:30:00.000Z",
+   "layout": {
+    "page": {
+     "size": "A4",
+     "orientation": "portrait",
+     "margins": {
+      "top": 18,
+      "right": 18,
+      "bottom": 18,
+      "left": 18
+     },
+     "fontSize": 6,
+     "font": "Sample font 1",
+     "direction": "ltr"
+    },
+    "fonts": {
+     "fallback": "Sample fallback 1"
+    },
+    "header": {
+     "text": "Sample text 1",
+     "align": "left"
+    },
+    "footer": {
+     "text": "Sample text 1",
+     "align": "left"
+    },
+    "pageNumbers": {
+     "style": "decimal",
+     "startAt": 3,
+     "format": "Sample format 1",
+     "uppercase": false
+    },
+    "blocks": [
+     {
+      "type": "heading",
+      "if": "Sample if 1",
+      "level": 1,
+      "text": "Sample text 1",
+      "align": "left",
+      "color": "Sample color 1",
+      "direction": "ltr"
+     },
+     {
+      "type": "heading",
+      "if": "Sample if 2",
+      "level": 2,
+      "text": "Sample text 2",
+      "align": "center",
+      "color": "Sample color 2",
+      "direction": "rtl"
+     }
+    ]
+   },
+   "sampleData": {}
+  }
+ },
+ "/v1/fonts": {
+  "default": "dejavu",
+  "items": [
+   "Sample items 1",
+   "Sample items 2"
+  ],
+  "nextCursor": null
+ },
+ "/v1/renders": {
+  "items": [
+   {
+    "id": "id_1abc123",
+    "status": "queued",
+    "template": "Sample template 1",
+    "version": 3,
+    "filename": "filename-1",
+    "store": false,
+    "pdfa": false,
+    "createdBy": "Sample createdBy 1",
+    "createdAt": "2026-06-15T10:30:00.000Z",
+    "startedAt": "2026-06-15T10:30:00.000Z",
+    "finishedAt": "2026-06-15T10:30:00.000Z",
+    "pages": 3,
+    "bytes": 3,
+    "attempts": 3,
+    "retryAt": "2026-06-15T10:30:00.000Z",
+    "error": {
+     "code": "code-1",
+     "message": "Sample message 1"
+    },
+    "eventStatus": "pending",
+    "result": {
+     "download": "Sample download 1",
+     "fileId": "file_1abc123",
+     "url": "https://shop.example.com/hooks/orders",
+     "expiresAt": "2026-06-15T10:30:00.000Z"
+    }
+   },
+   {
+    "id": "id_2abc123",
+    "status": "running",
+    "template": "Sample template 2",
+    "version": 4,
+    "filename": "filename-2",
+    "store": false,
+    "pdfa": false,
+    "createdBy": "Sample createdBy 2",
+    "createdAt": "2026-06-15T10:30:00.000Z",
+    "startedAt": "2026-06-15T10:30:00.000Z",
+    "finishedAt": "2026-06-15T10:30:00.000Z",
+    "pages": 4,
+    "bytes": 4,
+    "attempts": 4,
+    "retryAt": "2026-06-15T10:30:00.000Z",
+    "error": {
+     "code": "code-2",
+     "message": "Sample message 2"
+    },
+    "eventStatus": "sent",
+    "result": {
+     "download": "Sample download 2",
+     "fileId": "file_2abc123",
+     "url": "https://shop.example.com/hooks/orders",
+     "expiresAt": "2026-06-15T10:30:00.000Z"
+    }
+   }
+  ],
+  "nextCursor": null
+ },
+ "/v1/renders/{id}": {
+  "job": {
+   "id": "id_1abc123",
+   "status": "queued",
+   "template": "Sample template 1",
+   "version": 3,
+   "filename": "filename-1",
+   "store": false,
+   "pdfa": false,
+   "createdBy": "Sample createdBy 1",
+   "createdAt": "2026-06-15T10:30:00.000Z",
+   "startedAt": "2026-06-15T10:30:00.000Z",
+   "finishedAt": "2026-06-15T10:30:00.000Z",
+   "pages": 3,
+   "bytes": 3,
+   "attempts": 3,
+   "retryAt": "2026-06-15T10:30:00.000Z",
+   "error": {
+    "code": "code-1",
+    "message": "Sample message 1"
+   },
+   "eventStatus": "pending",
+   "result": {
+    "download": "Sample download 1",
+    "fileId": "file_1abc123",
+    "url": "https://shop.example.com/hooks/orders",
+    "expiresAt": "2026-06-15T10:30:00.000Z"
+   }
+  }
+ },
+ "/v1/renders/{id}/url": {
+  "fileId": "file_1abc123",
+  "url": "https://shop.example.com/hooks/orders",
+  "expiresAt": "2026-06-15T10:30:00.000Z"
+ },
+ "/v1/stats": {
+  "templates": 3,
+  "last24h": {
+   "renders": 3,
+   "succeeded": 3,
+   "failed": 3,
+   "avgMs": 3,
+   "pages": 3,
+   "bytes": 3,
+   "stored": 3,
+   "errors": {
+    "sample": 3
+   },
+   "byTemplate": {
+    "sample": 3
+   }
+  },
+  "active": 3,
+  "concurrency": 3,
+  "jobs": {
+   "queued": 3,
+   "running": 3,
+   "succeeded": 3,
+   "failed": 3,
+   "concurrency": 3,
+   "queueMax": 3
+  }
+ }
+}
