@@ -1,4 +1,5 @@
 <script>
+  import Confirm from '#lib/components/Confirm.svelte';
   import { Paged } from '#lib/client/paged.svelte.js';
   import LinkRow from '#lib/components/LinkRow.svelte';
   import Page from '#lib/components/Page.svelte';
@@ -53,6 +54,13 @@
   const st = $derived(/** @type {any} */ (stats.data));
   const envs = $derived(/** @type {{ env: string, version: number, enabled: number, evaluations: number }[]} */ (st?.environments ?? []));
   /** @type {Record<string, boolean>} */ let busy = $state({});
+  /** A switch waiting for its confirmation. @type {{ flag: any, env: string, next: boolean }|null} */ let switching = $state(null);
+  async function applySwitch() {
+    const s = switching;
+    if (!s) return;
+    switching = null;
+    await toggle(s.flag, s.env, s.next);
+  }
   /** @param {any} f @param {string} env @param {boolean} next */
   async function toggle(f, env, next) {
     const id = `${f.key}:${env}`;
@@ -118,7 +126,7 @@
               {#each envs as e (e.env)}
                 <td>
                   {#if f.environments?.[e.env]}
-                    <span class="row" style="gap:6px" role="presentation" onclick={(ev) => ev.stopPropagation()}><Switch size="sm" checked={f.environments[e.env].enabled} disabled={!session.isAdmin || f.archived} busy={busy[`${f.key}:${e.env}`]} label="{f.key} · {e.env}" onchange={(next) => toggle(f, e.env, next)} /><span class="xs faint">{summary(f, e.env)}</span></span>
+                    <span class="row" style="gap:6px" role="presentation" onclick={(ev) => ev.stopPropagation()}><Switch size="sm" checked={f.environments[e.env].enabled} disabled={!session.isAdmin || f.archived} busy={busy[`${f.key}:${e.env}`]} label="{f.key} · {e.env}" onchange={(next) => { switching = { flag: f, env: e.env, next }; }} /><span class="xs faint">{summary(f, e.env)}</span></span>
                   {:else}<span class="faint">–</span>{/if}
                 </td>
               {/each}
@@ -134,3 +142,6 @@
 </Page>
 
 <FlagForm open={createOpen} busy={creating} onsubmit={create} onclose={() => { createOpen = false; }} />
+
+<Confirm open={switching !== null} title={t(switching?.next ? 'fl.switchOn' : 'fl.switchOff')} message={t(switching?.next ? 'fl.switchOnDesc' : 'fl.switchOffDesc', { key: switching?.flag.key ?? '', env: switching?.env ?? '' })} irreversible={false} danger={!switching?.next} confirmLabel={t(switching?.next ? 'fl.switchOn' : 'fl.switchOff')} onconfirm={applySwitch} oncancel={() => { switching = null; }} />
+

@@ -1,5 +1,6 @@
 <script>
   /** Application frame: side navigation (an off-canvas drawer on narrow screens) and a header with page actions. */
+  import { layers } from '#lib/client/layers.js';
   import Icon from './Icon.svelte';
   import Confirm from './Confirm.svelte';
   import HelpTip from './HelpTip.svelte';
@@ -28,16 +29,13 @@
   let searchOpen = $state(false);
   // Query-string updates are shallow navigations and must not close the drawer.
   afterNavigate(({ shallow }) => { if (!shallow) menuOpen = false; });
-  // The page behind the open drawer does not scroll.
+  // The open drawer is a modal layer: the page behind it does not scroll and Escape closes it, unless a dialog lies on top.
   $effect(() => {
     if (!menuOpen) return;
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    return () => { document.body.style.overflow = prev; };
+    const layer = layers.open({ modal: true, keydown: (e) => { if (e.key === 'Escape') menuOpen = false; } });
+    return () => { layer.close(); };
   });
 </script>
-
-<svelte:window onkeydown={(e) => { if (e.key === 'Escape') menuOpen = false; }} />
 
 <div class="shell">
   {#if menuOpen}<button class="nav-backdrop" aria-label={t('common.close')} onclick={() => { menuOpen = false; }}></button>{/if}

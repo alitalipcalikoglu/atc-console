@@ -1,4 +1,5 @@
 <script>
+  import Confirm from '#lib/components/Confirm.svelte';
   import { Paged } from '#lib/client/paged.svelte.js';
   import LinkRow from '#lib/components/LinkRow.svelte';
   /** Payments service home: provider state, totals, ledger balance, payments by status and recent webhook events. */
@@ -61,6 +62,7 @@
   let rcFrom = $state(day(-7));
   let rcTo = $state(day(1));
   let rcRepair = $state(false);
+  let confirmRepair = $state(false);
   /** @type {any|null} */ let rcResult = $state(null);
   async function reconcile() {
     rcBusy = true;
@@ -68,7 +70,7 @@
       rcResult = await api.post(`${base}/reconciliation`, { from: `${rcFrom}T00:00:00.000Z`, to: `${rcTo}T00:00:00.000Z`, repair: rcRepair });
       if (rcResult.repaired) toasts.ok(t('pm.reconcileRepaired', { n: rcResult.repaired }));
       await payments.load();
-    } catch (e) { toasts.error(e); } finally { rcBusy = false; }
+    } catch (e) { toasts.error(e); } finally { rcBusy = false; confirmRepair = false; }
   }
   const svc = $derived(services.get(sid));
   const volume = $derived(st ? st.volume24h.map((/** @type {any} */ v) => fmt.money(v.amount, v.currency)).join(' · ') : '');
@@ -171,8 +173,10 @@
       {/if}
     {/if}
   </div>
-  {#snippet footer()}<button class="btn" onclick={() => { rcOpen = false; }}>{t('common.close')}</button><button class="btn primary" onclick={reconcile} disabled={rcBusy || !rcFrom || !rcTo || rcFrom >= rcTo}>{t('pm.reconcileRun')}</button>{/snippet}
+  {#snippet footer()}<button class="btn" onclick={() => { rcOpen = false; }}>{t('common.close')}</button><button class="btn primary" onclick={() => { if (rcRepair) confirmRepair = true; else reconcile(); }} disabled={rcBusy || !rcFrom || !rcTo || rcFrom >= rcTo}>{t('pm.reconcileRun')}</button>{/snippet}
 </Dialog>
+
+<Confirm open={confirmRepair} title={t('pm.repairTitle')} message={t('pm.repairDesc', { from: rcFrom, to: rcTo })} danger confirmLabel={t('pm.repairTitle')} busy={rcBusy} onconfirm={reconcile} oncancel={() => { confirmRepair = false; }} />
 
 <style>
   .search { max-width: 220px; margin-right: 8px; }

@@ -48,9 +48,10 @@
   /** @type {string|null} */ let updating = $state(null);
   /** @type {'investigating'|'identified'|'monitoring'|'resolved'} */ let updStatus = $state('investigating');
   let updMessage = $state('');
+  let confirmUpdate = $state(false);
   async function postUpdate() {
     busy = true;
-    try { await api.post(`${svcBase}/incidents/${updating}/updates`, { status: updStatus, message: updMessage.trim() }); toasts.ok(t('stx.updPosted')); updating = null; await incidents.load(); } catch (e) { toasts.error(e); } finally { busy = false; }
+    try { await api.post(`${svcBase}/incidents/${updating}/updates`, { status: updStatus, message: updMessage.trim() }); toasts.ok(t('stx.updPosted')); updating = null; await incidents.load(); } catch (e) { toasts.error(e); } finally { busy = false; confirmUpdate = false; }
   }
   // Post-mortem: plain public text, shown on the status page and in the feed once the incident is resolved, so saving asks first.
   /** @type {any|null} */ let writing = $state(null);
@@ -68,6 +69,7 @@
   }
   let editOpen = $state(false);
   let confirmDelete = $state(false);
+  let confirmPause = $state(false);
   let confirmRotate = $state(false);
   /** @type {string|null} */ let pingPath = $state(null);
   async function rotate() {
@@ -88,7 +90,7 @@
   /** @param {boolean} paused */
   async function setPaused(paused) {
     busy = true;
-    try { await api.put(base, { paused }); toasts.ok(t(paused ? 'stx.pausedOk' : 'stx.resumedOk')); await res.load(); } catch (e) { toasts.error(e); } finally { busy = false; }
+    try { await api.put(base, { paused }); toasts.ok(t(paused ? 'stx.pausedOk' : 'stx.resumedOk')); await res.load(); } catch (e) { toasts.error(e); } finally { busy = false; confirmPause = false; }
   }
   async function remove() {
     busy = true;
@@ -103,7 +105,7 @@
       <button class="btn primary" onclick={checkNow} disabled={busy} aria-label={t('stx.checkNow')} title={t('stx.checkNow')}><Icon name="play" size={16} /><span class="hide-m"> {t('stx.checkNow')}</span></button>
       <RowMenu label={t('common.actions')} items={[
         { label: t('stx.edit'), icon: 'settings', run: () => { editOpen = true; } },
-        m.paused ? { label: t('stx.resume'), icon: 'play', run: () => setPaused(false) } : { label: t('stx.pause'), icon: 'pause', run: () => setPaused(true) },
+        m.paused ? { label: t('stx.resume'), icon: 'play', run: () => setPaused(false) } : { label: t('stx.pause'), icon: 'pause', run: () => { confirmPause = true; } },
         ...(m.kind === 'heartbeat' ? [{ label: t('stx.rotate'), icon: 'refresh', run: () => { confirmRotate = true; } }] : []),
         ...(m.deletable ? [{ label: t('common.delete'), icon: 'trash', danger: true, run: () => { confirmDelete = true; } }] : []),
       ]} />
@@ -202,7 +204,7 @@
     <div class="field"><FieldLabel for="upd-status" help={t('help.stx.updStatus')}>{t('stx.updStatus')}</FieldLabel><select id="upd-status" class="select" bind:value={updStatus}>{#each ['investigating', 'identified', 'monitoring', 'resolved'] as st (st)}<option value={st}>{t(`stx.upd.${st}`)}</option>{/each}</select></div>
     <div class="field"><FieldLabel for="upd-message" help={t('help.stx.updMessage')}>{t('stx.updMessage')}</FieldLabel><textarea id="upd-message" class="input" rows="4" maxlength="2000" bind:value={updMessage}></textarea></div>
   </div>
-  {#snippet footer()}<button class="btn" onclick={() => { updating = null; }} disabled={busy}>{t('common.cancel')}</button><button class="btn primary" onclick={postUpdate} disabled={busy || !updMessage.trim()}>{t('stx.updPost')}</button>{/snippet}
+  {#snippet footer()}<button class="btn" onclick={() => { updating = null; }} disabled={busy}>{t('common.cancel')}</button><button class="btn primary" onclick={() => { confirmUpdate = true; }} disabled={busy || !updMessage.trim()}>{t('stx.updPost')}</button>{/snippet}
 </Dialog>
 <Dialog help={t('help.dialog.statusPostmortem')} open={writing !== null} title={t('stx.pm')} onclose={() => { writing = null; }} wide>
   <div class="stack">
@@ -213,6 +215,8 @@
 </Dialog>
 <Confirm open={confirmPostmortem} title={postmortem.trim() ? t('stx.pmPublish') : t('stx.pmClear')} message={postmortem.trim() ? t('stx.pmPublishDesc') : t('stx.pmClearDesc')} confirmLabel={postmortem.trim() ? t('stx.pmPublish') : t('stx.pmClear')} danger={!postmortem.trim()} {busy} onconfirm={savePostmortem} oncancel={() => { confirmPostmortem = false; }} />
 <PingToken path={pingPath} onclose={() => { pingPath = null; }} />
+<Confirm open={confirmPause} title={t('stx.pause')} message={t('stx.pauseDesc', { name: m?.name ?? '' })} danger irreversible={false} confirmLabel={t('stx.pause')} {busy} onconfirm={() => setPaused(true)} oncancel={() => { confirmPause = false; }} />
+<Confirm open={confirmUpdate} title={t('stx.updPost')} message={`${t('stx.updConfirmDesc', { name: m?.name ?? '' })}${updStatus === 'resolved' ? ` ${t('stx.updConfirmResolve')}` : ''}`} irreversible confirmLabel={t('stx.updPost')} {busy} onconfirm={postUpdate} oncancel={() => { confirmUpdate = false; }} />
 <Confirm open={confirmRotate} title={t('stx.rotateTitle')} message={t('stx.rotateDesc')} danger confirmLabel={t('stx.rotate')} {busy} onconfirm={rotate} oncancel={() => { confirmRotate = false; }} />
 <MonitorForm open={editOpen} initial={m} {busy} onsubmit={save} onclose={() => { editOpen = false; }} />
 <Confirm open={confirmDelete} title={t('stx.deleteTitle')} message={t('stx.deleteDesc')} danger typeWord={m?.id} confirmLabel={t('common.delete')} {busy} onconfirm={remove} oncancel={() => { confirmDelete = false; }} />

@@ -2,11 +2,13 @@
   /**
    * Modal dialog. Closes on Escape and backdrop click. Focus is moved into the dialog when it opens,
    * stays inside it while it is open (Tab and Shift+Tab wrap) and returns to the element that opened
-   * it when it closes. The page behind it does not scroll.
+   * it when it closes. The page behind it does not scroll. Of several open dialogs only the newest one
+   * answers the keyboard and lies on top.
    */
   import HelpTip from './HelpTip.svelte';
   import Icon from './Icon.svelte';
   import { t } from '#lib/client/i18n.svelte.js';
+  import { layers } from '#lib/client/layers.js';
   /** @type {{ open: boolean, title: string, help?: string, onclose: () => void, children: import('svelte').Snippet, footer?: import('svelte').Snippet, wide?: boolean }} `help` explains what the dialog is for (a HelpTip next to the title). */
   let { open, title, help, onclose, children, footer, wide = false } = $props();
   const titleId = $props.id();
@@ -18,16 +20,17 @@
     const opener = /** @type {HTMLElement|null} */ (document.activeElement);
     const first = /** @type {HTMLElement|null} */ (box.querySelector('input, select, textarea, button:not([data-close]):not(.helptip-btn)'));
     (first ?? box).focus();
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
+    const layer = layers.open({ keydown: onkey, modal: true });
+    // Dialogs stand in the page in the order they are written, not the order they were opened.
+    if (box.parentElement) box.parentElement.style.zIndex = String(Math.min(59, 49 + layer.order));
     return () => {
-      document.body.style.overflow = prev;
-      if (opener && document.contains(opener)) opener.focus();
+      // A dialog above this one keeps the focus.
+      if (layer.close() && opener && document.contains(opener)) opener.focus();
     };
   });
   /** @param {KeyboardEvent} e */
   function onkey(e) {
-    if (e.key === 'Escape') { onclose(); return; }
+    if (e.key === 'Escape') { e.preventDefault(); onclose(); return; }
     if (e.key !== 'Tab' || !box) return;
     const items = /** @type {HTMLElement[]} */ ([...box.querySelectorAll(FOCUSABLE)]).filter((el) => el.offsetParent !== null);
     if (!items.length) { e.preventDefault(); box.focus(); return; }
@@ -38,8 +41,6 @@
     else if (!e.shiftKey && (active === last || !box.contains(active))) { e.preventDefault(); first.focus(); }
   }
 </script>
-
-<svelte:window onkeydown={open ? onkey : undefined} />
 
 {#if open}
   <div class="backdrop" role="presentation" onclick={(e) => { if (e.target === e.currentTarget) onclose(); }}>

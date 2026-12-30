@@ -83,7 +83,7 @@
   async function openDoc(docId) {
     try { doc = /** @type {any} */ (await api.get(`${base}/documents/${encodeURIComponent(docId)}`)).document; } catch (e) { toasts.error(e); }
   }
-  /** @type {'delete'|'clear'|'deleteDoc'|'optimize'|'replaceList'|null} */ let confirm = $state(null);
+  /** @type {'delete'|'clear'|'deleteDoc'|'optimize'|'replaceList'|'typoOff'|null} */ let confirm = $state(null);
   let busy = $state(false);
   /** @param {() => Promise<unknown>} fn @param {string|null} ok */
   async function run(fn, ok) {
@@ -150,7 +150,7 @@
         <p class="xs faint" style="margin:0">{fmt.int(x.documents)} {t('se.documents').toLowerCase()} · {t('se.lastIndexed').toLowerCase()} {#if x.lastIndexedAt}<Time value={x.lastIndexedAt} />{:else}{t('se.never').toLowerCase()}{/if} · {t('se.weights').toLowerCase()} <span class="mono">{x.weights.title}/{x.weights.body}/{x.weights.tags}</span> · {fmt.int(x.searchesSinceStart)} {t('se.searches').toLowerCase()} · {t(`se.language.${x.language ?? 'none'}`)}</p>
       </div></div>
 
-      <IndexTuning index={x} admin={session.isAdmin} busy={busy} ontypo={setTypo} onedit={(k) => { listKind = k; }} />
+      <IndexTuning index={x} admin={session.isAdmin} busy={busy} ontypo={(next) => { if (next) setTypo(next); else confirm = 'typoOff'; }} onedit={(k) => { listKind = k; }} />
 
       <div class="row wrap" style="gap:10px">
         <div class="seg" role="group" aria-label={t('se.mode')}><button type="button" aria-pressed={mode === 'search'} onclick={() => { mode = 'search'; }}>{t('se.modeSearch')}</button><button type="button" aria-pressed={mode === 'browse'} onclick={() => { mode = 'browse'; }}>{t('se.modeBrowse')}</button></div><HelpTip text={t('help.se.mode')} />
@@ -234,6 +234,7 @@
   {/snippet}
 </Dialog>
 <Confirm open={confirm === 'replaceList'} title={t(listKind === 'stopwords' ? 'se.replaceStopwords' : 'se.replaceSynonyms')} message={t('se.replaceListDesc', { n: (listKind === 'stopwords' ? x?.stopwords : x?.synonyms)?.length ?? 0, m: pending?.length ?? 0 })} danger={pending?.length === 0} irreversible={false} confirmLabel={t('common.save')} {busy} onconfirm={() => putList(pending ?? [])} oncancel={() => { confirm = null; pending = null; }} />
+<Confirm open={confirm === 'typoOff'} title={t('se.typoOff')} message={t('se.typoOffDesc', { name: x?.name ?? '' })} danger irreversible={false} confirmLabel={t('se.typoOff')} {busy} onconfirm={() => setTypo(false)} oncancel={() => { confirm = null; }} />
 <Confirm open={confirm === 'optimize'} title={t('se.optimize')} message={t('se.optimizeDesc')} confirmLabel={t('se.optimize')} {busy} onconfirm={optimize} oncancel={() => { confirm = null; }} />
 <Confirm open={confirm === 'deleteDoc'} title={t('se.deleteDoc')} message={t('se.deleteDocDesc')} danger irreversible={false} confirmLabel={t('common.delete')} busy={docBusy} onconfirm={deleteDoc} oncancel={() => { confirm = null; }} />
 <Confirm open={confirm === 'clear'} title={t('se.clear')} message={t('se.clearDesc')} danger typeWord={x?.name} confirmLabel={t('se.clear')} busy={busy} onconfirm={clear} oncancel={() => { confirm = null; }} />

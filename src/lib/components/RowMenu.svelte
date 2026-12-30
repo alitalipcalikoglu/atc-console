@@ -9,6 +9,7 @@
   import { getContext, setContext } from 'svelte';
   import Icon from './Icon.svelte';
   import { t } from '#lib/client/i18n.svelte.js';
+  import { layers } from '#lib/client/layers.js';
   /** @type {{ items?: { label: string, icon?: string, danger?: boolean, disabled?: boolean, run: () => void }[], label?: string, children?: import('svelte').Snippet }} */
   let { items = [], label = t('common.actions'), children } = $props();
   const STACKED = 'row-menu-stacked';
@@ -30,26 +31,31 @@
   }
   /**
    * A control inside the menu (an item, or one of the caller's own buttons or links) closes it once used.
+   * Focus goes back to the "⋯" button before the control acts, so a dialog it opens returns there:
+   * the control itself is gone by then.
    * @param {HTMLElement} node
    */
   function closeAfterChoice(node) {
     /** @param {Event} e */
-    const chosen = (e) => { if (/** @type {HTMLElement} */ (e.target).closest('button, a')) open = false; };
+    const control = (e) => /** @type {HTMLElement} */ (e.target).closest('button, a');
+    /** @param {Event} e */
+    const leave = (e) => { if (control(e)) trigger?.focus(); };
+    /** @param {Event} e */
+    const chosen = (e) => { if (control(e)) open = false; };
+    node.addEventListener('click', leave, true);
     node.addEventListener('click', chosen);
-    return () => node.removeEventListener('click', chosen);
+    return () => { node.removeEventListener('click', leave, true); node.removeEventListener('click', chosen); };
   }
   $effect(() => {
     if (!open) return;
     /** @param {MouseEvent} e */
     const away = (e) => { if (root && !root.contains(/** @type {Node} */ (e.target))) open = false; };
-    /** @param {KeyboardEvent} e */
-    const key = (e) => { if (e.key === 'Escape') open = false; };
+    const layer = layers.open({ keydown: (e) => { if (e.key === 'Escape') { trigger?.focus(); open = false; } } });
     const close = () => { open = false; };
     document.addEventListener('click', away, true);
-    document.addEventListener('keydown', key);
     window.addEventListener('scroll', close, true);
     window.addEventListener('resize', close);
-    return () => { document.removeEventListener('click', away, true); document.removeEventListener('keydown', key); window.removeEventListener('scroll', close, true); window.removeEventListener('resize', close); };
+    return () => { layer.close(); document.removeEventListener('click', away, true); window.removeEventListener('scroll', close, true); window.removeEventListener('resize', close); };
   });
 </script>
 

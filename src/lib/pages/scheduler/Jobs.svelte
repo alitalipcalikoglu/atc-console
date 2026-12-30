@@ -74,6 +74,12 @@
   }
   const st = $derived(/** @type {any} */ (stats.data));
   /** @type {Record<string, boolean>} */ let busy = $state({});
+  /** A job about to be switched off, waiting for the confirmation. @type {any} */ let disabling = $state(null);
+  async function disable() {
+    const j = disabling;
+    disabling = null;
+    if (j) await toggle(j, false);
+  }
   /** @param {any} j @param {boolean} next */
   async function toggle(j, next) {
     busy = { ...busy, [j.name]: true };
@@ -153,7 +159,7 @@
                 <td style="white-space:nowrap">{#if j.nextRunAt}<Time value={j.nextRunAt} />{:else}<span class="faint">–</span>{/if}</td>
                 <td style="white-space:nowrap">{#if j.lastStatus}<StatusBadge status={j.lastStatus} label={t(`sc.status.${j.lastStatus}`)} /> <span class="xs faint"><Time value={j.lastRunAt} /></span>{:else}<span class="faint">{t('sc.never')}</span>{/if}</td>
                 <td class="hide-m"><span class="row wrap" style="gap:4px">{#each j.tags as tg (tg)}<span class="badge plain">{tg}</span>{/each}</span></td>
-                <td><span class="row" style="gap:6px" role="presentation" onclick={(ev) => ev.stopPropagation()}><Switch size="sm" checked={j.enabled} disabled={!session.isAdmin} busy={busy[j.name]} label="{j.name} {t('sc.enabled')}" onchange={(next) => toggle(j, next)} />{#if j.disabledReason === 'failures'}<StatusBadge status="failed" label={t('sc.autoDisabled')} />{/if}</span></td>
+                <td><span class="row" style="gap:6px" role="presentation" onclick={(ev) => ev.stopPropagation()}><Switch size="sm" checked={j.enabled} disabled={!session.isAdmin} busy={busy[j.name]} label="{j.name} {t('sc.enabled')}" onchange={(next) => { if (next) toggle(j, next); else disabling = j; }} />{#if j.disabledReason === 'failures'}<StatusBadge status="failed" label={t('sc.autoDisabled')} />{/if}</span></td>
               </LinkRow>
             {/each}
           </tbody>
@@ -204,4 +210,5 @@
     <button class="btn primary" onclick={() => { pauseConfirm = 'pause'; }} disabled={pauseBusy || Boolean(pauseUntilError)}><Icon name="pause" size={14} /> {t('sc.pauseAll')}</button>
   {/snippet}
 </Dialog>
+<Confirm open={disabling !== null} title={t('sc.disableJob')} message={t('sc.disableJobDesc', { name: disabling?.name ?? '' })} danger irreversible={false} confirmLabel={t('sc.disableJob')} onconfirm={disable} oncancel={() => { disabling = null; }} />
 <Confirm open={pauseConfirm !== null} title={pauseConfirm === 'resume' ? t('sc.resumeAll') : t('sc.pauseAll')} message={pauseConfirm === 'resume' ? t('sc.resumeAllDesc') : t('sc.pauseAllDesc')} danger={pauseConfirm === 'pause'} irreversible={false} confirmLabel={pauseConfirm === 'resume' ? t('sc.resumeAll') : t('sc.pauseAll')} busy={pauseBusy} onconfirm={applyPause} oncancel={() => { pauseConfirm = null; }} />

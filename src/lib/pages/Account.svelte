@@ -29,6 +29,7 @@
   let cur = $state(''); let next = $state('');
   /** @type {{ secret: string, uri: string, svg: string }|null} */ let enrol = $state(null);
   let code = $state('');
+  let confirmDisable = $state(false);
   let disableOpen = $state(false); let dPassword = $state(''); let dCode = $state('');
   /** @param {SubmitEvent} e */
   async function changePassword(e) {
@@ -46,7 +47,7 @@
   }
   async function disableTotp() {
     busy = true;
-    try { await api.post('/me/totp/disable', { password: dPassword, code: dCode.trim() }); toasts.ok(t('account.totpDisabled')); disableOpen = false; dPassword = dCode = ''; await session.refresh(); } catch (err) { toasts.error(err); } finally { busy = false; }
+    try { await api.post('/me/totp/disable', { password: dPassword, code: dCode.trim() }); toasts.ok(t('account.totpDisabled')); disableOpen = false; dPassword = dCode = ''; await session.refresh(); } catch (err) { toasts.error(err); } finally { busy = false; confirmDisable = false; }
   }
   let othersOpen = $state(false);
   async function logoutOthers() { busy = true; try { const r = /** @type {{ revoked: number }} */ (await api.post('/me/sessions/logout-others')); toasts.ok(t('account.loggedOutOthers', { n: r.revoked })); sessions.load(); } catch (err) { toasts.error(err); } finally { busy = false; othersOpen = false; } }
@@ -105,10 +106,11 @@
   </div>
 </Page>
 
+<Confirm open={confirmDisable} title={t('account.disableTotpTitle')} message={t('account.disableTotpConfirm', { name: session.admin?.username ?? '' })} danger irreversible={false} confirmLabel={t('account.disableTotp')} {busy} onconfirm={disableTotp} oncancel={() => { confirmDisable = false; }} />
 <Confirm open={othersOpen} title={t('account.logoutOthers')} message={t('account.logoutOthersDesc')} danger confirmLabel={t('account.logoutOthers')} {busy} onconfirm={logoutOthers} oncancel={() => { othersOpen = false; }} />
 <Dialog help={t('help.dialog.disableTotp')} open={disableOpen} title={t('account.disableTotp')} onclose={() => { disableOpen = false; }}>
   <p class="small muted" style="margin-bottom:12px">{t('account.disableTotpDesc')}</p>
-  <form {@attach FormValidation.attach} bind:this={disableForm} class="stack" onsubmit={(e) => { e.preventDefault(); disableTotp(); }}>
+  <form {@attach FormValidation.attach} bind:this={disableForm} class="stack" onsubmit={(e) => { e.preventDefault(); confirmDisable = true; }}>
     <div class="field"><FieldLabel for="dp" help={t('help.account.disablePassword')}>{t('common.password')}</FieldLabel><input id="dp" class="input" type="password" autocomplete="current-password" bind:value={dPassword} required /></div>
     <div class="field"><FieldLabel for="dc" help={t('help.account.disableCode')}>{t('login.code')}</FieldLabel><input id="dc" class="input mono" inputmode="numeric" minlength="6" maxlength="6" pattern={'[0-9]{6}'} bind:value={dCode} required /></div>
     <button type="submit" class="sr-only">ok</button>

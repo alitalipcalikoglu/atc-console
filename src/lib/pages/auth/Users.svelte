@@ -20,6 +20,7 @@
   import PollStats from '#lib/components/PollStats.svelte';
   import { poller } from '#lib/client/poller.svelte.js';
   import { api } from '#lib/client/api.js';
+  import { layers } from '#lib/client/layers.js';
   import { Resource } from '#lib/client/resource.svelte.js';
   import { page as route } from '$app/state';
   import { Navigation } from '#lib/client/navigation.js';
@@ -59,7 +60,7 @@
   const svc = $derived(services.get(sid));
   const m = $derived(summary.data?.summary);
   /** @param {KeyboardEvent} e */
-  function hotkey(e) { if (e.key === '/' && !(e.target instanceof HTMLInputElement) && !(e.target instanceof HTMLTextAreaElement)) { e.preventDefault(); document.getElementById('user-search')?.focus(); } }
+  function hotkey(e) { if (e.key === '/' && !layers.modal && !(e.target instanceof HTMLInputElement) && !(e.target instanceof HTMLTextAreaElement)) { e.preventDefault(); document.getElementById('user-search')?.focus(); } }
 </script>
 
 <svelte:window onkeydown={hotkey} />

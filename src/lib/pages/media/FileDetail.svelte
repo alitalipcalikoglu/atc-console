@@ -33,6 +33,8 @@
   const notFound = $derived(/** @type {any} */ (res.error)?.status === 404);
   let busy = $state(false);
   /** @type {'delete'|'purge'|null} */ let confirm = $state(null);
+  /** Visibility awaiting its confirmation. @type {'public'|'private'|null} */ let visibility = $state(null);
+  async function setVisibility() { await run(() => api.patch(base, { visibility }), t('common.updated')); visibility = null; }
   /** The tag editor's unsaved set, or null while it mirrors the file; saved as a whole set, the way media replaces tags. @type {string[]|null} */
   let edited = $state(null);
   const tags = $derived(edited ?? /** @type {string[]} */ (f?.tags ?? []));
@@ -52,7 +54,7 @@
     <AuditLink targetId={id} />
     {#if f && session.isAdmin}
       <button class="btn" onclick={() => { newName = f.name.replace(/\.[^.]+$/, ''); renameOpen = true; }} disabled={busy}>{t('media.rename')}</button>
-      <button class="btn" onclick={() => run(() => api.patch(base, { visibility: f.visibility === 'public' ? 'private' : 'public' }), t('common.updated'))} disabled={busy}><Icon name={f.visibility === 'public' ? 'lock' : 'globe'} size={16} /> {f.visibility === 'public' ? t('media.private') : t('media.public')}</button>
+      <button class="btn" onclick={() => { visibility = f.visibility === 'public' ? 'private' : 'public'; }} disabled={busy}><Icon name={f.visibility === 'public' ? 'lock' : 'globe'} size={16} /> {f.visibility === 'public' ? t('media.private') : t('media.public')}</button>
       <button class="btn danger" onclick={() => { confirm = 'delete'; }} disabled={busy} aria-label={t('common.delete')} title={t('common.delete')}><Icon name="trash" size={16} /><span class="hide-m"> {t('common.delete')}</span></button>
       <button class="btn danger" onclick={() => { confirm = 'purge'; }} disabled={busy} aria-label={t('media.purge')} title={t('media.purge')}><Icon name="x" size={16} /><span class="hide-m"> {t('media.purge')}</span></button>
     {/if}
@@ -102,6 +104,7 @@
   {/if}
 </Page>
 
+<Confirm open={visibility !== null} title={t(visibility === 'public' ? 'media.makePublic' : 'media.makePrivate')} message={t(visibility === 'public' ? 'media.makePublicDesc' : 'media.makePrivateDesc', { name: f?.name ?? '' })} irreversible={false} danger={visibility === 'public'} confirmLabel={t(visibility === 'public' ? 'media.makePublic' : 'media.makePrivate')} {busy} onconfirm={setVisibility} oncancel={() => { visibility = null; }} />
 <Confirm open={confirm === 'delete'} title={t('media.delete')} message={t('media.deleteDesc', { days: 7 })} danger irreversible={false} confirmLabel={t('common.delete')} {busy} onconfirm={() => run(async () => { await api.delete(base); Navigation.follow(`/atc-media/${sid}`); }, t('media.deleted'))} oncancel={() => { confirm = null; }} />
 <Confirm open={confirm === 'purge'} title={t('media.purge')} message={t('media.purgeDesc', { name: f?.name ?? '' })} danger typeWord={f?.name} confirmLabel={t('media.purge')} {busy} onconfirm={() => run(async () => { await api.delete(`${base}?permanent=true`); Navigation.follow(`/atc-media/${sid}`); }, t('media.purged'))} oncancel={() => { confirm = null; }} />
 <Dialog help={t('help.dialog.mediaRename')} open={renameOpen} title={t('media.rename')} onclose={() => { renameOpen = false; }}>

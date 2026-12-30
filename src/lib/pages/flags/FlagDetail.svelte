@@ -69,6 +69,20 @@
   const toggle = (e, next) => run(e, () => api.patch(`${base}/envs/${e}`, { enabled: next }), t(next ? 'fl.enabledIn' : 'fl.disabledIn', { key: id, env: e }));
   /** @param {string} from @param {string} to */
   const copy = (from, to) => run(to, () => api.post(`${base}/envs/${from}/copy`, { to }), t('fl.copied', { from, to }));
+  /** A switch or a copy waiting for its confirmation. @type {{ env: string, next: boolean }|null} */ let switching = $state(null);
+  /** @type {{ from: string, to: string }|null} */ let copying = $state(null);
+  async function applySwitch() {
+    const s = switching;
+    if (!s) return;
+    switching = null;
+    await toggle(s.env, s.next);
+  }
+  async function applyCopy() {
+    const c = copying;
+    if (!c) return;
+    copying = null;
+    await copy(c.from, c.to);
+  }
   let editOpen = $state(false);
   /** @type {'delete'|'archive'|'reshuffle'|null} */ let confirm = $state(null);
   /** @param {object} patch @param {string} ok */
@@ -126,7 +140,7 @@
             <Panel title={e} bodyClass="stack">
               {#snippet aside()}
                 <span class="xs faint mono">v{live.version}</span>
-                <Switch checked={live.enabled} disabled={!canEdit} busy={busy[e]} label="{e} {t('fl.enabledShort')}" onchange={(next) => toggle(e, next)} />
+                <Switch checked={live.enabled} disabled={!canEdit} busy={busy[e]} label="{e} {t('fl.enabledShort')}" onchange={(next) => { switching = { env: e, next }; }} />
               {/snippet}
               <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px">
                 <div class="field"><FieldLabel for="{e}-value" help={t('help.fl.value')}>{t('fl.value')}</FieldLabel><ValueInput id="{e}-value" kind={f.kind} value={s.value} disabled={!canEdit} onchange={(v) => { drafts[e].value = v; }} /></div>
@@ -142,7 +156,7 @@
                   <button class="btn primary" onclick={() => save(e)} disabled={busy[e] || !dirty(e) || invalid(e)}><Icon name="check" size={14} /> {t('common.save')}</button>
                   {#if dirty(e)}<button class="btn ghost" onclick={() => { drafts[e] = { version: live.version, ...structuredClone(/** @type {any} */ ($state.snapshot(pick(live)))) }; }}>{t('fl.discard')}</button>{/if}
                   <span class="grow"></span>
-                  {#if envNames.length > 1}<select id="{e}-copy" class="select" style="width:auto" aria-label={t('fl.copyTo')} disabled={busy[e]} onchange={(ev) => { const to = /** @type {HTMLSelectElement} */ (ev.currentTarget).value; if (to) copy(e, to); /** @type {HTMLSelectElement} */ (ev.currentTarget).value = ''; }}><option value="">{t('fl.copyTo')}…</option>{#each envNames.filter((x) => x !== e) as x (x)}<option value={x}>{x}</option>{/each}</select><HelpTip text={t('help.fl.copyTo')} for="{e}-copy" />{/if}
+                  {#if envNames.length > 1}<select id="{e}-copy" class="select" style="width:auto" aria-label={t('fl.copyTo')} disabled={busy[e]} onchange={(ev) => { const to = /** @type {HTMLSelectElement} */ (ev.currentTarget).value; if (to) copying = { from: e, to }; /** @type {HTMLSelectElement} */ (ev.currentTarget).value = ''; }}><option value="">{t('fl.copyTo')}…</option>{#each envNames.filter((x) => x !== e) as x (x)}<option value={x}>{x}</option>{/each}</select><HelpTip text={t('help.fl.copyTo')} for="{e}-copy" />{/if}
                 </div>
               {/if}
               <p class="xs faint" style="margin:0">{t('common.updated')} <Time value={live.updatedAt} /> · <span class="mono">{live.updatedBy}</span></p>
@@ -180,6 +194,8 @@
 </Page>
 
 <FlagForm open={editOpen} initial={f} busy={busy.flag} onsubmit={(body) => patchFlag(body, t('fl.updated'))} onclose={() => { editOpen = false; }} />
+<Confirm open={switching !== null} title={t(switching?.next ? 'fl.switchOn' : 'fl.switchOff')} message={t(switching?.next ? 'fl.switchOnDesc' : 'fl.switchOffDesc', { key: id, env: switching?.env ?? '' })} irreversible={false} danger={!switching?.next} confirmLabel={t(switching?.next ? 'fl.switchOn' : 'fl.switchOff')} onconfirm={applySwitch} oncancel={() => { switching = null; }} />
+<Confirm open={copying !== null} title={t('fl.copyTitle')} message={t('fl.copyDesc', { key: id, from: copying?.from ?? '', to: copying?.to ?? '' })} danger irreversible={false} confirmLabel={t('fl.copyTitle')} onconfirm={applyCopy} oncancel={() => { copying = null; }} />
 <Confirm open={confirm === 'archive'} title={t('fl.archive')} message={t('fl.archiveDesc')} confirmLabel={t('fl.archive')} busy={busy.flag} onconfirm={() => patchFlag({ archived: true }, t('fl.archived'))} oncancel={() => { confirm = null; }} />
 <Confirm open={confirm === 'reshuffle'} title={t('fl.reshuffle')} message={t('fl.reshuffleDesc')} confirmLabel={t('fl.reshuffle')} busy={busy.flag} onconfirm={() => patchFlag({ reshuffle: true }, t('fl.reshuffled'))} oncancel={() => { confirm = null; }} />
 <Confirm open={confirm === 'delete'} title={t('fl.delete')} message={t('fl.deleteDesc')} danger typeWord={f?.key} confirmLabel={t('common.delete')} busy={busy.flag} onconfirm={() => run('flag', async () => { const r = /** @type {any} */ (await api.delete(base)); if (r?.change) { confirm = null; return r; } Navigation.follow(`/atc-flags/${sid}`); }, t('fl.deleted'))} oncancel={() => { confirm = null; }} />

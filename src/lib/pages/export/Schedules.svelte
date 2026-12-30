@@ -41,6 +41,8 @@
   /** @type {any} */ let editing = $state(null);
   let formOpen = $state(false);
   /** @type {any} */ let doomed = $state(null);
+  /** @type {any} */ let pausing = $state(null);
+  async function pause() { await toggle(pausing); pausing = null; }
   let busy = $state(false);
   /** @type {any} */ let formError = $state(null);
   /** @param {() => Promise<unknown>} fn @param {string} ok */
@@ -93,7 +95,7 @@
               <td class="hide-m small">{#if s.nextRunAt}<Time value={s.nextRunAt} />{:else}–{/if}</td>
               <td class="hide-m small">{#if s.lastRunAt}<Time value={s.lastRunAt} />{#if s.lastJobId}<div class="xs"><a href="/atc-export/{sid}/exports/{s.lastJobId}">{t('ex.lastJob')}</a></div>{/if}{:else}–{/if}{#if s.lastError}<div class="xs danger-text" title={s.lastError}>{s.lastError}</div>{/if}<div class="xs faint">{t('ex.runs', { n: s.runs })} · <a href="/atc-export/{sid}?schedule={s.id}">{t('ex.viewJobs')}</a></div></td>
               <td style="text-align:right">{#if session.isAdmin}<RowMenu label={t('common.actions')} items={[
-                { label: s.enabled ? t('ex.pause') : t('ex.resume'), icon: s.enabled ? 'pause' : 'play', run: () => toggle(s) },
+                { label: s.enabled ? t('ex.pause') : t('ex.resume'), icon: s.enabled ? 'pause' : 'play', run: () => { if (s.enabled) pausing = s; else toggle(s); } },
                 { label: t('ex.deleteSchedule'), icon: 'trash', danger: true, run: () => { doomed = s; } },
               ]} />{/if}</td>
             </LinkRow>
@@ -106,6 +108,7 @@
 </Page>
 
 <ScheduleForm open={formOpen} sources={srcList} initial={editing} {busy} error={formError} onsubmit={save} onclose={() => { formOpen = false; editing = null; formError = null; }} />
+<Confirm open={pausing !== null} title={t('ex.pause')} message={t('ex.pauseDesc', { name: pausing?.name ?? '' })} danger irreversible={false} confirmLabel={t('ex.pause')} {busy} onconfirm={pause} oncancel={() => { pausing = null; }} />
 <Confirm open={doomed !== null} title={t('ex.deleteSchedule')} message={t('ex.deleteScheduleDesc')} danger typeWord={word(doomed)} confirmLabel={t('common.delete')} {busy} onconfirm={remove} oncancel={() => { doomed = null; }} />
 
 <style>

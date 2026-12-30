@@ -44,7 +44,7 @@
   const reloadAll = () => Promise.all([res.load(), messages.load()]);
 
   /** @type {any} */ let shown = $state(null);
-  /** @type {'redrive'|'redriveAll'|'sendBack'|'sendBackAll'|'deleteMessage'|'purge'|'delete'|null} */ let confirm = $state(null);
+  /** @type {'redrive'|'redriveAll'|'sendBack'|'sendBackAll'|'deleteMessage'|'purge'|'delete'|'pause'|null} */ let confirm = $state(null);
   /** @type {'ready'|'dead'|'all'} */ let purgeWhat = $state('ready');
   /** @type {any} */ let target = $state(null);
   let busy = $state(false);
@@ -107,7 +107,7 @@
       <RowMenu label={t('common.actions')} items={[
         { label: t('qu.edit'), icon: 'settings', run: openEdit },
         ...(fromElsewhere ? [{ label: t('qu.sendBackAll'), icon: 'undo', run: () => { confirm = 'sendBackAll'; } }] : []),
-        q.paused ? { label: t('qu.resume'), icon: 'play', run: () => setPaused(false) } : { label: t('qu.pause'), icon: 'pause', run: () => setPaused(true) },
+        q.paused ? { label: t('qu.resume'), icon: 'play', run: () => setPaused(false) } : { label: t('qu.pause'), icon: 'pause', run: () => { confirm = 'pause'; } },
         { label: t('qu.purgeReady'), icon: 'x', danger: true, run: () => { purgeWhat = 'ready'; confirm = 'purge'; } },
         { label: t('qu.purgeDead'), icon: 'x', danger: true, run: () => { purgeWhat = 'dead'; confirm = 'purge'; } },
         { label: t('qu.purgeAll'), icon: 'x', danger: true, run: () => { purgeWhat = 'all'; confirm = 'purge'; } },
@@ -213,6 +213,7 @@
 </Dialog>
 
 <QueueForm open={editOpen} initial={q} queues={queueNames} {busy} onsubmit={save} onclose={() => { editOpen = false; }} />
+<Confirm open={confirm === 'pause'} title={t('qu.pause')} message={t('qu.pauseDesc', { name: q?.name ?? '' })} danger irreversible={false} confirmLabel={t('qu.pause')} {busy} onconfirm={() => setPaused(true)} oncancel={() => { confirm = null; }} />
 <Confirm open={confirm === 'redrive'} title={t('qu.redrive')} message={t('qu.redriveDesc')} confirmLabel={t('qu.redrive')} {busy} onconfirm={() => redrive({ ids: [target.id] })} oncancel={() => { confirm = null; target = null; }} />
 <Confirm open={confirm === 'sendBack'} title={t('qu.sendBack')} message={t('qu.sendBackDesc', { queue: target?.meta?.origin?.queue ?? '' })} confirmLabel={t('qu.sendBack')} {busy} onconfirm={() => redrive({ ids: [target.id], back: true })} oncancel={() => { confirm = null; target = null; }} />
 <Confirm open={confirm === 'sendBackAll'} title={t('qu.sendBackAll')} message={t('qu.sendBackAllDesc', { name: q?.name ?? '' })} confirmLabel={t('qu.sendBackAll')} {busy} onconfirm={() => redrive({ all: true, back: true })} oncancel={() => { confirm = null; }} />

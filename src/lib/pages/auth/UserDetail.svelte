@@ -61,7 +61,7 @@
       <button class="btn danger" onclick={() => { confirm = 'delete'; }} disabled={busy}><Icon name="trash" size={16} /> {t('common.delete')}</button>
       <RowMenu label={t('common.actions')} items={[
         ...(u.emailVerified ? [] : [{ label: t('auth.resend'), icon: 'mail', run: () => run(() => api.post(`${base}/resend-verification`, { email: u.email }), t('auth.sent'), false) }]),
-        { label: t('auth.resetEmail'), icon: 'key', run: () => run(() => api.post(`${base}/password-reset-email`, { email: u.email }), t('auth.sent'), false) },
+        { label: t('auth.resetEmail'), icon: 'key', run: () => { confirm = 'resetEmail'; } },
         { label: t('auth.changeEmail'), icon: 'mail', run: () => { newEmail = ''; emailOpen = true; } },
         { label: t('auth.export'), icon: 'download', run: downloadExport },
         ...(u.mustChangePassword ? [] : [{ label: t('auth.forceChange'), icon: 'key', danger: true, run: () => { confirm = 'forceChange'; } }]),
@@ -161,6 +161,7 @@
   <div class="field"><FieldLabel for="ne" help={t('help.auth.newEmail')}>{t('auth.newEmail')}</FieldLabel><input id="ne" class="input" type="email" autocomplete="off" bind:value={newEmail} aria-invalid={newEmail && !emailOk ? 'true' : undefined} /></div>
   {#snippet footer()}<button class="btn" onclick={() => { emailOpen = false; }}>{t('common.cancel')}</button><button class="btn primary" disabled={busy || !emailOk} onclick={async () => { await run(() => api.patch(base, { email: newEmail.trim() }), t('auth.emailChanged')); emailOpen = false; }}>{t('common.save')}</button>{/snippet}
 </Dialog>
+<Confirm open={confirm === 'resetEmail'} title={t('auth.resetEmail')} message={t('auth.resetEmailDesc', { email: u?.email ?? '' })} irreversible={false} confirmLabel={t('auth.resetEmail')} {busy} onconfirm={() => run(() => api.post(`${base}/password-reset-email`, { email: u.email }), t('auth.sent'), false)} oncancel={() => { confirm = null; }} />
 <Confirm open={confirm === 'unlock'} title={t('auth.unlock')} message={t('auth.unlockDesc')} irreversible={false} confirmLabel={t('auth.unlock')} {busy} onconfirm={() => run(() => api.post(`${base}/unlock`, {}), t('auth.unlocked'))} oncancel={() => { confirm = null; }} />
 <Confirm open={confirm === 'forceChange'} title={t('auth.forceChange')} message={t('auth.forceChangeDesc')} danger irreversible={false} confirmLabel={t('auth.forceChange')} {busy} onconfirm={() => run(() => api.patch(base, { mustChangePassword: true }), t('auth.forceChanged'))} oncancel={() => { confirm = null; }} />
 <Confirm open={forgetting !== null} title={t('auth.forget')} message={t('auth.forgetDesc')} danger confirmLabel={t('auth.forget')} {busy} onconfirm={() => run(() => api.delete(`${base}/devices/${forgetting}`), t('auth.forgotten'))} oncancel={() => { forgetting = null; }} />

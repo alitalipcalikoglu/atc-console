@@ -11,6 +11,7 @@ import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { BrowserHarness, Wait } from './lib/browser-harness.mjs';
 import { probe } from './overflow-probe.js';
+import { Totp } from '../src/crypto/totp.js';
 
 const harness = new BrowserHarness('console-ui-browser');
 const at = new Date().toISOString();
@@ -188,6 +189,30 @@ class Ui {
   static item(/** @type {string} */ text) { return Ui.click(Ui.el('[role=menu] button', text)); }
 }
 
+/**
+ * A consequential control: clicking it opens a confirmation naming the target and sends nothing;
+ * only the confirm button does.
+ * @param {{ path: string, open: () => Promise<unknown>, names: string }} o
+ */
+async function asksFirst({ path, open, names }) {
+  await Ui.go(path);
+  await Ui.wait(`document.querySelector('.shell') !== null && !document.querySelector('.skeleton')`, `loaded ${path}`);
+  await open();
+  await Wait.sleep(400);
+  const shown = /** @type {string} */ (await Ui.js(`[...document.querySelectorAll('[role=dialog]')].sort((a, b) => a.parentElement.style.zIndex - b.parentElement.style.zIndex).at(-1)?.innerText ?? ''`));
+  assert.ok(shown.includes(names), `the confirmation names "${names}", got: ${JSON.stringify(shown)}`);
+  assert.deepEqual(Ui.writes, [], 'nothing is sent before the confirmation');
+  for (const [width, height] of [[1280, 800], [375, 812]]) {
+    await harness.viewport(width, height);
+    await Wait.sleep(250);
+    await Ui.layout(`${path} at ${width}`);
+    await harness.screenshot(`confirm-${path.replaceAll('/', '_')}-${names.replaceAll(/\W+/g, '_')}-${width}`);
+  }
+  await harness.viewport(1280, 800);
+  await Ui.click(`[...document.querySelectorAll('[role=dialog]')].sort((a, b) => a.parentElement.style.zIndex - b.parentElement.style.zIndex).at(-1).querySelector('.dialog-foot button:last-child')`);
+  await Wait.until(() => Ui.writes.length > 0, 'the confirmed action is sent', 5000);
+}
+
 /** @type {[string, () => Promise<void>][]} */
 const scenarios = [
   ['instance switch: the previous instance\'s rows never show under the new one', async () => {
@@ -259,6 +284,53 @@ const scenarios = [
     assert.match(/** @type {string} */ (await Ui.js(`document.querySelector('.toasts').innerText`)), /waits for approval/);
     assert.equal(await Ui.js(`document.querySelector('button[aria-label="alpha · prod"]')?.getAttribute('aria-checked') ?? 'gone'`), 'false');
   }],
+  ['dialogs: only the top one answers Escape and Tab, and focus returns to its opener', async () => {
+    await Ui.go('/atc-flags/flags-a');
+    await Ui.click(Ui.el('header button', 'Create flag'));
+    await Ui.click(`document.querySelector('#ff-key')`);
+    await Ui.key('k', 2);
+    await Ui.wait(`document.querySelectorAll('[role=dialog]').length === 2`, 'search over the form');
+    await Ui.wait(`document.querySelectorAll('.results a').length === 12`, 'the services are listed');
+    assert.equal(await Ui.js(`(() => { const d = [...document.querySelectorAll('[role=dialog]')].sort((a, b) => a.parentElement.style.zIndex - b.parentElement.style.zIndex).at(-1); const r = d.getBoundingClientRect(); return d.contains(document.elementFromPoint(r.left + r.width / 2, r.top + 20)); })()`), true, 'the newest dialog is on top');
+    for (let i = 0; i < 12; i++) {
+      await Ui.key('Tab');
+      assert.equal(await Ui.js(`[...document.querySelectorAll('[role=dialog]')].sort((a, b) => a.parentElement.style.zIndex - b.parentElement.style.zIndex).at(-1).contains(document.activeElement)`), true, `Tab ${i + 1} left the top dialog`);
+    }
+    await Ui.key('Escape');
+    assert.equal((await Ui.dialogs()).length, 1, 'Escape closed more than the top dialog');
+    assert.equal(await Ui.js(`document.activeElement?.id`), 'ff-key');
+    assert.equal(await Ui.js(`document.body.style.overflow`), 'hidden', 'the page stays locked behind the remaining dialog');
+    await Ui.key('Escape');
+    assert.equal((await Ui.dialogs()).length, 0);
+    assert.equal(await Ui.js(`document.body.style.overflow`), '');
+  }],
+  ['confirm: making a file public', () => asksFirst({ path: '/atc-media/media-a/files/f1', names: 'logo.png', open: () => Ui.click(Ui.el('header button', 'Public')) })],
+  ['confirm: a flag environment switch on the flag page', () => asksFirst({ path: '/atc-flags/flags-a/flags/alpha', names: 'alpha', open: () => Ui.click(`document.querySelector('button[aria-label^="prod "]')`) })],
+  ['confirm: a flag environment switch in the list', () => asksFirst({ path: '/atc-flags/flags-a', names: 'alpha', open: () => Ui.click(`document.querySelector('button[aria-label="alpha · prod"]')`) })],
+  ['confirm: copying one flag environment over another', () => asksFirst({ path: '/atc-flags/flags-a/flags/alpha', names: 'staging', open: () => Ui.type('#prod-copy', 'staging', 'change') })],
+  ['confirm: pausing a queue', () => asksFirst({ path: '/atc-queue/queue-a/queues/emails', names: 'emails', open: async () => { await Ui.rowMenu(); await Ui.item('Pause'); } })],
+  ['confirm: pausing a monitor', () => asksFirst({ path: '/atc-status/status-a/monitors/shop', names: 'Shop health', open: async () => { await Ui.rowMenu(); await Ui.item('Pause'); } })],
+  ['confirm: pausing an export schedule', () => asksFirst({ path: '/atc-export/export-a/schedules', names: 'Nightly users', open: async () => { await Ui.click(`document.querySelector('tbody [aria-haspopup=menu]')`); await Ui.item('Pause'); } })],
+  ['confirm: disabling a job from the list', () => asksFirst({ path: '/atc-scheduler/scheduler-a', names: 'nightly', open: () => Ui.click(`document.querySelector('button[aria-label^="nightly "]')`) })],
+  ['confirm: setting another admin\'s password', () => asksFirst({ path: '/admins', names: 'viewer', open: async () => {
+    await Ui.click(`[...document.querySelectorAll('tbody tr')].find((r) => r.innerText.includes('viewer'))?.querySelector('[aria-haspopup=menu]')`);
+    await Ui.item('Set password');
+    await Ui.type('#rp', 'AnotherHorseBattery2!');
+    await Ui.click(`document.querySelector('[role=dialog] .dialog-foot button:last-child')`);
+  } })],
+  ['confirm: publishing an incident update to subscribers', () => asksFirst({ path: '/atc-status/status-a/monitors/shop', names: 'Shop health', open: async () => {
+    await Ui.click(`document.querySelector('tbody [aria-haspopup=menu]')`);
+    await Ui.item('update');
+    await Ui.type('[role=dialog] textarea', 'We are looking into it.');
+    await Ui.click(`document.querySelector('[role=dialog] .dialog-foot button:last-child')`);
+  } })],
+  ['confirm: reconciliation that repairs records', () => asksFirst({ path: '/atc-payments/payments-a', names: 'repair', open: async () => {
+    await Ui.click(Ui.el('header button', 'Reconcil'));
+    await Ui.click(`document.querySelector('#rc-repair')`);
+    await Ui.click(`document.querySelector('[role=dialog] .dialog-foot button:last-child')`);
+  } })],
+  ['confirm: sending a password reset e-mail', () => asksFirst({ path: '/atc-auth/auth-a/users/u1', names: 'ann@example.com', open: async () => { await Ui.rowMenu(); await Ui.item('password reset'); } })],
+  ['confirm: turning typo tolerance off', () => asksFirst({ path: '/atc-search/search-a/indexes/products', names: 'products', open: () => Ui.click(`document.querySelector('button[aria-label="Typo tolerance"]')`) })],
   ['probe: reports an open menu that leaves the viewport', async () => {
     await Ui.go('/atc-flags/flags-a');
     await Ui.wait(`document.querySelector('header [aria-haspopup=menu], header .page-actions') !== null`, 'page');
@@ -267,6 +339,19 @@ const scenarios = [
     assert.deepEqual(report.menus?.map((/** @type {any} */ m) => [m.side, m.over]), [['left', 60]]);
     await Ui.js(`document.querySelector('#broken-menu').style.left = 'calc(100vw - 100px)'`);
     assert.equal((/** @type {any} */ (await Ui.js(`(${probe.toString()})()`))).menus[0].side, 'right');
+  }],
+  ['confirm: turning two-factor sign-in off', async () => {
+    await Ui.go('/account');
+    const secret = /** @type {any} */ (await Ui.js(`fetch('/api/me/totp/start', { method: 'POST', headers: { 'x-console-request': '1' } }).then((r) => r.json())`)).secret;
+    const step = Math.floor(Date.now() / 30_000);
+    await Ui.js(`fetch('/api/me/totp/confirm', { method: 'POST', headers: { 'content-type': 'application/json', 'x-console-request': '1' }, body: JSON.stringify({ code: '${Totp.code(secret, step)}' }) }).then((r) => r.status)`);
+    Ui.writes.length = 0;
+    await asksFirst({ path: '/account', names: 'admin', open: async () => {
+      await Ui.click(Ui.el('main button', 'Disable'));
+      await Ui.type('#dp', BrowserHarness.PASSWORD);
+      await Ui.type('#dc', Totp.code(secret, step + 1));
+      await Ui.click(`document.querySelector('[role=dialog] .dialog-foot button:last-child')`);
+    } });
   }],
 ];
 
