@@ -95,5 +95,6 @@
 
 <style>
   .err { max-width: 260px; }
+  @media (max-width: 600px) { .err { max-width: 110px; } }
   .wrap-any { overflow-wrap: anywhere; min-width: 0; }
 </style>

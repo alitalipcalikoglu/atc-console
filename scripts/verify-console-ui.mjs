@@ -82,6 +82,21 @@ const job = { name: 'nightly', description: '', schedule: { cron: '0 3 * * *', t
 const user = { id: 'u1', email: 'ann@example.com', name: 'Ann', status: 'active', emailVerified: true, mustChangePassword: false, lockedUntil: null, roles: [], createdAt: at, updatedAt: at, lastLoginAt: null, mfa: { totp: false, passkeys: 0 } };
 const index = { name: 'products', description: '', documents: 0, fields: [{ name: 'title', type: 'text', searchable: true }], typoTolerance: true, facets: [], sortable: [], weights: { title: 5, body: 1, tags: 3 }, language: 'none', synonyms: [], stopwords: [], createdAt: at, updatedAt: at };
 
+const customer = { id: 'cst_mv8abcde0123456789abcdef', email: 'ada.lovelace-with-a-long-address@example.com', name: 'Ada Lovelace', metadata: { plan: 'pro' }, provider: { name: 'stripe', id: 'cus_Qw1234567890abcdef' }, createdBy: 'shop', createdAt: at, updatedAt: at, anonymizedAt: null };
+const payId = 'pay_mv8abcde0123456789abcdef';
+const ledger = { items: [
+  { seq: 2, paymentId: payId, kind: 'dispute', amount: -250000, currency: 'eur', ref: 'dp_1AbcdefGhijklmnop', at },
+  { seq: 1, paymentId: payId, kind: 'charge', amount: 250000, currency: 'eur', ref: 'pi_3AbcdefGhijklmnopqrstuv', at },
+], balance: [{ currency: 'eur', charged: 250000, refunded: 0, disputed: 250000, net: 0, entries: 2 }], nextCursor: null };
+/** The dead events a service keeps; a requeue empties the list. @param {string} type @param {boolean} [subject] */
+const deadRoutes = (type, subject = false) => {
+  let dead = [{ seq: 41, type, ...(subject ? { subject: payId } : {}), data: { id: payId, note: 'x'.repeat(90) }, attempts: 20, lastError: 'atc-webhook-out responded 503 Service Unavailable: the queue is full and will not take more events', createdAt: at, deadAt: at }];
+  return {
+    'GET /v1/outbox/dead': () => ({ body: page(dead) }),
+    'POST /v1/outbox/dead/requeue': () => { const requeued = dead.length; dead = []; return { body: { requeued } }; },
+  };
+};
+
 const fixtures = [
   new Fixture('flags-a', 'atc-flags', flagRoutes('alpha')),
   new Fixture('flags-b', 'atc-flags', flagRoutes('beta')),
@@ -124,7 +139,12 @@ const fixtures = [
   }),
   new Fixture('payments-a', 'atc-payments', {
     'GET /v1/payments': page([]), 'GET /v1/stats': { provider: 'stripe', webhooks: 'enabled', webhookOut: 'enabled', byStatus: {}, volume24h: [], balance: [], outbox: { pending: 0, dead: 0 }, alerts: {} }, 'GET /v1/provider-events': page([]),
-    'POST /v1/reconciliation': { checked: 0, mismatches: [], repaired: 0, truncated: false },
+    'POST /v1/reconciliation': { checked: 3, mismatches: [], repaired: 1, truncated: false, provider: { listed: 2000, truncated: true }, errors: [{ step: 'adopt', id: 'pi_3AbcdefGhijklmnopqrstuv', code: 'PROVIDER_ERROR', message: 'the provider did not answer in time' }], orphans: [{ providerId: 'pi_3AbcdefGhijklmnopqrstuv', paymentId: payId, status: 'succeeded', amount: 250000, currency: 'eur', createdAt: at, adopted: true }, { providerId: 'pi_3ZbcdefGhijklmnopqrstuv', paymentId: payId, status: 'requires_capture', amount: 1200, currency: 'eur', createdAt: at, adopted: false }] },
+    'GET /v1/ledger': ledger,
+    ...deadRoutes('payment.succeeded', true),
+    [`GET /v1/customers/${customer.id}`]: { customer },
+    [`GET /v1/customers/${customer.id}/payment-methods`]: { items: [] },
+    [`POST /v1/customers/${customer.id}/anonymize`]: { customer: { ...customer, anonymizedAt: at }, paymentMethodsDetached: 1, paymentsAnonymized: 4, remaining: 2 },
   }),
 ];
 const fx = Object.fromEntries(fixtures.map((f) => [f.id, f]));
@@ -213,8 +233,59 @@ async function asksFirst({ path, open, names }) {
   await Wait.until(() => Ui.writes.length > 0, 'the confirmed action is sent', 5000);
 }
 
+/** A screen with its data: probed and captured at both widths. @param {string} path @param {string} name @param {() => Promise<unknown>} [open] */
+async function look(path, name, open) {
+  await Ui.go(path);
+  await Ui.wait(`document.querySelector('.shell') !== null && !document.querySelector('.skeleton')`, `loaded ${path}`);
+  if (open) await open();
+  for (const [width, height] of [[1280, 800], [375, 812]]) {
+    await harness.viewport(width, height);
+    await Wait.sleep(300);
+    await Ui.layout(`${name} at ${width}`);
+    await harness.screenshot(`screen-${name}-${width}`);
+  }
+  await harness.viewport(1280, 800);
+}
+
+/** Waits for a text on the page or in a toast. @param {string} text */
+const says = (text) => Ui.wait(`document.body.innerText.includes(${JSON.stringify(text)})`, `"${text}" is shown`);
+
+/** Retrying dead events: one and all ask first, send and report. @param {Fixture} fixture @param {string} path */
+async function requeues(fixture, path) {
+  await look(path, `dead-${fixture.type}`);
+  await look(path, `dead-detail-${fixture.type}`, () => Ui.click(`document.querySelector('tbody .row-link')`));
+  Ui.writes.length = 0;
+  await asksFirst({ path, names: '#41', open: () => Ui.click(`document.querySelector('tbody button.btn')`) });
+  await says('1 event(s) queued again');
+  await says('No undelivered events');
+  assert.equal(fixture.got('POST', '/v1/outbox/dead/requeue').length, 1);
+}
+
 /** @type {[string, () => Promise<void>][]} */
 const scenarios = [
+  ['payments: dead events are read and retried after a confirmation', () => requeues(fx['payments-a'], '/atc-payments/payments-a/dead-events')],
+  ['payments: the ledger lists entries and balances', async () => {
+    await look('/atc-payments/payments-a/ledger', 'ledger');
+    assert.match(await Ui.main(), /Dispute/);
+  }],
+  ['payments: anonymizing a customer asks for its id and reports what is left', async () => {
+    const path = `/atc-payments/payments-a/customers/${customer.id}`;
+    await look(path, 'customer');
+    await asksFirst({ path, names: 'anonymized', open: async () => {
+      await Ui.click(Ui.el('header button', 'Anonymize'));
+      await Ui.type('#confirm-word', customer.id);
+    } });
+    await says('2 payment(s) still carry personal data');
+    assert.equal(fx['payments-a'].got('POST', '/anonymize').length, 1);
+  }],
+  ['payments: a reconciliation lists orphaned intents and the steps that failed', async () => {
+    await look('/atc-payments/payments-a', 'reconcile', async () => {
+      await Ui.click(Ui.el('header button', 'Reconcil'));
+      await Ui.click(`document.querySelector('[role=dialog] .dialog-foot button:last-child')`);
+      await says('Stripe holds money for these');
+      assert.doesNotMatch(String(await Ui.js(`document.querySelector('[role=dialog]').innerText`)), /Everything matches/);
+    });
+  }],
   ['instance switch: the previous instance\'s rows never show under the new one', async () => {
     fx['flags-b'].over = { 'GET /v1/flags': () => ({ delay: 2500, body: page([flag('beta')]) }) };
     await Ui.go('/atc-flags/flags-a');

@@ -21,6 +21,7 @@
   import AutoRefresh from '#lib/components/AutoRefresh.svelte';
   import PollStats from '#lib/components/PollStats.svelte';
   import Dialog from '#lib/components/Dialog.svelte';
+  import RowMenu from '#lib/components/RowMenu.svelte';
   import Notice from '#lib/components/Notice.svelte';
   import { untrack } from 'svelte';
   import { poller } from '#lib/client/poller.svelte.js';
@@ -81,12 +82,14 @@
 <Page help={t('help.page.payments')} docs={sid} title={svc?.label ?? t('pm.title')} desc={t('pm.desc')}>
   {#snippet actions()}
     <AutoRefresh {sid} />
-    <a class="btn icon" href="/atc-payments/{sid}/customers" aria-label={t('pm.customers')} title={t('pm.customers')}><Icon name="users" size={16} /><span class="menu-only">{t('pm.customers')}</span></a>
-    <a class="btn icon" href="/atc-payments/{sid}/payouts" aria-label={t('pm.payouts')} title={t('pm.payouts')}><Icon name="download" size={16} /><span class="menu-only">{t('pm.payouts')}</span></a>
-    <a class="btn icon" href="/atc-payments/{sid}/ledger" aria-label={t('pm.ledger')} title={t('pm.ledger')}><Icon name="list" size={16} /><span class="menu-only">{t('pm.ledger')}</span></a>
-    <a class="btn icon" href="/atc-payments/{sid}/dead-events" aria-label={t('outbox.title')} title={t('outbox.title')}><Icon name="webhook" size={16} /><span class="menu-only">{t('outbox.title')}</span>{#if st?.outbox?.dead}<span class="badge danger">{st.outbox.dead}</span>{/if}</a>
     <a class="btn" href="/atc-payments/{sid}/disputes" aria-label={t('pm.disputes')} title={t('pm.disputes')}><Icon name="alert" size={16} /><span class="hide-m"> {t('pm.disputes')}</span>{#if st?.alerts?.disputesDueSoon}<span class="badge warn">{st.alerts.disputesDueSoon}</span>{/if}</a>
     {#if session.isAdmin}<button class="btn" onclick={() => { rcResult = null; rcOpen = true; }} aria-label={t('pm.reconcile')} title={t('pm.reconcile')}><Icon name="check" size={16} /><span class="hide-m"> {t('pm.reconcile')}</span></button>{/if}
+    <RowMenu label={t('common.actions')} items={[
+      { label: t('pm.customers'), icon: 'users', run: () => Navigation.follow(`/atc-payments/${sid}/customers`) },
+      { label: t('pm.payouts'), icon: 'download', run: () => Navigation.follow(`/atc-payments/${sid}/payouts`) },
+      { label: t('pm.ledger'), icon: 'list', run: () => Navigation.follow(`/atc-payments/${sid}/ledger`) },
+      { label: st?.outbox?.dead ? `${t('outbox.title')} (${st.outbox.dead})` : t('outbox.title'), icon: 'webhook', run: () => Navigation.follow(`/atc-payments/${sid}/dead-events`) },
+    ]} />
     <RefreshButton onclick={refreshNow} disabled={service.inFlight} />
   {/snippet}
   <ServiceTabs type="atc-payments" {sid} />
@@ -165,7 +168,7 @@
     {#if rcResult}
       <p class="small no-margin">{t('pm.reconcileDone', { n: rcResult.checked, m: rcResult.mismatches.length })}{rcResult.repaired ? ` · ${t('pm.reconcileRepaired', { n: rcResult.repaired })}` : ''}</p>
       {#if rcResult.truncated}<p class="small warn-text no-margin">{t('pm.reconcileMore')}</p>{/if}
-      {#if !rcResult.mismatches.length}<p class="small ok-text no-margin">{t('pm.reconcileNone')}</p>
+      {#if !rcResult.mismatches.length}{#if !rcResult.orphans?.length && !rcResult.errors?.length && !rcResult.truncated}<p class="small ok-text no-margin">{t('pm.reconcileNone')}</p>{/if}
       {:else}
         <div class="table-wrap"><table class="table">
           <thead><tr><th>{t('pm.payment')}</th><th>{t('pm.local')}</th><th>{t('pm.stripe')}</th></tr></thead>

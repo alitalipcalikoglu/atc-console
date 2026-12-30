@@ -15,11 +15,11 @@ App bar (admin):
 
 ## Ledger
 
-**Ledger** (app bar, `/atc-payments/<sid>/ledger`) lists every money movement, newest first (charge, refund, refund reversal, dispute, dispute reversal; signed amounts), with the balance per currency (`GET /api/services/:id/atc-payments/ledger?limit&cursor`, up to 200 a page). The balance covers all entries, not only the loaded ones.
+**Ledger** (the payments page's ⋯ menu, `/atc-payments/<sid>/ledger`) lists every money movement, newest first (charge, refund, refund reversal, dispute, dispute reversal; signed amounts), with the balance per currency (`GET /api/services/:id/atc-payments/ledger?limit&cursor`, up to 200 a page). The balance covers all entries, not only the loaded ones.
 
 ## Undelivered events
 
-**Undelivered events** (app bar; the badge counts them) lists what could not be handed to atc-webhook-out after all attempts: type, the payment it is about, attempts, last error and the event's data. An administrator queues one (**Retry**) or all of them (**Retry all**) again, each after a confirmation (`POST /api/services/:id/atc-payments/outbox/dead/requeue` with `{"seqs":[7]}` or `{"all":true}`). The delivery key is unchanged, so an event atc-webhook-out already has is not fanned out twice.
+**Undelivered events** (the ⋯ menu, with their number) lists what could not be handed to atc-webhook-out after all attempts: type, the payment it is about, attempts, last error and the event's data. An administrator queues one (**Retry**) or all of them (**Retry all**) again, each after a confirmation (`POST /api/services/:id/atc-payments/outbox/dead/requeue` with `{"seqs":[7]}` or `{"all":true}`). The delivery key is unchanged, so an event atc-webhook-out already has is not fanned out twice.
 
 ## Anonymizing a customer
 
