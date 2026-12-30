@@ -40,7 +40,7 @@ for (const entry of Object.values(viteManifest).filter((value) => value.isEntry)
   assert.equal(entry.imports?.includes('node_modules/swagger-ui-dist/swagger-ui-es-bundle.js') ?? false, false, 'entry eagerly imports Swagger');
 }
 
-const sourceWorker = readFileSync('src/service-worker.ts', 'utf8');
+const sourceWorker = readFileSync('src/service-worker/index.ts', 'utf8');
 assert.match(sourceWorker, /cache\.addAll\(PRECACHE\)/);
 assert.doesNotMatch(sourceWorker, /cache\.addAll\(ASSETS\)/);
 assert.doesNotMatch(sourceWorker, /from ['"]\$lib\/server/);

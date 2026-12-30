@@ -8,3 +8,5 @@ LICENSE
 ecosystem.config.cjs
 services.json
 *.atc-tmp-*
+keys
+.git

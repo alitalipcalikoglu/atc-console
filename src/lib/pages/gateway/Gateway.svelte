@@ -63,7 +63,7 @@
       <Panel title={t('gateway.upstreams')}>
         {#if !Object.keys(upstreams).length}<p class="small muted">–</p>{:else}
         <div class="row wrap">{#each Object.entries(upstreams) as [route, ratio] (route)}
-          {@const [ok, all] = ratio.split('/').map(Number)}
+          {const [ok, all] = $derived(ratio.split('/').map(Number))}
           <span class="badge {ok === 0 ? 'danger' : ok < all ? 'warn' : 'ok'}">{route} {ratio}</span>
         {/each}</div>{/if}
       </Panel>

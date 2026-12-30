@@ -43,7 +43,7 @@
       <div class="table-wrap"><table class="table">
         <thead><tr><th>{t('common.username')}</th><th class="hide-m">{t('common.name')}</th><th>{t('common.role')}</th><th>{t('common.status')}</th><th class="hide-m">{t('admins.services')}</th><th class="hide-m">{t('admins.totp')}</th><th class="hide-m">{t('admins.lastLogin')}</th><th></th></tr></thead>
         <tbody>{#each items as a (a.id)}
-          {@const me = a.id === session.admin?.id}
+          {const me = $derived(a.id === session.admin?.id)}
           <tr>
             <td class="mono small">{a.username}{#if me} <span class="badge plain">{t('admins.you')}</span>{/if}</td><td class="hide-m">{a.name}</td>
             <td><StatusBadge status={a.role} label={t(`admins.${a.role}`)} /></td>

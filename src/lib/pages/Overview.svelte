@@ -82,10 +82,10 @@
   {#if failed.length}<div class="load-failed"><ErrorBox error={services.failed[failed[0].id]} onretry={retryFailed} boxed /></div>{/if}
   <div class="grid services">
     {#each sorted as s (s.id)}
-      {@const o = services.overview[s.id]}
-      {@const p = poller.for(s.id)}
-      {@const rows = facts(s, o)}
-      {@const failure = !o && services.failed[s.id]}
+      {const o = $derived(services.overview[s.id])}
+      {const p = $derived(poller.for(s.id))}
+      {const rows = $derived(facts(s, o))}
+      {const failure = $derived(!o && services.failed[s.id])}
       <div class="card service">
         <div class="head">
           <a href="/{s.type}/{s.id}" class="icon-wrap" aria-label={t('overview.open')}><Icon name={ICONS[s.type]} size={20} /></a>

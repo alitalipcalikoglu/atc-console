@@ -110,7 +110,7 @@
             <thead><tr><th>{t('sl.targetUrl')}</th><th>{t('sl.targetMatch')}</th><th class="num">{t('sl.targetWeight')}</th><th class="num">{t('sl.clicks')}</th><th class="num hide-m">{t('sl.share')}</th></tr></thead>
             <tbody>
               {#each [{ url: l.url, match: null, weight: null, index: null }, ...l.targets.map((/** @type {any} */ x, /** @type {number} */ i) => ({ ...x, index: i }))] as r (r.index ?? -1)}
-                {@const n = split.get(r.index) ?? 0}
+                {const n = $derived(split.get(r.index) ?? 0)}
                 <tr>
                   <td class="truncate small cap-xl" title={r.url}>{r.url.replace(/^https?:\/\//, '')}</td>
                   <td class="small">{r.index === null ? t('sl.targetDefault') : LinkTargets.describe(r) || t('sl.targetEveryone')}</td>

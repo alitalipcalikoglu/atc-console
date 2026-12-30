@@ -56,7 +56,7 @@
   <button bind:this={btn} type="button" class="helptip-btn" aria-label={t('help.label')} aria-describedby={id} aria-expanded={open}
     onmouseenter={show} onmouseleave={() => { if (!pinned) hide(); }} onfocus={show} onblur={hide} onkeydown={onkey}
     onclick={(e) => { e.preventDefault(); e.stopPropagation(); if (pinned) hide(); else { pinned = true; show(); } }}>?</button>
-  <span {@attach portal} bind:this={pop} id={id} role="tooltip" class="helptip-pop" class:open style="left:{left}px;top:{top}px">{text}</span>
+  <span {@attach portal} bind:this={pop} id={id} role="tooltip" class={["helptip-pop", open && "open"]} style="left:{left}px;top:{top}px">{text}</span>
 </span>
 
 <style>

@@ -260,7 +260,7 @@
             <thead><tr><th>{t('ct.key')}</th><th class="hide-m">{ns.defaultLocale}</th><th>{t('common.status')}</th><th class="hide-m">{t('common.updated')}</th></tr></thead>
             <tbody>
               {#each keys.items as k (k.key)}
-                {@const s = keyStatus(k)}
+                {const s = $derived(keyStatus(k))}
                 <LinkRow onopen={() => { keyEntry = k; keyOpen = true; }}>
                   {#snippet primary()}<code>{k.key}</code>{#if k.description}<div class="xs faint truncate cap-l">{k.description}</div>{/if}{/snippet}
                   <td class="hide-m small truncate cap-3xl">{k.values[ns.defaultLocale] ?? '–'}</td>

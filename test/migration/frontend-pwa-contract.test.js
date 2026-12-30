@@ -73,7 +73,7 @@ test('canonical PWA caches assets only and owns only its own caches', async () =
   assert.ok(manifest.icons.some((/** @type {{ src: string }} */ icon) => icon.src === '/icons/icon.svg'));
   const pwa = readFileSync(new URL('../../src/lib/client/pwa.svelte.js', import.meta.url), 'utf8');
   assert.match(pwa, /postMessage\('skipWaiting'\)/);
-  const worker = readFileSync(new URL('../../src/service-worker.ts', import.meta.url), 'utf8');
+  const worker = readFileSync(new URL('../../src/service-worker/index.ts', import.meta.url), 'utf8');
   const policy = readFileSync(new URL('../../src/lib/service-worker-policy.js', import.meta.url), 'utf8');
   assert.match(worker, /isCacheableAssetRequest/);
   assert.doesNotMatch(policy, /LEGACY_CACHE_PREFIX/);

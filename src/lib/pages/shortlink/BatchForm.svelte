@@ -34,7 +34,7 @@
     <p class="small no-margin">{t('sl.batchDone', { created: outcome.created, failed: outcome.failed })}</p>
     <div class="table-wrap follows"><table class="table">
       <thead><tr><th>#</th><th>{t('sl.url')}</th><th>{t('sl.slug')}</th></tr></thead>
-      <tbody>{#each links as l, i (i)}{@const r = resultOf(i)}<tr>
+      <tbody>{#each links as l, i (i)}{const r = $derived(resultOf(i))}<tr>
         <td class="num">{i + 1}</td>
         <td class="truncate small cap-3xl" title={l.url}>{l.url}</td>
         <td>{#if r?.link}<a href="/atc-shortlink/{sid}/links/{r.link.code}"><code>{r.link.code}</code></a>{:else if r?.error}<StatusBadge status="failed" label={r.error.message ?? r.error.code} />{:else}–{/if}</td>

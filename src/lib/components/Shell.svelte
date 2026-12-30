@@ -44,7 +44,7 @@
     <a href="/" aria-current={active('/') ? 'page' : undefined}><Icon name="home" /> {t('nav.overview')}</a>
     <div class="section">{t('nav.services')}</div>
     {#each services.items as s (s.id)}
-      {@const health = services.health(s.id)}
+      {const health = $derived(services.health(s.id))}
       <a href="/{s.type}/{s.id}" aria-current={active(`/${s.type}/${s.id}`) ? 'page' : undefined}><Icon name={ICONS[s.type]} /> <span class="truncate">{s.label}</span><span class="dot {health}" role="img" aria-label={t(`health.${health}`)} title={t(`health.${health}`)}></span></a>
     {/each}
     <div class="section">{t('nav.console')}</div>

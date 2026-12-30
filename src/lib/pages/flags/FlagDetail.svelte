@@ -136,8 +136,8 @@
 
       <div class="grid field-grid half spaced">
         {#each envNames as e (e)}
-          {@const s = drafts[e]}
-          {@const live = f.environments[e]}
+          {const s = $derived(drafts[e])}
+          {const live = $derived(f.environments[e])}
           {#if s}
             <Panel title={e} bodyClass="stack">
               {#snippet aside()}
@@ -178,7 +178,7 @@
           <div class="field"><FieldLabel for="ev-attrs" help={t('help.fl.evalAttrs')}>{t('fl.attrs')} <span class="faint">(key=value)</span></FieldLabel><textarea id="ev-attrs" class="textarea mono" rows="2" bind:value={evAttrs} placeholder="plan=pro"></textarea></div>
           <div><button class="btn primary" onclick={evaluate} disabled={evBusy || !evEnv}><Icon name="check" size={14} /> {t('fl.evaluate')}</button></div>
           {#if evResult}
-            {@const r = evResult.flags[id]}
+            {const r = $derived(evResult.flags[id])}
             <div class="row wrap"><StatusBadge status={REASON_TONE[r.reason] ?? ''} label={t(`fl.reason.${r.reason}`)} />{#if r.ruleId}<code>{r.ruleId}</code>{/if}{#if r.variation}<code>{t('fl.variation')}: {r.variation}</code>{/if}<span class="xs faint">v{evResult.version}</span></div>
             <pre class="result">{JSON.stringify(r.value, null, 2)}</pre>
           {/if}

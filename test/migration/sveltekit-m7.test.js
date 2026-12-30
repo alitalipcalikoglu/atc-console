@@ -12,7 +12,7 @@ import {
 const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
 
 test('M7 canonical service worker caches only explicit public/build assets', () => {
-  assert.equal(existsSync(new URL('../../src/service-worker.ts', import.meta.url)), true);
+  assert.equal(existsSync(new URL('../../src/service-worker/index.ts', import.meta.url)), true);
   const assets = new Set(['/_app/immutable/app.js', '/manifest.webmanifest', '/icons/icon.svg']);
   /** @param {string} path @param {Partial<{ method: string, mode: string, url: string }>} [options] */
   const request = (path, options = {}) => ({
@@ -36,7 +36,7 @@ test('M7 canonical service worker caches only explicit public/build assets', () 
   assert.equal(isPublicStaticFile('/manifest.webmanifest'), true);
   assert.equal(isPublicStaticFile('/icons/icon.svg'), true);
   assert.equal(isPublicStaticFile('/private.html'), false);
-  const worker = read('../../src/service-worker.ts');
+  const worker = read('../../src/service-worker/index.ts');
   assert.match(worker, /cache\.addAll\(PRECACHE\)/);
   assert.doesNotMatch(worker, /cache\.addAll\(ASSETS\)/);
 });

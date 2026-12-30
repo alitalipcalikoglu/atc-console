@@ -48,7 +48,7 @@
     {#each locales as l (l)}
       <div class="field"><FieldLabel for="ck-{l}" help={t('help.ct.value')}>{l}{#if l === ns.defaultLocale}<span class="faint note">({t('ct.default')})</span>{/if}{#if entry?.mismatched?.includes(l)}<span class="danger-text xs note">· {t('ct.mismatch')}</span>{/if}</FieldLabel>
         <textarea id="ck-{l}" class="textarea" rows="2" bind:value={values[l]} maxlength="100000"></textarea>
-        {#if entry?.review?.[l]}{@const r = entry.review[l]}
+        {#if entry?.review?.[l]}{const r = $derived(entry.review[l])}
           <div class="row xs wrap tight">
             <StatusBadge status={r.state} label={t(`ct.rv.${r.state}`)} />
             {#if r.by}<span class="faint">{r.by}{#if r.note} · {r.note}{/if}</span>{/if}
