@@ -1,101 +1,16 @@
 import assert from 'node:assert/strict';
-import { fork, spawn } from 'node:child_process';
-import { once } from 'node:events';
 import { createServer as createHttpServer } from 'node:http';
-import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { createServer as createTcpServer } from 'node:net';
-import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
-import { Config } from '../src/config.js';
-import { ConsoleRuntime } from '../src/lib/server/runtime.js';
+import { readFileSync } from 'node:fs';
+import { BrowserHarness, Wait } from './lib/browser-harness.mjs';
 import probeExpression from './overflow-probe.js';
 
-const PASSWORD = 'CorrectHorseBattery1!';
-const SECRETS_KEY = '47'.repeat(32);
-const SERVICE_KEY = 'm7-service-key-'.padEnd(40, 'x');
-const CHROME = process.env.CHROME_BIN ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
-const scratch = mkdtempSync(join(tmpdir(), 'console-m7-browser-'));
-const artifacts = process.env.M7_ARTIFACT_DIR || join(scratch, 'evidence');
-mkdirSync(artifacts, { recursive: true });
+const { PASSWORD, SERVICE_KEY } = BrowserHarness;
+const harness = new BrowserHarness('console-m7-browser');
+const { artifacts } = harness;
 
-const freePort = () => new Promise((resolvePort, reject) => {
-  const server = createTcpServer();
-  server.once('error', reject);
-  server.listen(0, '127.0.0.1', () => {
-    const address = server.address();
-    if (!address || typeof address === 'string') return reject(new Error('could not allocate port'));
-    server.close((error) => error ? reject(error) : resolvePort(address.port));
-  });
-});
-
-const waitUntil = async (fn, label, timeout = 20_000) => {
-  const deadline = Date.now() + timeout;
-  let last;
-  while (Date.now() < deadline) {
-    try {
-      const value = await fn();
-      if (value) return value;
-    } catch (error) { last = error; }
-    await new Promise((resolveWait) => setTimeout(resolveWait, 75));
-  }
-  throw new Error(`${label} timed out${last ? `: ${last.message}` : ''}`);
-};
-
-class Cdp {
-  constructor(url) {
-    this.socket = new WebSocket(url);
-    this.sequence = 0;
-    this.pending = new Map();
-    this.listeners = new Map();
-  }
-
-  async open() {
-    if (this.socket.readyState === WebSocket.OPEN) return;
-    await new Promise((resolveOpen, reject) => {
-      this.socket.addEventListener('open', resolveOpen, { once: true });
-      this.socket.addEventListener('error', reject, { once: true });
-    });
-    this.socket.addEventListener('message', (event) => {
-      const message = JSON.parse(event.data);
-      if (message.id) {
-        const pending = this.pending.get(message.id);
-        if (!pending) return;
-        this.pending.delete(message.id);
-        if (message.error) pending.reject(new Error(`${pending.method}: ${message.error.message}`));
-        else pending.resolve(message.result);
-        return;
-      }
-      for (const listener of this.listeners.get(message.method) ?? []) listener(message.params);
-    });
-  }
-
-  send(method, params = {}) {
-    const id = ++this.sequence;
-    return new Promise((resolveSend, reject) => {
-      this.pending.set(id, { resolve: resolveSend, reject, method });
-      this.socket.send(JSON.stringify({ id, method, params }));
-    });
-  }
-
-  on(method, listener) {
-    const listeners = this.listeners.get(method) ?? [];
-    listeners.push(listener);
-    this.listeners.set(method, listeners);
-  }
-
-  close() { this.socket.close(); }
-}
-
-const childExit = (child) => child.exitCode !== null
-  ? Promise.resolve(child.exitCode)
-  : Promise.race([once(child, 'exit').then(([code]) => code), new Promise((_, reject) => setTimeout(() => reject(new Error('child exit timed out')), 10_000))]);
-
-let runtime;
-let chrome;
 let downstream;
-let cdp;
 try {
-  const downstreamPort = await freePort();
+  const downstreamPort = await Wait.freePort();
   let downstreamSawKey = false;
   const spec = JSON.stringify({
     openapi: '3.1.0',
@@ -128,93 +43,22 @@ try {
   });
   await new Promise((resolveListen, reject) => downstream.listen(downstreamPort, '127.0.0.1', (error) => error ? reject(error) : resolveListen()));
 
-  const dbPath = join(scratch, 'console.db');
-  const servicesFile = join(scratch, 'services.json');
   const types = ['atc-notify', 'atc-auth', 'atc-media', 'atc-gateway', 'atc-audit', 'atc-shortlink', 'atc-flags', 'atc-scheduler', 'atc-webhook-out', 'atc-search', 'atc-ratelimit', 'atc-geo', 'atc-content', 'atc-export', 'atc-render', 'atc-queue', 'atc-backup', 'atc-status', 'atc-payments'];
-  writeFileSync(servicesFile, JSON.stringify({ services: types.map((type) => ({
+  await harness.startConsole(types.map((type) => ({
     id: type,
     type,
     label: `${type[0].toUpperCase()}${type.slice(1)}`,
     url: `http://127.0.0.1:${downstreamPort}`,
     ...(type === 'atc-gateway' ? { metricsTokenEnv: 'M7_SERVICE_KEY' } : { apiKeyEnv: 'M7_SERVICE_KEY' }),
-  })) }));
-  const seed = new ConsoleRuntime(Config.fromEnv({ DB_PATH: dbPath, SERVICES_FILE: servicesFile, LOG_LEVEL: 'silent', COOKIE_SECURE: 'false', SCRYPT_LOG_N: '14', SECRETS_KEY, M7_SERVICE_KEY: SERVICE_KEY }));
-  await seed.adminService.create({ username: 'admin', name: 'M7 Admin', password: PASSWORD, role: 'admin' }, null, { ip: null, userAgent: null });
-  await seed.adminService.create({ username: 'viewer', name: 'M7 Viewer', password: PASSWORD, role: 'viewer' }, null, { ip: null, userAgent: null });
-  await seed.finishShutdown();
-
-  const port = await freePort();
-  const origin = `http://127.0.0.1:${port}`;
-  runtime = fork(resolve('server.mjs'), [], {
-    cwd: resolve('.'),
-    env: {
-      ...process.env, PORT: String(port), HOST: '127.0.0.1', ORIGIN: origin,
-      DB_PATH: dbPath, SERVICES_FILE: servicesFile, M7_SERVICE_KEY: SERVICE_KEY,
-      LOG_LEVEL: 'silent', COOKIE_SECURE: 'false', SCRYPT_LOG_N: '14', SECRETS_KEY,
-      SERVICE_TIMEOUT_MS: '1000',
-    },
-    execArgv: ['--disable-warning=ExperimentalWarning'],
-    stdio: ['ignore', 'pipe', 'pipe', 'ipc'],
-  });
-  let runtimeOutput = '';
-  runtime.stdout?.on('data', (chunk) => { runtimeOutput += chunk; });
-  runtime.stderr?.on('data', (chunk) => { runtimeOutput += chunk; });
-  const ready = await Promise.race([once(runtime, 'message').then(([message]) => message), childExit(runtime).then(() => { throw new Error(runtimeOutput); })]);
-  assert.equal(ready, 'ready');
-
-  const debuggerPort = await freePort();
-  chrome = spawn(CHROME, [
-    '--headless=new', '--no-first-run', '--no-default-browser-check', '--disable-background-networking',
-    '--disable-component-update', '--disable-default-apps', '--disable-sync', '--metrics-recording-only',
-    '--safebrowsing-disable-auto-update', '--remote-allow-origins=*', `--remote-debugging-port=${debuggerPort}`,
-    `--user-data-dir=${join(scratch, 'chrome')}`, '--window-size=1440,900',
-    '--host-resolver-rules=MAP * 0.0.0.0, EXCLUDE 127.0.0.1', 'about:blank',
-  ], { stdio: ['ignore', 'ignore', 'pipe'] });
-  // Chrome's stderr is drained so a full pipe never blocks it; its content is not needed.
-  chrome.stderr?.resume();
-  await waitUntil(async () => (await fetch(`http://127.0.0.1:${debuggerPort}/json/version`)).ok, 'Chrome debugger');
-  const target = await fetch(`http://127.0.0.1:${debuggerPort}/json/new?${encodeURIComponent('about:blank')}`, { method: 'PUT' }).then((response) => response.json());
-  cdp = new Cdp(target.webSocketDebuggerUrl);
-  await cdp.open();
-  await Promise.all([cdp.send('Page.enable'), cdp.send('Runtime.enable'), cdp.send('Network.enable'), cdp.send('Log.enable')]);
+  })));
+  await harness.startChrome();
+  const { cdp, origin, browserErrors, pageExceptions } = harness;
   const requests = [];
-  const browserErrors = [];
-  /** Uncaught exceptions in any page; one is enough to fail the smoke. */
-  const pageExceptions = [];
   cdp.on('Network.requestWillBeSent', ({ request }) => requests.push({ url: request.url, headers: request.headers, method: request.method }));
-  cdp.on('Runtime.exceptionThrown', ({ exceptionDetails }) => {
-    const message = exceptionDetails.exception?.description ?? exceptionDetails.text;
-    browserErrors.push(message);
-    pageExceptions.push(message);
-  });
-  cdp.on('Log.entryAdded', ({ entry }) => { if (entry.level === 'error') browserErrors.push(entry.text); });
-
-  const evaluate = async (expression) => {
-    const result = await Promise.race([
-      cdp.send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true }),
-      new Promise((_, reject) => setTimeout(() => reject(new Error('browser evaluation timed out')), 40_000)),
-    ]);
-    if (result.exceptionDetails) throw new Error(result.exceptionDetails.exception?.description ?? result.exceptionDetails.text);
-    return result.result.value;
-  };
-  const navigate = async (path) => {
-    await cdp.send('Page.navigate', { url: `${origin}${path}` });
-    await waitUntil(() => evaluate(`document.readyState === 'complete' && location.origin === ${JSON.stringify(origin)}`), `navigate ${path}`);
-  };
-  const waitJs = (expression, label, timeout) => waitUntil(() => evaluate(expression), label, timeout);
-  const screenshot = async (name) => {
-    const { data } = await cdp.send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false });
-    writeFileSync(join(artifacts, `${name}.png`), Buffer.from(data, 'base64'));
-  };
-  const loginCookie = async (username, password) => {
-    const response = await fetch(`${origin}/api/session/login`, {
-      method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ username, password }),
-    });
-    assert.equal(response.status, 200);
-    const pair = response.headers.get('set-cookie').split(';', 1)[0];
-    const [name, value] = pair.split('=');
-    await cdp.send('Network.setCookie', { name, value, url: origin, httpOnly: true, sameSite: 'Strict' });
-  };
+  const evaluate = (expression) => harness.evaluate(expression);
+  const navigate = (path) => harness.navigate(path);
+  const waitJs = (expression, label, timeout) => harness.waitJs(expression, label, timeout);
+  const screenshot = (name) => harness.screenshot(name);
 
   await navigate('/docs?service=atc-notify');
   await waitJs(`location.pathname === '/login'`, 'anonymous docs redirect');
@@ -222,7 +66,7 @@ try {
   await screenshot('01-login-light-en');
   console.log('M7 browser: anonymous redirect/login OK');
 
-  await loginCookie('admin', PASSWORD);
+  await harness.login('admin');
   const viteManifest = JSON.parse(readFileSync('.svelte-kit/output/client/.vite/manifest.json', 'utf8'));
   const swaggerFile = viteManifest['node_modules/swagger-ui-dist/swagger-ui-es-bundle.js'].file;
   await navigate('/');
@@ -308,7 +152,7 @@ try {
   await navigate('/account');
   await waitJs(`document.querySelector('#cp') !== null`, 'account hydration');
   const clickAccountChoice = (group, choice) => evaluate(`(() => { const button = document.querySelectorAll('.seg')[${group}]?.querySelectorAll('button')[${choice}]; if (!button) return false; button.click(); return true; })()`);
-  const chooseAccount = (group, choice, condition, label) => waitUntil(async () => {
+  const chooseAccount = (group, choice, condition, label) => Wait.until(async () => {
     if (!await clickAccountChoice(group, choice)) return false;
     return evaluate(condition);
   }, label);
@@ -369,8 +213,8 @@ try {
   // On a phone the page's own menu is part of the one in the app bar: every action is named, on screen, and works.
   await navigate('/atc-status/atc-status/monitors/shop-health');
   await waitJs(`document.querySelector('header [aria-haspopup=menu]') !== null && document.querySelector('.stat-row') !== null`, 'monitor on a phone', 15_000);
-  await waitUntil(() => evaluate(`(() => { if (!document.querySelector('[role=menu]')) document.querySelector('header [aria-haspopup=menu]').click(); return [...document.querySelectorAll('[role=menu] [role=menuitem]')].length === 3; })()`), 'every action in one menu');
-  const menu = await evaluate(`[...document.querySelectorAll('[role=menu] button')].map((b) => { const r = b.getBoundingClientRect(); return { label: b.innerText.trim() || b.getAttribute('aria-label'), nested: b.matches('[aria-haspopup]'), inside: r.left >= 0 && r.right <= innerWidth && r.height >= 36 }; })`);
+  await Wait.until(() => evaluate(`(() => { if (!document.querySelector('[role=menu]')) document.querySelector('header [aria-haspopup=menu]').click(); return [...document.querySelectorAll('[role=menu] [role=menuitem]')].length === 3; })()`), 'every action in one menu');
+  const menu = await evaluate(`[...document.querySelectorAll('[role=menu] button')].map((b) => { const r = b.getBoundingClientRect(); return { label: b.innerText.trim() || b.getAttribute('aria-label'), nested: b.matches('[aria-haspopup]'), inside: r.left >= 0 && r.right <= innerWidth && r.height >= 36, r: [r.left, r.right, r.height, innerWidth] }; })`);
   assert.ok(menu.every((b) => b.label && !b.nested && b.inside), JSON.stringify(menu));
   await screenshot('07-monitor-menu-phone');
   const remove = await evaluate(`(() => { const r = [...document.querySelectorAll('[role=menuitem].danger')][0].getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()`);
@@ -417,7 +261,7 @@ try {
   await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
 
   await cdp.send('Network.clearBrowserCookies');
-  await loginCookie('viewer', PASSWORD);
+  await harness.login('viewer');
   await navigate('/docs?service=atc-notify');
   await waitJs(`document.querySelector('.swagger-ui .opblock') !== null`, 'viewer docs access', 30_000);
   await cdp.send('Network.clearBrowserCookies');
@@ -428,18 +272,6 @@ try {
   assert.deepEqual(pageExceptions, [], 'no uncaught page exception anywhere in the run');
   console.log(`M7 real Chrome: docs/admin/viewer/SW/cache/theme/i18n/toast/logout/offline/storage passed; evidence ${artifacts}`);
 } finally {
-  cdp?.close();
-  if (chrome && chrome.exitCode === null) {
-    chrome.kill('SIGTERM');
-    await childExit(chrome).catch(async () => {
-      if (chrome.exitCode === null) chrome.kill('SIGKILL');
-      await childExit(chrome).catch(() => {});
-    });
-  }
-  if (runtime && runtime.exitCode === null) {
-    runtime.kill('SIGTERM');
-    await childExit(runtime).catch(() => runtime.kill('SIGKILL'));
-  }
+  await harness.stop();
   if (downstream) await new Promise((resolveClose) => downstream.close(() => resolveClose()));
-  if (!process.env.M7_ARTIFACT_DIR) rmSync(scratch, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
 }
