@@ -1,11 +1,13 @@
 <script>
+  /** The "load more" button of a {@link Paged} list; nothing when there is no further page. */
   import { t } from '#lib/client/i18n.svelte.js';
-  /** @type {{ cursor: string|null, busy: boolean, onmore: () => void }} */
-  let { cursor, busy, onmore } = $props();
+  import { toasts } from '#lib/client/toast.svelte.js';
+  /** @type {{ list: { cursor: string|null, more: boolean, loading: boolean, loadMore: () => Promise<void> } }} */
+  let { list } = $props();
 </script>
 
-{#if cursor}
+{#if list.cursor}
   <div style="text-align:center;padding:14px">
-    <button class="btn" onclick={onmore} disabled={busy}>{busy ? t('common.loading') : t('common.loadMore')}</button>
+    <button class="btn" onclick={() => list.loadMore().catch((error) => toasts.error(error))} disabled={list.more || list.loading}>{list.more ? t('common.loading') : t('common.loadMore')}</button>
   </div>
 {/if}

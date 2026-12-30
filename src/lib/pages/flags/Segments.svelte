@@ -1,5 +1,6 @@
 <script>
   /** Shared audiences: list with the flags that reference each, create/edit dialog with valueless rules, delete behind a typed confirmation. */
+  import { Paged } from '#lib/client/paged.svelte.js';
   import Page from '#lib/components/Page.svelte';
   import HelpTip from '#lib/components/HelpTip.svelte';
   import FieldLabel from '#lib/components/FieldLabel.svelte';
@@ -16,7 +17,6 @@
   import RuleEditor from './RuleEditor.svelte';
   import { FormValidation } from '#lib/client/validation.js';
   import { api } from '#lib/client/api.js';
-  import { Resource } from '#lib/client/resource.svelte.js';
   import { page as route } from '$app/state';
   import { Navigation } from '#lib/client/navigation.js';
   import { FilterTimer } from '#lib/client/filter-timer.js';
@@ -28,17 +28,10 @@
   const session = useSession();
   const base = $derived(`/services/${sid}/atc-flags/segments`);
   let q = $state(route.url.searchParams.get('q') ?? '');
-  /** @type {any[]} */ let items = $state([]);
-  /** @type {string|null} */ let cursor = $state(null);
-  let more = $state(false);
-  const qs = (/** @type {string|null} */ c) => { const p = new URLSearchParams({ limit: '50' }); if (q.trim()) p.set('q', q.trim()); if (c) p.set('cursor', c); return p.toString(); };
-  const list = new Resource(async () => { const r = /** @type {{ items: any[], nextCursor: string|null }} */ (await api.get(`${base}?${qs(null)}`)); items = r.items; cursor = r.nextCursor; return r; });
+  const qs = () => { const p = new URLSearchParams({ limit: '50' }); if (q.trim()) p.set('q', q.trim()); return p.toString(); };
+  const list = new Paged(qs, (query, cursor) => api.get(`${base}?${query}${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`));
   const timer = new FilterTimer();
   $effect(() => { q; timer.schedule(() => { Navigation.replaceQuery(route.url, { q }); list.load(); }); return () => timer.cancel(); });
-  async function loadMore() {
-    more = true;
-    try { const r = /** @type {{ items: any[], nextCursor: string|null }} */ (await api.get(`${base}?${qs(cursor)}`)); items = [...items, ...r.items]; cursor = r.nextCursor; } catch (e) { toasts.error(e); } finally { more = false; }
-  }
 
   // Create / edit dialog. The key is fixed once created; rules of a referenced segment may come back as a change request (202).
   /** @type {any|null} */ let editing = $state(null);
@@ -89,13 +82,13 @@
       <input id="sg-search" class="input" style="width:min(220px,100%)" type="search" placeholder={t('common.search')} bind:value={q} /><HelpTip text={t('help.fl.segmentSearch')} for="sg-search" />
     {/snippet}
     {#if list.error}<ErrorBox error={list.error} onretry={() => list.load()} />
-    {:else if list.loading && !items.length}<Skeleton rows={5} />
-    {:else if !items.length}<Empty icon="users" title={t('fl.segmentsEmpty')} desc={t('fl.segmentsEmptyDesc')} />
+    {:else if list.loading && !list.items.length}<Skeleton rows={5} />
+    {:else if !list.items.length}<Empty icon="users" title={t('fl.segmentsEmpty')} desc={t('fl.segmentsEmptyDesc')} />
     {:else}
       <div class="table-wrap"><table class="table">
         <thead><tr><th>{t('fl.key')}</th><th class="hide-m">{t('fl.rules')}</th><th>{t('fl.usedBy')}</th><th class="hide-m">{t('common.updated')}</th>{#if session.isAdmin}<th></th>{/if}</tr></thead>
         <tbody>
-          {#each items as s (s.key)}
+          {#each list.items as s (s.key)}
             <tr>
               <td><code>{s.key}</code>{#if s.description}<div class="xs faint truncate" style="max-width:280px">{s.description}</div>{/if}</td>
               <td class="hide-m small">{t('fl.rulesCount', { n: s.rules.length })}</td>
@@ -109,7 +102,7 @@
           {/each}
         </tbody>
       </table></div>
-      <LoadMore {cursor} busy={more} onmore={loadMore} />
+      <LoadMore {list} />
     {/if}
   </Panel>
 </Page>

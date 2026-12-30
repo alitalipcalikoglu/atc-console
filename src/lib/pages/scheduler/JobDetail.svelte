@@ -1,4 +1,5 @@
 <script>
+  import { Paged } from '#lib/client/paged.svelte.js';
   import LinkRow from '#lib/components/LinkRow.svelte';
   import Page from '#lib/components/Page.svelte';
   import Panel from '#lib/components/Panel.svelte';
@@ -31,16 +32,9 @@
   const j = $derived(d?.job);
   const policies = $derived(j ? [`${t('sc.misfire')}: ${t(`sc.misfire.${j.misfire}`)}`, `${t('sc.overlap')}: ${t(`sc.overlap.${j.overlap}`)}`, `${t('sc.maxConcurrency')}: ${j.maxConcurrency}`, ...(j.minIntervalSec ? [`${t('sc.minInterval')}: ${j.minIntervalSec}`] : []), ...(j.jitterSec ? [`${t('sc.jitter')}: ${j.jitterSec}`] : [])].join(' · ') : '');
   /** Runs loaded past the first page, appended below the detail's own list. @type {any[]} */
-  let extraRuns = $state([]);
-  /** @type {string|null} */ let runBefore = $state(null);
-  let runMore = $state(false);
-  $effect(() => { if (d) { extraRuns = []; runBefore = d.runsNextCursor; } });
-  const allRuns = $derived([...(d?.runs ?? []), ...extraRuns]);
-  async function loadMoreRuns() {
-    runMore = true;
-    try { const r = /** @type {{ items: any[], nextCursor: string|null }} */ (await api.get(`${base}/runs?limit=20&cursor=${runBefore}`)); extraRuns = [...extraRuns, ...r.items]; runBefore = r.nextCursor; }
-    catch (e) { toasts.error(e); } finally { runMore = false; }
-  }
+  // The newest entries come with the detail; older ones are paged.
+  const runs = new Paged(() => `${base}/runs?limit=20`, (query, cursor) => api.get(`${query}${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`));
+  $effect(() => { if (d) runs.seed(d.runs, d.runsNextCursor); });
   let busy = $state(false);
   /** @param {() => Promise<unknown>} fn @param {string} ok */
   async function run(fn, ok) {
@@ -114,12 +108,12 @@
       </div></div>
 
       <Panel title={t('sc.runs')} flush>
-        {#if !allRuns.length}<Empty icon="history" title={t('sc.noRuns')} />
+        {#if !runs.items.length}<Empty icon="history" title={t('sc.noRuns')} />
         {:else}
           <div class="table-wrap"><table class="table">
             <thead><tr><th>#</th><th>{t('common.status')}</th><th>{t('sc.scheduledFor')}</th><th class="hide-m">{t('sc.started')}</th><th class="hide-m">{t('sc.trigger')}</th><th>{t('sc.duration')}</th><th class="hide-m">HTTP</th><th class="hide-m">{t('sc.error')}</th>{#if session.isAdmin}<th></th>{/if}</tr></thead>
             <tbody>
-              {#each allRuns as r (r.id)}
+              {#each runs.items as r (r.id)}
                 <LinkRow href={`/atc-scheduler/${sid}/runs/${r.id}`} primaryClass="mono small">
                   {#snippet primary()}{r.id}{/snippet}
                   <td><StatusBadge status={r.status} label={t(`sc.status.${r.status}`)} />{#if r.attempt > 1 || r.status === 'retrying'} <span class="xs faint">{r.attempt}/{r.maxAttempts}</span>{/if}</td>
@@ -134,7 +128,7 @@
               {/each}
             </tbody>
           </table></div>
-          <LoadMore cursor={runBefore} busy={runMore} onmore={loadMoreRuns} />
+          <LoadMore list={runs} />
         {/if}
       </Panel>
     </div>

@@ -1,4 +1,5 @@
 <script>
+  import { Paged } from '#lib/client/paged.svelte.js';
   import LinkRow from '#lib/components/LinkRow.svelte';
   /** One namespace: locales and chains, the key table with a missing filter, the key editor, import/export, publish and releases. */
   import { untrack } from 'svelte';
@@ -46,24 +47,10 @@
   let missing = $state(route.url.searchParams.get('missing') ?? '');
   /** Review filter `state|locale`, e.g. `pending|tr`; empty = no filter. */
   let review = $state(route.url.searchParams.get('review') ?? '');
-  /** @type {any[]} */ let keys = $state([]);
-  /** @type {string|null} */ let cursor = $state(null);
-  let keysLoading = $state(false);
-  let more = $state(false);
-  /** @type {unknown} */ let keysError = $state(null);
-  const qs = (/** @type {string|null} */ c) => { const p = new URLSearchParams({ limit: '50' }); if (q.trim()) p.set('q', q.trim()); if (missing) p.set('missing', missing); if (review) { const [st, l] = review.split('|'); p.set('review', st); if (l) p.set('reviewLocale', l); } if (c) p.set('cursor', c); return p.toString(); };
-  async function loadKeys() {
-    keysLoading = true;
-    try { const r = /** @type {any} */ (await api.get(`${base}/keys?${qs(null)}`)); keys = r.items; cursor = r.nextCursor; keysError = null; }
-    catch (e) { keysError = e; } finally { keysLoading = false; }
-  }
-  async function moreKeys() {
-    more = true;
-    try { const r = /** @type {any} */ (await api.get(`${base}/keys?${qs(cursor)}`)); keys = [...keys, ...r.items]; cursor = r.nextCursor; }
-    catch (e) { toasts.error(e); } finally { more = false; }
-  }
+  const qs = () => { const p = new URLSearchParams({ limit: '50' }); if (q.trim()) p.set('q', q.trim()); if (missing) p.set('missing', missing); if (review) { const [st, l] = review.split('|'); p.set('review', st); if (l) p.set('reviewLocale', l); } return p.toString(); };
+  const keys = new Paged(qs, (query, cursor) => api.get(`${base}/keys?${query}${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`));
   const timer = new FilterTimer();
-  $effect(() => { q; missing; review; timer.schedule(() => { Navigation.replaceQuery(route.url, { q, missing, review }); loadKeys(); }); return () => timer.cancel(); });
+  $effect(() => { q; missing; review; timer.schedule(() => { Navigation.replaceQuery(route.url, { q, missing, review }); keys.load(); }); return () => timer.cancel(); });
   /** Approve or reject one value as shown in the editor; the value is sent so a concurrent edit is not approved blindly. */
   /** @param {string} locale @param {'approve'|'reject'} decision @param {string} value */
   async function reviewValue(locale, decision, value) {
@@ -73,23 +60,15 @@
       const r = /** @type {any} */ (await api.post(`${base}/review`, { decision, items: [{ key, locale, value }] }));
       if (r.skipped?.length) throw new Error(t(`ct.rvSkip.${r.skipped[0].code}`));
       keyEntry = /** @type {any} */ (await api.get(`${base}/keys/${encodeURIComponent(key)}`)).key;
-      await Promise.all([loadKeys(), res.load()]);
+      await Promise.all([keys.load(), res.load()]);
     }, t(decision === 'approve' ? 'ct.approved' : 'ct.rejected', { l: locale }));
   }
 
   // ---- releases (newest first, nextCursor paging)
-  /** @type {any[]} */ let releases = $state([]);
-  /** @type {string|null} */ let before = $state(null);
-  let moreReleases = $state(false);
-  /** @param {string|null} from */
-  async function loadReleases(from = null) {
-    moreReleases = true;
-    try { const r = /** @type {any} */ (await api.get(`${base}/releases?limit=10${from ? `&cursor=${from}` : ''}`)); releases = from ? [...releases, ...r.items] : r.items; before = r.nextCursor; }
-    catch (e) { toasts.error(e); } finally { moreReleases = false; }
-  }
+  const releases = new Paged(() => `${base}/releases?limit=10`, (url, cursor) => api.get(`${url}${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`));
   // Reload when the namespace changes; the loaders write state, so they run untracked.
-  $effect(() => { base; untrack(() => { res.load(); loadReleases(null); }); });
-  const reloadAll = () => Promise.all([res.load(), loadKeys(), loadReleases(null)]);
+  $effect(() => { base; untrack(() => { res.load(); releases.load(); }); });
+  const reloadAll = () => Promise.all([res.load(), keys.load(), releases.load()]);
 
   // ---- actions
   /** @type {'delete'|'publish'|'rollback'|'restore'|'deleteLocale'|'makeDefault'|'deleteKey'|'mt'|null} */ let confirm = $state(null);
@@ -108,7 +87,7 @@
   }
   async function publish() {
     busy = true;
-    try { const r = /** @type {any} */ (await api.post(`${base}/publish`, {})); toasts.ok(t('ct.publishedOk', { n: r.release.number })); confirm = null; await Promise.all([res.load(), loadReleases(null)]); }
+    try { const r = /** @type {any} */ (await api.post(`${base}/publish`, {})); toasts.ok(t('ct.publishedOk', { n: r.release.number })); confirm = null; await Promise.all([res.load(), releases.load()]); }
     catch (err) {
       confirm = null;
       // UNPUBLISHABLE lists the drifted values; show them in the key table.
@@ -136,10 +115,10 @@
       const r = /** @type {any} */ (await api.put(`${base}/keys/${encodeURIComponent(key)}`, body));
       if (r.mismatched.length) toasts.info(t('ct.keyMismatch', { l: r.mismatched.join(', ') })); else toasts.ok(t('ct.keySaved', { key }));
       keyOpen = false; keyEntry = null;
-      await Promise.all([res.load(), loadKeys()]);
+      await Promise.all([res.load(), keys.load()]);
     } catch (err) { toasts.error(err); } finally { busy = false; }
   }
-  const deleteKey = () => run(async () => { await api.delete(`${base}/keys/${encodeURIComponent(target.key)}`); keyOpen = false; keyEntry = null; await Promise.all([res.load(), loadKeys()]); }, t('ct.keyDeleted'));
+  const deleteKey = () => run(async () => { await api.delete(`${base}/keys/${encodeURIComponent(target.key)}`); keyOpen = false; keyEntry = null; await Promise.all([res.load(), keys.load()]); }, t('ct.keyDeleted'));
 
   let importOpen = $state(false);
   /** @type {any} */ let report = $state(null);
@@ -149,7 +128,7 @@
     try {
       report = await api.post(`${base}/import${dryRun ? '?dryRun=true' : ''}`, { locale, strings, mode });
       if (dryRun) toasts.info(t('ct.dryRunDone', { a: report.added, u: report.updated, r: report.removed }));
-      else { toasts.ok(t('ct.importDone', { a: report.added, u: report.updated, s: report.unchanged, i: report.invalidCount })); await Promise.all([res.load(), loadKeys()]); }
+      else { toasts.ok(t('ct.importDone', { a: report.added, u: report.updated, s: report.unchanged, i: report.invalidCount })); await Promise.all([res.load(), keys.load()]); }
     }
     catch (err) { toasts.error(err); } finally { busy = false; }
   }
@@ -159,7 +138,7 @@
   async function refreshKey() {
     if (!keyEntry) return;
     keyEntry = /** @type {any} */ (await api.get(`${base}/keys/${encodeURIComponent(keyEntry.key)}`)).key;
-    await Promise.all([loadKeys(), res.load()]);
+    await Promise.all([keys.load(), res.load()]);
   }
   /** @param {string} locale @param {string|null} assignee */
   const assign = (locale, assignee) => run(async () => { await api.patch(`${base}/reviews/${encodeURIComponent(`${keyEntry.key}:${locale}`)}`, { assignee }); await refreshKey(); }, t(assignee ? 'ct.assigned' : 'ct.unassigned', { l: locale, a: assignee ?? '' }));
@@ -182,7 +161,7 @@
     if (have >= all) return { status: 'complete', label: t('ct.complete') };
     return { status: 'missing', label: t('ct.translated', { n: have, m: all }) };
   };
-  const nextRelease = $derived((releases[0]?.number ?? 0) + 1);
+  const nextRelease = $derived((releases.items[0]?.number ?? 0) + 1);
 </script>
 
 <Page help={t('help.page.contentNamespace')} docs={sid} title={ns ? ns.name : t('ct.namespace')} back="/atc-content/{sid}">
@@ -240,13 +219,14 @@
         </Panel>
 
         <Panel title={t('ct.releases')} flush>
-          {#snippet aside()}{#if releases.length > 1}<button class="btn sm" onclick={() => { diffOpen = true; }}><Icon name="activity" size={14} /> {t('ct.diff')}</button>{/if}{/snippet}
-          {#if !releases.length}<Empty icon="history" title={t('ct.noReleases')} desc={t('ct.noReleasesDesc')} />
+          {#snippet aside()}{#if releases.items.length > 1}<button class="btn sm" onclick={() => { diffOpen = true; }}><Icon name="activity" size={14} /> {t('ct.diff')}</button>{/if}{/snippet}
+          {#if releases.error}<ErrorBox error={releases.error} onretry={() => releases.load()} />
+          {:else if !releases.items.length}<Empty icon="history" title={t('ct.noReleases')} desc={t('ct.noReleasesDesc')} />
           {:else}
             <div class="table-wrap"><table class="table">
               <thead><tr><th>{t('ct.release')}</th><th class="hide-m">{t('ct.keys')}</th><th>{t('common.created')}</th>{#if session.isAdmin}<th></th>{/if}</tr></thead>
               <tbody>
-                {#each releases as r, i (r.number)}
+                {#each releases.items as r, i (r.number)}
                   <tr>
                     <td><span class="row wrap" style="gap:6px"><span class="mono">#{r.number}</span>{#if i === 0}<StatusBadge status="published" label={t('ct.published')} />{/if}{#if r.rollbackOf}<span class="badge plain xs">{t('ct.rollbackOf', { r: r.rollbackOf })}</span>{/if}</span>{#if r.note}<div class="xs faint truncate" style="max-width:220px">{r.note}</div>{/if}</td>
                     <td class="hide-m">{fmt.int(r.keys)}</td>
@@ -259,7 +239,7 @@
                 {/each}
               </tbody>
             </table></div>
-            <LoadMore cursor={before} busy={moreReleases} onmore={() => loadReleases(before)} />
+            <LoadMore list={releases} />
           {/if}
         </Panel>
       </div>
@@ -271,14 +251,14 @@
           <input id="ct-search" class="input key-search" type="search" placeholder={t('ct.search')} bind:value={q} /><HelpTip text={t('help.ct.search')} for="ct-search" />
           {#if session.isAdmin}<button class="btn sm" onclick={() => { keyEntry = null; keyOpen = true; }} disabled={busy}><Icon name="plus" size={14} /> {t('ct.addKey')}</button>{/if}
         {/snippet}
-        {#if keysError}<ErrorBox error={keysError} onretry={loadKeys} />
-        {:else if keysLoading && !keys.length}<Skeleton rows={6} />
-        {:else if !keys.length}<Empty icon="languages" title={t('ct.emptyKeys')} desc={t('ct.emptyKeysDesc')} />
+        {#if keys.error}<ErrorBox error={keys.error} onretry={() => keys.load()} />
+        {:else if keys.loading && !keys.items.length}<Skeleton rows={6} />
+        {:else if !keys.items.length}<Empty icon="languages" title={t('ct.emptyKeys')} desc={t('ct.emptyKeysDesc')} />
         {:else}
           <div class="table-wrap"><table class="table">
             <thead><tr><th>{t('ct.key')}</th><th class="hide-m">{ns.defaultLocale}</th><th>{t('common.status')}</th><th class="hide-m">{t('common.updated')}</th></tr></thead>
             <tbody>
-              {#each keys as k (k.key)}
+              {#each keys.items as k (k.key)}
                 {@const s = keyStatus(k)}
                 <LinkRow onopen={() => { keyEntry = k; keyOpen = true; }}>
                   {#snippet primary()}<code>{k.key}</code>{#if k.description}<div class="xs faint truncate" style="max-width:240px">{k.description}</div>{/if}{/snippet}
@@ -289,7 +269,7 @@
               {/each}
             </tbody>
           </table></div>
-          <LoadMore {cursor} busy={more} onmore={moreKeys} />
+          <LoadMore list={keys} />
         {/if}
       </Panel>
     </div>
@@ -300,7 +280,7 @@
 <LocaleForm open={localeOpen} {ns} locale={localeTarget} {busy} onsubmit={saveLocale} onclose={() => { localeOpen = false; localeTarget = null; }} />
 <KeyEditor open={keyOpen} {sid} {base} {ns} entry={keyEntry} {busy} admin={session.isAdmin} {canMt} onsubmit={saveKey} onassign={session.isAdmin ? assign : undefined} onmt={session.isAdmin ? (l) => { mtLocale = l; confirm = 'mt'; } : undefined} onreview={session.isAdmin ? reviewValue : undefined} ondelete={session.isAdmin ? () => { target = keyEntry; confirm = 'deleteKey'; } : undefined} onclose={() => { keyOpen = false; keyEntry = null; }} />
 <ImportDialog open={importOpen} {ns} {busy} {report} onsubmit={runImport} onclose={() => { importOpen = false; report = null; }} />
-<ReleaseDiff open={diffOpen} {base} {releases} onclose={() => { diffOpen = false; }} />
+<ReleaseDiff open={diffOpen} {base} releases={releases.items} onclose={() => { diffOpen = false; }} />
 <ExportDialog open={exportOpen} {sid} {ns} onclose={() => { exportOpen = false; }} />
 <Confirm open={confirm === 'publish'} title={t('ct.publish')} message={t('ct.publishDesc', { n: nextRelease })} confirmLabel={t('ct.publish')} {busy} onconfirm={publish} oncancel={() => { confirm = null; }} />
 <Confirm open={confirm === 'rollback'} title={t('ct.rollback')} message={t('ct.rollbackDesc', { r: target?.number ?? '' })} confirmLabel={t('ct.rollback')} {busy} onconfirm={() => rollback(false)} oncancel={() => { confirm = null; target = null; }} />

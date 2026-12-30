@@ -1,4 +1,5 @@
 <script>
+  import { Paged } from '#lib/client/paged.svelte.js';
   import LinkRow from '#lib/components/LinkRow.svelte';
   import Page from '#lib/components/Page.svelte';
   import FieldLabel from '#lib/components/FieldLabel.svelte';
@@ -56,27 +57,16 @@
   ].join(''));
   const filtered = $derived(Boolean(status || template.trim() || toAddr.trim() || from || toDate));
   /** @type {any[]} */
-  let items = $state([]);
   /** @type {string|null} */
-  let cursor = $state(null);
-  let more = $state(false);
   const summary = new Resource(() => api.get(`/services/${sid}/status`));
-  const list = new Resource(async () => {
-    const r = /** @type {{ items: any[], nextCursor: string|null }} */ (await api.get(`/services/${sid}/atc-notify/messages?limit=50${filterQuery}`));
-    items = r.items; cursor = r.nextCursor; return r;
-  });
+  const list = new Paged(() => filterQuery, (query, cursor) => api.get(`/services/${sid}/atc-notify/messages?limit=50${query}${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`));
   const timer = new FilterTimer(250);
   $effect(() => { filterQuery; Navigation.replaceQuery(route.url, { status, template: template.trim(), to: toAddr.trim(), from, to_date: toDate }); timer.schedule(() => list.load()); return () => timer.cancel(); });
   $effect(() => { summary.load(); });
   function clearFilters() { status = ''; template = ''; toAddr = ''; from = ''; toDate = ''; }
-  async function loadMore() {
-    more = true;
-    try { const r = /** @type {{ items: any[], nextCursor: string|null }} */ (await api.get(`/services/${sid}/atc-notify/messages?limit=50${filterQuery}&cursor=${encodeURIComponent(cursor ?? '')}`)); items = [...items, ...r.items]; cursor = r.nextCursor; }
-    catch (e) { toasts.error(e); } finally { more = false; }
-  }
   /** @param {any} m */
   async function retry(m) {
-    try { const r = /** @type {any} */ (await api.post(`/services/${sid}/atc-notify/messages/${m.id}/retry`)); items = items.map((x) => (x.id === m.id ? r : x)); toasts.ok(t('notify.retryDone')); summary.load(); }
+    try { const r = /** @type {any} */ (await api.post(`/services/${sid}/atc-notify/messages/${m.id}/retry`)); list.items = list.items.map((x) => (x.id === m.id ? r : x)); toasts.ok(t('notify.retryDone')); summary.load(); }
     catch (e) { toasts.error(e); }
   }
   const cancellable = (/** @type {any} */ m) => m.status === 'scheduled' || m.status === 'queued';
@@ -86,7 +76,7 @@
     if (!cancelling) return;
     actionBusy = true;
     const id = cancelling.id;
-    try { const r = /** @type {any} */ (await api.post(`/services/${sid}/atc-notify/messages/${id}/cancel`)); items = items.map((x) => (x.id === id ? r : x)); toasts.ok(t('notify.cancelled')); cancelling = null; summary.load(); }
+    try { const r = /** @type {any} */ (await api.post(`/services/${sid}/atc-notify/messages/${id}/cancel`)); list.items = list.items.map((x) => (x.id === id ? r : x)); toasts.ok(t('notify.cancelled')); cancelling = null; summary.load(); }
     catch (e) { toasts.error(e); } finally { actionBusy = false; }
   }
   // Bulk retry: every failed message (of the filtered template when one is set), up to 500 per run.
@@ -176,13 +166,13 @@
   <Panel title={t('notify.messages')} flush>
     {#snippet aside()}<div class="seg">{#each STATUSES as s (s)}<button aria-pressed={status === s} onclick={() => { status = s; }}>{s ? t(`notify.${s}`) : t('common.all')}</button>{/each}</div>{/snippet}
       {#if list.error}<ErrorBox error={list.error} onretry={() => list.load()} />
-      {:else if list.loading && !items.length}<Skeleton rows={6} />
-      {:else if !items.length}<Empty title={t('notify.emptyTitle')} desc={t('notify.emptyDesc')} />
+      {:else if list.loading && !list.items.length}<Skeleton rows={6} />
+      {:else if !list.items.length}<Empty title={t('notify.emptyTitle')} desc={t('notify.emptyDesc')} />
       {:else}
         <div class="table-wrap"><table class="table">
           <thead><tr><th>{t('common.status')}</th><th>{t('notify.template')}</th><th class="hide-m">{t('notify.sender')}</th><th>{t('notify.to')}</th><th class="num">{t('notify.attempts')}</th><th class="hide-m">{t('common.created')}</th><th class="hide-m">{t('notify.sendAt')}</th><th class="hide-m">{t('notify.lastError')}</th><th></th></tr></thead>
           <tbody>
-            {#each items as msg (msg.id)}
+            {#each list.items as msg (msg.id)}
               <LinkRow href={`/atc-notify/${sid}/messages/${msg.id}`}>
                 {#snippet lead()}<td><StatusBadge status={msg.status} label={t(`notify.${msg.status}`)} /></td>{/snippet}
                 {#snippet primary()}<code>{msg.template}</code>{/snippet}
@@ -200,7 +190,7 @@
             {/each}
           </tbody>
         </table></div>
-        <LoadMore {cursor} busy={more} onmore={loadMore} />
+        <LoadMore {list} />
       {/if}
   </Panel>
 </Page>

@@ -1,4 +1,5 @@
 <script>
+  import { Paged } from '#lib/client/paged.svelte.js';
   import LinkRow from '#lib/components/LinkRow.svelte';
   /** Backup service home: totals, sources with their newest backup and "back up now", and the backup history. */
   import Page from '#lib/components/Page.svelte';
@@ -42,24 +43,12 @@
   const srcItems = $derived(/** @type {any[]} */ (/** @type {any} */ (sources.data)?.items ?? []));
   const STATUSES = /** @type {const} */ (['', 'ok', 'failed']);
   /** @type {''|'ok'|'failed'} */ let status = $state(/** @type {any} */ (STATUSES.includes(/** @type {any} */ (route.url.searchParams.get('status') ?? '')) ? route.url.searchParams.get('status') ?? '' : ''));
-  /** @type {any[]} */ let items = $state([]);
-  /** @type {string|null} */ let cursor = $state(null);
-  let loading = $state(false);
-  let more = $state(false);
-  /** @type {unknown} */ let listError = $state(null);
   /** @param {string|null} c */
-  async function loadBackups(c = null) {
-    if (c) more = true; else loading = true;
-    try {
-      const q = new URLSearchParams({ limit: '50', ...(status ? { status } : {}), ...(c ? { cursor: c } : {}) });
-      const r = /** @type {any} */ (await api.get(`${base}/backups?${q}`));
-      items = c ? [...items, ...r.items] : r.items; cursor = r.nextCursor; listError = null;
-    } catch (e) { listError = e; } finally { loading = false; more = false; }
-  }
-  const reloadAll = () => Promise.all([stats.load(), sources.load(), loadBackups(null)]);
+  const list = new Paged(() => new URLSearchParams({ limit: '50', ...(status ? { status } : {}) }).toString(), (query, cursor) => api.get(`${base}/backups?${query}${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`));
+  const reloadAll = () => Promise.all([stats.load(), sources.load(), list.load()]);
   $effect(() => service.subscribe(() => reloadAll()));
   $effect(() => { stats.load(); sources.load(); });
-  $effect(() => { const s = status; untrack(() => { Navigation.replaceQuery(route.url, { status: s || null }); loadBackups(null); }); });
+  $effect(() => { const s = status; untrack(() => { Navigation.replaceQuery(route.url, { status: s || null }); list.load(); }); });
   const refreshNow = () => service.trigger();
   const svc = $derived(services.get(sid));
   // ---- operator actions on the whole service: both are unscoped-key routes of the backup service
@@ -137,14 +126,14 @@
       {#snippet aside()}
         <div class="seg">{#each STATUSES as s (s)}<button aria-pressed={status === s} onclick={() => { status = s; }}>{s ? t(`bk.s.${s}`) : t('bk.all')}</button>{/each}</div>
       {/snippet}
-      {#if listError}<ErrorBox error={listError} onretry={() => loadBackups(null)} />
-      {:else if loading && !items.length}<Skeleton rows={4} />
-      {:else if !items.length}<Empty icon="database" title={t('bk.noBackups')} />
+      {#if list.error}<ErrorBox error={list.error} onretry={() => list.load()} />
+      {:else if list.loading && !list.items.length}<Skeleton rows={4} />
+      {:else if !list.items.length}<Empty icon="database" title={t('bk.noBackups')} />
       {:else}
         <div class="table-wrap"><table class="table">
           <thead><tr><th>{t('bk.source')}</th><th>{t('bk.status')}</th><th class="hide-m">{t('bk.trigger')}</th><th class="hide-m">{t('bk.size')}</th><th class="hide-m">{t('bk.keyId')}</th><th class="hide-m">{t('bk.mediaCopy')}</th><th>{t('bk.started')}</th></tr></thead>
           <tbody>
-            {#each items as b (b.id)}
+            {#each list.items as b (b.id)}
               <LinkRow href={`/atc-backup/${sid}/backups/${b.id}`}>
                 {#snippet primary()}<code>{b.source}</code><div class="xs faint mono">{b.id}</div>{/snippet}
                 <td><StatusBadge status={b.status} label={t(`bk.s.${b.status}`)} />{#if b.status === 'failed'}<div class="xs faint truncate err">{b.error}</div>{/if}</td>
@@ -157,7 +146,7 @@
             {/each}
           </tbody>
         </table></div>
-        <LoadMore {cursor} busy={more} onmore={() => loadBackups(cursor)} />
+        <LoadMore {list} />
       {/if}
     </Panel>
 

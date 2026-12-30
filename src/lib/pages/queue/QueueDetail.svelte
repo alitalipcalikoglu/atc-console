@@ -1,4 +1,5 @@
 <script>
+  import { Paged } from '#lib/client/paged.svelte.js';
   import LinkRow from '#lib/components/LinkRow.svelte';
   /** One queue: depth (against its cap), settings, messages by state, dead letters with redrive, dead-lettered messages sent back to their origin, send, purge, delete. */
   import Page from '#lib/components/Page.svelte';
@@ -36,20 +37,11 @@
   const q = $derived(d?.queue);
   const STATES = /** @type {const} */ (['ready', 'delayed', 'leased', 'dead']);
   /** @type {'ready'|'delayed'|'leased'|'dead'} */ let state = $state(/** @type {any} */ (STATES.includes(/** @type {any} */ (route.url.searchParams.get('state'))) ? route.url.searchParams.get('state') : 'ready'));
-  /** @type {any[]} */ let items = $state([]);
-  /** @type {string|null} */ let cursor = $state(null);
-  let loading = $state(false);
-  let more = $state(false);
-  /** @type {unknown} */ let listError = $state(null);
   /** @param {string|null} c */
-  async function loadMessages(c = null) {
-    if (c) more = true; else loading = true;
-    try { const r = /** @type {any} */ (await api.get(`${base}/messages?state=${state}&limit=50${c ? `&cursor=${c}` : ''}`)); items = c ? [...items, ...r.items] : r.items; cursor = r.nextCursor; listError = null; }
-    catch (e) { listError = e; } finally { loading = false; more = false; }
-  }
+  const messages = new Paged(() => `${base}/messages?state=${state}&limit=50`, (url, cursor) => api.get(`${url}${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`));
   $effect(() => { res.load(); });
-  $effect(() => { const s = state; untrack(() => { Navigation.replaceQuery(route.url, { state: s }); loadMessages(null); }); });
-  const reloadAll = () => Promise.all([res.load(), loadMessages(null)]);
+  $effect(() => { const s = state; untrack(() => { Navigation.replaceQuery(route.url, { state: s }); messages.load(); }); });
+  const reloadAll = () => Promise.all([res.load(), messages.load()]);
 
   /** @type {any} */ let shown = $state(null);
   /** @type {'redrive'|'redriveAll'|'sendBack'|'sendBackAll'|'deleteMessage'|'purge'|'delete'|null} */ let confirm = $state(null);
@@ -63,7 +55,7 @@
   }
   const redrive = (/** @type {{ ids?: string[], all?: true, back?: boolean }} */ body) => run(async () => { const r = /** @type {any} */ (await api.post(`${base}/redrive`, body)); toasts.ok(body.back ? t('qu.sentBack', { n: r.redriven, skipped: r.skipped }) : t('qu.redriven', { n: r.redriven })); });
   /** Ready messages that came from another queue (this queue acts as its dead-letter queue) can be sent back. */
-  const fromElsewhere = $derived(state === 'ready' && items.some((m) => m.meta?.origin));
+  const fromElsewhere = $derived(state === 'ready' && messages.items.some((m) => m.meta?.origin));
   const total = $derived(d ? d.depth.ready + d.depth.delayed + d.depth.leased + d.depth.dead : 0);
   const fill = $derived(q?.maxDepth ? Math.min(100, Math.round((total / q.maxDepth) * 100)) : 0);
   const purge = () => run(async () => { const r = /** @type {any} */ (await api.post(`${base}/purge`, { state: purgeWhat })); toasts.ok(t('qu.purged', { n: r.removed })); });
@@ -154,14 +146,14 @@
         {#snippet aside()}
           <div class="seg">{#each STATES as s (s)}<button aria-pressed={state === s} onclick={() => { state = s; }}>{t(`qu.${s}`)}</button>{/each}</div>
         {/snippet}
-        {#if listError}<ErrorBox error={listError} onretry={() => loadMessages(null)} />
-        {:else if loading && !items.length}<Skeleton rows={4} />
-        {:else if !items.length}<Empty icon="inbox" title={t('qu.noMessages')} />
+        {#if messages.error}<ErrorBox error={messages.error} onretry={() => messages.load()} />
+        {:else if messages.loading && !messages.items.length}<Skeleton rows={4} />
+        {:else if !messages.items.length}<Empty icon="inbox" title={t('qu.noMessages')} />
         {:else}
           <div class="table-wrap"><table class="table">
             <thead><tr><th>{t('qu.body')}</th><th>{t('qu.attempts')}</th><th class="hide-m">{state === 'dead' ? t('qu.lastError') : t('qu.available')}</th><th class="hide-m">{t('qu.enqueued')}</th>{#if session.isAdmin}<th></th>{/if}</tr></thead>
             <tbody>
-              {#each items as m (m.id)}
+              {#each messages.items as m (m.id)}
                 <LinkRow onopen={() => { shown = m; }}>
                   {#snippet primary()}<code class="truncate body">{JSON.stringify(m.body)}</code><div class="xs faint mono">{m.id}</div>{#if m.meta?.origin}<div class="xs warn-text">{t('qu.originNote', { queue: m.meta.origin.queue, attempts: m.meta.origin.attempts, reason: t(`qu.reason.${m.meta.origin.reason}`) })}</div>{:else if m.meta?.redrivenFrom}<div class="xs faint">{t('qu.redrivenFrom', { queue: m.meta.redrivenFrom })}</div>{/if}{/snippet}
                   <td>{m.attempts}{#if m.priority} <span class="xs faint">· p{m.priority}</span>{/if}</td>
@@ -176,7 +168,7 @@
               {/each}
             </tbody>
           </table></div>
-          <LoadMore {cursor} busy={more} onmore={() => loadMessages(cursor)} />
+          <LoadMore list={messages} />
         {/if}
       </Panel>
     </div>

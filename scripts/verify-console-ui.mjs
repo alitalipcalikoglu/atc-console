@@ -220,6 +220,42 @@ const scenarios = [
     await Wait.until(() => fx['media-a'].got('PUT', '/v1/files').length + fx['media-b'].got('PUT', '/v1/files').length === 2, 'both uploads', 6000);
     assert.equal(fx['media-b'].got('PUT', '/v1/files').length, 0, 'the second file was uploaded to the other instance');
   }],
+  ['lists: load more keeps the search filter', async () => {
+    await Ui.go('/atc-auth/auth-a?q=ann');
+    await Ui.click(Ui.el('main button', 'Load more'));
+    await Wait.until(() => fx['auth-a'].got('GET', 'cursor=c1').length === 1, 'second page');
+    assert.match(fx['auth-a'].got('GET', 'cursor=c1')[0].url, /[?&]q=ann/);
+  }],
+  ['lists: a slow older answer does not replace a newer one', async () => {
+    fx['flags-a'].over = { 'GET /v1/flags': (url) => (url.searchParams.get('archived') === 'true' ? { delay: 1500, body: page([flag('gone-old')]) } : { body: page([flag('alpha')]) }) };
+    await Ui.go('/atc-flags/flags-a');
+    await Ui.wait(`document.querySelector('main').innerText.includes('alpha')`, 'first load');
+    await Ui.click(Ui.el('.seg button', 'Archived'));
+    await Wait.sleep(500);
+    await Ui.click(Ui.el('.seg button', 'Active'));
+    await Wait.sleep(2000);
+    assert.doesNotMatch(await Ui.main(), /gone-old/);
+  }],
+  ['lists: a late next page is not appended to a newer filter', async () => {
+    fx['flags-a'].over = { 'GET /v1/flags': (url) => (url.searchParams.get('cursor') ? { delay: 1500, body: page([flag('page-two')]) } : url.searchParams.get('stale') ? { body: page([flag('rusty')]) } : { body: page([flag('alpha')], 'c1') }) };
+    await Ui.go('/atc-flags/flags-a');
+    await Ui.click(Ui.el('main button', 'Load more'));
+    await Wait.sleep(200);
+    await Ui.click(Ui.el('.seg button', 'Stale'));
+    await Wait.sleep(2200);
+    const text = await Ui.main();
+    assert.match(text, /rusty/);
+    assert.doesNotMatch(text, /page-two/);
+  }],
+  ['flags: a protected environment says a change request was opened, not that the flag is on', async () => {
+    fx['flags-a'].over = { 'PATCH /v1/flags/alpha/envs/prod': () => ({ status: 202, body: { change: { id: 'chg_1', key: 'alpha', env: 'prod', status: 'pending' } } }) };
+    await Ui.go('/atc-flags/flags-a');
+    await Ui.click(`document.querySelector('button[aria-label="alpha · prod"]')`);
+    await Ui.confirmIfAsked();
+    await Ui.wait(`document.querySelector('.toast') !== null`, 'a toast');
+    assert.match(/** @type {string} */ (await Ui.js(`document.querySelector('.toasts').innerText`)), /waits for approval/);
+    assert.equal(await Ui.js(`document.querySelector('button[aria-label="alpha · prod"]')?.getAttribute('aria-checked') ?? 'gone'`), 'false');
+  }],
 ];
 
 const failed = [];

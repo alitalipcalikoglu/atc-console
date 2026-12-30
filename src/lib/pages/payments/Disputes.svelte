@@ -1,5 +1,6 @@
 <script>
   /** Payment disputes (chargebacks): deadlines, text evidence (save, then submit) and acceptance, each final step through Confirm. */
+  import { Paged } from '#lib/client/paged.svelte.js';
   import Page from '#lib/components/Page.svelte';
   import FieldLabel from '#lib/components/FieldLabel.svelte';
   import CheckField from '#lib/components/CheckField.svelte';
@@ -16,7 +17,6 @@
   import { untrack } from 'svelte';
   import { page } from '$app/state';
   import { api } from '#lib/client/api.js';
-  import { Resource } from '#lib/client/resource.svelte.js';
   import { useSession } from '#lib/client/session.svelte.js';
   import { Fmt } from '#lib/client/format.js';
   import { t, i18n } from '#lib/client/i18n.svelte.js';
@@ -28,16 +28,9 @@
   const base = $derived(`/services/${sid}/atc-payments/disputes`);
   const payment = $derived(page.url.searchParams.get('payment') ?? '');
   let openOnly = $state(true);
-  /** @type {any[]} */ let items = $state([]);
-  /** @type {string|null} */ let cursor = $state(null);
-  let more = $state(false);
-  const query = (/** @type {string|null} */ c) => `${base}?limit=50${openOnly ? '&open=true' : ''}${payment ? `&payment=${encodeURIComponent(payment)}` : ''}${c ? `&cursor=${encodeURIComponent(c)}` : ''}`;
-  const list = new Resource(async () => { const r = /** @type {any} */ (await api.get(query(null))); items = r.items; cursor = r.nextCursor; return r; });
+  const query = () => `${base}?limit=50${openOnly ? '&open=true' : ''}${payment ? `&payment=${encodeURIComponent(payment)}` : ''}`;
+  const list = new Paged(query, (url, cursor) => api.get(`${url}${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`));
   $effect(() => { openOnly; payment; untrack(() => list.load()); });
-  async function loadMore() {
-    more = true;
-    try { const r = /** @type {any} */ (await api.get(query(cursor))); items = [...items, ...r.items]; cursor = r.nextCursor; } catch (e) { toasts.error(e); } finally { more = false; }
-  }
   const RESPONDABLE = ['needs_response', 'warning_needs_response'];
   const FIELDS = ['customer_name', 'customer_email_address', 'product_description', 'service_date', 'access_activity_log', 'refund_policy_disclosure', 'uncategorized_text'];
   /** @type {Record<string, string>} */
@@ -80,11 +73,11 @@
   <Panel title={t('pm.disputes')} flush>
     {#if list.error}<ErrorBox error={list.error} onretry={() => list.load()} />
     {:else if !list.data}<Skeleton rows={4} />
-    {:else if !items.length}<Empty icon="check" title={t('pm.dsEmpty')} desc={t('pm.dsEmptyDesc')} />
+    {:else if !list.items.length}<Empty icon="check" title={t('pm.dsEmpty')} desc={t('pm.dsEmptyDesc')} />
     {:else}
       <div class="table-wrap"><table class="table">
         <thead><tr><th>{t('pm.amount')}</th><th>{t('pm.status')}</th><th class="hide-m">{t('pm.reason')}</th><th>{t('pm.dueBy')}</th><th class="hide-m">{t('pm.payment')}</th><th></th></tr></thead>
-        <tbody>{#each items as d (d.id)}<tr>
+        <tbody>{#each list.items as d (d.id)}<tr>
           <td class="nowrap">{fmt.money(d.amount, d.currency)}<div class="xs faint mono">{d.id}</div></td>
           <td><StatusBadge status={d.status} label={t(`pm.ds.${d.status}`)} /></td>
           <td class="small hide-m">{d.reason}</td>
@@ -96,7 +89,7 @@
           {/if}</td>
         </tr>{/each}</tbody>
       </table></div>
-      <LoadMore {cursor} busy={more} onmore={loadMore} />
+      <LoadMore {list} />
     {/if}
   </Panel>
 </Page>

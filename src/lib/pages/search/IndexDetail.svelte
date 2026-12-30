@@ -1,4 +1,5 @@
 <script>
+  import { Paged } from '#lib/client/paged.svelte.js';
   import { Html } from '#lib/client/html.js';
   /** Search inside one index: query, facet filters, ranked results with highlights; index and document management. */
   import Page from '#lib/components/Page.svelte';
@@ -50,25 +51,13 @@
   /** Per-query typo correction: empty follows the index setting. */
   let typo = $state(route.url.searchParams.get('typo') ?? '');
   /** @type {Record<string, string[]>} */ let filters = $state(JSON.parse(route.url.searchParams.get('f') ?? '{}'));
-  /** @type {any} */ let result = $state(null);
-  /** @type {any[]} */ let hits = $state([]);
-  let searching = $state(false);
-  let more = $state(false);
-  /** @type {unknown} */ let searchError = $state(null);
-  let seq = 0;
-  /** @param {string|null} [cursor] the previous page's nextCursor; none starts a new search */
-  async function search(cursor = null) {
-    if (!x) return;
-    const mine = ++seq;
-    if (!cursor) searching = true; else more = true;
-    try {
-      const r = /** @type {any} */ (mode === 'browse'
-        ? await api.get(`${base}/documents?${SearchTools.browseQuery({ q, filters, facets: facetKeys, limit: PAGE, cursor })}`)
-        : await api.post(`${base}/search`, { q: q.trim(), filters, facets: facetKeys, limit: PAGE, ...(cursor ? { cursor } : {}), highlight: true, sort, ...(typo ? { typo: typo === 'on' } : {}) }));
-      if (mine !== seq) return;
-      result = r; hits = cursor ? [...hits, ...r.items] : r.items; searchError = null;
-    } catch (e) { if (mine === seq) { searchError = e; if (!cursor) { result = null; hits = []; } } } finally { if (mine === seq) { searching = false; more = false; } }
-  }
+  // The filter of a search: what the next page must repeat, whatever the fields say by then.
+  const asked = () => ({ mode, url: base, q, filters, facets: facetKeys, sort, typo });
+  const found = new Paged(asked, (a, cursor) => (a.mode === 'browse'
+    ? api.get(`${a.url}/documents?${SearchTools.browseQuery({ q: a.q, filters: a.filters, facets: a.facets, limit: PAGE, cursor })}`)
+    : api.post(`${a.url}/search`, { q: a.q.trim(), filters: a.filters, facets: a.facets, limit: PAGE, ...(cursor ? { cursor } : {}), highlight: true, sort: a.sort, ...(a.typo ? { typo: a.typo === 'on' } : {}) })));
+  const result = $derived(/** @type {any} */ (found.error ? null : found.data));
+  const search = () => { if (x) found.load(); };
   const timer = new FilterTimer(250);
   $effect(() => { q; sort; filters; typo; mode; x; timer.schedule(() => { Navigation.replaceQuery(route.url, { q, sort: sort === 'relevance' ? null : sort, f: Object.keys(filters).length ? JSON.stringify(filters) : null, typo: typo || null, mode: mode === 'browse' ? 'browse' : null }); search(); }); return () => timer.cancel(); });
   const activeFilters = $derived(Object.values(filters).reduce((a, v) => a + v.length, 0));
@@ -131,7 +120,7 @@
     await run(() => api.patch(base, patch), t('se.updated'));
     editOpen = false;
   }
-  const clear = () => run(async () => { const r = /** @type {any} */ (await api.post(`${base}/clear`, {})); toasts.ok(t('se.cleared', { n: r.removed })); hits = []; result = null; }, null);
+  const clear = () => run(async () => { const r = /** @type {any} */ (await api.post(`${base}/clear`, {})); toasts.ok(t('se.cleared', { n: r.removed })); found.reset(); }, null);
   const deleteDoc = async () => { docBusy = true; try { await api.delete(`${base}/documents/${encodeURIComponent(doc.id)}`); toasts.ok(t('se.docDeleted')); confirm = null; doc = null; await Promise.all([res.load(), search()]); } catch (e) { toasts.error(e); } finally { docBusy = false; } };
   /** @param {unknown} v */
   const attrText = (v) => (Array.isArray(v) ? v.join(', ') : String(v));
@@ -200,13 +189,13 @@
         {/if}
         <Panel title={result ? t(mode === 'browse' ? 'se.matchingCount' : 'se.resultCount', { n: fmt.int(result.total) }) : t('se.results')} flush>
           {#snippet aside()}{#if result?.query}<span class="xs faint mono truncate" style="max-width:260px" title={t('se.query')}>{result.query}</span>{/if}{/snippet}
-          {#if searchError}<ErrorBox error={searchError} onretry={() => search()} />
-          {:else if searching && !hits.length}<Skeleton rows={5} />
-          {:else if !hits.length}
+          {#if found.error}<ErrorBox error={found.error} onretry={() => search()} />
+          {:else if found.loading && !found.items.length}<Skeleton rows={5} />
+          {:else if !found.items.length}
             {#if x.documents === 0}<Empty icon="search" title={t('se.emptyIndex')} desc={t('se.emptyIndexDesc')} />{:else}<Empty icon="search" title={t('se.noResults')} desc={t('se.noResultsDesc')} />{/if}
           {:else}
             <ul class="hits">
-              {#each hits as h (h.id)}
+              {#each found.items as h (h.id)}
                 <li><button class="hit" onclick={() => openDoc(h.id)}>
                   <!-- eslint-disable svelte/no-at-html-tags -- Html.marks escapes the text; only the service's <mark> tags survive -->
                   <div class="row" style="min-width:0"><span class="hit-title truncate">{@html Html.marks(h.highlights?.title ?? h.title)}</span>{#if typeof h.score === 'number'}<span class="xs faint mono hide-m">{t('se.score')} {h.score.toFixed(4)}</span>{/if}</div>
@@ -216,7 +205,7 @@
                 </button></li>
               {/each}
             </ul>
-            <LoadMore cursor={result?.nextCursor ?? null} busy={more} onmore={() => search(result.nextCursor)} />
+            <LoadMore list={found} />
           {/if}
         </Panel>
       </div>

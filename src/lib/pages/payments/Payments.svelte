@@ -1,4 +1,5 @@
 <script>
+  import { Paged } from '#lib/client/paged.svelte.js';
   import LinkRow from '#lib/components/LinkRow.svelte';
   /** Payments service home: provider state, totals, ledger balance, payments by status and recent webhook events. */
   import Page from '#lib/components/Page.svelte';
@@ -36,20 +37,8 @@
   const fmt = $derived(new Fmt(i18n.lang));
   const base = $derived(`/services/${sid}/atc-payments`);
   const stats = new Resource(() => api.get(`${base}/stats`));
-  /** @type {any[]} */ let moreEvents = $state([]);
-  /** @type {string|null} */ let eventsNext = $state(null);
-  let eventsBusy = $state(false);
-  const events = new Resource(async () => {
-    const r = /** @type {any} */ (await api.get(`${base}/provider-events?limit=10`));
-    moreEvents = []; eventsNext = r.nextCursor ?? null;
-    return r;
-  });
-  async function loadMoreEvents() {
-    eventsBusy = true;
-    try { const r = /** @type {any} */ (await api.get(`${base}/provider-events?limit=10&cursor=${encodeURIComponent(eventsNext ?? '')}`)); moreEvents = [...moreEvents, ...r.items]; eventsNext = r.nextCursor ?? null; } catch (e) { toasts.error(e); } finally { eventsBusy = false; }
-  }
+  const events = new Paged(() => `${base}/provider-events?limit=10`, (query, cursor) => api.get(`${query}${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`));
   const st = $derived(/** @type {any} */ (stats.data));
-  const evItems = $derived(/** @type {any[]} */ ([...(/** @type {any} */ (events.data)?.items ?? []), ...moreEvents]));
   const count = (/** @type {string[]} */ ks) => (st ? ks.reduce((a, k) => a + Number(st.byStatus[k] ?? 0), 0) : 0);
   const STATUSES = /** @type {const} */ (['', 'pending', 'processing', 'requires_capture', 'succeeded', 'partially_refunded', 'refunded', 'canceled']);
   /** A customer's payments only (`?customer=cst_…`, from the customer page). */
@@ -57,24 +46,12 @@
   /** @type {string} */ let status = $state(STATUSES.includes(/** @type {any} */ (route.url.searchParams.get('status') ?? '')) ? route.url.searchParams.get('status') ?? '' : '');
   /** Search box: an address with @ matches the customer e-mail, anything else the "order" metadata value. */
   let search = $state(route.url.searchParams.get('q') ?? '');
-  /** @type {any[]} */ let items = $state([]);
-  /** @type {string|null} */ let cursor = $state(null);
-  let loading = $state(false);
-  let more = $state(false);
-  /** @type {unknown} */ let listError = $state(null);
   /** @param {string|null} c */
-  async function loadPayments(c = null) {
-    if (c) more = true; else loading = true;
-    try {
-      const term = search.trim();
-      const q = new URLSearchParams({ limit: '50', ...(status ? { status } : {}), ...(customer ? { customer } : {}), ...(term ? (term.includes('@') ? { email: term } : { metaKey: 'order', metaValue: term }) : {}), ...(c ? { cursor: c } : {}) });
-      const r = /** @type {any} */ (await api.get(`${base}/payments?${q}`));
-      items = c ? [...items, ...r.items] : r.items; cursor = r.nextCursor; listError = null;
-    } catch (e) { listError = e; } finally { loading = false; more = false; }
-  }
-  $effect(() => service.subscribe(() => { stats.load(); events.load(); loadPayments(null); }));
+  const filter = () => { const term = search.trim(); return new URLSearchParams({ limit: '50', ...(status ? { status } : {}), ...(customer ? { customer } : {}), ...(term ? (term.includes('@') ? { email: term } : { metaKey: 'order', metaValue: term }) : {}) }).toString(); };
+  const payments = new Paged(filter, (query, cursor) => api.get(`${base}/payments?${query}${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`));
+  $effect(() => service.subscribe(() => { stats.load(); events.load(); payments.load(); }));
   $effect(() => { stats.load(); events.load(); });
-  $effect(() => { const s = status; const term = search; customer; untrack(() => { Navigation.replaceQuery(route.url, { status: s || null, q: term.trim() || null }); loadPayments(null); }); });
+  $effect(() => { const s = status; const term = search; customer; untrack(() => { Navigation.replaceQuery(route.url, { status: s || null, q: term.trim() || null }); payments.load(); }); });
   const refreshNow = () => service.trigger();
 
   // ---- reconciliation with Stripe: a period, optionally repairing what differs
@@ -90,7 +67,7 @@
     try {
       rcResult = await api.post(`${base}/reconciliation`, { from: `${rcFrom}T00:00:00.000Z`, to: `${rcTo}T00:00:00.000Z`, repair: rcRepair });
       if (rcResult.repaired) toasts.ok(t('pm.reconcileRepaired', { n: rcResult.repaired }));
-      await loadPayments(null);
+      await payments.load();
     } catch (e) { toasts.error(e); } finally { rcBusy = false; }
   }
   const svc = $derived(services.get(sid));
@@ -122,14 +99,14 @@
         <div class="seg">{#each STATUSES as s (s)}<button aria-pressed={status === s} onclick={() => { status = s; }}>{s ? t(`pm.s.${s}`) : t('pm.all')}</button>{/each}</div>
       {/snippet}
       {#if customer}<p class="small muted chip">{t('pm.customer')}: <a class="mono" href="/atc-payments/{sid}/customers/{customer}">{customer}</a> · <a href="/atc-payments/{sid}">{t('pm.allCustomers')}</a></p>{/if}
-      {#if listError}<ErrorBox error={listError} onretry={() => loadPayments(null)} />
-      {:else if loading && !items.length}<Skeleton rows={5} />
-      {:else if !items.length}<Empty icon="card" title={t('pm.empty')} desc={st && st.provider !== 'stripe' ? t('pm.emptyDisabled') : undefined} />
+      {#if payments.error}<ErrorBox error={payments.error} onretry={() => payments.load()} />
+      {:else if payments.loading && !payments.items.length}<Skeleton rows={5} />
+      {:else if !payments.items.length}<Empty icon="card" title={t('pm.empty')} desc={st && st.provider !== 'stripe' ? t('pm.emptyDisabled') : undefined} />
       {:else}
         <div class="table-wrap"><table class="table">
           <thead><tr><th>{t('pm.payment')}</th><th>{t('pm.amount')}</th><th>{t('pm.status')}</th><th class="hide-m">{t('pm.customer')}</th><th>{t('pm.created')}</th></tr></thead>
           <tbody>
-            {#each items as p (p.id)}
+            {#each payments.items as p (p.id)}
               <LinkRow href={`/atc-payments/${sid}/payments/${p.id}`}>
                 {#snippet primary()}{p.description || '–'}<div class="xs faint mono">{p.id}</div>{/snippet}
                 <td class="nowrap">{fmt.money(p.amount, p.currency)}{#if p.amountRefunded}<div class="xs faint">{t('pm.refundedShort', { amount: fmt.money(p.amountRefunded, p.currency) })}</div>{/if}</td>
@@ -140,7 +117,7 @@
             {/each}
           </tbody>
         </table></div>
-        <LoadMore {cursor} busy={more} onmore={() => loadPayments(cursor)} />
+        <LoadMore list={payments} />
       {/if}
     </Panel>
 
@@ -157,13 +134,13 @@
       </Panel>
       <Panel title={t('pm.events')} flush>
         {#if events.error}<ErrorBox error={events.error} onretry={() => events.load()} />
-        {:else if !evItems.length}<Empty icon="webhook" title={t('pm.noEvents')} />
+        {:else if !events.items.length}<Empty icon="webhook" title={t('pm.noEvents')} />
         {:else}
           <div class="table-wrap"><table class="table">
             <thead><tr><th>{t('pm.eventType')}</th><th>{t('pm.outcome')}</th><th>{t('pm.received')}</th></tr></thead>
-            <tbody>{#each evItems as e (e.id)}<tr><td class="mono small">{e.type}{#if e.detail}<div class="xs faint truncate detail" title={e.detail}>{e.detail}</div>{/if}</td><td><StatusBadge status={e.outcome} label={t(`pm.o.${e.outcome}`)} /></td><td class="small nowrap"><Time value={e.receivedAt} /></td></tr>{/each}</tbody>
+            <tbody>{#each events.items as e (e.id)}<tr><td class="mono small">{e.type}{#if e.detail}<div class="xs faint truncate detail" title={e.detail}>{e.detail}</div>{/if}</td><td><StatusBadge status={e.outcome} label={t(`pm.o.${e.outcome}`)} /></td><td class="small nowrap"><Time value={e.receivedAt} /></td></tr>{/each}</tbody>
           </table></div>
-          <LoadMore cursor={eventsNext} busy={eventsBusy} onmore={loadMoreEvents} />
+          <LoadMore list={events} />
         {/if}
       </Panel>
     </div>

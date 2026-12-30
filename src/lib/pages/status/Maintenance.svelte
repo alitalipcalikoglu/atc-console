@@ -1,5 +1,6 @@
 <script>
   /** Status page operations: maintenance windows (plan, delete) and e-mail subscribers (list, remove). */
+  import { Paged } from '#lib/client/paged.svelte.js';
   import Page from '#lib/components/Page.svelte';
   import Panel from '#lib/components/Panel.svelte';
   import Icon from '#lib/components/Icon.svelte';
@@ -20,7 +21,6 @@
   import MaintenanceForm from './MaintenanceForm.svelte';
   import HelpTip from '#lib/components/HelpTip.svelte';
   import { api } from '#lib/client/api.js';
-  import { Resource } from '#lib/client/resource.svelte.js';
   import { useSession } from '#lib/client/session.svelte.js';
   import { Fmt } from '#lib/client/format.js';
   import { t, i18n } from '#lib/client/i18n.svelte.js';
@@ -32,36 +32,14 @@
   const base = $derived(`/services/${sid}/atc-status`);
   const STATES = /** @type {const} */ (['', 'current', 'upcoming', 'past']);
   /** @type {''|'current'|'upcoming'|'past'} */ let state = $state(/** @type {any} */ (STATES.includes(/** @type {any} */ (route.url.searchParams.get('state') ?? '')) ? route.url.searchParams.get('state') ?? '' : ''));
-  /** @type {any[]} */ let all = $state([]);
-  /** @type {string|null} */ let cursor = $state(null);
-  let loaded = $state(false);
-  let more = $state(false);
-  /** @type {unknown} */ let listError = $state(null);
-  /** @param {string|null} c */
-  async function loadWindows(c = null) {
-    if (c) more = true;
-    try {
-      const q = new URLSearchParams({ limit: '50', ...(state ? { state } : {}), ...(c ? { cursor: c } : {}) });
-      const r = /** @type {any} */ (await api.get(`${base}/maintenance?${q}`));
-      all = c ? [...all, ...r.items] : r.items; cursor = r.nextCursor; listError = null; loaded = true;
-    } catch (e) { listError = e; } finally { more = false; }
-  }
-  /** @type {any[]} */ let moreSubs = $state([]);
-  /** @type {string|null} */ let subsNext = $state(null);
-  let subsBusy = $state(false);
-  const subs = new Resource(async () => {
-    if (!session.isAdmin) return null;
-    const r = /** @type {any} */ (await api.get(`${base}/subscribers`));
-    moreSubs = []; subsNext = r.nextCursor;
-    return r;
+  const windows = new Paged(() => `${base}/maintenance?${new URLSearchParams({ limit: '50', ...(state ? { state } : {}) })}`, (url, cursor) => api.get(`${url}${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`));
+  const subs = new Paged(() => `${base}/subscribers`, (url, cursor) => {
+    if (!session.isAdmin) return Promise.resolve({ items: [], nextCursor: null });
+    return api.get(cursor ? `${url}?cursor=${encodeURIComponent(cursor)}` : url);
   });
-  async function loadMoreSubs() {
-    subsBusy = true;
-    try { const r = /** @type {any} */ (await api.get(`${base}/subscribers?cursor=${encodeURIComponent(subsNext ?? '')}`)); moreSubs = [...moreSubs, ...r.items]; subsNext = r.nextCursor; } catch (e) { toasts.error(e); } finally { subsBusy = false; }
-  }
-  const load = () => Promise.all([loadWindows(null), subs.load()]);
+  const load = () => Promise.all([windows.load(), subs.load()]);
   $effect(() => { sid; untrack(() => subs.load()); });
-  $effect(() => { const s = state; sid; untrack(() => { Navigation.replaceQuery(route.url, { state: s || null }); loaded = false; loadWindows(null); }); });
+  $effect(() => { const s = state; sid; untrack(() => { Navigation.replaceQuery(route.url, { state: s || null }); windows.reset(); windows.load(); }); });
   const sb = $derived(/** @type {any} */ (subs.data));
 
   let busy = $state(false);
@@ -77,13 +55,13 @@
     busy = true;
     try {
       if (editing) await api.patch(`${base}/maintenance/${encodeURIComponent(editing.id)}`, body); else await api.post(`${base}/maintenance`, body);
-      toasts.ok(t(editing ? 'stx.mntUpdated' : 'stx.mntCreated')); formOpen = false; await loadWindows(null);
+      toasts.ok(t(editing ? 'stx.mntUpdated' : 'stx.mntCreated')); formOpen = false; await windows.load();
     } catch (e) { toasts.error(e); } finally { busy = false; }
   }
   async function endNow() {
     if (!endingNow) return;
     busy = true;
-    try { await api.patch(`${base}/maintenance/${encodeURIComponent(endingNow.id)}`, { endsAt: new Date().toISOString() }); toasts.ok(t('stx.mntEnded')); endingNow = null; await loadWindows(null); }
+    try { await api.patch(`${base}/maintenance/${encodeURIComponent(endingNow.id)}`, { endsAt: new Date().toISOString() }); toasts.ok(t('stx.mntEnded')); endingNow = null; await windows.load(); }
     catch (e) { toasts.error(e); } finally { busy = false; }
   }
   /** @type {{ kind: 'window'|'subscriber', id: string, label: string, series: boolean }|null} */ let removing = $state(null);
@@ -106,13 +84,13 @@
     {#snippet aside()}
       <div class="seg">{#each STATES as s (s)}<button aria-pressed={state === s} onclick={() => { state = s; }}>{s ? t(`stx.mntState.${s}`) : t('common.all')}</button>{/each}</div>
     {/snippet}
-    {#if listError}<ErrorBox error={listError} onretry={() => loadWindows(null)} />
-    {:else if !loaded}<Skeleton rows={3} />
-    {:else if !all.length}<Empty icon="clock" title={t('stx.mntEmpty')} desc={t('stx.mntEmptyDesc')} />
+    {#if windows.error}<ErrorBox error={windows.error} onretry={() => windows.load()} />
+    {:else if !windows.loaded}<Skeleton rows={3} />
+    {:else if !windows.items.length}<Empty icon="clock" title={t('stx.mntEmpty')} desc={t('stx.mntEmptyDesc')} />
     {:else}
       <div class="table-wrap"><table class="table">
         <thead><tr><th>{t('stx.mntTitle')}</th><th>{t('stx.mntState')}</th><th>{t('stx.mntStarts')}</th><th class="hide-m">{t('stx.mntEnds')}</th><th class="hide-m">{t('stx.mntMonitors')}</th>{#if session.isAdmin}<th></th>{/if}</tr></thead>
-        <tbody>{#each all as m (m.id)}<tr>
+        <tbody>{#each windows.items as m (m.id)}<tr>
           <td class="small"><span class="truncate wtitle" title={m.message || m.title}>{m.title}</span>{#if m.recurrence}<div class="xs faint">{t(`stx.mntEvery.${m.recurrence.every}`)} · {t('stx.mntOccurrence', { n: m.occurrence })}{#if m.recurrence.count}&nbsp;/ {m.recurrence.count}{/if}</div>{/if}</td>
           <td><StatusBadge status={m.state} label={t(`stx.mnt.${m.state}`)} /></td>
           <td class="small nowrap"><Time value={m.startsAt} mode="absolute" /></td>
@@ -125,7 +103,7 @@
           ]} /></td>{/if}
         </tr>{/each}</tbody>
       </table></div>
-      <LoadMore {cursor} busy={more} onmore={() => loadWindows(cursor)} />
+      <LoadMore list={windows} />
     {/if}
   </Panel>
 
@@ -140,11 +118,11 @@
           <Stat label={t('stx.subPending')} value={fmt.int((sb.counts?.total ?? 0) - (sb.counts?.confirmed ?? 0))} />
         </div>
         {#if !sb.enabled}<p class="small muted" style="padding:0 16px 12px">{t('stx.subDisabled')}</p>{/if}
-        {#if !sb.items.length}<Empty icon="mail" title={t('stx.subEmpty')} />
+        {#if !subs.items.length}<Empty icon="mail" title={t('stx.subEmpty')} />
         {:else}
           <div class="table-wrap"><table class="table">
             <thead><tr><th>{t('stx.subEmail')}</th><th>{t('stx.mntState')}</th><th class="hide-m">{t('stx.subDigest')}</th><th class="hide-m">{t('common.created')}</th><th></th></tr></thead>
-            <tbody>{#each [...sb.items, ...moreSubs] as s (s.id)}
+            <tbody>{#each subs.items as s (s.id)}
               <LinkRow onopen={() => { viewing = s; }} primaryClass="mono small">
                 {#snippet primary()}<span class="truncate email" title={s.email}>{s.email}</span>{/snippet}
                 <td><StatusBadge status={s.confirmed ? 'confirmed' : 'unconfirmed'} label={t(s.confirmed ? 'stx.subConfirmedOne' : 'stx.subPendingOne')} /></td>
@@ -154,7 +132,7 @@
               </LinkRow>
             {/each}</tbody>
           </table></div>
-          <LoadMore cursor={subsNext} busy={subsBusy} onmore={loadMoreSubs} />
+          <LoadMore list={subs} />
         {/if}
       {/if}
     </Panel>

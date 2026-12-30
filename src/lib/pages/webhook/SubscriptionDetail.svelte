@@ -1,4 +1,5 @@
 <script>
+  import { Paged } from '#lib/client/paged.svelte.js';
   import Page from '#lib/components/Page.svelte';
   import FieldLabel from '#lib/components/FieldLabel.svelte';
   import Panel from '#lib/components/Panel.svelte';
@@ -33,16 +34,9 @@
   $effect(() => { res.load(); });
   const d = $derived(/** @type {any} */ (res.data));
   const s = $derived(d?.subscription);
-  /** @type {any[]} */ let extra = $state([]);
-  /** @type {string|null} */ let before = $state(null);
-  let moreBusy = $state(false);
-  $effect(() => { if (d) { extra = []; before = d.deliveriesNextCursor; } });
-  const all = $derived([...(d?.deliveries ?? []), ...extra]);
-  async function loadMore() {
-    moreBusy = true;
-    try { const r = /** @type {{ items: any[], nextCursor: string|null }} */ (await api.get(`/services/${sid}/atc-webhook-out/deliveries?subscription=${encodeURIComponent(id)}&limit=20&cursor=${before}`)); extra = [...extra, ...r.items]; before = r.nextCursor; }
-    catch (e) { toasts.error(e); } finally { moreBusy = false; }
-  }
+  // The newest entries come with the detail; older ones are paged.
+  const deliveries = new Paged(() => `/services/${sid}/atc-webhook-out/deliveries?subscription=${encodeURIComponent(id)}&limit=20`, (query, cursor) => api.get(`${query}${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`));
+  $effect(() => { if (d) deliveries.seed(d.deliveries, d.deliveriesNextCursor); });
   let busy = $state(false);
   /** @param {() => Promise<unknown>} fn @param {string|null} ok */
   async function run(fn, ok) {
@@ -148,10 +142,10 @@
       </div></div>
 
       <Panel title={t('wh.deliveries')} flush>
-        {#if !all.length}<Empty icon="history" title={t('wh.noDeliveries')} />
+        {#if !deliveries.items.length}<Empty icon="history" title={t('wh.noDeliveries')} />
         {:else}
-          <DeliveryTable {sid} items={all} showSubscription={false} />
-          <LoadMore cursor={before} busy={moreBusy} onmore={loadMore} />
+          <DeliveryTable {sid} items={deliveries.items} showSubscription={false} />
+          <LoadMore list={deliveries} />
         {/if}
       </Panel>
     </div>

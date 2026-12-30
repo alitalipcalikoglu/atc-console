@@ -1,4 +1,5 @@
 <script>
+  import { Paged } from '#lib/client/paged.svelte.js';
   import LinkRow from '#lib/components/LinkRow.svelte';
   import Page from '#lib/components/Page.svelte';
   import FieldLabel from '#lib/components/FieldLabel.svelte';
@@ -45,8 +46,8 @@
   /** Filters that narrow the result; the sort order does not. */
   const active = $derived(KEYS.filter((k) => f[k] && k !== 'order').length);
   const TIMES = ['from', 'to', 'receivedFrom', 'receivedTo'];
-  /** Query string for the service call; datetime-local values become ISO. @param {string} [cursor] */
-  function qs(cursor) {
+  /** Query string for the service call; datetime-local values become ISO. */
+  function qs() {
     const p = new URLSearchParams();
     for (const k of KEYS) {
       const v = f[k].trim();
@@ -54,18 +55,11 @@
       p.set(k, TIMES.includes(k) ? new Date(v).toISOString() : v);
     }
     p.set('limit', '50');
-    if (cursor) p.set('cursor', cursor);
     return p.toString();
   }
-  /** @type {any[]} */ let items = $state([]);
-  /** @type {string|null} */ let cursor = $state(null);
-  let more = $state(false);
   const summary = new Resource(() => api.get(`/services/${sid}/status`));
   const stats = new Resource(() => api.get(`/services/${sid}/atc-audit/stats?hours=${HOURS}`));
-  const list = new Resource(async () => {
-    const r = /** @type {{ items: any[], nextCursor: string|null }} */ (await api.get(`/services/${sid}/atc-audit/events?${qs()}`));
-    items = r.items; cursor = r.nextCursor; return r;
-  });
+  const list = new Paged(qs, (query, cursor) => api.get(`/services/${sid}/atc-audit/events?${query}${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`));
   const timer = new FilterTimer();
   // Any filter change: mirror into the URL and reload after a short pause (typing); the first load runs at once.
   $effect(() => {
@@ -74,11 +68,6 @@
     return () => timer.cancel();
   });
   $effect(() => { stats.load(); summary.load(); });
-  async function loadMore() {
-    more = true;
-    try { const r = /** @type {{ items: any[], nextCursor: string|null }} */ (await api.get(`/services/${sid}/atc-audit/events?${qs(cursor ?? undefined)}`)); items = [...items, ...r.items]; cursor = r.nextCursor; }
-    catch (e) { toasts.error(e); } finally { more = false; }
-  }
   function clearFilters() { f = Object.fromEntries(KEYS.map((k) => [k, ''])); }
 
   // Chain verification: read-only, but slow on big logs, so it runs only on request.
@@ -186,13 +175,13 @@
       </div>
     {/if}
       {#if list.error}<ErrorBox error={list.error} onretry={() => list.load()} />
-      {:else if list.loading && !items.length}<Skeleton rows={8} />
-      {:else if !items.length}<Empty icon="history" title={t('ev.emptyTitle')} desc={t('ev.emptyDesc')} />
+      {:else if list.loading && !list.items.length}<Skeleton rows={8} />
+      {:else if !list.items.length}<Empty icon="history" title={t('ev.emptyTitle')} desc={t('ev.emptyDesc')} />
       {:else}
         <div class="table-wrap"><table class="table">
           <thead><tr><th>{t('common.at')}</th><th>{t('ev.action')}</th><th>{t('ev.outcome')}</th><th>{t('ev.actor')}</th><th class="hide-m">{t('ev.target')}</th><th class="hide-m">{t('ev.source')}</th><th class="hide-m">{t('common.ip')}</th></tr></thead>
           <tbody>
-            {#each items as e (e.id)}
+            {#each list.items as e (e.id)}
               <LinkRow href={`/atc-audit/${sid}/events/${e.id}`}>
                 {#snippet lead()}<td style="white-space:nowrap"><Time value={e.at} /></td>{/snippet}
                 {#snippet primary()}<code class="nowrap {e.outcome !== 'success' ? 'danger-text' : ''}">{e.action}</code>{/snippet}
@@ -205,7 +194,7 @@
             {/each}
           </tbody>
         </table></div>
-        <LoadMore {cursor} busy={more} onmore={loadMore} />
+        <LoadMore {list} />
       {/if}
   </Panel>
 </Page>

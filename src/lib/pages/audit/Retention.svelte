@@ -1,5 +1,6 @@
 <script>
   /** Audit retention: what is kept and why (stats), legal holds, and the chain's self-check with its signed anchors. */
+  import { Paged } from '#lib/client/paged.svelte.js';
   import Page from '#lib/components/Page.svelte';
   import Panel from '#lib/components/Panel.svelte';
   import Icon from '#lib/components/Icon.svelte';
@@ -37,53 +38,29 @@
   const hd = $derived(/** @type {any} */ (head.data));
 
   // ---- legal holds
-  /** @type {any[]} */ let holds = $state([]);
-  /** @type {string|null} */ let holdsCursor = $state(null);
-  let holdsLoaded = $state(false);
-  let holdsMore = $state(false);
-  /** @type {unknown} */ let holdsError = $state(null);
-  /** @param {string|null} c */
-  async function loadHolds(c = null) {
-    if (c) holdsMore = true;
-    try {
-      const r = /** @type {any} */ (await api.get(`${base}/holds?limit=50${c ? `&cursor=${encodeURIComponent(c)}` : ''}`));
-      holds = c ? [...holds, ...r.items] : r.items; holdsCursor = r.nextCursor; holdsError = null; holdsLoaded = true;
-    } catch (e) { holdsError = e; } finally { holdsMore = false; }
-  }
+  const holds = new Paged(() => `${base}/holds?limit=50`, (url, cursor) => api.get(`${url}${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`));
   let formOpen = $state(false);
   /** @type {any|null} */ let releasing = $state(null);
   let busy = $state(false);
   /** @param {{ source?: string, from: string, to: string, reason: string }} body */
   async function createHold(body) {
     busy = true;
-    try { await api.post(`${base}/holds`, body); toasts.ok(t('ev.holdCreated')); formOpen = false; await Promise.all([loadHolds(null), stats.load()]); }
+    try { await api.post(`${base}/holds`, body); toasts.ok(t('ev.holdCreated')); formOpen = false; await Promise.all([holds.load(), stats.load()]); }
     catch (e) { toasts.error(e); } finally { busy = false; }
   }
   async function release() {
     if (!releasing) return;
     busy = true;
-    try { await api.delete(`${base}/holds/${encodeURIComponent(releasing.id)}`); toasts.ok(t('ev.holdReleased')); releasing = null; await Promise.all([loadHolds(null), stats.load()]); }
+    try { await api.delete(`${base}/holds/${encodeURIComponent(releasing.id)}`); toasts.ok(t('ev.holdReleased')); releasing = null; await Promise.all([holds.load(), stats.load()]); }
     catch (e) { toasts.error(e); releasing = null; } finally { busy = false; }
   }
 
   // ---- signed anchors
-  /** @type {any[]} */ let anchors = $state([]);
-  /** @type {string|null} */ let anchorsCursor = $state(null);
-  let anchorsLoaded = $state(false);
-  let anchorsMore = $state(false);
-  /** @type {unknown} */ let anchorsError = $state(null);
-  /** @param {string|null} c */
-  async function loadAnchors(c = null) {
-    if (c) anchorsMore = true;
-    try {
-      const r = /** @type {any} */ (await api.get(`${base}/chain/anchors?limit=20${c ? `&cursor=${encodeURIComponent(c)}` : ''}`));
-      anchors = c ? [...anchors, ...r.items] : r.items; anchorsCursor = r.nextCursor; anchorsError = null; anchorsLoaded = true;
-    } catch (e) { anchorsError = e; } finally { anchorsMore = false; }
-  }
+  const anchors = new Paged(() => `${base}/chain/anchors?limit=20`, (url, cursor) => api.get(`${url}${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`));
   /** The anchor as the service signed it: the file verifies with the public key at /.well-known/audit-anchor-key. @param {any} a */
   const downloadAnchor = (a) => AuditExport.save(new Blob([`${JSON.stringify({ service: sid, ...a }, null, 2)}\n`], { type: 'application/json' }), `anchor-${String(a.seq).padStart(16, '0')}.json`);
 
-  const reload = () => Promise.all([stats.load(), status.load(), head.load(), loadHolds(null), loadAnchors(null)]);
+  const reload = () => Promise.all([stats.load(), status.load(), head.load(), holds.load(), anchors.load()]);
   $effect(() => { sid; reload(); });
   const sources = $derived(/** @type {string[]} */ (st?.bySource?.map((/** @type {any} */ s) => s.source) ?? []));
 </script>
@@ -109,13 +86,13 @@
 
     <Panel title={t('ev.holds')} flush>
       <p class="small muted note">{t('ev.holdsDesc')}</p>
-      {#if holdsError}<ErrorBox error={holdsError} onretry={() => loadHolds(null)} />
-      {:else if !holdsLoaded}<Skeleton rows={3} />
-      {:else if !holds.length}<Empty icon="lock" title={t('ev.holdsEmpty')} desc={t('ev.holdsEmptyDesc')} />
+      {#if holds.error}<ErrorBox error={holds.error} onretry={() => holds.load()} />
+      {:else if !holds.loaded}<Skeleton rows={3} />
+      {:else if !holds.items.length}<Empty icon="lock" title={t('ev.holdsEmpty')} desc={t('ev.holdsEmptyDesc')} />
       {:else}
         <div class="table-wrap"><table class="table">
           <thead><tr><th>{t('ev.source')}</th><th>{t('ev.holdRange')}</th><th class="hide-m">{t('ev.holdReason')}</th><th class="hide-m">{t('common.created')}</th>{#if session.isAdmin}<th></th>{/if}</tr></thead>
-          <tbody>{#each holds as h (h.id)}
+          <tbody>{#each holds.items as h (h.id)}
             <tr>
               <td>{#if h.source}<code>{h.source}</code>{:else}<span class="muted">{t('ev.holdAllSources')}</span>{/if}<div class="xs faint mono hide-m">{h.id}</div></td>
               <td class="small"><Time value={h.from} mode="absolute" /><div class="xs faint">→ <Time value={h.to} mode="absolute" /></div></td>
@@ -125,7 +102,7 @@
             </tr>
           {/each}</tbody>
         </table></div>
-        <LoadMore cursor={holdsCursor} busy={holdsMore} onmore={() => loadHolds(holdsCursor)} />
+        <LoadMore list={holds} />
       {/if}
     </Panel>
 
@@ -143,13 +120,13 @@
     </Panel>
 
     <Panel title={t('ev.anchors')} flush>
-      {#if anchorsError}<ErrorBox error={anchorsError} onretry={() => loadAnchors(null)} />
-      {:else if !anchorsLoaded}<Skeleton rows={3} />
-      {:else if !anchors.length}<Empty icon="shield" title={t('ev.anchorsEmpty')} desc={t('ev.anchorsEmptyDesc')} />
+      {#if anchors.error}<ErrorBox error={anchors.error} onretry={() => anchors.load()} />
+      {:else if !anchors.loaded}<Skeleton rows={3} />
+      {:else if !anchors.items.length}<Empty icon="shield" title={t('ev.anchorsEmpty')} desc={t('ev.anchorsEmptyDesc')} />
       {:else}
         <div class="table-wrap"><table class="table">
           <thead><tr><th>#</th><th class="hide-m">{t('ev.anchorHash')}</th><th>{t('common.at')}</th><th class="hide-m">{t('ev.anchorKey')}</th><th></th></tr></thead>
-          <tbody>{#each anchors as a (a.seq)}
+          <tbody>{#each anchors.items as a (a.seq)}
             <tr>
               <td class="mono small">{a.seq}</td>
               <td class="hide-m"><span class="row tight"><span class="mono xs truncate hash" title={a.hash}>{a.hash}</span><CopyButton text={a.hash} /></span></td>
@@ -159,7 +136,7 @@
             </tr>
           {/each}</tbody>
         </table></div>
-        <LoadMore cursor={anchorsCursor} busy={anchorsMore} onmore={() => loadAnchors(anchorsCursor)} />
+        <LoadMore list={anchors} />
       {/if}
     </Panel>
   </div>

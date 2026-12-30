@@ -1,4 +1,5 @@
 <script>
+  import { Paged } from '#lib/client/paged.svelte.js';
   import LinkRow from '#lib/components/LinkRow.svelte';
   import Page from '#lib/components/Page.svelte';
   import HelpTip from '#lib/components/HelpTip.svelte';
@@ -37,9 +38,6 @@
   /** @type {'grid'|'list'} */
   let view = $state(/** @type {'grid'|'list'} */ ((() => { try { return localStorage.getItem('console.media.view') === 'list' ? 'list' : 'grid'; } catch { return 'grid'; } })()));
   $effect(() => { try { localStorage.setItem('console.media.view', view); } catch { /* ignore */ } });
-  /** @type {any[]} */ let items = $state([]);
-  /** @type {string|null} */ let cursor = $state(null);
-  let more = $state(false);
   const base = $derived(`/services/${sid}/atc-media`);
   // Filters travel in the URL; media combines them with AND. `trash` lists soft-deleted files instead of live ones.
   const params = route.url.searchParams;
@@ -61,31 +59,23 @@
   const filtered = $derived(Boolean(owner.trim() || q.trim() || mime.trim() || tag.trim()));
   function clearFilters() { owner = ''; q = ''; mime = ''; tag = ''; }
   const summary = new Resource(() => api.get(`/services/${sid}/status`));
-  const list = new Resource(async () => {
-    const r = /** @type {{ items: any[], nextCursor: string|null }} */ (await api.get(`${base}/files?limit=48${filterQuery}`));
-    items = r.items; cursor = r.nextCursor; return r;
-  });
+  const list = new Paged(() => filterQuery, (query, cursor) => api.get(`${base}/files?limit=48${query}${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`));
   const timer = new FilterTimer(250);
   $effect(() => { filterQuery; Navigation.replaceQuery(route.url, { deleted: trash ? 'true' : '', owner: owner.trim(), q: q.trim(), mime: mime.trim(), tag: tag.trim() }); timer.schedule(() => list.load()); return () => timer.cancel(); });
   $effect(() => { summary.load(); });
-  async function loadMore() {
-    more = true;
-    try { const r = /** @type {{ items: any[], nextCursor: string|null }} */ (await api.get(`${base}/files?limit=48${filterQuery}&cursor=${encodeURIComponent(cursor ?? '')}`)); items = [...items, ...r.items]; cursor = r.nextCursor; }
-    catch (e) { toasts.error(e); } finally { more = false; }
-  }
   // Trash actions: restore brings a file back; purge removes row, tags and unshared bytes for good.
   let busy = $state(false);
   /** @type {any|null} */ let purging = $state(null);
   /** @param {any} f */
   async function restore(f) {
     busy = true;
-    try { await api.post(`${base}/files/${f.id}/restore`); items = items.filter((x) => x.id !== f.id); toasts.ok(t('media.restored')); summary.load(); } catch (e) { toasts.error(e); } finally { busy = false; }
+    try { await api.post(`${base}/files/${f.id}/restore`); list.items = list.items.filter((x) => x.id !== f.id); toasts.ok(t('media.restored')); summary.load(); } catch (e) { toasts.error(e); } finally { busy = false; }
   }
   async function purge() {
     if (!purging) return;
     busy = true;
     const id = purging.id;
-    try { await api.delete(`${base}/files/${id}?permanent=true`); items = items.filter((x) => x.id !== id); toasts.ok(t('media.purged')); purging = null; summary.load(); } catch (e) { toasts.error(e); } finally { busy = false; }
+    try { await api.delete(`${base}/files/${id}?permanent=true`); list.items = list.items.filter((x) => x.id !== id); toasts.ok(t('media.purged')); purging = null; summary.load(); } catch (e) { toasts.error(e); } finally { busy = false; }
   }
 
   // Upload
@@ -107,7 +97,7 @@
         const r = chunked
           ? await new ChunkedUpload(base).run(file, { visibility, name: file.name, tags: uploadTags }, (f) => { entry.progress = f; })
           : await api.upload(`${base}/files?visibility=${visibility}&name=${encodeURIComponent(file.name)}${tags}`, file, (f) => { entry.progress = f; });
-        if (!trash) items = [r.file, ...items];
+        if (!trash) list.items = [r.file, ...list.items];
         toasts.ok(t('media.uploaded', { name: r.file.name })); summary.load();
         uploads = uploads.filter((u) => u !== entry);
       } catch (e) { entry.error = /** @type {{ message?: string }} */ (e).message ?? t('common.error'); toasts.error(e); }
@@ -165,12 +155,12 @@
     {#if filtered}<button class="btn" onclick={clearFilters}><Icon name="x" size={14} /> {t('common.clearFilters')}</button>{/if}
   </div>
   {#if list.error}<ErrorBox error={list.error} onretry={() => list.load()} boxed />
-  {:else if list.loading && !items.length}<Skeleton rows={4} height={90} />
-  {:else if !items.length}<div class="card"><Empty icon={trash ? 'trash' : 'image'} title={t(trash ? 'media.trashEmptyTitle' : 'media.emptyTitle')} desc={t(trash ? 'media.trashEmptyDesc' : filtered ? 'media.emptyFiltered' : 'media.emptyDesc')} /></div>
+  {:else if list.loading && !list.items.length}<Skeleton rows={4} height={90} />
+  {:else if !list.items.length}<div class="card"><Empty icon={trash ? 'trash' : 'image'} title={t(trash ? 'media.trashEmptyTitle' : 'media.emptyTitle')} desc={t(trash ? 'media.trashEmptyDesc' : filtered ? 'media.emptyFiltered' : 'media.emptyDesc')} /></div>
   {:else if trash}
     <div class="card flush"><div class="card-body"><div class="table-wrap"><table class="table">
       <thead><tr><th>{t('common.name')}</th><th class="hide-m">{t('common.type')}</th><th class="num">{t('common.size')}</th><th class="hide-m">{t('media.tags')}</th><th class="hide-m">{t('media.owner')}</th><th>{t('media.deletedAt')}</th><th></th></tr></thead>
-      <tbody>{#each items as f (f.id)}
+      <tbody>{#each list.items as f (f.id)}
         <tr>
           <td class="truncate" style="max-width:280px" title={f.name}>{f.name}</td>
           <td class="mono small hide-m">{f.mime}</td><td class="num">{fmt.bytes(f.size)}</td>
@@ -183,7 +173,7 @@
         </tr>{/each}</tbody></table></div></div></div>
   {:else if view === 'grid'}
     <div class="file-grid">
-      {#each items as f (f.id)}
+      {#each list.items as f (f.id)}
         <button class="file-tile" onclick={() => Navigation.follow(`/atc-media/${sid}/files/${f.id}`)}>
           {#if isImage(f)}<img class="thumb" src="/api/services/{sid}/atc-media/files/{f.id}/bytes/thumb" alt="" loading="lazy" />
           {:else}<div class="thumb" style="display:grid;place-items:center;color:var(--text-3)"><Icon name="file" size={32} /></div>{/if}
@@ -196,7 +186,7 @@
   {:else}
     <div class="card flush"><div class="card-body"><div class="table-wrap"><table class="table">
       <thead><tr><th></th><th>{t('common.name')}</th><th class="hide-m">{t('common.type')}</th><th class="num">{t('common.size')}</th><th class="hide-m">{t('media.dimensions')}</th><th>{t('media.visibility')}</th><th class="hide-m">{t('media.tags')}</th><th class="hide-m">{t('media.owner')}</th><th class="hide-m">{t('common.created')}</th></tr></thead>
-      <tbody>{#each items as f (f.id)}
+      <tbody>{#each list.items as f (f.id)}
         <LinkRow href={`/atc-media/${sid}/files/${f.id}`} primaryClass="truncate" primaryStyle="max-width:280px">
           {#snippet lead()}<td style="width:44px">{#if isImage(f)}<img src="/api/services/{sid}/atc-media/files/{f.id}/bytes/thumb" alt="" width="36" height="36" style="border-radius:6px;object-fit:cover;display:block" loading="lazy" />{:else}<Icon name="file" />{/if}</td>{/snippet}
           {#snippet primary()}{f.name}{/snippet}
@@ -206,7 +196,7 @@
           <td class="mono xs hide-m">{f.owner ?? '–'}</td><td class="hide-m"><Time value={f.createdAt} /></td>
         </LinkRow>{/each}</tbody></table></div></div></div>
   {/if}
-  <LoadMore {cursor} busy={more} onmore={loadMore} />
+  <LoadMore {list} />
 </Page>
 
 <Confirm open={purging !== null} title={t('media.purge')} message={t('media.purgeDesc', { name: purging?.name ?? '' })} danger typeWord={purging?.name} confirmLabel={t('media.purge')} {busy} onconfirm={purge} oncancel={() => { purging = null; }} />

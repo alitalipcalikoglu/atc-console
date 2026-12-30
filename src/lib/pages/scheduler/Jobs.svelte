@@ -1,4 +1,5 @@
 <script>
+  import { Paged } from '#lib/client/paged.svelte.js';
   import LinkRow from '#lib/components/LinkRow.svelte';
   import Page from '#lib/components/Page.svelte';
   import HelpTip from '#lib/components/HelpTip.svelte';
@@ -44,26 +45,14 @@
   let q = $state(route.url.searchParams.get('q') ?? '');
   let tag = $state(route.url.searchParams.get('tag') ?? '');
   let runStatus = $state(route.url.searchParams.get('status') ?? '');
-  /** @type {any[]} */ let items = $state([]);
-  /** @type {string|null} */ let cursor = $state(null);
-  let more = $state(false);
-  const qs = (/** @type {string|null} */ c) => { const p = new URLSearchParams({ limit: '50' }); if (enabled) p.set('enabled', enabled); if (q.trim()) p.set('q', q.trim()); if (tag.trim()) p.set('tag', tag.trim().toLowerCase()); if (c) p.set('cursor', c); return p.toString(); };
+  const qs = () => { const p = new URLSearchParams({ limit: '50' }); if (enabled) p.set('enabled', enabled); if (q.trim()) p.set('q', q.trim()); if (tag.trim()) p.set('tag', tag.trim().toLowerCase()); return p.toString(); };
   const stats = new Resource(() => api.get(`/services/${sid}/atc-scheduler/stats`));
   /** Service-wide pause: since/by/until for the banner; `stats.paused` alone says whether it is set. */
   const pause = new Resource(() => api.get(`/services/${sid}/atc-scheduler/pause`));
   const ps = $derived(/** @type {{ paused: boolean, since: string|null, by: string|null, until: string|null }|undefined} */ (pause.data));
-  const list = new Resource(async () => {
-    const r = /** @type {{ items: any[], nextCursor: string|null }} */ (await api.get(`/services/${sid}/atc-scheduler/jobs?${qs(null)}`));
-    items = r.items; cursor = r.nextCursor; return r;
-  });
-  /** @type {any[]} */ let runItems = $state([]);
-  /** @type {string|null} */ let runBefore = $state(null);
-  let runMore = $state(false);
-  const rqs = (/** @type {string|null} */ b) => { const p = new URLSearchParams({ limit: '20' }); if (runStatus) p.set('status', runStatus); if (b) p.set('cursor', b); return p.toString(); };
-  const runs = new Resource(async () => {
-    const r = /** @type {{ items: any[], nextCursor: string|null }} */ (await api.get(`/services/${sid}/atc-scheduler/runs?${rqs(null)}`));
-    runItems = r.items; runBefore = r.nextCursor; return r;
-  });
+  const list = new Paged(qs, (query, cursor) => api.get(`/services/${sid}/atc-scheduler/jobs?${query}${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`));
+  const rqs = () => { const p = new URLSearchParams({ limit: '20' }); if (runStatus) p.set('status', runStatus); return p.toString(); };
+  const runs = new Paged(rqs, (query, cursor) => api.get(`/services/${sid}/atc-scheduler/runs?${query}${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`));
   const timer = new FilterTimer();
   $effect(() => { enabled; q; tag; timer.schedule(() => { Navigation.replaceQuery(route.url, { enabled, q, tag }); list.load(); }); return () => timer.cancel(); });
   $effect(() => { runStatus; Navigation.replaceQuery(route.url, { status: runStatus }); runs.load(); });
@@ -83,16 +72,6 @@
       await Promise.all([pause.load(), stats.load()]);
     } catch (e) { toasts.error(e); } finally { pauseBusy = false; }
   }
-  async function loadMore() {
-    more = true;
-    try { const r = /** @type {{ items: any[], nextCursor: string|null }} */ (await api.get(`/services/${sid}/atc-scheduler/jobs?${qs(cursor)}`)); items = [...items, ...r.items]; cursor = r.nextCursor; }
-    catch (e) { toasts.error(e); } finally { more = false; }
-  }
-  async function loadMoreRuns() {
-    runMore = true;
-    try { const r = /** @type {{ items: any[], nextCursor: string|null }} */ (await api.get(`/services/${sid}/atc-scheduler/runs?${rqs(runBefore)}`)); runItems = [...runItems, ...r.items]; runBefore = r.nextCursor; }
-    catch (e) { toasts.error(e); } finally { runMore = false; }
-  }
   const st = $derived(/** @type {any} */ (stats.data));
   /** @type {Record<string, boolean>} */ let busy = $state({});
   /** @param {any} j @param {boolean} next */
@@ -100,7 +79,7 @@
     busy = { ...busy, [j.name]: true };
     try {
       const r = /** @type {any} */ (await api.patch(`/services/${sid}/atc-scheduler/jobs/${encodeURIComponent(j.name)}`, { enabled: next }));
-      items = items.map((x) => (x.name === j.name ? r.job : x));
+      list.items = list.items.map((x) => (x.name === j.name ? r.job : x));
       toasts.ok(t(next ? 'sc.resumed' : 'sc.pausedOk'));
       stats.load();
     } catch (e) { toasts.error(e); } finally { busy = { ...busy, [j.name]: false }; }
@@ -161,13 +140,13 @@
         <span class="row tight" style="flex:1 1 120px;max-width:160px"><input id="sc-tag" class="input" type="search" placeholder={t('sl.tag')} bind:value={tag} data-help-group="sc-filters" aria-label={t('sl.tag')} /><HelpTip text={t('help.sc.filters')} for="sc-filters" /></span>
       {/snippet}
       {#if list.error}<ErrorBox error={list.error} onretry={() => list.load()} />
-      {:else if (list.loading || !list.loaded) && !items.length}<Skeleton rows={6} />
-      {:else if !items.length}<Empty icon="clock" title={t('sc.emptyTitle')} desc={t('sc.emptyDesc')} />
+      {:else if (list.loading || !list.loaded) && !list.items.length}<Skeleton rows={6} />
+      {:else if !list.items.length}<Empty icon="clock" title={t('sc.emptyTitle')} desc={t('sc.emptyDesc')} />
       {:else}
         <div class="table-wrap"><table class="table">
           <thead><tr><th>{t('sc.name')}</th><th>{t('sc.schedule')}</th><th>{t('sc.nextRun')}</th><th>{t('sc.lastRun')}</th><th class="hide-m">{t('sl.tags')}</th><th>{t('sc.enabled')}</th></tr></thead>
           <tbody>
-            {#each items as j (j.name)}
+            {#each list.items as j (j.name)}
               <LinkRow href={`/atc-scheduler/${sid}/jobs/${j.name}`}>
                 {#snippet primary()}<code>{j.name}</code>{#if j.description}<div class="xs faint truncate" style="max-width:280px">{j.description}</div>{/if}{/snippet}
                 <td style="white-space:nowrap">{#if j.schedule.cron}<span class="mono small">{j.schedule.cron}</span><div class="xs faint">{j.schedule.timezone}</div>{:else}<span class="badge plain">{t('sc.oneShot')}</span><div class="xs faint">{fmt.dateTime(j.schedule.at)}</div>{/if}</td>
@@ -179,7 +158,7 @@
             {/each}
           </tbody>
         </table></div>
-        <LoadMore {cursor} busy={more} onmore={loadMore} />
+        <LoadMore {list} />
       {/if}
     </Panel>
 
@@ -188,13 +167,13 @@
         <select id="sc-run-status" class="select" style="width:auto" bind:value={runStatus} aria-label={t('common.status')}><option value="">{t('common.status')}: {t('common.all')}</option>{#each STATUSES as s (s)}<option value={s}>{t(`sc.status.${s}`)}</option>{/each}</select><HelpTip text={t('help.sc.runStatus')} for="sc-run-status" />
       {/snippet}
       {#if runs.error}<ErrorBox error={runs.error} onretry={() => runs.load()} />
-      {:else if (runs.loading || !runs.loaded) && !runItems.length}<Skeleton rows={4} />
-      {:else if !runItems.length}<Empty icon="history" title={t('sc.noRuns')} />
+      {:else if (runs.loading || !runs.loaded) && !runs.items.length}<Skeleton rows={4} />
+      {:else if !runs.items.length}<Empty icon="history" title={t('sc.noRuns')} />
       {:else}
         <div class="table-wrap"><table class="table">
           <thead><tr><th>#</th><th>{t('sc.job')}</th><th>{t('common.status')}</th><th>{t('sc.scheduledFor')}</th><th class="hide-m">{t('sc.trigger')}</th><th class="hide-m">{t('sc.duration')}</th><th class="hide-m">HTTP</th>{#if session.isAdmin}<th></th>{/if}</tr></thead>
           <tbody>
-            {#each runItems as r (r.id)}
+            {#each runs.items as r (r.id)}
               <LinkRow href={`/atc-scheduler/${sid}/runs/${r.id}`} primaryClass="mono small">
                 {#snippet primary()}{r.id}{/snippet}
                 <td><code>{r.job}</code></td>
@@ -208,7 +187,7 @@
             {/each}
           </tbody>
         </table></div>
-        <LoadMore cursor={runBefore} busy={runMore} onmore={loadMoreRuns} />
+        <LoadMore list={runs} />
       {/if}
     </Panel>
   </div>

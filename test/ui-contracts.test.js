@@ -94,3 +94,12 @@ test('ui contracts: a page is made anew for every path and keeps naming the inst
   const jumps = svelteFiles(join(LIB, 'pages')).filter((f) => !f.endsWith('Login.svelte') && /\bgoto\(/.test(readFileSync(f, 'utf8'))).map(rel);
   assert.deepEqual(jumps, []);
 });
+
+test('ui contracts: every paged list goes through Paged, so a next page never mixes with another filter', () => {
+  const pages = svelteFiles(join(LIB, 'pages')).map((f) => [rel(f), readFileSync(f, 'utf8')]);
+  const loose = pages.filter(([, s]) => [...s.matchAll(/<LoadMore\b[^>]*>/g)].some(([tag]) => !/^<LoadMore (\{list\}|list=\{\w+\}) \/>$/.test(tag))).map(([f]) => f);
+  assert.deepEqual(loose, []);
+  // A hand-written append is the defect Paged replaces: the answer is not checked against the list on screen.
+  const appended = pages.filter(([, s]) => /\[\.\.\.\w+, \.\.\.\w+\.items\]/.test(s)).map(([f]) => f);
+  assert.deepEqual(appended, []);
+});

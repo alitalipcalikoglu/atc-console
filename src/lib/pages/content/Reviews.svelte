@@ -1,4 +1,5 @@
 <script>
+  import { Paged } from '#lib/client/paged.svelte.js';
   import LinkRow from '#lib/components/LinkRow.svelte';
   /** Review items across namespaces: filter by assignee, state and namespace; a row opens the review to assign it. */
   import { untrack } from 'svelte';
@@ -30,31 +31,19 @@
   let assignee = $state(route.url.searchParams.get('assignee') ?? '');
   let state = $state(route.url.searchParams.get('state') ?? '');
   let namespace = $state(route.url.searchParams.get('namespace') ?? '');
-  /** @type {any[]} */ let items = $state([]);
-  /** @type {string|null} */ let cursor = $state(null);
-  let more = $state(false);
-  const qs = (/** @type {string|null} */ c) => {
+  const qs = () => {
     const p = new URLSearchParams({ limit: '50' });
     if (assignee.trim()) p.set('assignee', assignee.trim());
     if (state) p.set('state', state);
     if (namespace) p.set('namespace', namespace);
-    if (c) p.set('cursor', c);
     return p.toString();
   };
-  const list = new Resource(async () => {
-    const r = /** @type {{ items: any[], nextCursor: string|null }} */ (await api.get(`${base}/reviews?${qs(null)}`));
-    items = r.items; cursor = r.nextCursor; return r;
-  });
+  const list = new Paged(qs, (query, cursor) => api.get(`${base}/reviews?${query}${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`));
   const namespaces = new Resource(() => api.get(`${base}/namespaces?limit=500`));
   const nsList = $derived(/** @type {any[]} */ (/** @type {any} */ (namespaces.data)?.items ?? []));
   $effect(() => { namespaces.load(); });
   const timer = new FilterTimer();
   $effect(() => { assignee; state; namespace; timer.schedule(() => { Navigation.replaceQuery(route.url, { assignee: assignee.trim(), state, namespace }); untrack(() => list.load()); }); return () => timer.cancel(); });
-  async function loadMore() {
-    more = true;
-    try { const r = /** @type {{ items: any[], nextCursor: string|null }} */ (await api.get(`${base}/reviews?${qs(cursor)}`)); items = [...items, ...r.items]; cursor = r.nextCursor; }
-    catch (e) { toasts.error(e); } finally { more = false; }
-  }
   /** @type {any} */ let picked = $state(null);
   let busy = $state(false);
   /** @param {string|null} next */
@@ -63,7 +52,7 @@
     try {
       const r = /** @type {any} */ (await api.patch(`${base}/namespaces/${encodeURIComponent(picked.namespace)}/reviews/${encodeURIComponent(picked.id)}`, { assignee: next }));
       toasts.ok(t(next ? 'ct.assigned' : 'ct.unassigned', { l: picked.locale, a: next ?? '' }));
-      items = items.map((i) => (i.namespace === picked.namespace && i.id === picked.id ? r.review : i)); picked = null;
+      list.items = list.items.map((i) => (i.namespace === picked.namespace && i.id === picked.id ? r.review : i)); picked = null;
     } catch (e) { toasts.error(e); } finally { busy = false; }
   }
 </script>
@@ -79,13 +68,13 @@
       <select id="rv-f-ns" class="select auto" bind:value={namespace} aria-label={t('ct.namespace')}><option value="">{t('ct.allNamespaces')}</option>{#each nsList as n (n.name)}<option value={n.name}>{n.name}</option>{/each}</select><HelpTip text={t('help.ct.namespaceFilter')} for="rv-f-ns" />
     {/snippet}
     {#if list.error}<ErrorBox error={list.error} onretry={() => list.load()} />
-    {:else if list.loading && !items.length}<Skeleton rows={6} />
-    {:else if !items.length}<Empty icon="check" title={t('ct.noReviews')} desc={t('ct.noReviewsDesc')} />
+    {:else if list.loading && !list.items.length}<Skeleton rows={6} />
+    {:else if !list.items.length}<Empty icon="check" title={t('ct.noReviews')} desc={t('ct.noReviewsDesc')} />
     {:else}
       <div class="table-wrap"><table class="table">
         <thead><tr><th>{t('ct.key')}</th><th>{t('ct.locale')}</th><th>{t('common.status')}</th><th>{t('ct.assignee')}</th><th class="hide-m">{t('ct.namespace')}</th><th class="hide-m">{t('common.updated')}</th></tr></thead>
         <tbody>
-          {#each items as r (r.namespace + '/' + r.id)}
+          {#each list.items as r (r.namespace + '/' + r.id)}
             <LinkRow onopen={() => { picked = r; }}>
               {#snippet primary()}<code>{r.key}</code>{/snippet}
               <td><code>{r.locale}</code></td>
@@ -97,7 +86,7 @@
           {/each}
         </tbody>
       </table></div>
-      <LoadMore {cursor} busy={more} onmore={loadMore} />
+      <LoadMore {list} />
     {/if}
   </Panel>
 </Page>

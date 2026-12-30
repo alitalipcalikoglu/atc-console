@@ -1,4 +1,5 @@
 <script>
+  import { Paged } from '#lib/client/paged.svelte.js';
   import LinkRow from '#lib/components/LinkRow.svelte';
   import Page from '#lib/components/Page.svelte';
   import HelpTip from '#lib/components/HelpTip.svelte';
@@ -42,24 +43,13 @@
   let q = $state(route.url.searchParams.get('q') ?? '');
   let tag = $state(route.url.searchParams.get('tag') ?? '');
   let domain = $state(route.url.searchParams.get('domain') ?? '');
-  /** @type {any[]} */ let items = $state([]);
-  /** @type {string|null} */ let cursor = $state(null);
-  let more = $state(false);
-  const qs = (/** @type {string|null} */ c) => { const p = new URLSearchParams({ limit: '50' }); if (status) p.set('status', status); if (q.trim()) p.set('q', q.trim()); if (tag.trim()) p.set('tag', tag.trim().toLowerCase()); if (domain) p.set('domain', domain); if (c) p.set('cursor', c); return p.toString(); };
+  const qs = () => { const p = new URLSearchParams({ limit: '50' }); if (status) p.set('status', status); if (q.trim()) p.set('q', q.trim()); if (tag.trim()) p.set('tag', tag.trim().toLowerCase()); if (domain) p.set('domain', domain); return p.toString(); };
   const summary = new Resource(() => api.get(`/services/${sid}/status`));
   const overview = new Resource(() => api.get(`/services/${sid}/atc-shortlink/stats?days=${DAYS}`));
-  const list = new Resource(async () => {
-    const r = /** @type {{ items: any[], nextCursor: string|null }} */ (await api.get(`/services/${sid}/atc-shortlink/links?${qs(null)}`));
-    items = r.items; cursor = r.nextCursor; return r;
-  });
+  const list = new Paged(qs, (query, cursor) => api.get(`/services/${sid}/atc-shortlink/links?${query}${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`));
   const timer = new FilterTimer();
   $effect(() => { status; q; tag; domain; timer.schedule(() => { Navigation.replaceQuery(route.url, { status, q, tag, domain }); list.load(); }); return () => timer.cancel(); });
   $effect(() => { summary.load(); overview.load(); });
-  async function loadMore() {
-    more = true;
-    try { const r = /** @type {{ items: any[], nextCursor: string|null }} */ (await api.get(`/services/${sid}/atc-shortlink/links?${qs(cursor)}`)); items = [...items, ...r.items]; cursor = r.nextCursor; }
-    catch (e) { toasts.error(e); } finally { more = false; }
-  }
   let createOpen = $state(false);
   let batchOpen = $state(false);
   let busy = $state(false);
@@ -127,13 +117,13 @@
       <input id="sl-tag" class="input" style="width:min(140px,100%)" type="search" placeholder={t('sl.tag')} bind:value={tag} /><HelpTip text={t('help.sl.tagFilter')} for="sl-tag" />
     {/snippet}
       {#if list.error}<ErrorBox error={list.error} onretry={() => list.load()} />
-      {:else if list.loading && !items.length}<Skeleton rows={6} />
-      {:else if !items.length}<Empty icon="link" title={t('sl.emptyTitle')} desc={t('sl.emptyDesc')} />
+      {:else if list.loading && !list.items.length}<Skeleton rows={6} />
+      {:else if !list.items.length}<Empty icon="link" title={t('sl.emptyTitle')} desc={t('sl.emptyDesc')} />
       {:else}
         <div class="table-wrap"><table class="table">
           <thead><tr><th>{t('sl.slug')}</th><th>{t('sl.url')}</th><th>{t('sl.status')}</th><th class="num">{t('sl.clicks')}</th><th class="hide-m">{t('sl.tags')}</th><th class="hide-m">{t('sl.lastClick')}</th><th class="hide-m">{t('common.created')}</th></tr></thead>
           <tbody>
-            {#each items as l (l.code)}
+            {#each list.items as l (l.code)}
               <LinkRow href={`/atc-shortlink/${sid}/links/${l.code}`}>
                 {#snippet primary()}<code>{l.code}</code>{/snippet}
                 {#snippet aside()}<CopyButton text={l.shortUrl} />{/snippet}
@@ -147,7 +137,7 @@
             {/each}
           </tbody>
         </table></div>
-        <LoadMore {cursor} busy={more} onmore={loadMore} />
+        <LoadMore {list} />
       {/if}
   </Panel>
 </Page>

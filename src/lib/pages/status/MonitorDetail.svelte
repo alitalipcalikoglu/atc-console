@@ -1,5 +1,6 @@
 <script>
   /** One monitor: state, uptime, settings, check history and incidents; check now, edit, pause, delete. */
+  import { Paged } from '#lib/client/paged.svelte.js';
   import Page from '#lib/components/Page.svelte';
   import AuditLink from '#lib/components/AuditLink.svelte';
   import Panel from '#lib/components/Panel.svelte';
@@ -37,26 +38,9 @@
   /** @param {number|null|undefined} v */
   const pct = (v) => (v === null || v === undefined ? '–' : `${v.toFixed(v === 100 ? 0 : 2)}%`);
 
-  /** @type {any[]} */ let checks = $state([]);
-  /** @type {string|null} */ let checksCursor = $state(null);
-  let checksMore = $state(false);
-  /** @type {unknown} */ let checksError = $state(null);
-  /** @param {string|null} c */
-  async function loadChecks(c = null) {
-    if (c) checksMore = true;
-    try { const r = /** @type {any} */ (await api.get(`${base}/checks?limit=50${c ? `&cursor=${c}` : ''}`)); checks = c ? [...checks, ...r.items] : r.items; checksCursor = r.nextCursor; checksError = null; }
-    catch (e) { checksError = e; } finally { checksMore = false; }
-  }
-  /** @type {any[]} */ let incidents = $state([]);
-  /** @type {string|null} */ let incCursor = $state(null);
-  let incMore = $state(false);
-  /** @param {string|null} c */
-  async function loadIncidents(c = null) {
-    if (c) incMore = true;
-    try { const r = /** @type {any} */ (await api.get(`${svcBase}/incidents?monitor=${encodeURIComponent(id)}&limit=20${c ? `&cursor=${encodeURIComponent(c)}` : ''}`)); incidents = c ? [...incidents, ...r.items] : r.items; incCursor = r.nextCursor; }
-    catch (e) { toasts.error(e); } finally { incMore = false; }
-  }
-  const reloadAll = () => Promise.all([res.load(), loadChecks(null), loadIncidents(null)]);
+  const checks = new Paged(() => `${base}/checks?limit=50`, (url, cursor) => api.get(`${url}${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`));
+  const incidents = new Paged(() => `${svcBase}/incidents?monitor=${encodeURIComponent(id)}&limit=20`, (url, cursor) => api.get(`${url}${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`));
+  const reloadAll = () => Promise.all([res.load(), checks.load(), incidents.load()]);
   $effect(() => { reloadAll(); });
 
   let busy = $state(false);
@@ -66,7 +50,7 @@
   let updMessage = $state('');
   async function postUpdate() {
     busy = true;
-    try { await api.post(`${svcBase}/incidents/${updating}/updates`, { status: updStatus, message: updMessage.trim() }); toasts.ok(t('stx.updPosted')); updating = null; await loadIncidents(null); } catch (e) { toasts.error(e); } finally { busy = false; }
+    try { await api.post(`${svcBase}/incidents/${updating}/updates`, { status: updStatus, message: updMessage.trim() }); toasts.ok(t('stx.updPosted')); updating = null; await incidents.load(); } catch (e) { toasts.error(e); } finally { busy = false; }
   }
   // Post-mortem: plain public text, shown on the status page and in the feed once the incident is resolved, so saving asks first.
   /** @type {any|null} */ let writing = $state(null);
@@ -79,7 +63,7 @@
     busy = true;
     try {
       await api.patch(`${svcBase}/incidents/${encodeURIComponent(writing.id)}`, { postmortem: postmortem.trim() ? postmortem : null });
-      toasts.ok(t(postmortem.trim() ? 'stx.pmSaved' : 'stx.pmCleared')); confirmPostmortem = false; writing = null; await loadIncidents(null);
+      toasts.ok(t(postmortem.trim() ? 'stx.pmSaved' : 'stx.pmCleared')); confirmPostmortem = false; writing = null; await incidents.load();
     } catch (e) { toasts.error(e); confirmPostmortem = false; } finally { busy = false; }
   }
   let editOpen = $state(false);
@@ -163,13 +147,13 @@
       </Panel>
 
       <Panel title={t('stx.checks')} flush>
-        {#if checksError}<ErrorBox error={checksError} onretry={() => loadChecks(null)} />
-        {:else if !checks.length}<Empty icon="activity" title={t('stx.noChecks')} />
+        {#if checks.error}<ErrorBox error={checks.error} onretry={() => checks.load()} />
+        {:else if !checks.items.length}<Empty icon="activity" title={t('stx.noChecks')} />
         {:else}
           <div class="table-wrap"><table class="table">
             <thead><tr><th>{t('stx.time')}</th><th>{t('stx.result')}</th><th>{t('stx.httpStatus')}</th><th>{t('stx.latency')}</th><th class="hide-m">{t('stx.error')}</th></tr></thead>
             <tbody>
-              {#each checks as c, i (`${c.at}-${i}`)}
+              {#each checks.items as c, i (`${c.at}-${i}`)}
                 <tr>
                   <td class="small nowrap"><Time value={c.at} /></td>
                   <td><StatusBadge status={c.ok ? 'up' : 'down'} label={c.ok ? t('stx.pass') : t('stx.fail')} /></td>
@@ -180,17 +164,18 @@
               {/each}
             </tbody>
           </table></div>
-          <LoadMore cursor={checksCursor} busy={checksMore} onmore={() => loadChecks(checksCursor)} />
+          <LoadMore list={checks} />
         {/if}
       </Panel>
 
       <Panel title={t('stx.incidents')} flush>
-        {#if !incidents.length}<Empty icon="check" title={t('stx.noIncidents')} />
+        {#if incidents.error}<ErrorBox error={incidents.error} onretry={() => incidents.load()} />
+        {:else if !incidents.items.length}<Empty icon="check" title={t('stx.noIncidents')} />
         {:else}
           <div class="table-wrap"><table class="table">
             <thead><tr><th>{t('stx.opened')}</th><th>{t('stx.state')}</th><th>{t('stx.duration')}</th><th class="hide-m">{t('stx.cause')}</th><th class="hide-m">{t('stx.pm')}</th><th></th></tr></thead>
             <tbody>
-              {#each incidents as i (i.id)}
+              {#each incidents.items as i (i.id)}
                 <tr>
                   <td class="small nowrap"><Time value={i.openedAt} /></td>
                   <td><StatusBadge status={i.state} label={t(`stx.i.${i.state}`)} />{#if i.notifyError}<div class="xs danger-text truncate err" title={i.notifyError}>{i.notifyError}</div>{/if}</td>
@@ -205,7 +190,7 @@
               {/each}
             </tbody>
           </table></div>
-          <LoadMore cursor={incCursor} busy={incMore} onmore={() => loadIncidents(incCursor)} />
+          <LoadMore list={incidents} />
         {/if}
       </Panel>
     </div>

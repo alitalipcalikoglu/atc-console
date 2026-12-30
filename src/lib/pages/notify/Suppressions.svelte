@@ -1,5 +1,6 @@
 <script>
   /** Notify's suppression list: who gets no mail and why; add an address, allow one again. */
+  import { Paged } from '#lib/client/paged.svelte.js';
   import Page from '#lib/components/Page.svelte';
   import FieldLabel from '#lib/components/FieldLabel.svelte';
   import HelpTip from '#lib/components/HelpTip.svelte';
@@ -15,7 +16,6 @@
   import Dialog from '#lib/components/Dialog.svelte';
   import Confirm from '#lib/components/Confirm.svelte';
   import { api } from '#lib/client/api.js';
-  import { Resource } from '#lib/client/resource.svelte.js';
   import { useSession } from '#lib/client/session.svelte.js';
   import { Fmt } from '#lib/client/format.js';
   import { FilterTimer } from '#lib/client/filter-timer.js';
@@ -28,21 +28,11 @@
   const REASONS = ['hard_bounce', 'complaint', 'soft_bounce', 'unsubscribe', 'manual'];
   const base = $derived(`/services/${sid}/atc-notify/suppressions`);
   let q = $state('');
-  /** @type {any[]} */ let items = $state([]);
-  /** @type {string|null} */ let cursor = $state(null);
-  /** @type {Record<string, number>} */ let counts = $state({});
-  let more = $state(false);
-  const query = (/** @type {string|null} */ c) => `${base}?limit=50${q.trim() ? `&q=${encodeURIComponent(q.trim())}` : ''}${c ? `&cursor=${encodeURIComponent(c)}` : ''}`;
-  const list = new Resource(async () => {
-    const r = /** @type {any} */ (await api.get(query(null)));
-    items = r.items; cursor = r.nextCursor; counts = r.counts; return r;
-  });
+  const query = () => `${base}?limit=50${q.trim() ? `&q=${encodeURIComponent(q.trim())}` : ''}`;
+  const list = new Paged(query, (url, cursor) => api.get(`${url}${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`));
+  const counts = $derived(/** @type {Record<string, number>} */ (/** @type {any} */ (list.data)?.counts ?? {}));
   const timer = new FilterTimer(250);
   $effect(() => { q; timer.schedule(() => list.load()); return () => timer.cancel(); });
-  async function loadMore() {
-    more = true;
-    try { const r = /** @type {any} */ (await api.get(query(cursor))); items = [...items, ...r.items]; cursor = r.nextCursor; } catch (e) { toasts.error(e); } finally { more = false; }
-  }
   let addOpen = $state(false);
   let email = $state('');
   let note = $state('');
@@ -72,11 +62,11 @@
   <Panel title={t('notify.suppressions')} flush>
     {#if list.error}<ErrorBox error={list.error} onretry={() => list.load()} />
     {:else if !list.data}<Skeleton rows={5} />
-    {:else if !items.length}<Empty icon="mail" title={t('notify.supEmpty')} desc={t('notify.supEmptyDesc')} />
+    {:else if !list.items.length}<Empty icon="mail" title={t('notify.supEmpty')} desc={t('notify.supEmptyDesc')} />
     {:else}
       <div class="table-wrap"><table class="table">
         <thead><tr><th>{t('notify.address')}</th><th>{t('notify.reason')}</th><th class="hide-m">{t('notify.source')}</th><th class="hide-m">{t('notify.note')}</th><th>{t('common.created')}</th><th></th></tr></thead>
-        <tbody>{#each items as s (s.email)}<tr>
+        <tbody>{#each list.items as s (s.email)}<tr>
           <td class="mono small truncate" style="max-width:260px" title={s.email}>{s.email}</td>
           <td><StatusBadge status={s.reason} label={t(`notify.reason.${s.reason}`)} /></td>
           <td class="mono xs hide-m" style="white-space:nowrap">{s.source}</td>
@@ -85,7 +75,7 @@
           <td>{#if session.isAdmin}<button class="btn sm" onclick={() => { removing = s.email; }} disabled={busy}>{t('notify.supRemove')}</button>{/if}</td>
         </tr>{/each}</tbody>
       </table></div>
-      <LoadMore {cursor} busy={more} onmore={loadMore} />
+      <LoadMore {list} />
     {/if}
   </Panel>
 </Page>

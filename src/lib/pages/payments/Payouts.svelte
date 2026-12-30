@@ -1,5 +1,6 @@
 <script>
   /** Money leaving Stripe: the live provider balance against the ledger net per currency, and the mirrored payouts. */
+  import { Paged } from '#lib/client/paged.svelte.js';
   import Page from '#lib/components/Page.svelte';
   import Panel from '#lib/components/Panel.svelte';
   import Icon from '#lib/components/Icon.svelte';
@@ -13,23 +14,15 @@
   import { Resource } from '#lib/client/resource.svelte.js';
   import { Fmt } from '#lib/client/format.js';
   import { t, i18n } from '#lib/client/i18n.svelte.js';
-  import { toasts } from '#lib/client/toast.svelte.js';
   /** @type {{ sid: string }} */
   let { sid } = $props();
   const fmt = $derived(new Fmt(i18n.lang));
   const base = $derived(`/services/${sid}/atc-payments`);
   const balance = new Resource(() => api.get(`${base}/balance`));
-  /** @type {any[]} */ let items = $state([]);
-  /** @type {string|null} */ let cursor = $state(null);
-  /** @type {string|null} */ let syncedAt = $state(null);
-  let more = $state(false);
-  const list = new Resource(async () => { const r = /** @type {any} */ (await api.get(`${base}/payouts?limit=50`)); items = r.items; cursor = r.nextCursor; syncedAt = r.syncedAt; return r; });
+  const list = new Paged(() => `${base}/payouts?limit=50`, (query, cursor) => api.get(`${query}${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`));
+  const syncedAt = $derived(/** @type {string|null} */ (/** @type {any} */ (list.data)?.syncedAt ?? null));
   $effect(() => { balance.load(); list.load(); });
   function refresh() { balance.load(); list.load(); }
-  async function loadMore() {
-    more = true;
-    try { const r = /** @type {any} */ (await api.get(`${base}/payouts?limit=50&cursor=${encodeURIComponent(cursor ?? '')}`)); items = [...items, ...r.items]; cursor = r.nextCursor; } catch (e) { toasts.error(e); } finally { more = false; }
-  }
   const bal = $derived(/** @type {any} */ (balance.data));
   /** @param {number} delta */
   const deltaClass = (delta) => (delta === 0 ? '' : delta < 0 ? 'danger-text' : 'ok-text');
@@ -63,11 +56,11 @@
       {#snippet aside()}<span class="small muted">{t('pm.syncedAt')} {#if syncedAt}<Time value={syncedAt} />{:else}{t('pm.never')}{/if}</span>{/snippet}
       {#if list.error}<ErrorBox error={list.error} onretry={() => list.load()} />
       {:else if !list.data}<Skeleton rows={4} />
-      {:else if !items.length}<Empty icon="download" title={t('pm.noPayouts')} desc={t('pm.noPayoutsDesc')} />
+      {:else if !list.items.length}<Empty icon="download" title={t('pm.noPayouts')} desc={t('pm.noPayoutsDesc')} />
       {:else}
         <div class="table-wrap"><table class="table">
           <thead><tr><th>{t('pm.amount')}</th><th>{t('pm.status')}</th><th class="hide-m">{t('pm.payoutType')}</th><th>{t('pm.arrival')}</th><th class="hide-m">{t('pm.created')}</th></tr></thead>
-          <tbody>{#each items as po (po.id)}<tr>
+          <tbody>{#each list.items as po (po.id)}<tr>
             <td class="nowrap">{fmt.money(po.amount, po.currency)}<div class="xs faint mono">{po.id}</div></td>
             <td><StatusBadge status={po.status} label={t(`pm.po.${po.status}`)} /></td>
             <td class="hide-m small">{po.type ?? '–'}{#if po.method && po.method !== 'standard'}&nbsp;· {po.method}{/if}</td>
@@ -75,7 +68,7 @@
             <td class="hide-m small nowrap"><Time value={po.createdAt} /></td>
           </tr>{/each}</tbody>
         </table></div>
-        <LoadMore {cursor} busy={more} onmore={loadMore} />
+        <LoadMore {list} />
       {/if}
     </Panel>
   </div>

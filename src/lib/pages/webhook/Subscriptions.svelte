@@ -1,4 +1,5 @@
 <script>
+  import { Paged } from '#lib/client/paged.svelte.js';
   import LinkRow from '#lib/components/LinkRow.svelte';
   import Page from '#lib/components/Page.svelte';
   import HelpTip from '#lib/components/HelpTip.svelte';
@@ -41,31 +42,13 @@
   let q = $state(route.url.searchParams.get('q') ?? '');
   let dstatus = $state(route.url.searchParams.get('dstatus') ?? '');
   let etype = $state(route.url.searchParams.get('type') ?? '');
-  /** @type {any[]} */ let items = $state([]);
-  /** @type {string|null} */ let cursor = $state(null);
-  let more = $state(false);
-  const qs = (/** @type {string|null} */ c) => { const p = new URLSearchParams({ limit: '50' }); if (status) p.set('status', status); if (q.trim()) p.set('q', q.trim()); if (c) p.set('cursor', c); return p.toString(); };
+  const qs = () => { const p = new URLSearchParams({ limit: '50' }); if (status) p.set('status', status); if (q.trim()) p.set('q', q.trim()); return p.toString(); };
   const stats = new Resource(() => api.get(`${base}/stats`));
-  const list = new Resource(async () => {
-    const r = /** @type {{ items: any[], nextCursor: string|null }} */ (await api.get(`${base}/subscriptions?${qs(null)}`));
-    items = r.items; cursor = r.nextCursor; return r;
-  });
-  /** @type {any[]} */ let dItems = $state([]);
-  /** @type {string|null} */ let dBefore = $state(null);
-  let dMore = $state(false);
-  const dqs = (/** @type {string|null} */ b) => { const p = new URLSearchParams({ limit: '20' }); if (dstatus) p.set('status', dstatus); if (b) p.set('cursor', b); return p.toString(); };
-  const deliveries = new Resource(async () => {
-    const r = /** @type {{ items: any[], nextCursor: string|null }} */ (await api.get(`${base}/deliveries?${dqs(null)}`));
-    dItems = r.items; dBefore = r.nextCursor; return r;
-  });
-  /** @type {any[]} */ let eItems = $state([]);
-  /** @type {string|null} */ let eBefore = $state(null);
-  let eMore = $state(false);
-  const eqs = (/** @type {string|null} */ b) => { const p = new URLSearchParams({ limit: '20' }); if (etype) p.set('type', etype); if (b) p.set('cursor', b); return p.toString(); };
-  const events = new Resource(async () => {
-    const r = /** @type {{ items: any[], nextCursor: string|null }} */ (await api.get(`${base}/events?${eqs(null)}`));
-    eItems = r.items; eBefore = r.nextCursor; return r;
-  });
+  const list = new Paged(qs, (query, cursor) => api.get(`${base}/subscriptions?${query}${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`));
+  const dqs = () => { const p = new URLSearchParams({ limit: '20' }); if (dstatus) p.set('status', dstatus); return p.toString(); };
+  const deliveries = new Paged(dqs, (query, cursor) => api.get(`${base}/deliveries?${query}${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`));
+  const eqs = () => { const p = new URLSearchParams({ limit: '20' }); if (etype) p.set('type', etype); return p.toString(); };
+  const events = new Paged(eqs, (query, cursor) => api.get(`${base}/events?${query}${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`));
   const types = new Resource(() => api.get(`${base}/event-types`));
   const timer = new FilterTimer();
   $effect(() => { status; q; timer.schedule(() => { Navigation.replaceQuery(route.url, { status, q }); list.load(); }); return () => timer.cancel(); });
@@ -73,22 +56,7 @@
   $effect(() => { etype; Navigation.replaceQuery(route.url, { type: etype }); events.load(); });
   $effect(() => { stats.load(); types.load(); });
   /** Subscription names by id, for delivery rows. */
-  const names = $derived(Object.fromEntries(items.map((s) => [s.id, s.name])));
-  async function loadMore() {
-    more = true;
-    try { const r = /** @type {{ items: any[], nextCursor: string|null }} */ (await api.get(`${base}/subscriptions?${qs(cursor)}`)); items = [...items, ...r.items]; cursor = r.nextCursor; }
-    catch (e) { toasts.error(e); } finally { more = false; }
-  }
-  async function loadMoreDeliveries() {
-    dMore = true;
-    try { const r = /** @type {{ items: any[], nextCursor: string|null }} */ (await api.get(`${base}/deliveries?${dqs(dBefore)}`)); dItems = [...dItems, ...r.items]; dBefore = r.nextCursor; }
-    catch (e) { toasts.error(e); } finally { dMore = false; }
-  }
-  async function loadMoreEvents() {
-    eMore = true;
-    try { const r = /** @type {{ items: any[], nextCursor: string|null }} */ (await api.get(`${base}/events?${eqs(eBefore)}`)); eItems = [...eItems, ...r.items]; eBefore = r.nextCursor; }
-    catch (e) { toasts.error(e); } finally { eMore = false; }
-  }
+  const names = $derived(Object.fromEntries(list.items.map((s) => [s.id, s.name])));
   const st = $derived(/** @type {any} */ (stats.data));
   let createOpen = $state(false);
   let creating = $state(false);
@@ -131,13 +99,13 @@
         <input id="wh-search" class="input" style="width:min(240px,100%)" type="search" placeholder={t('wh.search')} bind:value={q} /><HelpTip text={t('help.wh.search')} for="wh-search" />
       {/snippet}
       {#if list.error}<ErrorBox error={list.error} onretry={() => list.load()} />
-      {:else if (list.loading || !list.loaded) && !items.length}<Skeleton rows={5} />
-      {:else if !items.length}<Empty icon="webhook" title={t('wh.emptyTitle')} desc={t('wh.emptyDesc')} />
+      {:else if (list.loading || !list.loaded) && !list.items.length}<Skeleton rows={5} />
+      {:else if !list.items.length}<Empty icon="webhook" title={t('wh.emptyTitle')} desc={t('wh.emptyDesc')} />
       {:else}
         <div class="table-wrap"><table class="table">
           <thead><tr><th>{t('wh.name')}</th><th>{t('common.status')}</th><th>{t('wh.eventPatterns')}</th><th>{t('wh.lastDelivery')}</th><th class="hide-m">{t('wh.url')}</th></tr></thead>
           <tbody>
-            {#each items as s (s.id)}
+            {#each list.items as s (s.id)}
               <LinkRow href={`/atc-webhook-out/${sid}/subscriptions/${s.id}`}>
                 {#snippet primary()}<code>{s.name}</code>{#if s.description}<div class="xs faint truncate" style="max-width:260px">{s.description}</div>{/if}{/snippet}
                 <td><StatusBadge status={s.status} label={t(`wh.status.${s.status}`)} />{#if s.consecutiveFailures}<span class="xs danger-text"> {s.consecutiveFailures}✕</span>{/if}</td>
@@ -148,7 +116,7 @@
             {/each}
           </tbody>
         </table></div>
-        <LoadMore {cursor} busy={more} onmore={loadMore} />
+        <LoadMore {list} />
       {/if}
     </Panel>
 
@@ -157,11 +125,11 @@
         <select id="wh-dstatus" class="select" style="width:auto" bind:value={dstatus} aria-label={t('common.status')}><option value="">{t('common.status')}: {t('common.all')}</option>{#each DSTATUSES as s (s)}<option value={s}>{t(`wh.dstatus.${s}`)}</option>{/each}</select><HelpTip text={t('help.wh.deliveryStatus')} for="wh-dstatus" />
       {/snippet}
       {#if deliveries.error}<ErrorBox error={deliveries.error} onretry={() => deliveries.load()} />
-      {:else if (deliveries.loading || !deliveries.loaded) && !dItems.length}<Skeleton rows={4} />
-      {:else if !dItems.length}<Empty icon="history" title={t('wh.noDeliveries')} />
+      {:else if (deliveries.loading || !deliveries.loaded) && !deliveries.items.length}<Skeleton rows={4} />
+      {:else if !deliveries.items.length}<Empty icon="history" title={t('wh.noDeliveries')} />
       {:else}
-        <DeliveryTable {sid} items={dItems} subscriptions={names} />
-        <LoadMore cursor={dBefore} busy={dMore} onmore={loadMoreDeliveries} />
+        <DeliveryTable {sid} items={deliveries.items} subscriptions={names} />
+        <LoadMore list={deliveries} />
       {/if}
     </Panel>
 
@@ -170,13 +138,13 @@
         <select id="wh-etype" class="select" style="width:auto" bind:value={etype} aria-label={t('wh.eventType')}><option value="">{t('wh.eventType')}: {t('common.all')}</option>{#each /** @type {any[]} */ (types.data?.items ?? []) as x (x.type)}<option value={x.type}>{x.type} ({fmt.int(x.count)})</option>{/each}</select><HelpTip text={t('help.wh.eventType')} for="wh-etype" />
       {/snippet}
       {#if events.error}<ErrorBox error={events.error} onretry={() => events.load()} />
-      {:else if (events.loading || !events.loaded) && !eItems.length}<Skeleton rows={4} />
-      {:else if !eItems.length}<Empty icon="inbox" title={t('wh.noEvents')} />
+      {:else if (events.loading || !events.loaded) && !events.items.length}<Skeleton rows={4} />
+      {:else if !events.items.length}<Empty icon="inbox" title={t('wh.noEvents')} />
       {:else}
         <div class="table-wrap"><table class="table">
           <thead><tr><th>{t('common.id')}</th><th>{t('wh.type')}</th><th>{t('common.created')}</th><th class="hide-m">{t('wh.source')}</th><th class="hide-m">{t('wh.idempotencyKey')}</th></tr></thead>
           <tbody>
-            {#each eItems as e (e.id)}
+            {#each events.items as e (e.id)}
               <LinkRow href={`/atc-webhook-out/${sid}/events/${e.id}`} primaryClass="mono small">
                 {#snippet primary()}{e.id}{/snippet}
                 <td><code>{e.type}</code></td>
@@ -187,7 +155,7 @@
             {/each}
           </tbody>
         </table></div>
-        <LoadMore cursor={eBefore} busy={eMore} onmore={loadMoreEvents} />
+        <LoadMore list={events} />
       {/if}
     </Panel>
   </div>

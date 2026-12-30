@@ -1,4 +1,5 @@
 <script>
+  import { Paged } from '#lib/client/paged.svelte.js';
   import { FormValidation } from '#lib/client/validation.js';
   /**
    * History and comments of one key, loaded on demand (a button opens each; nothing polls): newest
@@ -24,40 +25,18 @@
 
   // ---- history
   let locale = $state('');
-  /** @type {any[]} */ let history = $state([]);
-  /** @type {string|null} */ let hCursor = $state(null);
-  let hBusy = $state(false);
-  /** @type {unknown} */ let hError = $state(null);
-  /** @param {string|null} cursor */
-  async function loadHistory(cursor = null) {
-    hBusy = true;
-    try {
-      const r = /** @type {any} */ (await api.get(`${url}/history?limit=20${locale ? `&locale=${encodeURIComponent(locale)}` : ''}${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`));
-      history = cursor ? [...history, ...r.items] : r.items; hCursor = r.nextCursor; hError = null;
-    } catch (e) { hError = e; if (!cursor) history = []; } finally { hBusy = false; }
-  }
+  const history = new Paged(() => `${url}/history?limit=20${locale ? `&locale=${encodeURIComponent(locale)}` : ''}`, (query, cursor) => api.get(`${query}${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`));
 
   // ---- comments
-  /** @type {any[]} */ let comments = $state([]);
-  /** @type {string|null} */ let cCursor = $state(null);
-  let cBusy = $state(false);
-  /** @type {unknown} */ let cError = $state(null);
-  /** @param {string|null} cursor */
-  async function loadComments(cursor = null) {
-    cBusy = true;
-    try {
-      const r = /** @type {any} */ (await api.get(`${url}/comments?limit=20${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`));
-      comments = cursor ? [...comments, ...r.items] : r.items; cCursor = r.nextCursor; cError = null;
-    } catch (e) { cError = e; if (!cursor) comments = []; } finally { cBusy = false; }
-  }
+  const comments = new Paged(() => `${url}/comments?limit=20`, (query, cursor) => api.get(`${query}${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`));
   /** @param {'history'|'comments'} which */
   function open(which) {
     tab = tab === which ? '' : which;
-    if (tab === 'history') void loadHistory();
-    if (tab === 'comments') void loadComments();
+    if (tab === 'history') void history.load();
+    if (tab === 'comments') void comments.load();
   }
   // A key switch (the dialog is reused) closes the panels.
-  $effect(() => { keyName; tab = ''; history = []; comments = []; locale = ''; });
+  $effect(() => { keyName; tab = ''; history.reset(); comments.reset(); locale = ''; });
 
   let text = $state('');
   let mediaId = $state('');
@@ -68,13 +47,13 @@
     saving = true;
     try {
       await api.post(`${url}/comments`, { text: text.trim(), ...(mediaId.trim() ? { mediaId: mediaId.trim() } : {}) });
-      text = ''; mediaId = ''; toasts.ok(t('ct.commentAdded')); await loadComments();
+      text = ''; mediaId = ''; toasts.ok(t('ct.commentAdded')); await comments.load();
     } catch (e) { toasts.error(e); } finally { saving = false; }
   }
   /** @type {any} */ let doomed = $state(null);
   async function removeComment() {
     saving = true;
-    try { await api.delete(`${url}/comments/${doomed.id}`); toasts.ok(t('ct.commentDeleted')); doomed = null; await loadComments(); }
+    try { await api.delete(`${url}/comments/${doomed.id}`); toasts.ok(t('ct.commentDeleted')); doomed = null; await comments.load(); }
     catch (e) { doomed = null; toasts.error(e); } finally { saving = false; }
   }
 </script>
@@ -87,16 +66,16 @@
 
   {#if tab === 'history'}
     <div class="row wrap" style="gap:8px">
-      <select id="ka-locale" class="select" style="width:auto" bind:value={locale} onchange={() => loadHistory()} aria-label={t('ct.locale')}><option value="">{t('ct.allLocales')}</option>{#each locales as l (l)}<option value={l}>{l}</option>{/each}</select><HelpTip text={t('help.ct.historyLocale')} for="ka-locale" />
+      <select id="ka-locale" class="select" style="width:auto" bind:value={locale} onchange={() => history.load()} aria-label={t('ct.locale')}><option value="">{t('ct.allLocales')}</option>{#each locales as l (l)}<option value={l}>{l}</option>{/each}</select><HelpTip text={t('help.ct.historyLocale')} for="ka-locale" />
     </div>
-    {#if hError}<ErrorBox error={hError} onretry={() => loadHistory()} />
-    {:else if hBusy && !history.length}<Skeleton rows={3} />
-    {:else if !history.length}<Empty icon="history" title={t('ct.noHistory')} desc={t('ct.noHistoryDesc')} />
+    {#if history.error}<ErrorBox error={history.error} onretry={() => history.load()} />
+    {:else if history.loading && !history.items.length}<Skeleton rows={3} />
+    {:else if !history.items.length}<Empty icon="history" title={t('ct.noHistory')} desc={t('ct.noHistoryDesc')} />
     {:else}
       <div class="table-wrap"><table class="table">
         <thead><tr><th>{t('ct.when')}</th><th>{t('ct.locale')}</th><th>{t('ct.change')}</th><th>{t('ct.value')}</th></tr></thead>
         <tbody>
-          {#each history as h (h.id)}
+          {#each history.items as h (h.id)}
             <tr>
               <td class="small"><Time value={h.at} /><div class="xs faint mono">{h.actor}</div></td>
               <td><code>{h.locale}</code></td>
@@ -106,7 +85,7 @@
           {/each}
         </tbody>
       </table></div>
-      <LoadMore cursor={hCursor} busy={hBusy} onmore={() => loadHistory(hCursor)} />
+      <LoadMore list={history} />
     {/if}
   {/if}
 
@@ -118,12 +97,12 @@
         <div><button type="submit" class="btn sm primary" disabled={saving || !text.trim()}>{t('ct.addComment')}</button></div>
       </form>
     {/if}
-    {#if cError}<ErrorBox error={cError} onretry={() => loadComments()} />
-    {:else if cBusy && !comments.length}<Skeleton rows={3} />
-    {:else if !comments.length}<Empty icon="mail" title={t('ct.noComments')} desc={t('ct.noCommentsDesc')} />
+    {#if comments.error}<ErrorBox error={comments.error} onretry={() => comments.load()} />
+    {:else if comments.loading && !comments.items.length}<Skeleton rows={3} />
+    {:else if !comments.items.length}<Empty icon="mail" title={t('ct.noComments')} desc={t('ct.noCommentsDesc')} />
     {:else}
       <ul class="comments">
-        {#each comments as c (c.id)}
+        {#each comments.items as c (c.id)}
           <li>
             <div class="row" style="gap:8px"><span class="mono small">{c.author}</span><span class="xs faint"><Time value={c.createdAt} /></span><span class="grow"></span>{#if admin}<button type="button" class="btn sm ghost" onclick={() => { doomed = c; }} aria-label={t('common.delete')} title={t('common.delete')}><Icon name="trash" size={14} /></button>{/if}</div>
             <p class="small body">{c.text}</p>
@@ -131,7 +110,7 @@
           </li>
         {/each}
       </ul>
-      <LoadMore cursor={cCursor} busy={cBusy} onmore={() => loadComments(cCursor)} />
+      <LoadMore list={comments} />
     {/if}
   {/if}
 </div>

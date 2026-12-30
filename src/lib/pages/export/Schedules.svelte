@@ -1,4 +1,5 @@
 <script>
+  import { Paged } from '#lib/client/paged.svelte.js';
   import LinkRow from '#lib/components/LinkRow.svelte';
   /** Recurring exports: cron, source and output, next and last run; create, edit, pause or resume, and delete (typed confirmation). */
   import HelpTip from '#lib/components/HelpTip.svelte';
@@ -30,24 +31,13 @@
   const base = $derived(`/services/${sid}/atc-export`);
   const svc = $derived(services.get(sid));
   let enabledFilter = $state(route.url.searchParams.get('enabled') ?? '');
-  /** @type {any[]} */ let items = $state([]);
-  /** @type {string|null} */ let cursor = $state(null);
-  let more = $state(false);
-  const qs = (/** @type {string|null} */ c) => { const p = new URLSearchParams({ limit: '50' }); if (enabledFilter) p.set('enabled', enabledFilter); if (c) p.set('cursor', c); return p.toString(); };
-  const list = new Resource(async () => {
-    const r = /** @type {{ items: any[], nextCursor: string|null }} */ (await api.get(`${base}/schedules?${qs(null)}`));
-    items = r.items; cursor = r.nextCursor; return r;
-  });
+  const qs = () => { const p = new URLSearchParams({ limit: '50' }); if (enabledFilter) p.set('enabled', enabledFilter); return p.toString(); };
+  const list = new Paged(qs, (query, cursor) => api.get(`${base}/schedules?${query}${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`));
   const sources = new Resource(() => api.get(`${base}/sources`));
   const srcList = $derived(/** @type {any[]} */ (/** @type {any} */ (sources.data)?.items ?? []));
   const labelOf = (/** @type {string} */ id) => srcList.find((s) => s.id === id)?.label ?? id;
   $effect(() => { sources.load(); });
   $effect(() => { const q = { enabled: enabledFilter }; untrack(() => { Navigation.replaceQuery(route.url, q); list.load(); }); });
-  async function loadMore() {
-    more = true;
-    try { const r = /** @type {{ items: any[], nextCursor: string|null }} */ (await api.get(`${base}/schedules?${qs(cursor)}`)); items = [...items, ...r.items]; cursor = r.nextCursor; }
-    catch (e) { toasts.error(e); } finally { more = false; }
-  }
   /** @type {any} */ let editing = $state(null);
   let formOpen = $state(false);
   /** @type {any} */ let doomed = $state(null);
@@ -89,13 +79,13 @@
       <select id="sc-enabled" class="select auto" bind:value={enabledFilter} aria-label={t('common.status')}><option value="">{t('ex.allSchedules')}</option><option value="true">{t('ex.onlyEnabled')}</option><option value="false">{t('ex.onlyPaused')}</option></select><HelpTip text={t('help.ex.scheduleFilter')} for="sc-enabled" />
     {/snippet}
     {#if list.error}<ErrorBox error={list.error} onretry={() => list.load()} />
-    {:else if list.loading && !items.length}<Skeleton rows={4} />
-    {:else if !items.length}<Empty icon="clock" title={t('ex.noSchedules')} desc={t('ex.noSchedulesDesc')} />
+    {:else if list.loading && !list.items.length}<Skeleton rows={4} />
+    {:else if !list.items.length}<Empty icon="clock" title={t('ex.noSchedules')} desc={t('ex.noSchedulesDesc')} />
     {:else}
       <div class="table-wrap"><table class="table">
         <thead><tr><th>{t('ex.schedule')}</th><th>{t('ex.cron')}</th><th>{t('common.status')}</th><th class="hide-m">{t('ex.nextRunAt')}</th><th class="hide-m">{t('ex.lastRun')}</th><th></th></tr></thead>
         <tbody>
-          {#each items as s (s.id)}
+          {#each list.items as s (s.id)}
             <LinkRow onopen={() => { editing = s; formError = null; formOpen = true; }}>
               {#snippet primary()}{s.name || labelOf(s.source)}<div class="xs faint">{labelOf(s.source)} · {ExportOptions.summary(s)}</div>{/snippet}
               <td class="mono small nowrap">{s.cron}<div class="xs faint">{s.timezone} · {t(`ex.catchUp.${s.catchUp}`)}</div></td>
@@ -110,7 +100,7 @@
           {/each}
         </tbody>
       </table></div>
-      <LoadMore {cursor} busy={more} onmore={loadMore} />
+      <LoadMore {list} />
     {/if}
   </Panel>
 </Page>

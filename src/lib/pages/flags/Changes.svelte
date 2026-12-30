@@ -1,5 +1,6 @@
 <script>
   /** Change requests of protected environments: what was asked, by whom; approve or reject (four eyes). */
+  import { Paged } from '#lib/client/paged.svelte.js';
   import Page from '#lib/components/Page.svelte';
   import HelpTip from '#lib/components/HelpTip.svelte';
   import Panel from '#lib/components/Panel.svelte';
@@ -13,7 +14,6 @@
   import LoadMore from '#lib/components/LoadMore.svelte';
   import { untrack } from 'svelte';
   import { api } from '#lib/client/api.js';
-  import { Resource } from '#lib/client/resource.svelte.js';
   import { useSession } from '#lib/client/session.svelte.js';
   import { t } from '#lib/client/i18n.svelte.js';
   import { toasts } from '#lib/client/toast.svelte.js';
@@ -23,22 +23,10 @@
   const base = $derived(`/services/${sid}/atc-flags/changes`);
   /** @type {''|'pending'|'approved'|'rejected'|'expired'} */ let status = $state('pending');
   const query = $derived(`limit=50${status ? `&status=${status}` : ''}`);
-  /** @type {any[]} */ let more = $state([]);
-  /** @type {string|null} */ let next = $state(null);
-  let moreBusy = $state(false);
-  const list = new Resource(async () => {
-    const r = /** @type {any} */ (await api.get(`${base}?${query}`));
-    more = []; next = r.nextCursor ?? null;
-    return r;
-  });
+  const list = new Paged(() => `${base}?${query}`, (query, cursor) => api.get(cursor ? `${query}&cursor=${encodeURIComponent(cursor)}` : query));
   $effect(() => { status; untrack(() => list.load()); });
   const data = $derived(/** @type {any} */ (list.data));
   const rulesLine = $derived(data ? (data.protectedEnvs.length ? [`${t('fl.protectedEnvs')}: ${data.protectedEnvs.join(', ')}`, t('fl.approvalWindow', { h: data.approvalTtlHours }), t('fl.approverRole', { role: data.approverRole })].join(' · ') : `${t('fl.protectedEnvs')}: ${t('fl.noProtected')}`) : '');
-  const items = $derived(/** @type {any[]} */ ([...(data?.items ?? []), ...more]));
-  async function loadMore() {
-    moreBusy = true;
-    try { const r = /** @type {any} */ (await api.get(`${base}?${query}&cursor=${encodeURIComponent(next ?? '')}`)); more = [...more, ...r.items]; next = r.nextCursor ?? null; } catch (e) { toasts.error(e); } finally { moreBusy = false; }
-  }
   /** @param {any} c */
   const summary = (c) => c.kind === 'copy' ? t('fl.chCopy', { from: c.payload.from }) : Object.keys(c.payload).join(', ');
   /** A segment change links to the segments page; everything else to the flag. @param {any} c */
@@ -70,11 +58,11 @@
   <Panel title={t('fl.changes')} flush>
     {#if list.error}<ErrorBox error={list.error} onretry={() => list.load()} />
     {:else if !data}<Skeleton rows={4} />
-    {:else if !items.length}<Empty icon="check" title={t('fl.chEmpty')} desc={data.protectedEnvs.length ? t('fl.chEmptyDesc') : t('fl.chNoProtectedDesc')} />
+    {:else if !list.items.length}<Empty icon="check" title={t('fl.chEmpty')} desc={data.protectedEnvs.length ? t('fl.chEmptyDesc') : t('fl.chNoProtectedDesc')} />
     {:else}
       <div class="table-wrap"><table class="table">
         <thead><tr><th>{t('fl.flag')}</th><th>{t('fl.environment')}</th><th class="hide-m">{t('fl.chWhat')}</th><th>{t('fl.chStatus')}</th><th class="hide-m">{t('fl.chRequestedBy')}</th><th>{t('common.created')}</th><th class="hide-m">{t('fl.chExpires')}</th><th></th></tr></thead>
-        <tbody>{#each items as c (c.id)}<tr>
+        <tbody>{#each list.items as c (c.id)}<tr>
           <td class="mono small"><a href={target(c)}>{c.key}</a>{#if c.kind && c.kind !== 'update'}<div class="xs faint">{t(`fl.kind.${c.kind}`)}</div>{/if}</td>
           <td class="mono small">{c.env}</td>
           <td class="small muted hide-m truncate" style="max-width:220px" title={JSON.stringify(c.payload)}>{summary(c)}</td>
@@ -88,7 +76,7 @@
           {/if}</td>
         </tr>{/each}</tbody>
       </table></div>
-      <LoadMore cursor={next} busy={moreBusy} onmore={loadMore} />
+      <LoadMore {list} />
     {/if}
   </Panel>
 </Page>

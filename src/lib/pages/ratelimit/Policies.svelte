@@ -1,4 +1,5 @@
 <script>
+  import { Paged } from '#lib/client/paged.svelte.js';
   import LinkRow from '#lib/components/LinkRow.svelte';
   import Page from '#lib/components/Page.svelte';
   import Panel from '#lib/components/Panel.svelte';
@@ -32,19 +33,12 @@
   const fmt = $derived(new Fmt(i18n.lang));
   const base = $derived(`/services/${sid}/atc-ratelimit`);
   const stats = new Resource(() => api.get(`${base}/stats`));
-  /** @type {any[]} */ let policies = $state([]);
-  /** @type {string|null} */ let cursor = $state(null);
-  let more = $state(false);
-  const list = new Resource(async () => { const r = /** @type {{ items: any[], nextCursor: string|null }} */ (await api.get(`${base}/policies?limit=50`)); policies = r.items; cursor = r.nextCursor; return r; });
-  async function loadMore() {
-    more = true;
-    try { const r = /** @type {{ items: any[], nextCursor: string|null }} */ (await api.get(`${base}/policies?limit=50&cursor=${encodeURIComponent(cursor ?? '')}`)); policies = [...policies, ...r.items]; cursor = r.nextCursor; } catch (e) { toasts.error(e); } finally { more = false; }
-  }
+  const list = new Paged(() => `${base}/policies?limit=50`, (query, cursor) => api.get(`${query}${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`));
   // The would-be denials of dry-run policies are a metric of the service (since its start), not part of /v1/stats.
   const summary = new Resource(() => api.get(`/services/${sid}/status`));
   $effect(() => { list.load(); stats.load(); summary.load(); });
   const st = $derived(/** @type {any} */ (stats.data));
-  const items = $derived(policies);
+  const items = $derived(list.items);
   const denyRate = $derived(st && st.last24h.allowed + st.last24h.denied > 0 ? Math.round((st.last24h.denied / (st.last24h.allowed + st.last24h.denied)) * 1000) / 10 : null);
   const dryRun = $derived(/** @type {Record<string, number>} */ (/** @type {any} */ (summary.data)?.summary?.dryRunByPolicy ?? {}));
   const dryRunTotal = $derived(Object.values(dryRun).reduce((a, n) => a + n, 0));
@@ -98,7 +92,7 @@
           {/each}
         </tbody>
       </table></div>
-      <LoadMore {cursor} busy={more} onmore={loadMore} />
+      <LoadMore {list} />
     {/if}
   </Panel>
 </Page>

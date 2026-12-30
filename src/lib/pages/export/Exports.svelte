@@ -1,4 +1,5 @@
 <script>
+  import { Paged } from '#lib/client/paged.svelte.js';
   import LinkRow from '#lib/components/LinkRow.svelte';
   /** Export service home: queue and 24 h counters, the job list, and New export. */
   import { untrack } from 'svelte';
@@ -38,14 +39,8 @@
   let source = $state(route.url.searchParams.get('source') ?? '');
   /** Only the jobs one schedule created (`?schedule=<id>`). */
   let schedule = $state(route.url.searchParams.get('schedule') ?? '');
-  /** @type {any[]} */ let items = $state([]);
-  /** @type {string|null} */ let cursor = $state(null);
-  let more = $state(false);
-  const qs = (/** @type {string|null} */ c) => { const p = new URLSearchParams({ limit: '50' }); if (status) p.set('status', status); if (source) p.set('source', source); if (schedule) p.set('scheduleId', schedule); if (c) p.set('cursor', c); return p.toString(); };
-  const list = new Resource(async () => {
-    const r = /** @type {{ items: any[], nextCursor: string|null }} */ (await api.get(`${base}/exports?${qs(null)}`));
-    items = r.items; cursor = r.nextCursor; return r;
-  });
+  const qs = () => { const p = new URLSearchParams({ limit: '50' }); if (status) p.set('status', status); if (source) p.set('source', source); if (schedule) p.set('scheduleId', schedule); return p.toString(); };
+  const list = new Paged(qs, (query, cursor) => api.get(`${base}/exports?${query}${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`));
   const stats = new Resource(() => api.get(`${base}/stats`));
   const sources = new Resource(() => api.get(`${base}/sources`));
   $effect(() => service.subscribe(() => Promise.all([list.load(), stats.load()])));
@@ -53,11 +48,6 @@
   $effect(() => { const q = { status, source, schedule }; untrack(() => { Navigation.replaceQuery(route.url, q); list.load(); }); });
   $effect(() => { stats.load(); sources.load(); });
   const refreshNow = () => service.trigger();
-  async function loadMore() {
-    more = true;
-    try { const r = /** @type {{ items: any[], nextCursor: string|null }} */ (await api.get(`${base}/exports?${qs(cursor)}`)); items = [...items, ...r.items]; cursor = r.nextCursor; }
-    catch (e) { toasts.error(e); } finally { more = false; }
-  }
   const st = $derived(/** @type {any} */ (stats.data));
   const srcList = $derived(/** @type {any[]} */ (/** @type {any} */ (sources.data)?.items ?? []));
   const labelOf = (/** @type {string} */ id) => srcList.find((s) => s.id === id)?.label ?? id;
@@ -97,13 +87,13 @@
       <select id="ex-source" class="select auto" bind:value={source} aria-label={t('ex.source')}><option value="">{t('ex.allSources')}</option>{#each srcList as s (s.id)}<option value={s.id}>{s.label}</option>{/each}</select><HelpTip text={t('help.ex.sourceFilter')} for="ex-source" />
     {/snippet}
     {#if list.error}<ErrorBox error={list.error} onretry={() => list.load()} />
-    {:else if list.loading && !items.length}<Skeleton rows={6} />
-    {:else if !items.length}<Empty icon="download" title={t('ex.emptyTitle')} desc={t('ex.emptyDesc')} />
+    {:else if list.loading && !list.items.length}<Skeleton rows={6} />
+    {:else if !list.items.length}<Empty icon="download" title={t('ex.emptyTitle')} desc={t('ex.emptyDesc')} />
     {:else}
       <div class="table-wrap"><table class="table">
         <thead><tr><th>{t('ex.source')}</th><th>{t('ex.status')}</th><th>{t('ex.progress')}</th><th class="hide-m">{t('ex.format')}</th><th class="hide-m">{t('ex.created')}</th><th class="hide-m">{t('ex.finished')}</th></tr></thead>
         <tbody>
-          {#each items as x (x.id)}
+          {#each list.items as x (x.id)}
             <LinkRow href={`/atc-export/${sid}/exports/${x.id}`}>
               {#snippet primary()}{labelOf(x.source)}<div class="xs faint mono">{x.id.slice(-12)}</div>{/snippet}
               <td><span class="row wrap tight"><StatusBadge status={x.status} label={t(`ex.status.${x.status}`)} />{#if x.cancelRequested}<span class="xs faint">{t('ex.cancelRequested')}</span>{/if}</span></td>
@@ -115,7 +105,7 @@
           {/each}
         </tbody>
       </table></div>
-      <LoadMore {cursor} busy={more} onmore={loadMore} />
+      <LoadMore {list} />
     {/if}
   </Panel>
 </Page>

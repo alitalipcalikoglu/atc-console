@@ -1,4 +1,5 @@
 <script>
+  import { Paged } from '#lib/client/paged.svelte.js';
   import LinkRow from '#lib/components/LinkRow.svelte';
   /** Content service home: totals and the namespace list. */
   import Page from '#lib/components/Page.svelte';
@@ -30,18 +31,7 @@
   const service = $derived(poller.for(sid));
   const fmt = $derived(new Fmt(i18n.lang));
   const PAGE = 200;
-  /** @type {any[]} */ let items = $state([]);
-  /** @type {string|null} */ let cursor = $state(null);
-  let more = $state(false);
-  const list = new Resource(async () => {
-    const r = /** @type {{ items: any[], nextCursor: string|null }} */ (await api.get(`/services/${sid}/atc-content/namespaces?limit=${PAGE}`));
-    items = r.items; cursor = r.nextCursor; return r;
-  });
-  async function loadMore() {
-    more = true;
-    try { const r = /** @type {{ items: any[], nextCursor: string|null }} */ (await api.get(`/services/${sid}/atc-content/namespaces?limit=${PAGE}&cursor=${encodeURIComponent(String(cursor))}`)); items = [...items, ...r.items]; cursor = r.nextCursor; }
-    catch (e) { toasts.error(e); } finally { more = false; }
-  }
+  const list = new Paged(() => `/services/${sid}/atc-content/namespaces?limit=${PAGE}`, (query, cursor) => api.get(`${query}${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`));
   const stats = new Resource(() => api.get(`/services/${sid}/atc-content/stats`));
   $effect(() => service.subscribe(() => Promise.all([list.load(), stats.load()])));
   $effect(() => { list.load(); stats.load(); });
@@ -78,13 +68,13 @@
 
   <Panel title={t('ct.namespaces')} flush>
     {#if list.error}<ErrorBox error={list.error} onretry={() => list.load()} />
-    {:else if list.loading && !items.length}<Skeleton rows={4} />
-    {:else if !items.length}<Empty icon="languages" title={t('ct.emptyTitle')} desc={t('ct.emptyDesc')} />
+    {:else if list.loading && !list.items.length}<Skeleton rows={4} />
+    {:else if !list.items.length}<Empty icon="languages" title={t('ct.emptyTitle')} desc={t('ct.emptyDesc')} />
     {:else}
       <div class="table-wrap"><table class="table">
         <thead><tr><th>{t('ct.namespace')}</th><th>{t('ct.locales')}</th><th class="hide-m">{t('ct.keys')}</th><th class="hide-m">{t('ct.missing')}</th><th>{t('ct.release')}</th><th class="hide-m">{t('ct.lastPublish')}</th></tr></thead>
         <tbody>
-          {#each items as n (n.name)}
+          {#each list.items as n (n.name)}
             <LinkRow href={`/atc-content/${sid}/namespaces/${n.name}`}>
               {#snippet primary()}<code>{n.name}</code>{#if n.description}<div class="xs faint truncate" style="max-width:260px">{n.description}</div>{/if}{/snippet}
               <td><span class="row wrap" style="gap:4px">{#each n.locales as l (l.locale)}<span class="badge plain">{l.locale}</span>{/each}</span></td>
@@ -96,7 +86,7 @@
           {/each}
         </tbody>
       </table></div>
-      <LoadMore {cursor} busy={more} onmore={loadMore} />
+      <LoadMore {list} />
     {/if}
   </Panel>
 </Page>

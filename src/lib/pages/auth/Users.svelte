@@ -1,4 +1,5 @@
 <script>
+  import { Paged } from '#lib/client/paged.svelte.js';
   import { FormValidation } from '#lib/client/validation.js';
   import LinkRow from '#lib/components/LinkRow.svelte';
   import Page from '#lib/components/Page.svelte';
@@ -38,25 +39,13 @@
   const refreshNow = () => service.trigger();
   const fmt = $derived(new Fmt(i18n.lang));
   let q = $state(route.url.searchParams.get('q') ?? '');
-  /** @type {any[]} */ let items = $state([]);
-  /** @type {string|null} */ let cursor = $state(null);
-  let more = $state(false);
   const summary = new Resource(() => api.get(`/services/${sid}/status`));
-  const list = new Resource(async () => {
-    // A full address looks the user up exactly; anything else of 3+ characters searches names and e-mails.
-    const term = q.trim();
-    const filter = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(term) ? `&email=${encodeURIComponent(term)}` : term.length >= 3 ? `&q=${encodeURIComponent(term)}` : '';
-    const r = /** @type {{ items: any[], nextCursor: string|null }} */ (await api.get(`/services/${sid}/atc-auth/users?limit=50${filter}`));
-    items = r.items; cursor = r.nextCursor; return r;
-  });
+  // A full address looks the user up exactly; anything else of 3+ characters searches names and e-mails.
+  const filter = () => { const term = q.trim(); return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(term) ? `&email=${encodeURIComponent(term)}` : term.length >= 3 ? `&q=${encodeURIComponent(term)}` : ''; };
+  const list = new Paged(filter, (query, cursor) => api.get(`/services/${sid}/atc-auth/users?limit=50${query}${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`));
   const timer = new FilterTimer();
   $effect(() => { summary.load(); });
   $effect(() => { q; timer.schedule(() => { Navigation.replaceQuery(route.url, { q }); list.load(); }); return () => timer.cancel(); });
-  async function loadMore() {
-    more = true;
-    try { const r = /** @type {{ items: any[], nextCursor: string|null }} */ (await api.get(`/services/${sid}/atc-auth/users?limit=50&cursor=${encodeURIComponent(cursor ?? '')}`)); items = [...items, ...r.items]; cursor = r.nextCursor; }
-    catch (e) { toasts.error(e); } finally { more = false; }
-  }
   let createOpen = $state(false);
   let busy = $state(false);
   let nEmail = $state(''); let nName = $state(''); let nPassword = $state('');
@@ -91,13 +80,13 @@
   <Panel title={t('auth.users')} flush>
     {#snippet aside()}<div class="row" style="position:relative"><span style="position:absolute;left:10px;color:var(--text-3)"><Icon name="search" size={16} /></span><input id="user-search" class="input" style="padding-left:34px;width:min(320px,60vw)" type="search" placeholder="{t('auth.searchUsers')} (/)" bind:value={q} /><HelpTip text={t('help.auth.search')} for="user-search" /></div>{/snippet}
       {#if list.error}<ErrorBox error={list.error} onretry={() => list.load()} />
-      {:else if list.loading && !items.length}<Skeleton rows={6} />
-      {:else if !items.length}<Empty icon="users" title={t('auth.emptyTitle')} desc={t('auth.emptyDesc')} />
+      {:else if list.loading && !list.items.length}<Skeleton rows={6} />
+      {:else if !list.items.length}<Empty icon="users" title={t('auth.emptyTitle')} desc={t('auth.emptyDesc')} />
       {:else}
         <div class="table-wrap"><table class="table">
           <thead><tr><th>{t('common.email')}</th><th class="hide-m">{t('common.name')}</th><th>{t('common.status')}</th><th>{t('auth.verified')}</th><th class="hide-m">{t('common.created')}</th></tr></thead>
           <tbody>
-            {#each items as u (u.id)}
+            {#each list.items as u (u.id)}
               <LinkRow href={`/atc-auth/${sid}/users/${u.id}`} primaryClass="mono small">
                 {#snippet primary()}{u.email}{/snippet}
                 <td class="hide-m">{u.name ?? ''}</td>
@@ -108,7 +97,7 @@
             {/each}
           </tbody>
         </table></div>
-        <LoadMore {cursor} busy={more} onmore={loadMore} />
+        <LoadMore {list} />
       {/if}
   </Panel>
 </Page>

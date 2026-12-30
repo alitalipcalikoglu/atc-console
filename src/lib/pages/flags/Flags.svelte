@@ -1,4 +1,5 @@
 <script>
+  import { Paged } from '#lib/client/paged.svelte.js';
   import LinkRow from '#lib/components/LinkRow.svelte';
   import Page from '#lib/components/Page.svelte';
   import HelpTip from '#lib/components/HelpTip.svelte';
@@ -43,23 +44,12 @@
   let q = $state(route.url.searchParams.get('q') ?? '');
   let tag = $state(route.url.searchParams.get('tag') ?? '');
   let kind = $state(route.url.searchParams.get('kind') ?? '');
-  /** @type {any[]} */ let items = $state([]);
-  /** @type {string|null} */ let cursor = $state(null);
-  let more = $state(false);
-  const qs = (/** @type {string|null} */ c) => { const p = new URLSearchParams({ limit: '50', archived: String(archived) }); if (q.trim()) p.set('q', q.trim()); if (tag.trim()) p.set('tag', tag.trim().toLowerCase()); if (kind) p.set('kind', kind); if (stale && !archived) p.set('stale', 'true'); if (c) p.set('cursor', c); return p.toString(); };
+  const qs = () => { const p = new URLSearchParams({ limit: '50', archived: String(archived) }); if (q.trim()) p.set('q', q.trim()); if (tag.trim()) p.set('tag', tag.trim().toLowerCase()); if (kind) p.set('kind', kind); if (stale && !archived) p.set('stale', 'true'); return p.toString(); };
   const stats = new Resource(() => api.get(`/services/${sid}/atc-flags/stats`));
-  const list = new Resource(async () => {
-    const r = /** @type {{ items: any[], nextCursor: string|null }} */ (await api.get(`/services/${sid}/atc-flags/flags?${qs(null)}`));
-    items = r.items; cursor = r.nextCursor; return r;
-  });
+  const list = new Paged(qs, (query, cursor) => api.get(`/services/${sid}/atc-flags/flags?${query}${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`));
   const timer = new FilterTimer();
   $effect(() => { archived; stale; q; tag; kind; timer.schedule(() => { Navigation.replaceQuery(route.url, { archived: archived ? 'true' : null, stale: stale && !archived ? 'true' : null, q, tag, kind }); list.load(); }); return () => timer.cancel(); });
   $effect(() => { stats.load(); });
-  async function loadMore() {
-    more = true;
-    try { const r = /** @type {{ items: any[], nextCursor: string|null }} */ (await api.get(`/services/${sid}/atc-flags/flags?${qs(cursor)}`)); items = [...items, ...r.items]; cursor = r.nextCursor; }
-    catch (e) { toasts.error(e); } finally { more = false; }
-  }
   const st = $derived(/** @type {any} */ (stats.data));
   const envs = $derived(/** @type {{ env: string, version: number, enabled: number, evaluations: number }[]} */ (st?.environments ?? []));
   /** @type {Record<string, boolean>} */ let busy = $state({});
@@ -69,8 +59,12 @@
     busy = { ...busy, [id]: true };
     try {
       const r = /** @type {any} */ (await api.patch(`/services/${sid}/atc-flags/flags/${encodeURIComponent(f.key)}/envs/${env}`, { enabled: next }));
-      items = items.map((x) => (x.key === f.key ? { ...x, environments: { ...x.environments, [env]: r.state } } : x));
-      toasts.ok(t(next ? 'fl.enabledIn' : 'fl.disabledIn', { key: f.key, env }));
+      // A protected environment answers 202 with a change request: the flag is still as it was.
+      if (r.change) toasts.info(t('fl.chRequested', { env }));
+      else {
+        list.items = list.items.map((x) => (x.key === f.key ? { ...x, environments: { ...x.environments, [env]: r.state } } : x));
+        toasts.ok(t(next ? 'fl.enabledIn' : 'fl.disabledIn', { key: f.key, env }));
+      }
       stats.load();
     } catch (e) { toasts.error(e); } finally { busy = { ...busy, [id]: false }; }
   }
@@ -111,13 +105,13 @@
       <input id="fl-tag" class="input" style="width:min(130px,100%)" type="search" placeholder={t('sl.tag')} bind:value={tag} /><HelpTip text={t('help.fl.tagFilter')} for="fl-tag" />
     {/snippet}
     {#if list.error}<ErrorBox error={list.error} onretry={() => list.load()} />
-    {:else if list.loading && !items.length}<Skeleton rows={6} />
-    {:else if !items.length}<Empty icon="flag" title={t('fl.emptyTitle')} desc={t('fl.emptyDesc')} />
+    {:else if list.loading && !list.items.length}<Skeleton rows={6} />
+    {:else if !list.items.length}<Empty icon="flag" title={t('fl.emptyTitle')} desc={t('fl.emptyDesc')} />
     {:else}
       <div class="table-wrap"><table class="table">
         <thead><tr><th>{t('fl.key')}</th><th class="hide-m">{t('fl.kind')}</th>{#each envs as e (e.env)}<th>{e.env}</th>{/each}<th class="hide-m">{t('sl.tags')}</th><th class="hide-m">{t('common.updated')}</th></tr></thead>
         <tbody>
-          {#each items as f (f.key)}
+          {#each list.items as f (f.key)}
             <LinkRow href={`/atc-flags/${sid}/flags/${f.key}`}>
               {#snippet primary()}<code>{f.key}</code>{#if f.stale} <StatusBadge status="stale" />{/if}{#if f.description}<div class="xs faint truncate" style="max-width:280px">{f.description}</div>{/if}{/snippet}
               <td class="hide-m"><span class="badge plain">{f.kind}</span></td>
@@ -134,7 +128,7 @@
           {/each}
         </tbody>
       </table></div>
-      <LoadMore {cursor} busy={more} onmore={loadMore} />
+      <LoadMore {list} />
     {/if}
   </Panel>
 </Page>

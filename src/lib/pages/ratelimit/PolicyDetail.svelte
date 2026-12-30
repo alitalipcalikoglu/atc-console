@@ -1,4 +1,5 @@
 <script>
+  import { Paged } from '#lib/client/paged.svelte.js';
   import { FormValidation } from '#lib/client/validation.js';
   /** One policy: windows, hourly decisions, overrides, top consumers and a subject lookup with reset. */
   import Page from '#lib/components/Page.svelte';
@@ -53,42 +54,19 @@
   const hourTitle = (/** @type {{ hour: string, allowed: number, denied: number }} */ h) => `${fmt.dateTime(h.hour)}: ${fmt.int(h.allowed)} ${t('rl.allowedShort')}, ${fmt.int(h.denied)} ${t('rl.deniedShort')}`;
 
   // ---- overrides
-  /** @type {any[]} */ let overrides = $state([]);
-  let ovTotal = $state(0);
-  let ovLoading = $state(false);
-  /** @type {unknown} */ let ovError = $state(null);
-  /** @type {string|null} */ let ovNext = $state(null);
   /** @param {string|null} [cursor] */
-  async function loadOverrides(cursor = null) {
-    ovLoading = true;
-    try { const r = /** @type {any} */ (await api.get(`${base}/overrides?limit=${PAGE}${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`)); overrides = cursor ? [...overrides, ...r.items] : r.items; ovTotal = r.total; ovNext = r.nextCursor; ovError = null; }
-    catch (e) { ovError = e; } finally { ovLoading = false; }
-  }
+  const overrides = new Paged(() => `${base}/overrides?limit=${PAGE}`, (url, cursor) => api.get(`${url}${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`));
+  const ovTotal = $derived(Number(/** @type {any} */ (overrides.data)?.total ?? 0));
 
   // ---- blocks
-  /** @type {any[]} */ let blocks = $state([]);
-  let blTotal = $state(0);
-  let blLoading = $state(false);
-  /** @type {unknown} */ let blError = $state(null);
-  /** @type {string|null} */ let blNext = $state(null);
   /** @param {string|null} [cursor] */
-  async function loadBlocks(cursor = null) {
-    blLoading = true;
-    try { const r = /** @type {any} */ (await api.get(`${base}/blocks?limit=${PAGE}${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`)); blocks = cursor ? [...blocks, ...r.items] : r.items; blTotal = r.total; blNext = r.nextCursor; blError = null; }
-    catch (e) { blError = e; } finally { blLoading = false; }
-  }
+  const blocks = new Paged(() => `${base}/blocks?limit=${PAGE}`, (url, cursor) => api.get(`${url}${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`));
+  const blTotal = $derived(Number(/** @type {any} */ (blocks.data)?.total ?? 0));
 
   // ---- top subjects
   /** @type {number|null} */ let topWindow = $state(null);
-  /** @type {{ subject: string, used: number }[]} */ let topItems = $state([]);
-  /** @type {string|null} */ let topNext = $state(null);
-  let topMore = $state(false);
-  const topUrl = (/** @type {string|null} */ c) => `${base}/top?limit=10${topWindow ? `&window=${topWindow}` : ''}${c ? `&cursor=${encodeURIComponent(c)}` : ''}`;
-  const top = new Resource(async () => { const r = /** @type {any} */ (await api.get(topUrl(null))); topItems = r.items; topNext = r.nextCursor; return r; });
-  async function loadMoreTop() {
-    topMore = true;
-    try { const r = /** @type {any} */ (await api.get(topUrl(topNext))); topItems = [...topItems, ...r.items]; topNext = r.nextCursor; } catch (e) { toasts.error(e); } finally { topMore = false; }
-  }
+  const topUrl = () => `${base}/top?limit=10${topWindow ? `&window=${topWindow}` : ''}`;
+  const top = new Paged(topUrl, (url, cursor) => api.get(`${url}${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`));
 
   // ---- subject lookup
   let lookupInput = $state(route.url.searchParams.get('s') ?? '');
@@ -99,10 +77,10 @@
   /** @param {string} s */
   function pick(s) { lookupInput = s; lookup(); }
 
-  $effect(() => { res.load(); loadOverrides(); loadBlocks(); top.load(); summary.load(); });
+  $effect(() => { res.load(); overrides.load(); blocks.load(); top.load(); summary.load(); });
   $effect(() => { hours; Navigation.replaceQuery(route.url, { h: hours === 24 ? null : String(hours) }); stats.load(); });
   $effect(() => { if (subject) usage.load(); });
-  const reloadAll = () => { res.load(); stats.load(); loadOverrides(); loadBlocks(); top.load(); summary.load(); if (subject) usage.load(); };
+  const reloadAll = () => { res.load(); stats.load(); overrides.load(); blocks.load(); top.load(); summary.load(); if (subject) usage.load(); };
 
   // ---- actions
   /** @type {'delete'|'deleteOverride'|'reset'|'deleteBlock'|'resetMany'|'algorithm'|null} */ let confirm = $state(null);
@@ -124,25 +102,25 @@
   /** @type {Record<string, unknown>|null} */ let pending = $state(null);
   /** @param {Record<string, unknown>} patch */
   async function send(patch) {
-    if (await run(async () => { await api.patch(base, patch); await Promise.all([res.load(), loadOverrides(), top.load()]); if (subject) usage.load(); }, t('rl.updated'))) { editOpen = false; pending = null; }
+    if (await run(async () => { await api.patch(base, patch); await Promise.all([res.load(), overrides.load(), top.load()]); if (subject) usage.load(); }, t('rl.updated'))) { editOpen = false; pending = null; }
   }
   let ovOpen = $state(false);
   /** @type {any} */ let ovInitial = $state(null);
   let ovSubject = $state('');
   /** @param {string} s @param {any} body */
   async function saveOverride(s, body) {
-    await run(async () => { await api.put(`${base}/overrides/${encodeURIComponent(s)}`, body); await Promise.all([res.load(), loadOverrides()]); if (subject === s) usage.load(); }, t('rl.overrideSaved'));
+    await run(async () => { await api.put(`${base}/overrides/${encodeURIComponent(s)}`, body); await Promise.all([res.load(), overrides.load()]); if (subject === s) usage.load(); }, t('rl.overrideSaved'));
     ovOpen = false;
   }
-  const deleteOverride = () => run(async () => { await api.delete(`${base}/overrides/${encodeURIComponent(target.subject)}`); await Promise.all([res.load(), loadOverrides()]); if (subject === target.subject) usage.load(); }, t('rl.overrideDeleted'));
+  const deleteOverride = () => run(async () => { await api.delete(`${base}/overrides/${encodeURIComponent(target.subject)}`); await Promise.all([res.load(), overrides.load()]); if (subject === target.subject) usage.load(); }, t('rl.overrideDeleted'));
   let blOpen = $state(false);
   /** @type {any} */ let blInitial = $state(null);
   let blSubject = $state('');
   /** @param {{ subject: string, reason: string, expiresAt: string|null }} body */
   async function saveBlock(body) {
-    if (await run(async () => { await api.post(`${base}/blocks`, body); await Promise.all([res.load(), loadBlocks()]); if (subject === body.subject) usage.load(); }, t('rl.blockSaved'))) blOpen = false;
+    if (await run(async () => { await api.post(`${base}/blocks`, body); await Promise.all([res.load(), blocks.load()]); if (subject === body.subject) usage.load(); }, t('rl.blockSaved'))) blOpen = false;
   }
-  const deleteBlock = () => run(async () => { await api.delete(`${base}/blocks/${encodeURIComponent(target.subject)}`); await Promise.all([res.load(), loadBlocks()]); if (subject === target.subject) usage.load(); }, t('rl.blockLifted'));
+  const deleteBlock = () => run(async () => { await api.delete(`${base}/blocks/${encodeURIComponent(target.subject)}`); await Promise.all([res.load(), blocks.load()]); if (subject === target.subject) usage.load(); }, t('rl.blockLifted'));
   let resetOpen = $state(false);
   /** @type {{ subjects: string[] } | { all: true } | null} */ let resetBody = $state(null);
   const resetMany = () => run(async () => { const r = /** @type {any} */ (await api.post(`${base}/subjects/reset`, resetBody)); toasts.ok(t('rl.resetManyDone', { n: fmt.int(r.removed) })); await Promise.all([res.load(), top.load()]); if (subject) usage.load(); }, null);
@@ -227,20 +205,20 @@
             {#snippet aside()}{#if x.limits.length > 1}<div class="seg" role="group">{#each x.limits as l (l.window)}<button aria-pressed={(topWindow ?? x.limits[0].window) === l.window} onclick={() => { topWindow = l.window; top.load(); }}>{LimitRows.split(l.window).n}{t(`rl.unit.${LimitRows.split(l.window).unit}`)}</button>{/each}</div>{/if}{/snippet}
             {#if top.error}<ErrorBox error={top.error} onretry={() => top.load()} />
             {:else if !top.loaded}<Skeleton rows={3} />
-            {:else}<RankedList items={topItems.map((it) => ({ id: it.subject, label: it.subject, mono: true, value: fmt.int(Math.round(it.used)), onclick: () => pick(it.subject), active: it.subject === subject }))} empty={t('rl.noTraffic')} />
-              <LoadMore cursor={topNext} busy={topMore} onmore={loadMoreTop} />{/if}
+            {:else}<RankedList items={top.items.map((it) => ({ id: it.subject, label: it.subject, mono: true, value: fmt.int(Math.round(it.used)), onclick: () => pick(it.subject), active: it.subject === subject }))} empty={t('rl.noTraffic')} />
+              <LoadMore list={top} />{/if}
           </Panel>
         </div>
 
         <Panel title={ovTotal ? t('rl.overrideCount', { n: fmt.int(ovTotal) }) : t('rl.overrides')} flush>
-          {#if ovError}<ErrorBox error={ovError} onretry={() => loadOverrides()} />
-          {:else if ovLoading && !overrides.length}<Skeleton rows={3} />
-          {:else if !overrides.length}<Empty icon="user" title={t('rl.noOverrides')} desc={t('rl.noOverridesDesc')} />
+          {#if overrides.error}<ErrorBox error={overrides.error} onretry={() => overrides.load()} />
+          {:else if overrides.loading && !overrides.items.length}<Skeleton rows={3} />
+          {:else if !overrides.items.length}<Empty icon="user" title={t('rl.noOverrides')} desc={t('rl.noOverridesDesc')} />
           {:else}
             <div class="table-wrap"><table class="table">
               <thead><tr><th>{t('rl.subject')}</th><th>{t('rl.limits')}</th><th class="hide-m">{t('rl.expiresAt')}</th>{#if session.isAdmin}<th></th>{/if}</tr></thead>
               <tbody>
-                {#each overrides as o (o.subject)}
+                {#each overrides.items as o (o.subject)}
                   <tr>
                     <td><button class="linkish mono truncate" style="max-width:180px" onclick={() => pick(o.subject)} title={o.subject}>{o.subject}</button>{#if o.note}<div class="xs faint truncate" style="max-width:180px">{o.note}</div>{/if}</td>
                     <td>{#if o.blocked}<StatusBadge status="blocked" label={t('rl.blocked')} />{:else}<span class="row wrap" style="gap:4px"><PolicyLimits rule={o} algorithm={x.algorithm} /></span>{/if}</td>
@@ -253,20 +231,20 @@
                 {/each}
               </tbody>
             </table></div>
-            <LoadMore cursor={ovNext} busy={ovLoading} onmore={() => loadOverrides(ovNext)} />
+            <LoadMore list={overrides} />
           {/if}
         </Panel>
       </div>
 
       <Panel title={blTotal ? t('rl.blockCount', { n: fmt.int(blTotal) }) : t('rl.blocks')} flush>
-        {#if blError}<ErrorBox error={blError} onretry={() => loadBlocks()} />
-        {:else if blLoading && !blocks.length}<Skeleton rows={2} />
-        {:else if !blocks.length}<Empty icon="lock" title={t('rl.noBlocks')} desc={t('rl.noBlocksDesc')} />
+        {#if blocks.error}<ErrorBox error={blocks.error} onretry={() => blocks.load()} />
+        {:else if blocks.loading && !blocks.items.length}<Skeleton rows={2} />
+        {:else if !blocks.items.length}<Empty icon="lock" title={t('rl.noBlocks')} desc={t('rl.noBlocksDesc')} />
         {:else}
           <div class="table-wrap"><table class="table">
             <thead><tr><th>{t('rl.subject')}</th><th>{t('rl.blockReason')}</th><th class="hide-m">{t('rl.expiresAt')}</th>{#if session.isAdmin}<th></th>{/if}</tr></thead>
             <tbody>
-              {#each blocks as b (b.subject)}
+              {#each blocks.items as b (b.subject)}
                 <tr>
                   <td><button class="linkish mono truncate" style="max-width:180px" onclick={() => pick(b.subject)} title={b.subject}>{b.subject}</button></td>
                   <td class="small"><div class="truncate" style="max-width:260px" title={b.reason}>{b.reason || '–'}</div></td>
@@ -279,7 +257,7 @@
               {/each}
             </tbody>
           </table></div>
-          <LoadMore cursor={blNext} busy={blLoading} onmore={() => loadBlocks(blNext)} />
+          <LoadMore list={blocks} />
         {/if}
       </Panel>
     </div>
