@@ -19,6 +19,11 @@ test('service scope: an account limited to some services sees and reaches only t
   assert.equal((await t.app.inject({ url: '/api/services/atc-status/atc-status/monitors', headers: { cookie } })).statusCode, 403, 'another service');
   assert.notEqual((await t.app.inject({ url: '/api/services/atc-queue/atc-queue/stats', headers: { cookie } })).statusCode, 403, 'its own service is reachable (the fake upstream is down: 502)');
   assert.equal((await t.app.inject({ url: '/api/docs/services/atc-status/openapi', headers: { cookie } })).statusCode, 403);
+  for (const path of ['docs/services', 'services', 'services/about', 'services/overview']) {
+    const ids = (await t.app.inject({ url: `/api/${path}`, headers: { cookie } })).json().items.map((/** @type {any} */ s) => s.id);
+    assert.deepEqual(ids, ['atc-queue'], `${path} lists only the services of the account`);
+  }
+  assert.ok((await t.app.inject({ url: '/api/docs/services', headers: { cookie: root.cookie } })).json().items.length > 10, 'an unscoped account gets every document');
   const all = await t.app.inject({ url: '/api/services', headers: { cookie: root.cookie } });
   assert.ok(all.json().items.length > 1, 'an unscoped account sees every service');
   // A scoped account cannot widen itself or anyone else.
