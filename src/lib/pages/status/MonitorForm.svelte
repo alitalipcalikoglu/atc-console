@@ -113,7 +113,7 @@
       {#if heartbeat}
         <div class="field"><FieldLabel for="mf-grace" help={t('help.st.grace')}>{t('stx.graceSec')}</FieldLabel><NumberInput id="mf-grace" {...RULES.graceSec} bind:value={graceSec} /><span class="hint">{t('stx.graceHint')}</span></div>
       {:else}
-        <div class="field"><FieldLabel for="mf-to" help={t('help.st.timeout')}>{t('stx.timeout')}</FieldLabel><NumberInput id="mf-to" {...RULES.timeoutMs} bind:value={timeoutMs} invalid={Number(timeoutMs) > Number(intervalSec) * 1000} /></div>
+        <div class="field"><FieldLabel for="mf-to" help={t('help.st.timeout')}>{t('stx.timeout')}</FieldLabel><NumberInput id="mf-to" {...RULES.timeoutMs} bind:value={timeoutMs} invalid={intervalSec !== null && Number(timeoutMs) > Number(intervalSec) * 1000} /></div>
       {/if}
       {#if kind === 'http'}<div class="field"><FieldLabel for="mf-exp" help={t('help.st.expect')}>{t('stx.expect')}</FieldLabel><input id="mf-exp" class="input mono" bind:value={expect} aria-invalid={!statusesOk ? 'true' : undefined} /><span class="hint">{t('stx.expectHint')}</span></div>{/if}
       {#if kind === 'dns'}<div class="field"><FieldLabel for="mf-dns" help={t('help.st.dnsType')}>{t('stx.dnsType')}</FieldLabel><select id="mf-dns" class="select" bind:value={dnsType}>{#each ['A', 'AAAA', 'CNAME', 'MX', 'TXT', 'NS'] as d (d)}<option value={d}>{d}</option>{/each}</select></div>{/if}
