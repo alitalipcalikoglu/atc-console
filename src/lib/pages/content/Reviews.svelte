@@ -1,4 +1,5 @@
 <script>
+  import { DialogError } from '#lib/client/dialog-error.svelte.js';
   import { Paged } from '#lib/client/paged.svelte.js';
   import RefreshButton from '#lib/components/RefreshButton.svelte';
   import LinkRow from '#lib/components/LinkRow.svelte';
@@ -26,6 +27,7 @@
   const session = useSession();
   /** @type {{ sid: string }} */
   let { sid } = $props();
+  const failure = new DialogError();
   const base = $derived(`/services/${sid}/atc-content`);
   const svc = $derived(services.get(sid));
   let assignee = $state(route.url.searchParams.get('assignee') ?? '');
@@ -53,7 +55,7 @@
       const r = /** @type {any} */ (await api.patch(`${base}/namespaces/${encodeURIComponent(picked.namespace)}/reviews/${encodeURIComponent(picked.id)}`, { assignee: next }));
       toasts.ok(t(next ? 'ct.assigned' : 'ct.unassigned', { l: picked.locale, a: next ?? '' }));
       list.items = list.items.map((i) => (i.namespace === picked.namespace && i.id === picked.id ? r.review : i)); picked = null;
-    } catch (e) { toasts.error(e); } finally { busy = false; }
+    } catch (e) { failure.show(e); } finally { busy = false; }
   }
 </script>
 
@@ -91,7 +93,7 @@
   </Panel>
 </Page>
 
-<ReviewAssign open={picked !== null} {sid} item={picked} admin={session.isAdmin} {busy} onsubmit={assign} onclose={() => { picked = null; }} />
+<ReviewAssign {failure} open={picked !== null} {sid} item={picked} admin={session.isAdmin} {busy} onsubmit={assign} onclose={() => { picked = null; }} />
 
 <style>
   .select.auto { width: auto; }

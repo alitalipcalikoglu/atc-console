@@ -1,28 +1,31 @@
 <script>
+  import { untrack } from 'svelte';
   import { FormValidation } from '#lib/client/validation.js';
   /** Create (name + default locale + description) or edit (description, default locale) dialog. */
   import Dialog from '#lib/components/Dialog.svelte';
   import FieldLabel from '#lib/components/FieldLabel.svelte';
   import { t } from '#lib/client/i18n.svelte.js';
-  /** @type {{ open: boolean, initial?: any, busy?: boolean, onsubmit: (body: Record<string, unknown>) => void, onclose: () => void }} */
-  let { open, initial = null, busy = false, onsubmit, onclose } = $props();
+  /** @type {{ failure?: import('#lib/client/dialog-error.svelte.js').DialogError, open: boolean, initial?: any, busy?: boolean, onsubmit: (body: Record<string, unknown>) => void, onclose: () => void }} */
+  let { open, initial = null, busy = false, onsubmit, onclose, failure = undefined } = $props();
   /** @type {HTMLFormElement|undefined} */
   let formEl = $state();
   let name = $state('');
   let defaultLocale = $state('');
   let description = $state('');
-  $effect(() => { if (!open) return; name = initial?.name ?? ''; defaultLocale = initial?.defaultLocale ?? 'en'; description = initial?.description ?? ''; });
+  /** The namespace as it was when the dialog opened; a later reload changes neither the fields nor what is sent. @type {any} */
+  let before = $state.raw(null);
+  $effect(() => { if (!open) return; untrack(() => { before = $state.snapshot(initial); name = before?.name ?? ''; defaultLocale = before?.defaultLocale ?? 'en'; description = before?.description ?? ''; }); });
   const locales = $derived(/** @type {string[]} */ ((initial?.locales ?? []).map((/** @type {any} */ l) => l.locale)));
   function submit() {
     if (!initial) { onsubmit({ name: name.trim(), defaultLocale: defaultLocale.trim(), ...(description.trim() ? { description: description.trim() } : {}) }); return; }
     /** @type {Record<string, unknown>} */ const patch = {};
-    if (description.trim() !== initial.description) patch.description = description.trim();
-    if (defaultLocale !== initial.defaultLocale) patch.defaultLocale = defaultLocale;
+    if (description.trim() !== before.description) patch.description = description.trim();
+    if (defaultLocale !== before.defaultLocale) patch.defaultLocale = defaultLocale;
     onsubmit(patch);
   }
 </script>
 
-<Dialog help={t('help.dialog.ctNamespace')} {open} title={initial ? t('ct.edit') : t('ct.create')} {onclose}>
+<Dialog help={t('help.dialog.ctNamespace')} {open} {failure} title={initial ? t('ct.edit') : t('ct.create')} {onclose}>
   <form {@attach FormValidation.attach} bind:this={formEl} class="stack" onsubmit={(e) => { e.preventDefault(); submit(); }}>
     {#if !initial}
       <div class="field"><FieldLabel for="cn-name" help={t('help.ct.name')}>{t('ct.name')}</FieldLabel><input id="cn-name" class="input mono" bind:value={name} required pattern={'[a-z][a-z0-9\\-]{0,63}'} placeholder="web" /><span class="hint">{t('ct.nameHint')}</span></div>

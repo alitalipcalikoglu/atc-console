@@ -1,4 +1,5 @@
 <script>
+  import { DialogError } from '#lib/client/dialog-error.svelte.js';
   /** One payment: amounts, provider state, refunds and ledger entries; refund, sync and cancel through Confirm. */
   import RefreshButton from '#lib/components/RefreshButton.svelte';
   import Page from '#lib/components/Page.svelte';
@@ -25,6 +26,7 @@
   const session = useSession();
   /** @type {{ sid: string, id: string }} */
   let { sid, id } = $props();
+  const failure = new DialogError();
   const fmt = $derived(new Fmt(i18n.lang));
   const base = $derived(`/services/${sid}/atc-payments/payments/${encodeURIComponent(id)}`);
   const res = new Resource(() => api.get(base));
@@ -38,15 +40,15 @@
   async function sync() {
     busy = true;
     try { const r = /** @type {any} */ (await api.post(`${base}/sync`, {})); toasts.ok(r.changed ? t('pm.synced', { status: t(`pm.s.${r.payment.status}`) }) : t('pm.syncedSame')); await res.load(); }
-    catch (e) { toasts.error(e); } finally { busy = false; }
+    catch (e) { failure.show(e); } finally { busy = false; }
   }
   async function anonymize() {
     busy = true;
-    try { await api.post(`${base}/anonymize`, {}); toasts.ok(t('pm.anonymized')); confirm = null; await res.load(); } catch (e) { toasts.error(e); confirm = null; } finally { busy = false; }
+    try { await api.post(`${base}/anonymize`, {}); toasts.ok(t('pm.anonymized')); confirm = null; await res.load(); } catch (e) { failure.show(e); } finally { busy = false; }
   }
   async function cancel() {
     busy = true;
-    try { await api.post(`${base}/cancel`, {}); toasts.ok(t('pm.canceled')); confirm = null; await res.load(); } catch (e) { toasts.error(e); confirm = null; } finally { busy = false; }
+    try { await api.post(`${base}/cancel`, {}); toasts.ok(t('pm.canceled')); confirm = null; await res.load(); } catch (e) { failure.show(e); } finally { busy = false; }
   }
 
   // ---- capture of an authorised payment: all of it, or a part (the rest is released); one idempotency key per dialog
@@ -64,7 +66,7 @@
       toasts.ok(t('pm.capturedOk', { amount: fmt.money(r.payment.amountCaptured ?? r.payment.amount, p.currency) }));
       captureOpen = false; confirm = null;
       await res.load();
-    } catch (e) { toasts.error(e); confirm = null; } finally { busy = false; }
+    } catch (e) { failure.show(e); confirm = null; } finally { busy = false; }
   }
 
   // ---- refund: one idempotency key per opened dialog, so a retried submit cannot refund twice
@@ -83,7 +85,7 @@
       toasts.ok(t(r.refund.status === 'succeeded' ? 'pm.refundedOk' : 'pm.refundPending', { amount: fmt.money(r.refund.amount, p.currency) }));
       refundOpen = false; confirm = null;
       await res.load();
-    } catch (e) { toasts.error(e); confirm = null; } finally { busy = false; }
+    } catch (e) { failure.show(e); confirm = null; } finally { busy = false; }
   }
 </script>
 
@@ -156,7 +158,7 @@
   {/if}
 </Page>
 
-<Dialog help={t('help.dialog.pmCapture')} open={captureOpen} title={t('pm.capture')} onclose={() => { captureOpen = false; }}>
+<Dialog {failure} help={t('help.dialog.pmCapture')} open={captureOpen} title={t('pm.capture')} onclose={() => { captureOpen = false; }}>
   <div class="stack">
     <p class="small muted no-margin">{t('pm.captureHint', { amount: p ? fmt.money(p.amount, p.currency) : '' })}</p>
     <div class="field"><FieldLabel for="pm-capture" help={t('help.pm.captureAmount')}>{t('pm.refundAmount', { currency: p?.currency.toUpperCase() ?? '' })}</FieldLabel><input id="pm-capture" class="input" inputmode="decimal" bind:value={captureAmount} placeholder={t('pm.allAuthorised')} aria-invalid={!captureOk ? 'true' : undefined} />{#if !captureOk}<span class="error">{t('pm.captureInvalid')}</span>{/if}</div>
@@ -166,9 +168,9 @@
     <button class="btn primary" onclick={() => { confirm = 'capture'; }} disabled={busy || !captureOk}>{t('pm.captureAction', { amount: captureLabel })}</button>
   {/snippet}
 </Dialog>
-<Confirm open={confirm === 'capture'} title={t('pm.captureTitle')} message={t('pm.captureDesc', { amount: captureLabel, total: p ? fmt.money(p.amount, p.currency) : '' })} danger confirmLabel={t('pm.captureAction', { amount: captureLabel })} {busy} onconfirm={capture} oncancel={() => { confirm = null; }} />
+<Confirm {failure} open={confirm === 'capture'} title={t('pm.captureTitle')} message={t('pm.captureDesc', { amount: captureLabel, total: p ? fmt.money(p.amount, p.currency) : '' })} danger confirmLabel={t('pm.captureAction', { amount: captureLabel })} {busy} onconfirm={capture} oncancel={() => { confirm = null; }} />
 
-<Dialog help={t('help.dialog.pmRefund')} open={refundOpen} title={t('pm.refund')} onclose={() => { refundOpen = false; }}>
+<Dialog {failure} help={t('help.dialog.pmRefund')} open={refundOpen} title={t('pm.refund')} onclose={() => { refundOpen = false; }}>
   <div class="stack">
     <p class="small muted no-margin">{t('pm.refundHint', { amount: p ? fmt.money(d.refundable, p.currency) : '' })}</p>
     <div class="grid two-fields">
@@ -182,9 +184,9 @@
   {/snippet}
 </Dialog>
 
-<Confirm open={confirm === 'refund'} title={t('pm.refundTitle')} message={t('pm.refundDesc', { amount: refundLabel, customer: p?.customerEmail ?? p?.id ?? '' })} danger confirmLabel={t('pm.refundAction', { amount: refundLabel })} {busy} onconfirm={refund} oncancel={() => { confirm = null; }} />
-<Confirm open={confirm === 'anonymize'} title={t('pm.anonymizeTitle')} message={t('pm.anonymizeDesc')} danger typeWord={p?.id ?? ''} confirmLabel={t('pm.anonymize')} {busy} onconfirm={anonymize} oncancel={() => { confirm = null; }} />
-<Confirm open={confirm === 'cancel'} title={t('pm.cancelTitle')} message={t('pm.cancelDesc')} danger confirmLabel={t('pm.cancel')} {busy} onconfirm={cancel} oncancel={() => { confirm = null; }} />
+<Confirm {failure} open={confirm === 'refund'} title={t('pm.refundTitle')} message={t('pm.refundDesc', { amount: refundLabel, customer: p?.customerEmail ?? p?.id ?? '' })} danger confirmLabel={t('pm.refundAction', { amount: refundLabel })} {busy} onconfirm={refund} oncancel={() => { confirm = null; }} />
+<Confirm {failure} open={confirm === 'anonymize'} title={t('pm.anonymizeTitle')} message={t('pm.anonymizeDesc')} danger typeWord={p?.id ?? ''} confirmLabel={t('pm.anonymize')} {busy} onconfirm={anonymize} oncancel={() => { confirm = null; }} />
+<Confirm {failure} open={confirm === 'cancel'} title={t('pm.cancelTitle')} message={t('pm.cancelDesc')} danger confirmLabel={t('pm.cancel')} {busy} onconfirm={cancel} oncancel={() => { confirm = null; }} />
 
 <style>
   .stat-row { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }

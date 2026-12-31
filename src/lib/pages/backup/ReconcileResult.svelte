@@ -1,4 +1,5 @@
 <script>
+  import { DialogError } from '#lib/client/dialog-error.svelte.js';
   /** The answer of "Reconcile": what was compared, what was queued again and which media files no backup names. Orphans are deleted only when picked and confirmed. */
   import Dialog from '#lib/components/Dialog.svelte';
   import Confirm from '#lib/components/Confirm.svelte';
@@ -9,10 +10,10 @@
   import { useSession } from '#lib/client/session.svelte.js';
   import { Fmt } from '#lib/client/format.js';
   import { t, i18n } from '#lib/client/i18n.svelte.js';
-  import { toasts } from '#lib/client/toast.svelte.js';
   const session = useSession();
   /** @type {{ sid: string, result: any|null, onclose: () => void, onreconciled: (result: any) => void }} */
   let { sid, result, onclose, onreconciled } = $props();
+  const failure = new DialogError();
   const fmt = $derived(new Fmt(i18n.lang));
   /** @type {string[]} */ let picked = $state([]);
   // Only ids the current answer still names count: those of an earlier one may be gone.
@@ -24,11 +25,11 @@
   async function remove() {
     busy = true;
     try { onreconciled(await api.post(`/services/${sid}/atc-backup/reconcile`, { deleteOrphans: chosen })); }
-    catch (e) { toasts.error(e); } finally { busy = false; asking = false; }
+    catch (e) { failure.show(e); } finally { busy = false; asking = false; }
   }
 </script>
 
-<Dialog help={t('help.dialog.bkReconcile')} open={result !== null} title={t('bk.reconcileResult')} {onclose}>
+<Dialog {failure} help={t('help.dialog.bkReconcile')} open={result !== null} title={t('bk.reconcileResult')} {onclose}>
   {#if result}
     <div class="grid stats">
       <Stat label={t('bk.recChecked')} value={fmt.int(result.checked)} />
@@ -67,7 +68,7 @@
     <button class="btn primary" onclick={onclose} disabled={busy}>{t('common.close')}</button>
   {/snippet}
 </Dialog>
-<Confirm open={asking} title={t('bk.recDeleteTitle')} message={t('bk.recDeleteConfirm', { n: chosen.length, word: sid })} danger typeWord={sid} confirmLabel={t('bk.recDelete', { n: chosen.length })} {busy} onconfirm={remove} oncancel={() => { asking = false; }} />
+<Confirm {failure} open={asking} title={t('bk.recDeleteTitle')} message={t('bk.recDeleteConfirm', { n: chosen.length, word: sid })} danger typeWord={sid} confirmLabel={t('bk.recDelete', { n: chosen.length })} {busy} onconfirm={remove} oncancel={() => { asking = false; }} />
 
 <style>
   .stats { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); margin-bottom: 14px; }

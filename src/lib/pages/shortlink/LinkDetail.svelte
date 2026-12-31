@@ -1,4 +1,5 @@
 <script>
+  import { DialogError } from '#lib/client/dialog-error.svelte.js';
   import RefreshButton from '#lib/components/RefreshButton.svelte';
   import Page from '#lib/components/Page.svelte';
   import Empty from '#lib/components/Empty.svelte';
@@ -26,6 +27,7 @@
   import { toasts } from '#lib/client/toast.svelte.js';
   /** @type {{ sid: string, id: string }} */
   let { sid, id } = $props();
+  const failure = new DialogError();
   const fmt = $derived(new Fmt(i18n.lang));
   const DAYS = 30;
   const base = $derived(`/services/${sid}/atc-shortlink/links/${encodeURIComponent(id)}`);
@@ -41,7 +43,12 @@
   /** @param {() => Promise<unknown>} fn @param {string} ok */
   async function run(fn, ok, reload = true) {
     busy = true;
-    try { await fn(); toasts.ok(ok); if (reload) await res.load(); } catch (e) { toasts.error(e); } finally { busy = false; confirm = null; editOpen = false; }
+    try { await fn(); toasts.ok(ok); confirm = null; editOpen = false; if (reload) await res.load(); } catch (e) { failure.show(e); } finally { busy = false; }
+  }
+  /** @param {Record<string, unknown>} body */
+  function save(body) {
+    if (!Object.keys(body).length) { toasts.info(t('common.noChanges')); editOpen = false; return; }
+    run(() => api.patch(base, body), t('sl.updated'));
   }
   /** Non-bot clicks per serving target; key null is the link's own URL. */
   const split = $derived(new Map(/** @type {{ targetIndex: number|null, clicks: number }[]} */ (st?.byTarget ?? []).map((x) => [x.targetIndex, x.clicks])));
@@ -153,10 +160,10 @@
   {/if}
 </Page>
 
-<LinkForm {sid} open={editOpen} title={t('sl.edit')} submitLabel={t('common.save')} initial={l} {busy} onsubmit={(body) => run(() => api.patch(base, body), t('sl.updated'))} onclose={() => { editOpen = false; }} />
+<LinkForm {failure} {sid} open={editOpen} title={t('sl.edit')} submitLabel={t('common.save')} initial={l} {busy} onsubmit={save} onclose={() => { editOpen = false; }} />
 <ExportForm open={exportOpen} {sid} code={l?.code ?? ''} onclose={() => { exportOpen = false; }} />
-<Confirm open={confirm === 'disable'} title={t('sl.disable')} message={t('sl.disableDesc')} confirmLabel={t('sl.disable')} {busy} onconfirm={() => run(() => api.patch(base, { enabled: false }), t('sl.updated'))} oncancel={() => { confirm = null; }} />
-<Confirm open={confirm === 'delete'} title={t('sl.delete')} message={t('sl.deleteDesc')} danger typeWord={l?.code} confirmLabel={t('common.delete')} {busy} onconfirm={() => run(async () => { await api.delete(base); Navigation.follow(`/atc-shortlink/${sid}`); }, t('sl.deleted'), false)} oncancel={() => { confirm = null; }} />
+<Confirm {failure} open={confirm === 'disable'} title={t('sl.disable')} message={t('sl.disableDesc')} confirmLabel={t('sl.disable')} {busy} onconfirm={() => run(() => api.patch(base, { enabled: false }), t('sl.updated'))} oncancel={() => { confirm = null; }} />
+<Confirm {failure} open={confirm === 'delete'} title={t('sl.delete')} message={t('sl.deleteDesc')} danger typeWord={l?.code} confirmLabel={t('common.delete')} {busy} onconfirm={() => run(async () => { await api.delete(base); Navigation.follow(`/atc-shortlink/${sid}`); }, t('sl.deleted'), false)} oncancel={() => { confirm = null; }} />
 
 <style>
   .detail { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 20px; align-items: start; }

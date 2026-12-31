@@ -1,4 +1,5 @@
 <script>
+  import { DialogError } from '#lib/client/dialog-error.svelte.js';
   /**
    * The outcome of a chain verification. Events a plain read does not reproduce are listed by why
    * they stand: proven unchanged by the service, or accepted by a person (acknowledged). An admin can
@@ -16,6 +17,7 @@
   /** @typedef {{ seq: number, id: string, kind: 'proven'|'acknowledged', text?: Record<string, string>, eventId?: string, by?: string, at?: string, reason?: string }} ChainException */
   /** @type {{ sid: string, verdict: { ok: boolean, checked: number, firstBroken: number|null, reason?: string, exceptions?: ChainException[] }, onacknowledged: () => void }} */
   let { sid, verdict, onacknowledged } = $props();
+  const failure = new DialogError();
   const session = useSession();
   const fmt = $derived(new Fmt(i18n.lang));
   const groups = $derived(/** @type {const} */ (['proven', 'acknowledged']).map((kind) => ({ kind, items: (verdict.exceptions ?? []).filter((x) => x.kind === kind) })).filter((g) => g.items.length));
@@ -31,7 +33,7 @@
       toasts.ok(t('ev.ackDone', { seq: asking ?? '' }));
       asking = null;
       onacknowledged();
-    } catch (e) { asking = null; toasts.error(e); } finally { busy = false; }
+    } catch (e) { failure.show(e); } finally { busy = false; }
   }
 </script>
 
@@ -64,7 +66,7 @@
   </Panel>
 </div>
 
-<Confirm open={asking !== null} title={t('ev.ack', { seq: asking ?? '' })} message={t('ev.ackMessage', { seq: asking ?? '' })} confirmLabel={t('ev.ackConfirm')}
+<Confirm {failure} open={asking !== null} title={t('ev.ack', { seq: asking ?? '' })} message={t('ev.ackMessage', { seq: asking ?? '' })} confirmLabel={t('ev.ackConfirm')}
   reasonLabel={t('ev.ackReason')} reasonHelp={t('help.audit.ackReason')} danger {busy} onconfirm={acknowledge} oncancel={() => { asking = null; }} />
 
 <style>

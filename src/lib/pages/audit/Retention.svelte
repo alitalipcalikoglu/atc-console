@@ -1,4 +1,5 @@
 <script>
+  import { DialogError } from '#lib/client/dialog-error.svelte.js';
   /** Audit retention: what is kept and why (stats), legal holds, and the chain's self-check with its signed anchors. */
   import { Paged } from '#lib/client/paged.svelte.js';
   import RefreshButton from '#lib/components/RefreshButton.svelte';
@@ -26,6 +27,7 @@
   import { toasts } from '#lib/client/toast.svelte.js';
   /** @type {{ sid: string }} */
   let { sid } = $props();
+  const failure = new DialogError();
   const session = useSession();
   const fmt = $derived(new Fmt(i18n.lang));
   const base = $derived(`/services/${sid}/atc-audit`);
@@ -47,13 +49,13 @@
   async function createHold(body) {
     busy = true;
     try { await api.post(`${base}/holds`, body); toasts.ok(t('ev.holdCreated')); formOpen = false; await Promise.all([holds.load(), stats.load()]); }
-    catch (e) { toasts.error(e); } finally { busy = false; }
+    catch (e) { failure.show(e); } finally { busy = false; }
   }
   async function release() {
     if (!releasing) return;
     busy = true;
     try { await api.delete(`${base}/holds/${encodeURIComponent(releasing.id)}`); toasts.ok(t('ev.holdReleased')); releasing = null; await Promise.all([holds.load(), stats.load()]); }
-    catch (e) { toasts.error(e); releasing = null; } finally { busy = false; }
+    catch (e) { failure.show(e); } finally { busy = false; }
   }
 
   // ---- signed anchors
@@ -143,8 +145,8 @@
   </div>
 </Page>
 
-<HoldForm open={formOpen} {sources} {busy} onsubmit={createHold} onclose={() => { formOpen = false; }} />
-<Confirm open={releasing !== null} title={t('ev.holdRelease')} message={t('ev.holdReleaseDesc')} danger typeWord={releasing?.id} confirmLabel={t('ev.holdRelease')} {busy} onconfirm={release} oncancel={() => { releasing = null; }} />
+<HoldForm {failure} open={formOpen} {sources} {busy} onsubmit={createHold} onclose={() => { formOpen = false; }} />
+<Confirm {failure} open={releasing !== null} title={t('ev.holdRelease')} message={t('ev.holdReleaseDesc')} danger typeWord={releasing?.id} confirmLabel={t('ev.holdRelease')} {busy} onconfirm={release} oncancel={() => { releasing = null; }} />
 
 <style>
   .stat-row { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }

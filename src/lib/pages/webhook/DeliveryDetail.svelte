@@ -1,4 +1,5 @@
 <script>
+  import { DialogError } from '#lib/client/dialog-error.svelte.js';
   import RefreshButton from '#lib/components/RefreshButton.svelte';
   import Page from '#lib/components/Page.svelte';
   import Empty from '#lib/components/Empty.svelte';
@@ -20,6 +21,7 @@
   import { toasts } from '#lib/client/toast.svelte.js';
   /** @type {{ sid: string, id: string }} */
   let { sid, id } = $props();
+  const failure = new DialogError();
   const fmt = $derived(new Fmt(i18n.lang));
   const base = $derived(`/services/${sid}/atc-webhook-out/deliveries/${encodeURIComponent(id)}`);
   const res = new Resource(() => api.get(base));
@@ -31,11 +33,11 @@
   /** @type {'cancel'|'redeliver'|null} */ let confirm = $state(null);
   async function cancel() {
     busy = true;
-    try { await api.post(`${base}/cancel`, {}); toasts.ok(t('wh.cancelled')); confirm = null; await res.load(); } catch (e) { toasts.error(e); } finally { busy = false; }
+    try { await api.post(`${base}/cancel`, {}); toasts.ok(t('wh.cancelled')); confirm = null; await res.load(); } catch (e) { failure.show(e); } finally { busy = false; }
   }
   async function redeliver() {
     busy = true;
-    try { const out = /** @type {any} */ (await api.post(`${base}/redeliver`, {})); toasts.ok(t('wh.redelivered', { id: out.delivery.id })); confirm = null; Navigation.follow(`/atc-webhook-out/${sid}/deliveries/${out.delivery.id}`); } catch (e) { toasts.error(e); } finally { busy = false; }
+    try { const out = /** @type {any} */ (await api.post(`${base}/redeliver`, {})); toasts.ok(t('wh.redelivered', { id: out.delivery.id })); confirm = null; Navigation.follow(`/atc-webhook-out/${sid}/deliveries/${out.delivery.id}`); } catch (e) { failure.show(e); } finally { busy = false; }
   }
 </script>
 
@@ -79,5 +81,5 @@
   {/if}
 </Page>
 
-<Confirm open={confirm === 'cancel'} title={t('wh.cancel')} message={t('wh.cancelDesc')} danger confirmLabel={t('wh.cancel')} busy={busy} onconfirm={cancel} oncancel={() => { confirm = null; }} />
-<Confirm open={confirm === 'redeliver'} title={t('wh.redeliver')} message={t('wh.redeliverDesc')} confirmLabel={t('wh.redeliver')} busy={busy} onconfirm={redeliver} oncancel={() => { confirm = null; }} />
+<Confirm {failure} open={confirm === 'cancel'} title={t('wh.cancel')} message={t('wh.cancelDesc')} danger confirmLabel={t('wh.cancel')} busy={busy} onconfirm={cancel} oncancel={() => { confirm = null; }} />
+<Confirm {failure} open={confirm === 'redeliver'} title={t('wh.redeliver')} message={t('wh.redeliverDesc')} confirmLabel={t('wh.redeliver')} busy={busy} onconfirm={redeliver} oncancel={() => { confirm = null; }} />

@@ -1,4 +1,5 @@
 <script>
+  import { DialogError } from '#lib/client/dialog-error.svelte.js';
   import { Paged } from '#lib/client/paged.svelte.js';
   import RefreshButton from '#lib/components/RefreshButton.svelte';
   import LinkRow from '#lib/components/LinkRow.svelte';
@@ -38,6 +39,7 @@
   import { toasts } from '#lib/client/toast.svelte.js';
   /** @type {{ sid: string }} */
   let { sid } = $props();
+  const failure = new DialogError();
   const STATUSES = ['pending', 'running', 'retrying', 'succeeded', 'failed', 'skipped', 'cancelled'];
   const service = $derived(poller.for(sid));
   $effect(() => service.subscribe(() => Promise.all([list.load(), stats.load(), runs.load(), pause.load()])));
@@ -72,7 +74,7 @@
       else { await api.delete(`/services/${sid}/atc-scheduler/pause`); toasts.ok(t('sc.resumedAll')); }
       pauseConfirm = null;
       await Promise.all([pause.load(), stats.load()]);
-    } catch (e) { toasts.error(e); } finally { pauseBusy = false; }
+    } catch (e) { failure.show(e); } finally { pauseBusy = false; }
   }
   const st = $derived(/** @type {any} */ (stats.data));
   /** @type {Record<string, boolean>} */ let busy = $state({});
@@ -90,7 +92,7 @@
       list.items = list.items.map((x) => (x.name === j.name ? r.job : x));
       toasts.ok(t(next ? 'sc.resumed' : 'sc.pausedOk'));
       stats.load();
-    } catch (e) { toasts.error(e); } finally { busy = { ...busy, [j.name]: false }; }
+    } catch (e) { failure.show(e); } finally { busy = { ...busy, [j.name]: false }; }
   }
   let createOpen = $state(false);
   let creating = $state(false);
@@ -103,7 +105,7 @@
       try {
         const [k, z] = await Promise.all([api.get(`/services/${sid}/atc-scheduler/target-keys`), api.get(`/services/${sid}/atc-scheduler/timezones`)]);
         targetKeys = /** @type {any} */ (k).items; timezones = /** @type {any} */ (z).items;
-      } catch (e) { toasts.error(e); return; }
+      } catch (e) { failure.show(e); return; }
     }
     keyError = '';
     createOpen = true;
@@ -113,7 +115,7 @@
     creating = true;
     keyError = '';
     try { const r = /** @type {any} */ (await api.post(`/services/${sid}/atc-scheduler/jobs`, body)); toasts.ok(t('sc.created', { name: r.job.name })); createOpen = false; Navigation.follow(`/atc-scheduler/${sid}/jobs/${r.job.name}`); }
-    catch (e) { keyError = JobErrors.targetKey(e); if (!keyError) toasts.error(e); } finally { creating = false; }
+    catch (e) { keyError = JobErrors.targetKey(e); if (!keyError) failure.show(e); } finally { creating = false; }
   }
   const svc = $derived(services.get(sid));
 </script>
@@ -204,8 +206,8 @@
   </div>
 </Page>
 
-<JobForm open={createOpen} {sid} busy={creating} {targetKeys} {timezones} onsubmit={create} {keyError} onclose={() => { createOpen = false; }} />
-<Dialog help={t('help.dialog.scPause')} open={pauseOpen} title={t('sc.pauseAll')} onclose={() => { pauseOpen = false; }}>
+<JobForm {failure} open={createOpen} {sid} busy={creating} {targetKeys} {timezones} onsubmit={create} {keyError} onclose={() => { createOpen = false; }} />
+<Dialog {failure} help={t('help.dialog.scPause')} open={pauseOpen} title={t('sc.pauseAll')} onclose={() => { pauseOpen = false; }}>
   <div class="stack">
     <p class="small muted">{t('sc.pauseAllDesc')}</p>
     <div class="field"><FieldLabel for="sc-pause-until" help={t('help.sc.pauseUntil')}>{t('sc.pauseUntil')}</FieldLabel><input id="sc-pause-until" class="input" type="datetime-local" bind:value={pauseUntil} aria-invalid={pauseUntilError ? 'true' : undefined} />{#if pauseUntilError}<span class="error">{pauseUntilError}</span>{:else}<span class="hint">{t('sc.pauseUntilHint')}</span>{/if}</div>
@@ -215,8 +217,8 @@
     <button class="btn primary" onclick={() => { pauseConfirm = 'pause'; }} disabled={pauseBusy || Boolean(pauseUntilError)}><Icon name="pause" size={14} /> {t('sc.pauseAll')}</button>
   {/snippet}
 </Dialog>
-<Confirm open={disabling !== null} title={t('sc.disableJob')} message={t('sc.disableJobDesc', { name: disabling?.name ?? '' })} danger irreversible={false} confirmLabel={t('sc.disableJob')} onconfirm={disable} oncancel={() => { disabling = null; }} />
-<Confirm open={pauseConfirm !== null} title={pauseConfirm === 'resume' ? t('sc.resumeAll') : t('sc.pauseAll')} message={pauseConfirm === 'resume' ? t('sc.resumeAllDesc') : t('sc.pauseAllDesc')} danger={pauseConfirm === 'pause'} irreversible={false} confirmLabel={pauseConfirm === 'resume' ? t('sc.resumeAll') : t('sc.pauseAll')} busy={pauseBusy} onconfirm={applyPause} oncancel={() => { pauseConfirm = null; }} />
+<Confirm {failure} open={disabling !== null} title={t('sc.disableJob')} message={t('sc.disableJobDesc', { name: disabling?.name ?? '' })} danger irreversible={false} confirmLabel={t('sc.disableJob')} onconfirm={disable} oncancel={() => { disabling = null; }} />
+<Confirm {failure} open={pauseConfirm !== null} title={pauseConfirm === 'resume' ? t('sc.resumeAll') : t('sc.pauseAll')} message={pauseConfirm === 'resume' ? t('sc.resumeAllDesc') : t('sc.pauseAllDesc')} danger={pauseConfirm === 'pause'} irreversible={false} confirmLabel={pauseConfirm === 'resume' ? t('sc.resumeAll') : t('sc.pauseAll')} busy={pauseBusy} onconfirm={applyPause} oncancel={() => { pauseConfirm = null; }} />
 
 <style>
   .filter-tag { flex: 1 1 120px; max-width: 160px; }

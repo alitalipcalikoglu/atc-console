@@ -1,4 +1,5 @@
 <script>
+  import { DialogError } from '#lib/client/dialog-error.svelte.js';
   import { Paged } from '#lib/client/paged.svelte.js';
   import RefreshButton from '#lib/components/RefreshButton.svelte';
   import LinkRow from '#lib/components/LinkRow.svelte';
@@ -38,6 +39,7 @@
   const session = useSession();
   /** @type {{ sid: string }} */
   let { sid } = $props();
+  const failure = new DialogError();
   const service = $derived(poller.for(sid));
   const fmt = $derived(new Fmt(i18n.lang));
   const base = $derived(`/services/${sid}/atc-backup`);
@@ -65,12 +67,12 @@
   async function reconcile() {
     opBusy = true;
     try { reconciled = await api.post(`${base}/reconcile`, {}); confirm = null; await reloadAll(); }
-    catch (e) { toasts.error(e); confirm = null; } finally { opBusy = false; }
+    catch (e) { failure.show(e); } finally { opBusy = false; }
   }
   async function rekey() {
     opBusy = true;
     try { rekeyed = await api.post(`${base}/rekey`, {}); confirm = null; await reloadAll(); }
-    catch (e) { toasts.error(e); confirm = null; } finally { opBusy = false; }
+    catch (e) { failure.show(e); } finally { opBusy = false; }
   }
   /** @type {string|null} */ let running = $state(null);
   /** @param {string} id */
@@ -81,7 +83,7 @@
       if (r.backup.status === 'ok') toasts.ok(t('bk.done', { source: id, size: fmt.bytes(r.backup.size) }));
       else toasts.error(new Error(t('bk.failedRun', { source: id, error: r.backup.error ?? '' })));
       await reloadAll();
-    } catch (e) { toasts.error(e); } finally { running = null; }
+    } catch (e) { failure.show(e); } finally { running = null; }
   }
 </script>
 
@@ -167,8 +169,8 @@
   </div>
 </Page>
 
-<Confirm open={confirm === 'reconcile'} title={t('bk.reconcile')} message={t('bk.reconcileDesc')} confirmLabel={t('bk.reconcile')} busy={opBusy} onconfirm={reconcile} oncancel={() => { confirm = null; }} />
-<Confirm open={confirm === 'rekey'} title={t('bk.rekey')} message={t('bk.rekeyDesc')} danger confirmLabel={t('bk.rekey')} busy={opBusy} onconfirm={rekey} oncancel={() => { confirm = null; }} />
+<Confirm {failure} open={confirm === 'reconcile'} title={t('bk.reconcile')} message={t('bk.reconcileDesc')} confirmLabel={t('bk.reconcile')} busy={opBusy} onconfirm={reconcile} oncancel={() => { confirm = null; }} />
+<Confirm {failure} open={confirm === 'rekey'} title={t('bk.rekey')} message={t('bk.rekeyDesc')} danger confirmLabel={t('bk.rekey')} busy={opBusy} onconfirm={rekey} oncancel={() => { confirm = null; }} />
 <ReconcileResult {sid} result={reconciled} onclose={() => { reconciled = null; }} onreconciled={(r) => { reconciled = r; reloadAll(); }} />
 <ImportDialog {sid} open={importOpen} onclose={() => { importOpen = false; }} onimported={reloadAll} />
 <RekeyResult result={rekeyed} onclose={() => { rekeyed = null; }} />

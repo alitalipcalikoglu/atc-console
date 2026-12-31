@@ -1,4 +1,5 @@
 <script>
+  import { DialogError } from '#lib/client/dialog-error.svelte.js';
   import { Paged } from '#lib/client/paged.svelte.js';
   import { Html } from '#lib/client/html.js';
   /** Search inside one index: query, facet filters, ranked results with highlights; index and document management. */
@@ -36,6 +37,7 @@
   import { toasts } from '#lib/client/toast.svelte.js';
   /** @type {{ sid: string, id: string }} */
   let { sid, id } = $props();
+  const failure = new DialogError();
   const PAGE = 20;
   const fmt = $derived(new Fmt(i18n.lang));
   const base = $derived(`/services/${sid}/atc-search/indexes/${encodeURIComponent(id)}`);
@@ -82,14 +84,14 @@
   let docBusy = $state(false);
   /** @param {string} docId */
   async function openDoc(docId) {
-    try { doc = /** @type {any} */ (await api.get(`${base}/documents/${encodeURIComponent(docId)}`)).document; } catch (e) { toasts.error(e); }
+    try { doc = /** @type {any} */ (await api.get(`${base}/documents/${encodeURIComponent(docId)}`)).document; } catch (e) { failure.show(e); }
   }
   /** @type {'delete'|'clear'|'deleteDoc'|'optimize'|'replaceList'|'typoOff'|null} */ let confirm = $state(null);
   let busy = $state(false);
   /** @param {() => Promise<unknown>} fn @param {string|null} ok */
   async function run(fn, ok) {
     busy = true;
-    try { await fn(); if (ok) toasts.ok(ok); confirm = null; await res.load(); return true; } catch (err) { toasts.error(err); return false; } finally { busy = false; }
+    try { await fn(); if (ok) toasts.ok(ok); confirm = null; await res.load(); return true; } catch (err) { failure.show(err); return false; } finally { busy = false; }
   }
   let editOpen = $state(false);
   let addOpen = $state(false);
@@ -112,17 +114,16 @@
   /** @type {any} */ let integrity = $state(null);
   async function checkIntegrity() {
     try { integrity = await api.get(`${base}/integrity`); toasts[integrity.status === 'ok' ? 'ok' : 'error'](integrity.status === 'ok' ? t('se.integrityOk') : t('se.integrityBad', { m: integrity.message ?? '' })); }
-    catch (e) { toasts.error(e); }
+    catch (e) { failure.show(e); }
   }
   const optimize = () => run(async () => { const r = /** @type {any} */ (await api.post(`${base}/optimize`, {})); toasts.ok(t('se.optimized', { t: fmt.int(r.terms), g: fmt.int(r.trigrams), ms: fmt.int(r.durationMs) })); }, null);
   /** @param {Record<string, unknown>} patch */
   async function save(patch) {
     if (!Object.keys(patch).length) { toasts.info(t('se.noChanges')); editOpen = false; return; }
-    await run(() => api.patch(base, patch), t('se.updated'));
-    editOpen = false;
+    if (await run(() => api.patch(base, patch), t('se.updated'))) editOpen = false;
   }
   const clear = () => run(async () => { const r = /** @type {any} */ (await api.post(`${base}/clear`, {})); toasts.ok(t('se.cleared', { n: r.removed })); found.reset(); }, null);
-  const deleteDoc = async () => { docBusy = true; try { await api.delete(`${base}/documents/${encodeURIComponent(doc.id)}`); toasts.ok(t('se.docDeleted')); confirm = null; doc = null; await Promise.all([res.load(), search()]); } catch (e) { toasts.error(e); } finally { docBusy = false; } };
+  const deleteDoc = async () => { docBusy = true; try { await api.delete(`${base}/documents/${encodeURIComponent(doc.id)}`); toasts.ok(t('se.docDeleted')); confirm = null; doc = null; await Promise.all([res.load(), search()]); } catch (e) { failure.show(e); } finally { docBusy = false; } };
   /** @param {unknown} v */
   const attrText = (v) => (Array.isArray(v) ? v.join(', ') : String(v));
 </script>
@@ -214,10 +215,10 @@
   {/if}
 </Page>
 
-<ListEditor open={listKind !== null} kind={listKind ?? 'synonyms'} initial={listKind === 'stopwords' ? (x?.stopwords ?? []) : (x?.synonyms ?? [])} {busy} onsubmit={saveList} onclose={() => { listKind = null; }} />
+<ListEditor {failure} open={listKind !== null} kind={listKind ?? 'synonyms'} initial={listKind === 'stopwords' ? (x?.stopwords ?? []) : (x?.synonyms ?? [])} {busy} onsubmit={saveList} onclose={() => { listKind = null; }} />
 <DocumentsImport open={addOpen} {base} ondone={() => { addOpen = false; res.load(); search(); }} onclose={() => { addOpen = false; }} />
-<IndexForm open={editOpen} initial={x} busy={busy} onsubmit={save} onclose={() => { editOpen = false; }} />
-<Dialog help={t('help.dialog.seDocument')} open={doc !== null} title={doc?.title ?? t('se.document')} onclose={() => { doc = null; }} wide>
+<IndexForm {failure} open={editOpen} initial={x} busy={busy} onsubmit={save} onclose={() => { editOpen = false; }} />
+<Dialog {failure} help={t('help.dialog.seDocument')} open={doc !== null} title={doc?.title ?? t('se.document')} onclose={() => { doc = null; }} wide>
   {#if doc}
     <dl class="kv">
       <dt>{t('common.id')}</dt><dd class="row"><span class="mono">{doc.id}</span><CopyButton text={doc.id} /></dd>
@@ -234,12 +235,12 @@
     <button class="btn" onclick={() => { doc = null; }}>{t('common.close')}</button>
   {/snippet}
 </Dialog>
-<Confirm open={confirm === 'replaceList'} title={t(listKind === 'stopwords' ? 'se.replaceStopwords' : 'se.replaceSynonyms')} message={t('se.replaceListDesc', { n: (listKind === 'stopwords' ? x?.stopwords : x?.synonyms)?.length ?? 0, m: pending?.length ?? 0 })} danger={pending?.length === 0} irreversible={false} confirmLabel={t('common.save')} {busy} onconfirm={() => putList(pending ?? [])} oncancel={() => { confirm = null; pending = null; }} />
-<Confirm open={confirm === 'typoOff'} title={t('se.typoOff')} message={t('se.typoOffDesc', { name: x?.name ?? '' })} danger irreversible={false} confirmLabel={t('se.typoOff')} {busy} onconfirm={() => setTypo(false)} oncancel={() => { confirm = null; }} />
-<Confirm open={confirm === 'optimize'} title={t('se.optimize')} message={t('se.optimizeDesc')} confirmLabel={t('se.optimize')} {busy} onconfirm={optimize} oncancel={() => { confirm = null; }} />
-<Confirm open={confirm === 'deleteDoc'} title={t('se.deleteDoc')} message={t('se.deleteDocDesc')} danger irreversible={false} confirmLabel={t('common.delete')} busy={docBusy} onconfirm={deleteDoc} oncancel={() => { confirm = null; }} />
-<Confirm open={confirm === 'clear'} title={t('se.clear')} message={t('se.clearDesc')} danger typeWord={x?.name} confirmLabel={t('se.clear')} busy={busy} onconfirm={clear} oncancel={() => { confirm = null; }} />
-<Confirm open={confirm === 'delete'} title={t('se.delete')} message={t('se.deleteDesc')} danger typeWord={x?.name} confirmLabel={t('common.delete')} busy={busy} onconfirm={() => run(async () => { await api.delete(base); Navigation.follow(`/atc-search/${sid}`); }, t('se.deleted'))} oncancel={() => { confirm = null; }} />
+<Confirm {failure} open={confirm === 'replaceList'} title={t(listKind === 'stopwords' ? 'se.replaceStopwords' : 'se.replaceSynonyms')} message={t('se.replaceListDesc', { n: (listKind === 'stopwords' ? x?.stopwords : x?.synonyms)?.length ?? 0, m: pending?.length ?? 0 })} danger={pending?.length === 0} irreversible={false} confirmLabel={t('common.save')} {busy} onconfirm={() => putList(pending ?? [])} oncancel={() => { confirm = null; pending = null; }} />
+<Confirm {failure} open={confirm === 'typoOff'} title={t('se.typoOff')} message={t('se.typoOffDesc', { name: x?.name ?? '' })} danger irreversible={false} confirmLabel={t('se.typoOff')} {busy} onconfirm={() => setTypo(false)} oncancel={() => { confirm = null; }} />
+<Confirm {failure} open={confirm === 'optimize'} title={t('se.optimize')} message={t('se.optimizeDesc')} confirmLabel={t('se.optimize')} {busy} onconfirm={optimize} oncancel={() => { confirm = null; }} />
+<Confirm {failure} open={confirm === 'deleteDoc'} title={t('se.deleteDoc')} message={t('se.deleteDocDesc')} danger irreversible={false} confirmLabel={t('common.delete')} busy={docBusy} onconfirm={deleteDoc} oncancel={() => { confirm = null; }} />
+<Confirm {failure} open={confirm === 'clear'} title={t('se.clear')} message={t('se.clearDesc')} danger typeWord={x?.name} confirmLabel={t('se.clear')} busy={busy} onconfirm={clear} oncancel={() => { confirm = null; }} />
+<Confirm {failure} open={confirm === 'delete'} title={t('se.delete')} message={t('se.deleteDesc')} danger typeWord={x?.name} confirmLabel={t('common.delete')} busy={busy} onconfirm={() => run(async () => { await api.delete(base); Navigation.follow(`/atc-search/${sid}`); }, t('se.deleted'))} oncancel={() => { confirm = null; }} />
 
 <style>
   .layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }

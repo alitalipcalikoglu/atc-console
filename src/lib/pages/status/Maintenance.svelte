@@ -1,4 +1,5 @@
 <script>
+  import { DialogError } from '#lib/client/dialog-error.svelte.js';
   /** Status page operations: maintenance windows (plan, delete) and e-mail subscribers (list, remove). */
   import { Paged } from '#lib/client/paged.svelte.js';
   import RefreshButton from '#lib/components/RefreshButton.svelte';
@@ -28,6 +29,7 @@
   import { toasts } from '#lib/client/toast.svelte.js';
   /** @type {{ sid: string }} */
   let { sid } = $props();
+  const failure = new DialogError();
   const session = useSession();
   const fmt = $derived(new Fmt(i18n.lang));
   const base = $derived(`/services/${sid}/atc-status`);
@@ -53,17 +55,18 @@
   function openForm(w) { editing = w; formOpen = true; }
   /** @param {Record<string, unknown>} body */
   async function submitForm(body) {
+    if (editing && !Object.keys(body).length) { toasts.info(t('common.noChanges')); formOpen = false; return; }
     busy = true;
     try {
       if (editing) await api.patch(`${base}/maintenance/${encodeURIComponent(editing.id)}`, body); else await api.post(`${base}/maintenance`, body);
       toasts.ok(t(editing ? 'stx.mntUpdated' : 'stx.mntCreated')); formOpen = false; await windows.load();
-    } catch (e) { toasts.error(e); } finally { busy = false; }
+    } catch (e) { failure.show(e); } finally { busy = false; }
   }
   async function endNow() {
     if (!endingNow) return;
     busy = true;
     try { await api.patch(`${base}/maintenance/${encodeURIComponent(endingNow.id)}`, { endsAt: new Date().toISOString() }); toasts.ok(t('stx.mntEnded')); endingNow = null; await windows.load(); }
-    catch (e) { toasts.error(e); } finally { busy = false; }
+    catch (e) { failure.show(e); } finally { busy = false; }
   }
   /** @type {{ kind: 'window'|'subscriber', id: string, label: string, series: boolean }|null} */ let removing = $state(null);
   async function remove() {
@@ -72,7 +75,7 @@
     try {
       await api.delete(`${base}/${removing.kind === 'window' ? 'maintenance' : 'subscribers'}/${encodeURIComponent(removing.id)}`);
       toasts.ok(t(removing.kind === 'window' ? 'stx.mntDeleted' : 'stx.subDeleted')); removing = null; viewing = null; await load();
-    } catch (e) { toasts.error(e); } finally { busy = false; }
+    } catch (e) { failure.show(e); } finally { busy = false; }
   }
 </script>
 
@@ -140,8 +143,8 @@
   {/if}
 </Page>
 
-<MaintenanceForm open={formOpen} initial={editing} {busy} onsubmit={submitForm} onclose={() => { formOpen = false; }} />
-<Dialog help={t('help.dialog.statusSubscriber')} open={viewing !== null} title={t('stx.subDetail')} onclose={() => { viewing = null; }}>
+<MaintenanceForm {failure} open={formOpen} initial={editing} {busy} onsubmit={submitForm} onclose={() => { formOpen = false; }} />
+<Dialog {failure} help={t('help.dialog.statusSubscriber')} open={viewing !== null} title={t('stx.subDetail')} onclose={() => { viewing = null; }}>
   {#if viewing}
     <dl class="kv">
       <dt>{t('stx.subEmail')}</dt><dd class="mono small">{viewing.email}</dd>
@@ -155,8 +158,8 @@
   {/if}
   {#snippet footer()}<button class="btn" onclick={() => { viewing = null; }}>{t('common.close')}</button>{/snippet}
 </Dialog>
-<Confirm open={endingNow !== null} title={t('stx.mntEndNow')} message={endingNow ? t('stx.mntEndNowDesc', { name: endingNow.title }) : ''} confirmLabel={t('stx.mntEndNow')} {busy} onconfirm={endNow} oncancel={() => { endingNow = null; }} />
-<Confirm open={removing !== null} title={removing?.kind === 'window' ? t('stx.mntDelete') : t('stx.subRemove')} message={removing ? t(removing.kind === 'window' ? (removing.series ? 'stx.mntDeleteSeriesDesc' : 'stx.mntDeleteDesc') : 'stx.subRemoveDesc', { name: removing.label }) : ''} danger confirmLabel={removing?.kind === 'window' ? t('common.delete') : t('stx.subRemove')} {busy} onconfirm={remove} oncancel={() => { removing = null; }} />
+<Confirm {failure} open={endingNow !== null} title={t('stx.mntEndNow')} message={endingNow ? t('stx.mntEndNowDesc', { name: endingNow.title }) : ''} confirmLabel={t('stx.mntEndNow')} {busy} onconfirm={endNow} oncancel={() => { endingNow = null; }} />
+<Confirm {failure} open={removing !== null} title={removing?.kind === 'window' ? t('stx.mntDelete') : t('stx.subRemove')} message={removing ? t(removing.kind === 'window' ? (removing.series ? 'stx.mntDeleteSeriesDesc' : 'stx.mntDeleteDesc') : 'stx.subRemoveDesc', { name: removing.label }) : ''} danger confirmLabel={removing?.kind === 'window' ? t('common.delete') : t('stx.subRemove')} {busy} onconfirm={remove} oncancel={() => { removing = null; }} />
 
 <style>
   .wtitle { display: block; max-width: 240px; }

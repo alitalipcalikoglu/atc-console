@@ -1,4 +1,5 @@
 <script>
+  import { DialogError } from '#lib/client/dialog-error.svelte.js';
   /** Registers backup files that have no record: choose whether unsigned ones are taken, confirm, read what happened. */
   import Dialog from '#lib/components/Dialog.svelte';
   import Confirm from '#lib/components/Confirm.svelte';
@@ -8,9 +9,9 @@
   import { api } from '#lib/client/api.js';
   import { Fmt } from '#lib/client/format.js';
   import { t, i18n } from '#lib/client/i18n.svelte.js';
-  import { toasts } from '#lib/client/toast.svelte.js';
   /** @type {{ sid: string, open: boolean, onclose: () => void, onimported: () => void }} */
   let { sid, open, onclose, onimported } = $props();
+  const failure = new DialogError();
   const fmt = $derived(new Fmt(i18n.lang));
   let allowUnauthenticated = $state(false);
   let asking = $state(false);
@@ -20,11 +21,11 @@
   async function run() {
     busy = true;
     try { result = await api.post(`/services/${sid}/atc-backup/import`, { allowUnauthenticated }); onimported(); }
-    catch (e) { toasts.error(e); } finally { busy = false; asking = false; }
+    catch (e) { failure.show(e); } finally { busy = false; asking = false; }
   }
 </script>
 
-<Dialog help={t('help.dialog.bkImport')} {open} title={t('bk.import')} onclose={close}>
+<Dialog {failure} help={t('help.dialog.bkImport')} {open} title={t('bk.import')} onclose={close}>
   <div class="stack">
     {#if !result}
       <p class="small muted no-margin">{t('bk.importDesc')}</p>
@@ -56,7 +57,7 @@
     {#if !result}<button class="btn primary" onclick={() => { asking = true; }} disabled={busy}>{t('bk.importRun')}</button>{/if}
   {/snippet}
 </Dialog>
-<Confirm open={asking} title={t('bk.import')} message={t(allowUnauthenticated ? 'bk.importUnsignedConfirm' : 'bk.importConfirm')} danger={allowUnauthenticated} irreversible={false} confirmLabel={t('bk.importRun')} {busy} onconfirm={run} oncancel={() => { asking = false; }} />
+<Confirm {failure} open={asking} title={t('bk.import')} message={t(allowUnauthenticated ? 'bk.importUnsignedConfirm' : 'bk.importConfirm')} danger={allowUnauthenticated} irreversible={false} confirmLabel={t('bk.importRun')} {busy} onconfirm={run} oncancel={() => { asking = false; }} />
 
 <style>
   .stats { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); }

@@ -1,4 +1,5 @@
 <script>
+  import { DialogError } from '#lib/client/dialog-error.svelte.js';
   import { Paged } from '#lib/client/paged.svelte.js';
   import RefreshButton from '#lib/components/RefreshButton.svelte';
   import LinkRow from '#lib/components/LinkRow.svelte';
@@ -36,6 +37,7 @@
   import { toasts } from '#lib/client/toast.svelte.js';
   /** @type {{ sid: string }} */
   let { sid } = $props();
+  const failure = new DialogError();
   const service = $derived(poller.for(sid));
   $effect(() => service.subscribe(() => Promise.all([list.load(), stats.load(), summary.load()])));
   const refreshNow = () => service.trigger();
@@ -82,7 +84,7 @@
     try {
       verdict = await api.get(`/services/${sid}/atc-audit/chain/verify`);
       if (verdict.ok) toasts.ok(t('ev.verifyOk', { n: fmt.int(verdict.checked) })); else toasts.error(new Error(t('ev.verifyBroken', { seq: verdict.firstBroken, reason: verdict.reason ?? '' })));
-    } catch (e) { toasts.error(e); } finally { verifying = false; }
+    } catch (e) { failure.show(e); } finally { verifying = false; }
   }
 
   // Export: the dialog fetches one page through the console and saves it; the service's continuation cursor comes back
@@ -104,7 +106,7 @@
       const page = await AuditExport.fetchPage(AuditExport.url(sid, exportFilters, { format, rows, cursor: resume.trim() || undefined }), format);
       AuditExport.save(page.blob, page.name);
       exported = { rows: page.rows, nextCursor: page.nextCursor, asked: rows, name: page.name };
-    } catch (e) { toasts.error(e); } finally { exporting = false; }
+    } catch (e) { failure.show(e); } finally { exporting = false; }
   }
 
   const svc = $derived(services.get(sid));
@@ -207,7 +209,7 @@
   </Panel>
 </Page>
 
-<Dialog help={t('help.dialog.auditExport')} open={exportOpen} title={t('ev.exportTitle')} onclose={() => { exportOpen = false; }}>
+<Dialog {failure} help={t('help.dialog.auditExport')} open={exportOpen} title={t('ev.exportTitle')} onclose={() => { exportOpen = false; }}>
   <p class="small muted lead">{t('ev.exportDesc')}</p>
   <p class="small lead">{active ? t('ev.activeFilters', { n: active }) : t('ev.noFilters')}</p>
   <div class="stack">

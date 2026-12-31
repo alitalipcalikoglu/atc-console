@@ -5,8 +5,8 @@
   import FieldLabel from '#lib/components/FieldLabel.svelte';
   import Dialog from '#lib/components/Dialog.svelte';
   import { t } from '#lib/client/i18n.svelte.js';
-  /** @type {{ open: boolean, initial?: any, busy?: boolean, onsubmit: (body: { name?: string, description: string }) => void, onclose: () => void }} */
-  let { open, initial = null, busy = false, onsubmit, onclose } = $props();
+  /** @type {{ failure?: import('#lib/client/dialog-error.svelte.js').DialogError, open: boolean, initial?: any, busy?: boolean, onsubmit: (body: { name?: string, description: string }) => void, onclose: () => void }} */
+  let { open, initial = null, busy = false, onsubmit, onclose, failure = undefined } = $props();
   /** @type {HTMLFormElement|undefined} */
   let formEl = $state();
   let name = $state('');
@@ -15,7 +15,7 @@
   const submit = () => onsubmit(initial ? { description: description.trim() } : { name: name.trim(), description: description.trim() });
 </script>
 
-<Dialog help={t('help.dialog.rdTemplate')} {open} title={initial ? t('rd.edit') : t('rd.create')} {onclose}>
+<Dialog help={t('help.dialog.rdTemplate')} {open} {failure} title={initial ? t('rd.edit') : t('rd.create')} {onclose}>
   <form {@attach FormValidation.attach} bind:this={formEl} class="stack" onsubmit={(e) => { e.preventDefault(); submit(); }}>
     {#if !initial}<div class="field"><FieldLabel for="rt-name" help={t('help.rd.name')}>{t('rd.name')}</FieldLabel><input id="rt-name" class="input mono" bind:value={name} required pattern={'[a-z][a-z0-9\\-]{0,63}'} placeholder="invoice" /><span class="hint">{t('rd.nameHint')}</span></div>{/if}
     <div class="field"><FieldLabel for="rt-desc" help={t('help.rd.description')}>{t('rd.description')}</FieldLabel><input id="rt-desc" class="input" bind:value={description} maxlength="500" /></div>

@@ -1,4 +1,6 @@
 <script>
+  import { Changes } from '#lib/client/changes.js';
+  import { untrack } from 'svelte';
   import { FormValidation } from '#lib/client/validation.js';
   /**
    * Create or edit a job. Editing sends only the fields that changed: re-sending an unchanged
@@ -13,8 +15,8 @@
   import { api } from '#lib/client/api.js';
   import { Fmt } from '#lib/client/format.js';
   import { t, i18n } from '#lib/client/i18n.svelte.js';
-  /** @type {{ open: boolean, sid: string, initial?: any, busy?: boolean, keyError?: string, targetKeys: string[], timezones: string[], onsubmit: (body: any) => void, onclose: () => void }} */
-  let { open, sid, initial = null, busy = false, keyError = '', targetKeys, timezones, onsubmit, onclose } = $props();
+  /** @type {{ failure?: import('#lib/client/dialog-error.svelte.js').DialogError, open: boolean, sid: string, initial?: any, busy?: boolean, keyError?: string, targetKeys: string[], timezones: string[], onsubmit: (body: any) => void, onclose: () => void }} */
+  let { open, sid, initial = null, busy = false, keyError = '', targetKeys, timezones, onsubmit, onclose, failure = undefined } = $props();
   /** @type {HTMLFormElement|undefined} */
   let formEl = $state();
   const RULES = {
@@ -53,18 +55,25 @@
   /** What the service was last asked for; its refusal stands until the URL or the key changes. */
   let sent = $state('');
   const asked = $derived(JSON.stringify([url.trim(), targetKey]));
+  /** What an edit would have sent when the dialog opened, and the stored one-shot time with how the field showed it. @type {Record<string, unknown>} */
+  let opened = {};
+  let storedAt = { field: '', iso: '' };
   $effect(() => {
     if (!open) return;
-    sent = '';
-    const j = initial;
-    name = j?.name ?? ''; description = j?.description ?? ''; tags = (j?.tags ?? []).join(', '); enabled = j?.enabled ?? true;
-    mode = j?.schedule?.at ? 'at' : 'cron'; cron = j?.schedule?.cron ?? '0 9 * * *';
-    timezone = j?.schedule?.timezone ?? (timezones.includes(browserTz) ? browserTz : 'UTC'); at = Fmt.localInput(j?.schedule?.at);
-    url = j?.target?.url ?? ''; method = j?.target?.method ?? 'POST';
-    headers = Object.entries(j?.target?.headers ?? {}).map(([k, v]) => `${k}: ${v}`).join('\n');
-    body = j?.target?.body === undefined ? '' : JSON.stringify(j.target.body, null, 2);
-    targetKey = j?.targetKey ?? ''; timeoutMs = j?.timeoutMs ?? 30000; retryMax = j?.retry?.max ?? 3; backoffSec = j?.retry?.backoffSec ?? 30;
-    misfire = j?.misfire ?? 'fire_now'; overlap = j?.overlap ?? 'skip'; maxConcurrency = j?.maxConcurrency ?? 1; minIntervalSec = j?.minIntervalSec ?? 0; jitterSec = j?.jitterSec ?? 0; disableAfterFailures = j?.disableAfterFailures ?? null;
+    untrack(() => {
+      sent = '';
+      const j = initial;
+      name = j?.name ?? ''; description = j?.description ?? ''; tags = (j?.tags ?? []).join(', '); enabled = j?.enabled ?? true;
+      mode = j?.schedule?.at ? 'at' : 'cron'; cron = j?.schedule?.cron ?? '0 9 * * *';
+      timezone = j?.schedule?.timezone ?? (timezones.includes(browserTz) ? browserTz : 'UTC'); at = Fmt.localInput(j?.schedule?.at);
+      url = j?.target?.url ?? ''; method = j?.target?.method ?? 'POST';
+      headers = Object.entries(j?.target?.headers ?? {}).map(([k, v]) => `${k}: ${v}`).join('\n');
+      body = j?.target?.body === undefined ? '' : JSON.stringify(j.target.body, null, 2);
+      targetKey = j?.targetKey ?? ''; timeoutMs = j?.timeoutMs ?? 30000; retryMax = j?.retry?.max ?? 3; backoffSec = j?.retry?.backoffSec ?? 30;
+      misfire = j?.misfire ?? 'fire_now'; overlap = j?.overlap ?? 'skip'; maxConcurrency = j?.maxConcurrency ?? 1; minIntervalSec = j?.minIntervalSec ?? 0; jitterSec = j?.jitterSec ?? 0; disableAfterFailures = j?.disableAfterFailures ?? null;
+      storedAt = { field: at, iso: initial?.schedule?.at ?? '' };
+      opened = initial ? fields() : {};
+    });
   });
   const hasBody = $derived(method !== 'GET' && method !== 'DELETE');
   /** Parsed headers or the offending line. */
@@ -110,21 +119,17 @@
     return () => clearTimeout(timer);
   });
 
-  function build() {
-    const atIso = mode === 'at' ? (at === Fmt.localInput(initial?.schedule?.at) ? initial.schedule.at : new Date(at).toISOString()) : null;
+  function fields() {
+    const atIso = mode === 'at' ? (at === storedAt.field && storedAt.iso ? storedAt.iso : new Date(at).toISOString()) : null;
     const schedule = mode === 'cron' ? { cron: cron.trim(), timezone } : { at: atIso };
     const target = { url: url.trim(), method, headers: parsedHeaders.value ?? {}, ...(parsedBody.value === undefined ? {} : { body: parsedBody.value }) };
-    const full = { description: description.trim(), tags: tags.split(',').map((s) => s.trim()).filter(Boolean), enabled, schedule, target, targetKey: targetKey || null, timeoutMs: Number(timeoutMs), retry: { max: Number(retryMax), backoffSec: Number(backoffSec) }, misfire, overlap, maxConcurrency: Number(maxConcurrency), minIntervalSec: Number(minIntervalSec), jitterSec: Number(jitterSec), ...(NumberField.empty(disableAfterFailures) ? {} : { disableAfterFailures: Number(disableAfterFailures) }) };
-    if (!initial) return { name: name.trim(), ...full };
-    const before = { description: initial.description, tags: initial.tags, enabled: initial.enabled, schedule: initial.schedule, target: initial.target, targetKey: initial.targetKey, timeoutMs: initial.timeoutMs, retry: initial.retry, misfire: initial.misfire, overlap: initial.overlap, maxConcurrency: initial.maxConcurrency, minIntervalSec: initial.minIntervalSec, jitterSec: initial.jitterSec, disableAfterFailures: initial.disableAfterFailures };
-    /** @type {Record<string, unknown>} */ const patch = {};
-    for (const k of /** @type {(keyof typeof full)[]} */ (Object.keys(full))) if (JSON.stringify(full[k]) !== JSON.stringify(before[k])) patch[k] = full[k];
-    return patch;
+    return { description: description.trim(), tags: tags.split(',').map((s) => s.trim()).filter(Boolean), enabled, schedule, target, targetKey: targetKey || null, timeoutMs: Number(timeoutMs), retry: { max: Number(retryMax), backoffSec: Number(backoffSec) }, misfire, overlap, maxConcurrency: Number(maxConcurrency), minIntervalSec: Number(minIntervalSec), jitterSec: Number(jitterSec), ...(NumberField.empty(disableAfterFailures) ? {} : { disableAfterFailures: Number(disableAfterFailures) }) };
   }
+  const build = () => (initial ? Changes.of(fields(), opened) : { name: name.trim(), ...fields() });
   function submit() { if (valid) { sent = asked; onsubmit(build()); } }
 </script>
 
-<Dialog help={t('help.dialog.job')} {open} title={initial ? t('sc.edit') : t('sc.create')} {onclose} wide>
+<Dialog help={t('help.dialog.job')} {open} {failure} title={initial ? t('sc.edit') : t('sc.create')} {onclose} wide>
   <form {@attach FormValidation.attach} bind:this={formEl} class="stack" onsubmit={(e) => { e.preventDefault(); submit(); }}>
     {#if !initial}
       <div class="field"><FieldLabel for="jf-name" help={t('help.sc.name')}>{t('sc.name')}</FieldLabel><input id="jf-name" class="input mono" bind:value={name} required pattern="[a-z0-9]+([.\-_][a-z0-9]+)*" placeholder="nightly.report" /><span class="hint">{t('sc.nameHint')}</span></div>

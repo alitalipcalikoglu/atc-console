@@ -7,8 +7,8 @@
   import Notice from '#lib/components/Notice.svelte';
   import { Fmt } from '#lib/client/format.js';
   import { t, i18n } from '#lib/client/i18n.svelte.js';
-  /** @type {{ open: boolean, ns: any, busy?: boolean, report?: any, onsubmit: (locale: string, strings: object, mode: 'merge'|'replace', dryRun: boolean) => void, onclose: () => void }} */
-  let { open, ns, busy = false, report = null, onsubmit, onclose } = $props();
+  /** @type {{ failure?: import('#lib/client/dialog-error.svelte.js').DialogError, open: boolean, ns: any, busy?: boolean, report?: any, onsubmit: (locale: string, strings: object, mode: 'merge'|'replace', dryRun: boolean) => void, onclose: () => void }} */
+  let { open, ns, busy = false, report = null, onsubmit, onclose, failure = undefined } = $props();
   const fmt = $derived(new Fmt(i18n.lang));
   let locale = $state('');
   let text = $state('');
@@ -25,7 +25,7 @@
   }
 </script>
 
-<Dialog help={t('help.dialog.ctImport')} {open} title={t('ct.import')} {onclose} wide>
+<Dialog {failure} help={t('help.dialog.ctImport')} {open} title={t('ct.import')} {onclose} wide>
   <div class="stack">
     <p class="small muted">{t('ct.importHint')}</p>
     <div class="row wrap">
@@ -66,7 +66,7 @@
   {/snippet}
 </Dialog>
 
-<Confirm open={confirm} title={t('ct.importReplace')} message={t('ct.importReplaceDesc', { l: locale, n: report && !stale && report.dryRun ? report.removed : '?' })} danger typeWord={ns?.name} confirmLabel={t('ct.import')} {busy} onconfirm={() => { confirm = false; if (parsed) onsubmit(locale, parsed, 'replace', false); }} oncancel={() => { confirm = false; }} />
+<Confirm {failure} open={confirm} title={t('ct.importReplace')} message={t('ct.importReplaceDesc', { l: locale, n: report && !stale && report.dryRun ? report.removed : '?' })} danger typeWord={ns?.name} confirmLabel={t('ct.import')} {busy} onconfirm={() => { confirm = false; if (parsed) onsubmit(locale, parsed, 'replace', false); }} oncancel={() => { confirm = false; }} />
 
 <style>
   .removed { display: flex; flex-wrap: wrap; gap: 4px; max-height: 120px; overflow: auto; }

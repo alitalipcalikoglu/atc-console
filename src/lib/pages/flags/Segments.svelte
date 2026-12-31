@@ -1,4 +1,5 @@
 <script>
+  import { DialogError } from '#lib/client/dialog-error.svelte.js';
   /** Shared audiences: list with the flags that reference each, create/edit dialog with valueless rules, delete behind a typed confirmation. */
   import { Paged } from '#lib/client/paged.svelte.js';
   import RefreshButton from '#lib/components/RefreshButton.svelte';
@@ -26,6 +27,7 @@
   import { toasts } from '#lib/client/toast.svelte.js';
   /** @type {{ sid: string }} */
   let { sid } = $props();
+  const failure = new DialogError();
   const session = useSession();
   const base = $derived(`/services/${sid}/atc-flags/segments`);
   let q = $state(route.url.searchParams.get('q') ?? '');
@@ -62,14 +64,14 @@
       }
       dialogOpen = false;
       await list.load();
-    } catch (e) { toasts.error(e); } finally { saving = false; }
+    } catch (e) { failure.show(e); } finally { saving = false; }
   }
   /** @type {any|null} */ let deleting = $state(null);
   let deleteBusy = $state(false);
   async function remove() {
     if (!deleting) return;
     deleteBusy = true;
-    try { await api.delete(`${base}/${encodeURIComponent(deleting.key)}`); toasts.ok(t('fl.segmentDeleted')); deleting = null; await list.load(); } catch (e) { toasts.error(e); } finally { deleteBusy = false; }
+    try { await api.delete(`${base}/${encodeURIComponent(deleting.key)}`); toasts.ok(t('fl.segmentDeleted')); deleting = null; await list.load(); } catch (e) { failure.show(e); } finally { deleteBusy = false; }
   }
 </script>
 
@@ -108,7 +110,7 @@
   </Panel>
 </Page>
 
-<Dialog help={t('help.dialog.segment')} open={dialogOpen} title={editing ? t('fl.editSegment') : t('fl.createSegment')} onclose={() => { dialogOpen = false; }} wide>
+<Dialog {failure} help={t('help.dialog.segment')} open={dialogOpen} title={editing ? t('fl.editSegment') : t('fl.createSegment')} onclose={() => { dialogOpen = false; }} wide>
   <form {@attach FormValidation.attach} bind:this={formEl} class="stack" onsubmit={(e) => { e.preventDefault(); submit(); }}>
     <div class="grid field-grid wide">
       <div class="field"><FieldLabel for="sg-key" help={t('help.fl.segmentKey')}>{t('fl.key')}</FieldLabel><input id="sg-key" class="input mono" bind:value={fKey} required pattern="[a-z0-9]+([.\-_][a-z0-9]+)*" placeholder="beta-testers" disabled={Boolean(editing)} /></div>
@@ -125,4 +127,4 @@
   {/snippet}
 </Dialog>
 
-<Confirm open={deleting !== null} title={t('fl.deleteSegment')} message={t('fl.deleteSegmentDesc')} danger typeWord={deleting?.key} confirmLabel={t('common.delete')} busy={deleteBusy} onconfirm={remove} oncancel={() => { deleting = null; }} />
+<Confirm {failure} open={deleting !== null} title={t('fl.deleteSegment')} message={t('fl.deleteSegmentDesc')} danger typeWord={deleting?.key} confirmLabel={t('common.delete')} busy={deleteBusy} onconfirm={remove} oncancel={() => { deleting = null; }} />

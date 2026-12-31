@@ -1,4 +1,5 @@
 <script>
+  import { DialogError } from '#lib/client/dialog-error.svelte.js';
   /**
    * Events a service could not hand to atc-webhook-out (payments, media and notify keep the same
    * shape): what each one held, why it failed, and a new set of attempts for one or for all of them.
@@ -23,6 +24,7 @@
   import { toasts } from '#lib/client/toast.svelte.js';
   /** @type {{ sid: string, type: 'atc-payments'|'atc-media'|'atc-notify' }} */
   let { sid, type } = $props();
+  const failure = new DialogError();
   const session = useSession();
   const fmt = $derived(new Fmt(i18n.lang));
   const base = $derived(`/services/${sid}/${type}/outbox/dead`);
@@ -40,8 +42,9 @@
       const r = /** @type {any} */ (await api.post(`${base}/requeue`, retrying === 'all' ? { all: true } : { seqs: [retrying.seq] }));
       toasts.ok(t('outbox.requeued', { n: fmt.int(r.requeued) }));
       open = null;
+      retrying = null;
       await list.load();
-    } catch (e) { toasts.error(e); } finally { busy = false; retrying = null; }
+    } catch (e) { failure.show(e); } finally { busy = false; }
   }
 </script>
 
@@ -91,7 +94,7 @@
   {/snippet}
 </Dialog>
 
-<Confirm open={retrying !== null} title={t(retrying === 'all' ? 'outbox.retryAll' : 'outbox.retry')} message={retrying === 'all' ? t('outbox.retryAllDesc') : t('outbox.retryDesc', { type: retrying?.type ?? '', seq: retrying?.seq ?? '' })} irreversible={false} confirmLabel={t('outbox.retry')} {busy} onconfirm={requeue} oncancel={() => { retrying = null; }} />
+<Confirm {failure} open={retrying !== null} title={t(retrying === 'all' ? 'outbox.retryAll' : 'outbox.retry')} message={retrying === 'all' ? t('outbox.retryAllDesc') : t('outbox.retryDesc', { type: retrying?.type ?? '', seq: retrying?.seq ?? '' })} irreversible={false} confirmLabel={t('outbox.retry')} {busy} onconfirm={requeue} oncancel={() => { retrying = null; }} />
 
 <style>
   .err { max-width: 260px; }

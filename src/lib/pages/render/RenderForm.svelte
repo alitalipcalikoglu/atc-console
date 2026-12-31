@@ -1,4 +1,5 @@
 <script>
+  import { untrack } from 'svelte';
   import { FormValidation } from '#lib/client/validation.js';
   /** Queue a background render of a template: file name, where the PDF goes, the data. */
   import Dialog from '#lib/components/Dialog.svelte';
@@ -6,15 +7,15 @@
   import Switch from '#lib/components/Switch.svelte';
   import HelpTip from '#lib/components/HelpTip.svelte';
   import { t } from '#lib/client/i18n.svelte.js';
-  /** @type {{ open: boolean, template: string, version: number, dataText: string, busy?: boolean, onsubmit: (body: { template: string, version: number, data: object, filename?: string, store: boolean, pdfa?: boolean }) => void, onclose: () => void }} */
-  let { open, template, version, dataText, busy = false, onsubmit, onclose } = $props();
+  /** @type {{ failure?: import('#lib/client/dialog-error.svelte.js').DialogError, open: boolean, template: string, version: number, dataText: string, busy?: boolean, onsubmit: (body: { template: string, version: number, data: object, filename?: string, store: boolean, pdfa?: boolean }) => void, onclose: () => void }} */
+  let { open, template, version, dataText, busy = false, onsubmit, onclose, failure = undefined } = $props();
   /** @type {HTMLFormElement|undefined} */
   let formEl = $state();
   let filename = $state('');
   let store = $state(false);
   let pdfa = $state(false);
   let text = $state('');
-  $effect(() => { if (open) { filename = ''; store = false; pdfa = false; text = dataText; } });
+  $effect(() => { if (open) untrack(() => { filename = ''; store = false; pdfa = false; text = dataText; }); });
   const data = $derived.by(() => { try { const v = JSON.parse(text || '{}'); return v && typeof v === 'object' && !Array.isArray(v) ? { value: v, error: null } : { value: null, error: t('rd.dataObject') }; } catch (e) { return { value: null, error: e instanceof Error ? e.message : String(e) }; } });
   function submit() {
     if (!data.value) return;
@@ -22,7 +23,7 @@
   }
 </script>
 
-<Dialog {open} title={t('rd.queue')} help={t('help.dialog.renderQueue')} {onclose}>
+<Dialog {open} {failure} title={t('rd.queue')} help={t('help.dialog.renderQueue')} {onclose}>
   <form {@attach FormValidation.attach} bind:this={formEl} class="stack" onsubmit={(e) => { e.preventDefault(); submit(); }}>
     <p class="small muted no-margin">{t('rd.queueDesc', { template, v: version })}</p>
     <div class="field"><FieldLabel for="rj-name" help={t('help.rd.filename')}>{t('rd.filename')}</FieldLabel><input id="rj-name" class="input" type="text" maxlength="120" placeholder="{template}-v{version}" bind:value={filename} /></div>

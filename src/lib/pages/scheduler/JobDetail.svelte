@@ -1,4 +1,5 @@
 <script>
+  import { DialogError } from '#lib/client/dialog-error.svelte.js';
   import { Paged } from '#lib/client/paged.svelte.js';
   import RefreshButton from '#lib/components/RefreshButton.svelte';
   import LinkRow from '#lib/components/LinkRow.svelte';
@@ -26,6 +27,7 @@
   import { toasts } from '#lib/client/toast.svelte.js';
   /** @type {{ sid: string, id: string }} */
   let { sid, id } = $props();
+  const failure = new DialogError();
   const fmt = $derived(new Fmt(i18n.lang));
   const base = $derived(`/services/${sid}/atc-scheduler/jobs/${encodeURIComponent(id)}`);
   const res = new Resource(() => api.get(base));
@@ -41,7 +43,7 @@
   /** @param {() => Promise<unknown>} fn @param {string} ok */
   async function run(fn, ok) {
     busy = true;
-    try { await fn(); toasts.ok(ok); await res.load(); } catch (err) { toasts.error(err); } finally { busy = false; }
+    try { await fn(); toasts.ok(ok); confirm = null; await res.load(); } catch (err) { failure.show(err); } finally { busy = false; }
   }
   /** @type {'delete'|'pause'|null} */ let confirm = $state(null);
   let editOpen = $state(false);
@@ -53,7 +55,7 @@
       try {
         const [k, z] = await Promise.all([api.get(`/services/${sid}/atc-scheduler/target-keys`), api.get(`/services/${sid}/atc-scheduler/timezones`)]);
         targetKeys = /** @type {any} */ (k).items; timezones = /** @type {any} */ (z).items;
-      } catch (e) { toasts.error(e); return; }
+      } catch (e) { failure.show(e); return; }
     }
     keyError = '';
     editOpen = true;
@@ -71,14 +73,14 @@
     } catch (e) {
       // A refused target key is shown at its field, with the form kept; anything else is reported as before.
       keyError = JobErrors.targetKey(e);
-      if (!keyError) { toasts.error(e); editOpen = false; }
+      if (!keyError) failure.show(e);
     } finally { busy = false; }
   }
   async function runNow() {
     busy = true;
-    try { const r = /** @type {any} */ (await api.post(`${base}/run`, {})); toasts.ok(t('sc.runQueued', { id: r.run.id })); await res.load(); } catch (e) { toasts.error(e); } finally { busy = false; }
+    try { const r = /** @type {any} */ (await api.post(`${base}/run`, {})); toasts.ok(t('sc.runQueued', { id: r.run.id })); await res.load(); } catch (e) { failure.show(e); } finally { busy = false; }
   }
-  const pause = () => run(() => api.patch(base, { enabled: false }), t('sc.pausedOk')).then(() => { confirm = null; });
+  const pause = () => run(() => api.patch(base, { enabled: false }), t('sc.pausedOk'));
   const resume = () => run(() => api.patch(base, { enabled: true }), t('sc.resumed'));
   const headerCount = $derived(j ? Object.keys(j.target.headers ?? {}).length : 0);
 </script>
@@ -149,6 +151,6 @@
   {/if}
 </Page>
 
-<JobForm open={editOpen} {sid} initial={j} busy={busy} {targetKeys} {timezones} onsubmit={save} {keyError} onclose={() => { editOpen = false; }} />
-<Confirm open={confirm === 'pause'} title={t('sc.pause')} message={t('sc.pauseDesc')} confirmLabel={t('sc.pause')} busy={busy} onconfirm={pause} oncancel={() => { confirm = null; }} />
-<Confirm open={confirm === 'delete'} title={t('sc.delete')} message={t('sc.deleteDesc')} danger typeWord={j?.name} confirmLabel={t('common.delete')} busy={busy} onconfirm={() => run(async () => { await api.delete(base); Navigation.follow(`/atc-scheduler/${sid}`); }, t('sc.deleted'))} oncancel={() => { confirm = null; }} />
+<JobForm {failure} open={editOpen} {sid} initial={j} busy={busy} {targetKeys} {timezones} onsubmit={save} {keyError} onclose={() => { editOpen = false; }} />
+<Confirm {failure} open={confirm === 'pause'} title={t('sc.pause')} message={t('sc.pauseDesc')} confirmLabel={t('sc.pause')} busy={busy} onconfirm={pause} oncancel={() => { confirm = null; }} />
+<Confirm {failure} open={confirm === 'delete'} title={t('sc.delete')} message={t('sc.deleteDesc')} danger typeWord={j?.name} confirmLabel={t('common.delete')} busy={busy} onconfirm={() => run(async () => { await api.delete(base); Navigation.follow(`/atc-scheduler/${sid}`); }, t('sc.deleted'))} oncancel={() => { confirm = null; }} />

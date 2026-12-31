@@ -1,4 +1,5 @@
 <script>
+  import { DialogError } from '#lib/client/dialog-error.svelte.js';
   import { Paged } from '#lib/client/paged.svelte.js';
   import { FormValidation } from '#lib/client/validation.js';
   /** One policy: windows, hourly decisions, overrides, top consumers and a subject lookup with reset. */
@@ -35,6 +36,7 @@
   import { toasts } from '#lib/client/toast.svelte.js';
   /** @type {{ sid: string, id: string }} */
   let { sid, id } = $props();
+  const failure = new DialogError();
   const PAGE = 20;
   const fmt = $derived(new Fmt(i18n.lang));
   const base = $derived(`/services/${sid}/atc-ratelimit/policies/${encodeURIComponent(id)}`);
@@ -90,7 +92,7 @@
   /** Runs one action; true when it succeeded, so a form stays open (with its input) when the service refuses. @param {() => Promise<unknown>} fn @param {string|null} ok */
   async function run(fn, ok) {
     busy = true;
-    try { await fn(); if (ok) toasts.ok(ok); confirm = null; target = null; return true; } catch (err) { toasts.error(err); return false; } finally { busy = false; }
+    try { await fn(); if (ok) toasts.ok(ok); confirm = null; target = null; return true; } catch (err) { failure.show(err); return false; } finally { busy = false; }
   }
   let editOpen = $state(false);
   /** @param {Record<string, unknown>} patch */
@@ -112,8 +114,7 @@
   /** @type {{ subject: string, send: () => Promise<void> }|null} */ let blocking = $state(null);
   /** @param {string} s @param {any} body */
   async function putOverride(s, body) {
-    await run(async () => { await api.put(`${base}/overrides/${encodeURIComponent(s)}`, body); await Promise.all([res.load(), overrides.load()]); if (subject === s) usage.load(); }, t('rl.overrideSaved'));
-    ovOpen = false;
+    if (await run(async () => { await api.put(`${base}/overrides/${encodeURIComponent(s)}`, body); await Promise.all([res.load(), overrides.load()]); if (subject === s) usage.load(); }, t('rl.overrideSaved'))) ovOpen = false;
   }
   /** @param {string} s @param {any} body */
   function saveOverride(s, body) {
@@ -282,17 +283,17 @@
   {/if}
 </Page>
 
-<PolicyForm open={editOpen} initial={x} busy={busy} onsubmit={save} onclose={() => { editOpen = false; }} />
-<BlockForm open={blOpen} subject={blSubject} initial={blInitial} {busy} onsubmit={saveBlock} onclose={() => { blOpen = false; }} />
-<ResetForm open={resetOpen} onsubmit={(body) => { resetBody = body; resetOpen = false; confirm = 'resetMany'; }} onclose={() => { resetOpen = false; }} />
-<OverrideForm open={ovOpen} subject={ovSubject} initial={ovInitial} policy={x} busy={busy} onsubmit={saveOverride} onclose={() => { ovOpen = false; }} />
-<Confirm open={confirm === 'algorithm'} title={t('rl.algorithmChange')} message={t('rl.algorithmChangeDesc')} danger typeWord={x?.name} confirmLabel={t('rl.algorithmChangeBtn')} busy={busy} onconfirm={() => pending && send(pending)} oncancel={() => { confirm = null; pending = null; }} />
-<Confirm open={confirm === 'block'} title={t('rl.block')} message={t('rl.blockConfirm', { s: blocking?.subject ?? '' })} danger irreversible={false} confirmLabel={t('rl.block')} {busy} onconfirm={applyBlock} oncancel={() => { confirm = null; blocking = null; }} />
-<Confirm open={confirm === 'deleteBlock'} title={t('rl.liftBlock')} message={t('rl.liftBlockDesc', { s: target?.subject ?? '' })} danger irreversible={false} confirmLabel={t('rl.liftBlock')} busy={busy} onconfirm={deleteBlock} oncancel={() => { confirm = null; target = null; }} />
-<Confirm open={confirm === 'resetMany'} title={t('rl.resetMany')} message={resetBody && 'all' in resetBody ? t('rl.resetAllConfirm', { p: x?.name ?? '' }) : t('rl.resetManyConfirm', { n: resetBody && 'subjects' in resetBody ? fmt.int(resetBody.subjects.length) : 0 })} danger typeWord={resetBody && 'all' in resetBody ? x?.name : undefined} confirmLabel={t('rl.resetMany')} busy={busy} onconfirm={resetMany} oncancel={() => { confirm = null; resetBody = null; }} />
-<Confirm open={confirm === 'reset'} title={t('rl.reset')} message={t('rl.resetDesc', { s: subject })} danger irreversible={false} confirmLabel={t('rl.reset')} busy={busy} onconfirm={resetSubject} oncancel={() => { confirm = null; }} />
-<Confirm open={confirm === 'deleteOverride'} title={t('rl.deleteOverride')} message={t('rl.deleteOverrideDesc', { s: target?.subject ?? '' })} danger confirmLabel={t('common.delete')} busy={busy} onconfirm={deleteOverride} oncancel={() => { confirm = null; target = null; }} />
-<Confirm open={confirm === 'delete'} title={t('rl.delete')} message={t('rl.deleteDesc')} danger typeWord={x?.name} confirmLabel={t('common.delete')} busy={busy} onconfirm={() => run(async () => { await api.delete(base); Navigation.follow(`/atc-ratelimit/${sid}`); }, t('rl.deleted'))} oncancel={() => { confirm = null; }} />
+<PolicyForm {failure} open={editOpen} initial={x} busy={busy} onsubmit={save} onclose={() => { editOpen = false; }} />
+<BlockForm {failure} open={blOpen} subject={blSubject} initial={blInitial} {busy} onsubmit={saveBlock} onclose={() => { blOpen = false; }} />
+<ResetForm {failure} open={resetOpen} onsubmit={(body) => { resetBody = body; resetOpen = false; confirm = 'resetMany'; }} onclose={() => { resetOpen = false; }} />
+<OverrideForm {failure} open={ovOpen} subject={ovSubject} initial={ovInitial} policy={x} busy={busy} onsubmit={saveOverride} onclose={() => { ovOpen = false; }} />
+<Confirm {failure} open={confirm === 'algorithm'} title={t('rl.algorithmChange')} message={t('rl.algorithmChangeDesc')} danger typeWord={x?.name} confirmLabel={t('rl.algorithmChangeBtn')} busy={busy} onconfirm={() => pending && send(pending)} oncancel={() => { confirm = null; pending = null; }} />
+<Confirm {failure} open={confirm === 'block'} title={t('rl.block')} message={t('rl.blockConfirm', { s: blocking?.subject ?? '' })} danger irreversible={false} confirmLabel={t('rl.block')} {busy} onconfirm={applyBlock} oncancel={() => { confirm = null; blocking = null; }} />
+<Confirm {failure} open={confirm === 'deleteBlock'} title={t('rl.liftBlock')} message={t('rl.liftBlockDesc', { s: target?.subject ?? '' })} danger irreversible={false} confirmLabel={t('rl.liftBlock')} busy={busy} onconfirm={deleteBlock} oncancel={() => { confirm = null; target = null; }} />
+<Confirm {failure} open={confirm === 'resetMany'} title={t('rl.resetMany')} message={resetBody && 'all' in resetBody ? t('rl.resetAllConfirm', { p: x?.name ?? '' }) : t('rl.resetManyConfirm', { n: resetBody && 'subjects' in resetBody ? fmt.int(resetBody.subjects.length) : 0 })} danger typeWord={resetBody && 'all' in resetBody ? x?.name : undefined} confirmLabel={t('rl.resetMany')} busy={busy} onconfirm={resetMany} oncancel={() => { confirm = null; resetBody = null; }} />
+<Confirm {failure} open={confirm === 'reset'} title={t('rl.reset')} message={t('rl.resetDesc', { s: subject })} danger irreversible={false} confirmLabel={t('rl.reset')} busy={busy} onconfirm={resetSubject} oncancel={() => { confirm = null; }} />
+<Confirm {failure} open={confirm === 'deleteOverride'} title={t('rl.deleteOverride')} message={t('rl.deleteOverrideDesc', { s: target?.subject ?? '' })} danger confirmLabel={t('common.delete')} busy={busy} onconfirm={deleteOverride} oncancel={() => { confirm = null; target = null; }} />
+<Confirm {failure} open={confirm === 'delete'} title={t('rl.delete')} message={t('rl.deleteDesc')} danger typeWord={x?.name} confirmLabel={t('common.delete')} busy={busy} onconfirm={() => run(async () => { await api.delete(base); Navigation.follow(`/atc-ratelimit/${sid}`); }, t('rl.deleted'))} oncancel={() => { confirm = null; }} />
 
 <style>
   .layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }

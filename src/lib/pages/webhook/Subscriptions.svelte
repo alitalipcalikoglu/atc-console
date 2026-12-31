@@ -1,4 +1,5 @@
 <script>
+  import { DialogError } from '#lib/client/dialog-error.svelte.js';
   import { Paged } from '#lib/client/paged.svelte.js';
   import RefreshButton from '#lib/components/RefreshButton.svelte';
   import LinkRow from '#lib/components/LinkRow.svelte';
@@ -33,6 +34,7 @@
   import { toasts } from '#lib/client/toast.svelte.js';
   /** @type {{ sid: string }} */
   let { sid } = $props();
+  const failure = new DialogError();
   const DSTATUSES = ['pending', 'running', 'retrying', 'succeeded', 'failed', 'cancelled'];
   const service = $derived(poller.for(sid));
   $effect(() => service.subscribe(() => Promise.all([list.load(), stats.load(), deliveries.load(), events.load()])));
@@ -70,7 +72,7 @@
       const r = /** @type {any} */ (await api.post(`${base}/subscriptions`, body));
       toasts.ok(t('wh.created', { name: r.subscription.name }));
       createOpen = false; secret = r.secret; createdId = r.subscription.id;
-    } catch (e) { toasts.error(e); } finally { creating = false; }
+    } catch (e) { failure.show(e); } finally { creating = false; }
   }
   /** The secret dialog closes into the new subscription's page. */
   function closeSecret() { const id = createdId; secret = null; createdId = null; if (id) Navigation.follow(`/atc-webhook-out/${sid}/subscriptions/${id}`); }
@@ -162,5 +164,5 @@
   </div>
 </Page>
 
-<SubscriptionForm open={createOpen} busy={creating} onsubmit={create} onclose={() => { createOpen = false; }} />
+<SubscriptionForm {failure} open={createOpen} busy={creating} onsubmit={create} onclose={() => { createOpen = false; }} />
 <SecretDialog {secret} onclose={closeSecret} />

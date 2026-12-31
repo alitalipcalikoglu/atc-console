@@ -1,4 +1,5 @@
 <script>
+  import { DialogError } from '#lib/client/dialog-error.svelte.js';
   /** One backup: file facts and checksum, download, verify, restore to a file or over the live database, delete. */
   import RefreshButton from '#lib/components/RefreshButton.svelte';
   import Page from '#lib/components/Page.svelte';
@@ -26,6 +27,7 @@
   const session = useSession();
   /** @type {{ sid: string, id: string }} */
   let { sid, id } = $props();
+  const failure = new DialogError();
   const fmt = $derived(new Fmt(i18n.lang));
   const base = $derived(`/services/${sid}/atc-backup/backups/${encodeURIComponent(id)}`);
   const res = new Resource(() => api.get(base));
@@ -38,7 +40,7 @@
   async function verify() {
     busy = true;
     try { const r = /** @type {any} */ (await api.post(`${base}/verify`, {})); check = { checksumOk: r.checksumOk, integrity: r.integrity }; if (r.checksumOk && r.integrity === 'ok') toasts.ok(t('bk.verifyOk')); else toasts.error(new Error(t('bk.verifyBad'))); await res.load(); }
-    catch (e) { toasts.error(e); } finally { busy = false; }
+    catch (e) { failure.show(e); } finally { busy = false; }
   }
 
   async function drill() {
@@ -47,7 +49,7 @@
       const r = /** @type {any} */ (await api.post(`${base}/drill`, {}));
       if (r.ok) toasts.ok(t('bk.drillOk')); else toasts.error(new Error(t('bk.drillBad', { error: r.detail?.error ?? '' })));
       await res.load();
-    } catch (e) { toasts.error(e); } finally { busy = false; }
+    } catch (e) { failure.show(e); } finally { busy = false; }
   }
   /** @param {any} detail */
   const drillSummary = (detail) => (detail?.tables ? t('bk.drillTables', { n: fmt.int(Object.keys(detail.tables).length) }) : detail?.entries !== undefined ? t('bk.drillEntries', { n: fmt.int(detail.entries) }) : detail?.error ?? '');
@@ -85,7 +87,7 @@
       await res.load();
     } catch (e) {
       confirm = null;
-      if (/** @type {any} */ (e)?.code === 'OWNER_RUNNING') ownerRunning = true; else toasts.error(e);
+      if (/** @type {any} */ (e)?.code === 'OWNER_RUNNING') ownerRunning = true; else failure.show(e);
     } finally { busy = false; }
   }
 
@@ -96,11 +98,11 @@
       const r = /** @type {any} */ (await api.post(`${base}/copy`, {}));
       if (r.backup?.copy?.status === 'stored') toasts.ok(t('bk.copyStored')); else toasts.error(new Error(t('bk.copyStillFailing', { error: r.backup?.copy?.lastError ?? '' })));
       await res.load();
-    } catch (e) { toasts.error(e); } finally { busy = false; }
+    } catch (e) { failure.show(e); } finally { busy = false; }
   }
   async function remove() {
     busy = true;
-    try { await api.delete(base); toasts.ok(t('bk.deleted')); Navigation.follow(`/atc-backup/${sid}`); } catch (e) { toasts.error(e); } finally { busy = false; confirm = null; }
+    try { await api.delete(base); toasts.ok(t('bk.deleted')); Navigation.follow(`/atc-backup/${sid}`); } catch (e) { failure.show(e); } finally { busy = false; }
   }
 </script>
 
@@ -161,7 +163,7 @@
   {/if}
 </Page>
 
-<Dialog help={t('help.dialog.bkRestore')} open={restoreOpen} title={t('bk.restore')} onclose={() => { restoreOpen = false; }}>
+<Dialog {failure} help={t('help.dialog.bkRestore')} open={restoreOpen} title={t('bk.restore')} onclose={() => { restoreOpen = false; }}>
   <div class="stack">
     {#if hasMedia}
       <div class="field"><span class="small label-text">{t('bk.from')}<HelpTip text={t('help.bk.from')} /></span>
@@ -190,9 +192,9 @@
   {/snippet}
 </Dialog>
 
-<Confirm open={confirm === 'overwrite'} title={t('bk.overwriteTitle')} message={t('bk.overwriteDesc', { target })} danger confirmLabel={t('bk.restore')} {busy} onconfirm={restore} oncancel={() => { confirm = null; }} />
-<Confirm open={confirm === 'live'} title={force ? t('bk.forceTitle') : t('bk.liveTitle')} message={force ? t('bk.forceDesc', { source: b?.source ?? '' }) : t('bk.liveDesc', { source: b?.source ?? '' })} danger typeWord={b?.source} confirmLabel={t('bk.restore')} {busy} onconfirm={restore} oncancel={() => { confirm = null; }} />
-<Confirm open={confirm === 'delete'} title={t('bk.deleteTitle')} message={t('bk.deleteDesc')} danger typeWord={b?.source} confirmLabel={t('common.delete')} {busy} onconfirm={remove} oncancel={() => { confirm = null; }} />
+<Confirm {failure} open={confirm === 'overwrite'} title={t('bk.overwriteTitle')} message={t('bk.overwriteDesc', { target })} danger confirmLabel={t('bk.restore')} {busy} onconfirm={restore} oncancel={() => { confirm = null; }} />
+<Confirm {failure} open={confirm === 'live'} title={force ? t('bk.forceTitle') : t('bk.liveTitle')} message={force ? t('bk.forceDesc', { source: b?.source ?? '' }) : t('bk.liveDesc', { source: b?.source ?? '' })} danger typeWord={b?.source} confirmLabel={t('bk.restore')} {busy} onconfirm={restore} oncancel={() => { confirm = null; }} />
+<Confirm {failure} open={confirm === 'delete'} title={t('bk.deleteTitle')} message={t('bk.deleteDesc')} danger typeWord={b?.source} confirmLabel={t('common.delete')} {busy} onconfirm={remove} oncancel={() => { confirm = null; }} />
 
 <style>
   .no-margin { margin: 0; }

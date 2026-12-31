@@ -1,4 +1,5 @@
 <script>
+  import { DialogError } from '#lib/client/dialog-error.svelte.js';
   /** Index documents from pasted text or a file: a JSON array or one JSON document per line; sent in batches of at most 500 that fit the body cap. */
   import Dialog from '#lib/components/Dialog.svelte';
   import HelpTip from '#lib/components/HelpTip.svelte';
@@ -10,6 +11,7 @@
   import { toasts } from '#lib/client/toast.svelte.js';
   /** @type {{ open: boolean, base: string, ondone: () => void, onclose: () => void }} */
   let { open, base, ondone, onclose } = $props();
+  const failure = new DialogError();
   const BATCH = 500;
   const fmt = $derived(new Fmt(i18n.lang));
   let text = $state('');
@@ -37,7 +39,7 @@
   async function submit() {
     if (!docs || !valid) return;
     const { batches, oversized } = UploadBatches.split(docs, { key: 'documents', maxItems: BATCH, maxBytes: BodyLimits.SEARCH });
-    if (!batches) { toasts.push('danger', t('se.docTooLarge', { id: oversized.id, mib: BodyLimits.SEARCH / BodyLimits.MIB })); return; }
+    if (!batches) { failure.show(t('se.docTooLarge', { id: oversized.id, mib: BodyLimits.SEARCH / BodyLimits.MIB })); return; }
     busy = true;
     let created = 0;
     let updated = 0;
@@ -49,13 +51,13 @@
       toasts.ok(t('se.docsIndexed', { created: fmt.int(created), updated: fmt.int(updated) }));
       ondone();
     } catch (e) {
-      toasts.error(e);
+      failure.show(e);
       if (created || updated) ondone();
     } finally { busy = false; }
   }
 </script>
 
-<Dialog help={t('help.dialog.seAddDocs')} {open} title={t('se.addDocs')} {onclose} wide>
+<Dialog {failure} help={t('help.dialog.seAddDocs')} {open} title={t('se.addDocs')} {onclose} wide>
   <div class="stack">
     <p class="small muted">{t('se.addDocsHint')}</p>
     <div class="row wrap"><label class="btn sm"><input id="se-docs-file" data-help-group="se-docs" type="file" accept=".json,.jsonl,.ndjson,application/json" class="sr-only" onchange={pick} />{t('se.addDocsFile')}</label></div>

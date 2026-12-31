@@ -1,4 +1,5 @@
 <script>
+  import { DialogError } from '#lib/client/dialog-error.svelte.js';
   import RefreshButton from '#lib/components/RefreshButton.svelte';
   import LinkRow from '#lib/components/LinkRow.svelte';
   /** Queue service home: totals and the queue list with depth by state. */
@@ -26,6 +27,7 @@
   const session = useSession();
   /** @type {{ sid: string }} */
   let { sid } = $props();
+  const failure = new DialogError();
   const service = $derived(poller.for(sid));
   const fmt = $derived(new Fmt(i18n.lang));
   const base = $derived(`/services/${sid}/atc-queue`);
@@ -43,7 +45,7 @@
   async function create(name, body) {
     creating = true;
     try { await api.put(`${base}/queues/${encodeURIComponent(name)}`, body); toasts.ok(t('qu.created', { name })); createOpen = false; Navigation.follow(`/atc-queue/${sid}/queues/${name}`); }
-    catch (e) { toasts.error(e); } finally { creating = false; }
+    catch (e) { failure.show(e); } finally { creating = false; }
   }
 </script>
 
@@ -87,7 +89,7 @@
   </Panel>
 </Page>
 
-<QueueForm open={createOpen} busy={creating} queues={items.map((q) => q.name)} onsubmit={create} onclose={() => { createOpen = false; }} />
+<QueueForm {failure} open={createOpen} busy={creating} queues={items.map((q) => q.name)} onsubmit={create} onclose={() => { createOpen = false; }} />
 
 <style>
   .stat-row { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); margin-bottom: 20px; }

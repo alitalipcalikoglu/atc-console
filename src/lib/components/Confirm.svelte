@@ -8,15 +8,15 @@
   import Dialog from './Dialog.svelte';
   import FieldLabel from './FieldLabel.svelte';
   import { t } from '#lib/client/i18n.svelte.js';
-  /** @type {{ open: boolean, title: string, message: string, confirmLabel?: string, danger?: boolean, irreversible?: boolean, typeWord?: string, reasonLabel?: string, reasonHelp?: string, busy?: boolean, onconfirm: (reason?: string) => void, oncancel: () => void }} */
-  let { open, title, message, confirmLabel, danger = false, irreversible = danger, typeWord, reasonLabel, reasonHelp, busy = false, onconfirm, oncancel } = $props();
+  /** @type {{ open: boolean, title: string, message: string, confirmLabel?: string, danger?: boolean, irreversible?: boolean, typeWord?: string, reasonLabel?: string, reasonHelp?: string, busy?: boolean, failure?: import('#lib/client/dialog-error.svelte.js').DialogError, onconfirm: (reason?: string) => void, oncancel: () => void }} With a `failure`, a refused action is shown here and the dialog stays open. */
+  let { open, title, message, confirmLabel, danger = false, irreversible = danger, typeWord, reasonLabel, reasonHelp, busy = false, failure, onconfirm, oncancel } = $props();
   let typed = $state('');
   let reason = $state('');
   $effect(() => { if (open) { typed = ''; reason = ''; } });
   const ready = $derived((!typeWord || typed.trim() === typeWord) && (!reasonLabel || Boolean(reason.trim())));
 </script>
 
-<Dialog {open} {title} onclose={oncancel}>
+<Dialog {open} {title} {failure} onclose={oncancel}>
   <p>{message}</p>
   {#if irreversible}<p class="small danger-text follows close">{t('confirm.irreversible')}</p>{/if}
   {#if reasonLabel}

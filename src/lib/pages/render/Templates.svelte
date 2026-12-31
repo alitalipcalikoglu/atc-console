@@ -1,4 +1,5 @@
 <script>
+  import { DialogError } from '#lib/client/dialog-error.svelte.js';
   import RefreshButton from '#lib/components/RefreshButton.svelte';
   import LinkRow from '#lib/components/LinkRow.svelte';
   /** Render service home: last-24h counters and the template list. */
@@ -28,6 +29,7 @@
   const session = useSession();
   /** @type {{ sid: string }} */
   let { sid } = $props();
+  const failure = new DialogError();
   const service = $derived(poller.for(sid));
   const fmt = $derived(new Fmt(i18n.lang));
   const base = $derived(`/services/${sid}/atc-render`);
@@ -49,7 +51,7 @@
   async function create(body) {
     creating = true;
     try { const r = /** @type {any} */ (await api.post(`${base}/templates`, { ...body, layout: STARTER_LAYOUT, note: 'starter' })); toasts.ok(t('rd.created', { name: r.template.name })); createOpen = false; Navigation.follow(`/atc-render/${sid}/templates/${r.template.name}`); }
-    catch (e) { toasts.error(e); } finally { creating = false; }
+    catch (e) { failure.show(e); } finally { creating = false; }
   }
 </script>
 
@@ -103,7 +105,7 @@
   </Panel>
 </Page>
 
-<TemplateForm open={createOpen} busy={creating} onsubmit={create} onclose={() => { createOpen = false; }} />
+<TemplateForm {failure} open={createOpen} busy={creating} onsubmit={create} onclose={() => { createOpen = false; }} />
 
 <style>
   .stat-row { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); margin-bottom: 20px; }

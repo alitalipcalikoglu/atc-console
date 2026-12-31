@@ -1,4 +1,6 @@
 <script>
+  import { Changes } from '#lib/client/changes.js';
+  import { untrack } from 'svelte';
   import { FormValidation } from '#lib/client/validation.js';
   /**
    * Create or edit a policy: the algorithm (sliding windows, token bucket, leaky bucket), its numbers and
@@ -14,8 +16,8 @@
   import Switch from '#lib/components/Switch.svelte';
   import { LimitRows } from '#lib/client/limits.js';
   import { t } from '#lib/client/i18n.svelte.js';
-  /** @type {{ open: boolean, initial?: any, busy?: boolean, onsubmit: (body: any) => void, onclose: () => void }} */
-  let { open, initial = null, busy = false, onsubmit, onclose } = $props();
+  /** @type {{ failure?: import('#lib/client/dialog-error.svelte.js').DialogError, open: boolean, initial?: any, busy?: boolean, onsubmit: (body: any) => void, onclose: () => void }} */
+  let { open, initial = null, busy = false, onsubmit, onclose, failure = undefined } = $props();
   const ALGORITHMS = ['sliding', 'token_bucket', 'leaky_bucket'];
   const CAPACITY = { min: 0, max: 1_000_000_000 };
   const RATE = { above: 0, max: 1_000_000, integer: false };
@@ -28,13 +30,18 @@
   /** @type {number|null} */ let capacity = $state(100);
   /** @type {number|null} */ let rate = $state(10);
   /** @type {import('#lib/client/limits.js').LimitRow[]} */ let rows = $state([LimitRows.blank()]);
+  /** What an edit would have sent when the dialog opened, and the algorithm it was made for. @type {{ algorithm: string, fields: Record<string, unknown> }} */
+  let opened = { algorithm: 'sliding', fields: {} };
   $effect(() => {
     if (!open) return;
-    name = initial?.name ?? ''; description = initial?.description ?? '';
-    algorithm = initial?.algorithm ?? 'sliding'; dryRun = initial?.dryRun ?? false;
-    rows = initial?.limits?.length ? LimitRows.fromLimits(initial.limits) : [LimitRows.blank()];
-    capacity = initial?.capacity ?? 100;
-    rate = initial?.refillPerSec ?? initial?.drainPerSec ?? 10;
+    untrack(() => {
+      name = initial?.name ?? ''; description = initial?.description ?? '';
+      algorithm = initial?.algorithm ?? 'sliding'; dryRun = initial?.dryRun ?? false;
+      rows = initial?.limits?.length ? LimitRows.fromLimits(initial.limits) : [LimitRows.blank()];
+      capacity = initial?.capacity ?? 100;
+      rate = initial?.refillPerSec ?? initial?.drainPerSec ?? 10;
+      opened = { algorithm, fields: { description: description.trim(), dryRun, ...definition() } };
+    });
   });
   const rateField = $derived(algorithm === 'leaky_bucket' ? 'drainPerSec' : 'refillPerSec');
   const bucket = $derived(algorithm !== 'sliding');
@@ -46,17 +53,15 @@
   function build() {
     const base = { description: description.trim(), dryRun };
     if (!initial) return { name: name.trim(), algorithm, ...base, ...definition() };
-    const full = { ...base, ...definition() };
-    /** @type {Record<string, unknown>} */ const patch = {};
     // Another algorithm needs the complete new definition; the same one sends only the fields that changed.
-    if (algorithm !== initial.algorithm) { patch.algorithm = algorithm; Object.assign(patch, definition()); }
-    for (const k of Object.keys(full)) if (!(k in patch) && JSON.stringify(full[/** @type {keyof typeof full} */ (k)]) !== JSON.stringify(initial[k])) patch[k] = full[/** @type {keyof typeof full} */ (k)];
+    const patch = Changes.of({ ...base, ...definition() }, opened.fields);
+    if (algorithm !== opened.algorithm) Object.assign(patch, { algorithm }, definition());
     return patch;
   }
   function submit() { if (valid) onsubmit(build()); }
 </script>
 
-<Dialog help={t('help.dialog.rlPolicy')} {open} title={initial ? t('rl.edit') : t('rl.create')} {onclose}>
+<Dialog help={t('help.dialog.rlPolicy')} {open} {failure} title={initial ? t('rl.edit') : t('rl.create')} {onclose}>
   <form {@attach FormValidation.attach} bind:this={formEl} class="stack" onsubmit={(e) => { e.preventDefault(); submit(); }}>
     {#if !initial}<div class="field"><FieldLabel for="pf-name" help={t('help.rl.name')}>{t('rl.name')}</FieldLabel><input id="pf-name" class="input mono" bind:value={name} required pattern="[a-z0-9]+([.\-_][a-z0-9]+)*" placeholder="api" /><span class="hint">{t('rl.nameHint')}</span></div>{/if}
     <div class="field"><FieldLabel for="pf-desc" help={t('help.rl.description')}>{t('rl.description')}</FieldLabel><input id="pf-desc" class="input" bind:value={description} maxlength="500" /></div>

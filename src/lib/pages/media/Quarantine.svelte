@@ -1,4 +1,5 @@
 <script>
+  import { DialogError } from '#lib/client/dialog-error.svelte.js';
   /** Media's virus quarantine: uploads ClamAV rejected, kept for review; delete one after review. */
   import { Paged } from '#lib/client/paged.svelte.js';
   import RefreshButton from '#lib/components/RefreshButton.svelte';
@@ -18,6 +19,7 @@
   import { toasts } from '#lib/client/toast.svelte.js';
   /** @type {{ sid: string }} */
   let { sid } = $props();
+  const failure = new DialogError();
   const session = useSession();
   const fmt = $derived(new Fmt(i18n.lang));
   const base = $derived(`/services/${sid}/atc-media/quarantine`);
@@ -28,7 +30,7 @@
   async function remove() {
     if (!removing) return;
     busy = true;
-    try { await api.delete(`${base}/${encodeURIComponent(removing.id)}`); toasts.ok(t('media.qDeleted')); removing = null; await list.load(); } catch (e) { toasts.error(e); } finally { busy = false; }
+    try { await api.delete(`${base}/${encodeURIComponent(removing.id)}`); toasts.ok(t('media.qDeleted')); removing = null; await list.load(); } catch (e) { failure.show(e); } finally { busy = false; }
   }
 </script>
 
@@ -57,4 +59,4 @@
   </Panel>
 </Page>
 
-<Confirm open={removing !== null} title={t('media.qDelete')} message={t('media.qDeleteDesc', { name: removing?.name ?? '' })} danger typeWord={removing?.id ?? ""} confirmLabel={t('common.delete')} {busy} onconfirm={remove} oncancel={() => { removing = null; }} />
+<Confirm {failure} open={removing !== null} title={t('media.qDelete')} message={t('media.qDeleteDesc', { name: removing?.name ?? '' })} danger typeWord={removing?.id ?? ""} confirmLabel={t('common.delete')} {busy} onconfirm={remove} oncancel={() => { removing = null; }} />

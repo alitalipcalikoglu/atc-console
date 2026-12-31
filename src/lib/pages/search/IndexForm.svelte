@@ -1,4 +1,6 @@
 <script>
+  import { Changes } from '#lib/client/changes.js';
+  import { untrack } from 'svelte';
   import { FormValidation } from '#lib/client/validation.js';
   /** Create or edit an index. Editing sends only the fields that changed. */
   import Dialog from '#lib/components/Dialog.svelte';
@@ -8,8 +10,8 @@
   import HelpTip from '#lib/components/HelpTip.svelte';
   import Switch from '#lib/components/Switch.svelte';
   import { t } from '#lib/client/i18n.svelte.js';
-  /** @type {{ open: boolean, initial?: any, busy?: boolean, onsubmit: (body: any) => void, onclose: () => void }} */
-  let { open, initial = null, busy = false, onsubmit, onclose } = $props();
+  /** @type {{ failure?: import('#lib/client/dialog-error.svelte.js').DialogError, open: boolean, initial?: any, busy?: boolean, onsubmit: (body: any) => void, onclose: () => void }} */
+  let { open, initial = null, busy = false, onsubmit, onclose, failure = undefined } = $props();
   /** @type {HTMLFormElement|undefined} */
   let formEl = $state();
   const WEIGHT = { min: 0, max: 100, integer: false };
@@ -21,23 +23,25 @@
   /** @type {number|null} */ let wTags = $state(3);
   let language = $state('none');
   let typoTolerance = $state(false);
+  /** What an edit would have sent when the dialog opened. @type {Record<string, unknown>} */
+  let opened = {};
   $effect(() => {
     if (!open) return;
-    name = initial?.name ?? ''; description = initial?.description ?? ''; facets = (initial?.facets ?? []).join(', ');
-    wTitle = initial?.weights?.title ?? 5; wBody = initial?.weights?.body ?? 1; wTags = initial?.weights?.tags ?? 3; language = initial?.language ?? 'none'; typoTolerance = initial?.typoTolerance === true;
+    untrack(() => {
+      name = initial?.name ?? ''; description = initial?.description ?? ''; facets = (initial?.facets ?? []).join(', ');
+      wTitle = initial?.weights?.title ?? 5; wBody = initial?.weights?.body ?? 1; wTags = initial?.weights?.tags ?? 3; language = initial?.language ?? 'none'; typoTolerance = initial?.typoTolerance === true;
+      opened = fields();
+    });
   });
+  const fields = () => ({ description: description.trim(), weights: { title: Number(wTitle), body: Number(wBody), tags: Number(wTags) }, facets: [...new Set(facets.split(',').map((s) => s.trim()).filter(Boolean))], language, typoTolerance });
   const valid = $derived(Boolean(initial || name.trim()) && [wTitle, wBody, wTags].every((w) => NumberField.valid(w, WEIGHT)));
   function build() {
-    const full = { description: description.trim(), weights: { title: Number(wTitle), body: Number(wBody), tags: Number(wTags) }, facets: [...new Set(facets.split(',').map((s) => s.trim()).filter(Boolean))], language, typoTolerance };
-    if (!initial) return { name: name.trim(), ...full };
-    /** @type {Record<string, unknown>} */ const patch = {};
-    for (const k of /** @type {(keyof typeof full)[]} */ (Object.keys(full))) if (JSON.stringify(full[k]) !== JSON.stringify(initial[k])) patch[k] = full[k];
-    return patch;
+    return initial ? Changes.of(fields(), opened) : { name: name.trim(), ...fields() };
   }
   function submit() { if (valid) onsubmit(build()); }
 </script>
 
-<Dialog help={t('help.dialog.seIndex')} {open} title={initial ? t('se.edit') : t('se.create')} {onclose}>
+<Dialog help={t('help.dialog.seIndex')} {open} {failure} title={initial ? t('se.edit') : t('se.create')} {onclose}>
   <form {@attach FormValidation.attach} bind:this={formEl} class="stack" onsubmit={(e) => { e.preventDefault(); submit(); }}>
     {#if !initial}<div class="field"><FieldLabel for="if-name" help={t('help.se.name')}>{t('se.name')}</FieldLabel><input id="if-name" class="input mono" bind:value={name} required pattern="[a-z0-9]+([.\-_][a-z0-9]+)*" placeholder="products" /><span class="hint">{t('se.nameHint')}</span></div>{/if}
     <div class="field"><FieldLabel for="if-desc" help={t('help.se.description')}>{t('fl.description')}</FieldLabel><input id="if-desc" class="input" bind:value={description} maxlength="500" /></div>

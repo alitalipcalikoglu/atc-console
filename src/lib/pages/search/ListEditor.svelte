@@ -1,4 +1,5 @@
 <script>
+  import { untrack } from 'svelte';
   import { FormValidation } from '#lib/client/validation.js';
   /**
    * Edit one index list as text: synonym groups (one group per line, entries comma-separated) or
@@ -8,18 +9,18 @@
   import FieldLabel from '#lib/components/FieldLabel.svelte';
   import { SearchTools } from '#lib/client/search-tools.js';
   import { t } from '#lib/client/i18n.svelte.js';
-  /** @type {{ open: boolean, kind: 'synonyms'|'stopwords', initial: any[], busy?: boolean, onsubmit: (list: any[]) => void, onclose: () => void }} */
-  let { open, kind, initial, busy = false, onsubmit, onclose } = $props();
+  /** @type {{ failure?: import('#lib/client/dialog-error.svelte.js').DialogError, open: boolean, kind: 'synonyms'|'stopwords', initial: any[], busy?: boolean, onsubmit: (list: any[]) => void, onclose: () => void }} */
+  let { open, kind, initial, busy = false, onsubmit, onclose, failure = undefined } = $props();
   /** @type {HTMLFormElement|undefined} */
   let formEl = $state();
   let text = $state('');
-  $effect(() => { if (open) text = kind === 'synonyms' ? SearchTools.groupsText(initial) : SearchTools.wordsText(initial); });
+  $effect(() => { if (open) untrack(() => { text = kind === 'synonyms' ? SearchTools.groupsText(initial) : SearchTools.wordsText(initial); }); });
   const list = $derived(kind === 'synonyms' ? SearchTools.parseGroups(text) : SearchTools.parseWords(text));
   const problem = $derived(kind === 'synonyms' ? SearchTools.groupsProblem(list) : SearchTools.wordsProblem(list));
   const changed = $derived(!SearchTools.same(list, initial));
 </script>
 
-<Dialog help={kind === 'synonyms' ? t('help.dialog.seSynonyms') : t('help.dialog.seStopwords')} {open} title={t(kind === 'synonyms' ? 'se.synonyms' : 'se.stopwords')} {onclose} wide>
+<Dialog help={kind === 'synonyms' ? t('help.dialog.seSynonyms') : t('help.dialog.seStopwords')} {open} {failure} title={t(kind === 'synonyms' ? 'se.synonyms' : 'se.stopwords')} {onclose} wide>
   <form {@attach FormValidation.attach} bind:this={formEl} class="stack" onsubmit={(e) => { e.preventDefault(); if (!problem && changed) onsubmit(list); }}>
     <p class="small muted">{t(kind === 'synonyms' ? 'se.synonymsDesc' : 'se.stopwordsDesc')}</p>
     <div class="field">

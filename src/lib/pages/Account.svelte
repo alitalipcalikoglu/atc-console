@@ -1,4 +1,5 @@
 <script>
+  import { DialogError } from '#lib/client/dialog-error.svelte.js';
   import { FormValidation } from '#lib/client/validation.js';
   import Page from '#lib/components/Page.svelte';
   import ErrorBox from '#lib/components/ErrorBox.svelte';
@@ -24,6 +25,7 @@
   import { PasswordHint } from '#lib/client/password-hint.js';
   import { invalidateAll } from '$app/navigation';
   import { page } from '$app/state';
+  const failure = new DialogError();
   const sessions = new Resource(() => api.get('/me/sessions'));
   $effect(() => { sessions.load(); });
   let busy = $state(false);
@@ -35,23 +37,23 @@
   /** @param {SubmitEvent} e */
   async function changePassword(e) {
     e.preventDefault(); busy = true;
-    try { await api.post('/me/password', { currentPassword: cur, newPassword: next }); toasts.ok(t('account.passwordChanged')); cur = next = ''; sessions.load(); } catch (err) { toasts.error(err); } finally { busy = false; }
+    try { await api.post('/me/password', { currentPassword: cur, newPassword: next }); toasts.ok(t('account.passwordChanged')); cur = next = ''; sessions.load(); } catch (err) { failure.show(err); } finally { busy = false; }
   }
   async function startTotp() {
     busy = true;
-    try { const r = /** @type {{ secret: string, uri: string }} */ (await api.post('/me/totp/start')); enrol = { ...r, svg: new QrCode(r.uri).toSvg({ margin: 2 }) }; code = ''; } catch (err) { toasts.error(err); } finally { busy = false; }
+    try { const r = /** @type {{ secret: string, uri: string }} */ (await api.post('/me/totp/start')); enrol = { ...r, svg: new QrCode(r.uri).toSvg({ margin: 2 }) }; code = ''; } catch (err) { failure.show(err); } finally { busy = false; }
   }
   /** @param {SubmitEvent} e */
   async function confirmTotp(e) {
     e.preventDefault(); busy = true;
-    try { await api.post('/me/totp/confirm', { code: code.trim() }); toasts.ok(t('account.totpEnabled')); enrol = null; await session.refresh(); await invalidateAll(); } catch (err) { toasts.error(err); code = ''; } finally { busy = false; }
+    try { await api.post('/me/totp/confirm', { code: code.trim() }); toasts.ok(t('account.totpEnabled')); enrol = null; await session.refresh(); await invalidateAll(); } catch (err) { failure.show(err); code = ''; } finally { busy = false; }
   }
   async function disableTotp() {
     busy = true;
-    try { await api.post('/me/totp/disable', { password: dPassword, code: dCode.trim() }); toasts.ok(t('account.totpDisabled')); disableOpen = false; dPassword = dCode = ''; await session.refresh(); } catch (err) { toasts.error(err); } finally { busy = false; confirmDisable = false; }
+    try { await api.post('/me/totp/disable', { password: dPassword, code: dCode.trim() }); toasts.ok(t('account.totpDisabled')); disableOpen = false; dPassword = dCode = ''; await session.refresh(); } catch (err) { failure.show(err); } finally { busy = false; confirmDisable = false; }
   }
   let othersOpen = $state(false);
-  async function logoutOthers() { busy = true; try { const r = /** @type {{ revoked: number }} */ (await api.post('/me/sessions/logout-others')); toasts.ok(t('account.loggedOutOthers', { n: r.revoked })); sessions.load(); } catch (err) { toasts.error(err); } finally { busy = false; othersOpen = false; } }
+  async function logoutOthers() { busy = true; try { const r = /** @type {{ revoked: number }} */ (await api.post('/me/sessions/logout-others')); toasts.ok(t('account.loggedOutOthers', { n: r.revoked })); othersOpen = false; sessions.load(); } catch (err) { failure.show(err); } finally { busy = false; } }
   const items = $derived(/** @type {any} */ (sessions.data)?.items ?? []);
   const MODES = /** @type {const} */ (['system', 'light', 'dark']);
 </script>
@@ -108,9 +110,9 @@
   </div>
 </Page>
 
-<Confirm open={confirmDisable} title={t('account.disableTotpTitle')} message={t('account.disableTotpConfirm', { name: session.admin?.username ?? '' })} danger irreversible={false} confirmLabel={t('account.disableTotp')} {busy} onconfirm={disableTotp} oncancel={() => { confirmDisable = false; }} />
-<Confirm open={othersOpen} title={t('account.logoutOthers')} message={t('account.logoutOthersDesc')} danger confirmLabel={t('account.logoutOthers')} {busy} onconfirm={logoutOthers} oncancel={() => { othersOpen = false; }} />
-<Dialog help={t('help.dialog.disableTotp')} open={disableOpen} title={t('account.disableTotp')} onclose={() => { disableOpen = false; }}>
+<Confirm {failure} open={confirmDisable} title={t('account.disableTotpTitle')} message={t('account.disableTotpConfirm', { name: session.admin?.username ?? '' })} danger irreversible={false} confirmLabel={t('account.disableTotp')} {busy} onconfirm={disableTotp} oncancel={() => { confirmDisable = false; }} />
+<Confirm {failure} open={othersOpen} title={t('account.logoutOthers')} message={t('account.logoutOthersDesc')} danger confirmLabel={t('account.logoutOthers')} {busy} onconfirm={logoutOthers} oncancel={() => { othersOpen = false; }} />
+<Dialog {failure} help={t('help.dialog.disableTotp')} open={disableOpen} title={t('account.disableTotp')} onclose={() => { disableOpen = false; }}>
   <p class="small muted lead">{t('account.disableTotpDesc')}</p>
   <form {@attach FormValidation.attach} bind:this={disableForm} class="stack" onsubmit={(e) => { e.preventDefault(); confirmDisable = true; }}>
     <div class="field"><FieldLabel for="dp" help={t('help.account.disablePassword')}>{t('common.password')}</FieldLabel><input id="dp" class="input" type="password" autocomplete="current-password" bind:value={dPassword} required /></div>

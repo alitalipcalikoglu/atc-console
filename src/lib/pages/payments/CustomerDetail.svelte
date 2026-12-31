@@ -1,4 +1,5 @@
 <script>
+  import { DialogError } from '#lib/client/dialog-error.svelte.js';
   /** One saved customer: identity, metadata, the saved payment methods read live from Stripe (detach through Confirm), anonymizing and a link to the customer's payments. */
   import RefreshButton from '#lib/components/RefreshButton.svelte';
   import Page from '#lib/components/Page.svelte';
@@ -20,6 +21,7 @@
   const session = useSession();
   /** @type {{ sid: string, id: string }} */
   let { sid, id } = $props();
+  const failure = new DialogError();
   const base = $derived(`/services/${sid}/atc-payments/customers/${encodeURIComponent(id)}`);
   const res = new Resource(() => api.get(base));
   const d = $derived(/** @type {any} */ (res.data));
@@ -35,14 +37,15 @@
       remaining = r.remaining;
       if (r.remaining > 0) toasts.info(t('pm.custAnonymizePartial', { n: r.remaining }));
       else toasts.ok(t('pm.custAnonymized', { payments: r.paymentsAnonymized, methods: r.paymentMethodsDetached }));
-    } catch (e) { toasts.error(e); } finally { busy = false; anonymizing = false; await res.load(); }
+      anonymizing = false;
+    } catch (e) { failure.show(e); } finally { busy = false; await res.load(); }
   }
   const metadata = $derived(c ? Object.entries(c.metadata ?? {}) : []);
   let busy = $state(false);
   /** The saved method awaiting detach confirmation. @type {any} */ let detaching = $state(null);
   async function detach() {
     busy = true;
-    try { await api.delete(`${base}/payment-methods/${encodeURIComponent(detaching.id)}`); toasts.ok(t('pm.detached')); detaching = null; await res.load(); } catch (e) { toasts.error(e); detaching = null; } finally { busy = false; }
+    try { await api.delete(`${base}/payment-methods/${encodeURIComponent(detaching.id)}`); toasts.ok(t('pm.detached')); detaching = null; await res.load(); } catch (e) { failure.show(e); } finally { busy = false; }
   }
 </script>
 
@@ -89,8 +92,8 @@
   {/if}
 </Page>
 
-<Confirm open={detaching !== null} title={t('pm.detachTitle')} message={t('pm.detachDesc', { method: detaching ? `${detaching.brand ? detaching.brand.toUpperCase() : detaching.type}${detaching.last4 ? ` •••• ${detaching.last4}` : ''}` : '' })} danger confirmLabel={t('pm.detach')} {busy} onconfirm={detach} oncancel={() => { detaching = null; }} />
-<Confirm open={anonymizing} title={t('pm.custAnonymizeTitle')} message={t('pm.custAnonymizeDesc')} danger typeWord={c?.id ?? ''} confirmLabel={t('pm.custAnonymize')} {busy} onconfirm={anonymize} oncancel={() => { anonymizing = false; }} />
+<Confirm {failure} open={detaching !== null} title={t('pm.detachTitle')} message={t('pm.detachDesc', { method: detaching ? `${detaching.brand ? detaching.brand.toUpperCase() : detaching.type}${detaching.last4 ? ` •••• ${detaching.last4}` : ''}` : '' })} danger confirmLabel={t('pm.detach')} {busy} onconfirm={detach} oncancel={() => { detaching = null; }} />
+<Confirm {failure} open={anonymizing} title={t('pm.custAnonymizeTitle')} message={t('pm.custAnonymizeDesc')} danger typeWord={c?.id ?? ''} confirmLabel={t('pm.custAnonymize')} {busy} onconfirm={anonymize} oncancel={() => { anonymizing = false; }} />
 
 <style>
   .ref { min-width: 0; gap: 6px; }

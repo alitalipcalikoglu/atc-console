@@ -1,4 +1,5 @@
 <script>
+  import { DialogError } from '#lib/client/dialog-error.svelte.js';
   import { Paged } from '#lib/client/paged.svelte.js';
   import RefreshButton from '#lib/components/RefreshButton.svelte';
   import LinkRow from '#lib/components/LinkRow.svelte';
@@ -33,6 +34,7 @@
   const session = useSession();
   /** @type {{ sid: string, id: string }} */
   let { sid, id } = $props();
+  const failure = new DialogError();
   const fmt = $derived(new Fmt(i18n.lang));
   const base = $derived(`/services/${sid}/atc-queue/queues/${encodeURIComponent(id)}`);
   const res = new Resource(() => api.get(base));
@@ -54,7 +56,7 @@
   /** @param {() => Promise<unknown>} fn */
   async function run(fn) {
     busy = true;
-    try { await fn(); confirm = null; target = null; shown = null; await reloadAll(); } catch (e) { toasts.error(e); } finally { busy = false; }
+    try { await fn(); confirm = null; target = null; shown = null; await reloadAll(); } catch (e) { failure.show(e); } finally { busy = false; }
   }
   const redrive = (/** @type {{ ids?: string[], all?: true, back?: boolean }} */ body) => run(async () => { const r = /** @type {any} */ (await api.post(`${base}/redrive`, body)); toasts.ok(body.back ? t('qu.sentBack', { n: r.redriven, skipped: r.skipped }) : t('qu.redriven', { n: r.redriven })); });
   /** Ready messages that came from another queue (this queue acts as its dead-letter queue) can be sent back. */
@@ -65,18 +67,19 @@
   const deleteMessage = () => run(async () => { await api.delete(`${base}/messages/${target.id}`); toasts.ok(t('qu.messageDeleted')); });
   async function deleteQueue() {
     busy = true;
-    try { await api.delete(`${base}?force=true`); toasts.ok(t('qu.deleted')); Navigation.follow(`/atc-queue/${sid}`); } catch (e) { toasts.error(e); } finally { busy = false; confirm = null; }
+    try { await api.delete(`${base}?force=true`); toasts.ok(t('qu.deleted')); Navigation.follow(`/atc-queue/${sid}`); } catch (e) { failure.show(e); } finally { busy = false; }
   }
   let editOpen = $state(false);
   /** Queue names for the dead-letter select, fetched when the editor opens. @type {string[]} */ let queueNames = $state([]);
   async function openEdit() {
-    try { const r = /** @type {any} */ (await api.get(`/services/${sid}/atc-queue/queues`)); queueNames = r.items.map((/** @type {any} */ x) => x.name); } catch (e) { toasts.error(e); return; }
+    try { const r = /** @type {any} */ (await api.get(`/services/${sid}/atc-queue/queues`)); queueNames = r.items.map((/** @type {any} */ x) => x.name); } catch (e) { failure.show(e); return; }
     editOpen = true;
   }
   /** @param {string} _name @param {Record<string, unknown>} body */
   async function save(_name, body) {
+    if (!Object.keys(body).length) { toasts.info(t('common.noChanges')); editOpen = false; return; }
     busy = true;
-    try { await api.put(base, body); toasts.ok(t('qu.updated')); editOpen = false; await res.load(); } catch (e) { toasts.error(e); } finally { busy = false; }
+    try { await api.put(base, body); toasts.ok(t('qu.updated')); editOpen = false; await res.load(); } catch (e) { failure.show(e); } finally { busy = false; }
   }
   /** @param {boolean} paused */
   const setPaused = (paused) => run(async () => { await api.put(base, { paused }); toasts.ok(t(paused ? 'qu.pausedOk' : 'qu.resumedOk')); });
@@ -97,7 +100,7 @@
       if (r.deduplicated) toasts.info(t('qu.deduplicated')); else toasts.ok(t('qu.sent'));
       sendOpen = false;
       await reloadAll();
-    } catch (e) { toasts.error(e); } finally { busy = false; }
+    } catch (e) { failure.show(e); } finally { busy = false; }
   }
   const purgeLabel = $derived(t(`qu.purgeWhat.${purgeWhat}`));
 </script>
@@ -179,7 +182,7 @@
   {/if}
 </Page>
 
-<Dialog help={t('help.dialog.quMessage')} open={shown !== null} title={shown?.id ?? ''} onclose={() => { shown = null; }} wide>
+<Dialog {failure} help={t('help.dialog.quMessage')} open={shown !== null} title={shown?.id ?? ''} onclose={() => { shown = null; }} wide>
   {#if shown}
     <div class="stack">
       <div class="row wrap tight"><StatusBadge status={shown.state} label={t(`qu.${shown.state}`)} /><span class="small">{t('qu.attempts')}: {shown.attempts}</span>{#if shown.dedupeKey}<span class="small">{t('qu.dedupe')}: <code>{shown.dedupeKey}</code></span>{/if}</div>
@@ -199,7 +202,7 @@
   {#snippet footer()}<button class="btn" onclick={() => { shown = null; }}>{t('common.close')}</button>{/snippet}
 </Dialog>
 
-<Dialog help={t('help.dialog.quSend')} open={sendOpen} title={t('qu.send')} onclose={() => { sendOpen = false; }} wide>
+<Dialog {failure} help={t('help.dialog.quSend')} open={sendOpen} title={t('qu.send')} onclose={() => { sendOpen = false; }} wide>
   <div class="stack">
     <p class="small muted no-margin">{t('qu.sendHint')}</p>
     <div class="field"><FieldLabel for="qs-body" help={t('help.qu.body')}>{t('qu.body')}</FieldLabel><textarea id="qs-body" class="textarea mono" rows="8" bind:value={sendBody} aria-invalid={parsed.error ? 'true' : undefined}></textarea>{#if parsed.error}<span class="error">{t('qu.invalidJson', { msg: parsed.error })}</span>{/if}</div>
@@ -216,15 +219,15 @@
   {/snippet}
 </Dialog>
 
-<QueueForm open={editOpen} initial={q} queues={queueNames} {busy} onsubmit={save} onclose={() => { editOpen = false; }} />
-<Confirm open={confirm === 'pause'} title={t('qu.pause')} message={t('qu.pauseDesc', { name: q?.name ?? '' })} danger irreversible={false} confirmLabel={t('qu.pause')} {busy} onconfirm={() => setPaused(true)} oncancel={() => { confirm = null; }} />
-<Confirm open={confirm === 'redrive'} title={t('qu.redrive')} message={t('qu.redriveDesc')} confirmLabel={t('qu.redrive')} {busy} onconfirm={() => redrive({ ids: [target.id] })} oncancel={() => { confirm = null; target = null; }} />
-<Confirm open={confirm === 'sendBack'} title={t('qu.sendBack')} message={t('qu.sendBackDesc', { queue: target?.meta?.origin?.queue ?? '' })} confirmLabel={t('qu.sendBack')} {busy} onconfirm={() => redrive({ ids: [target.id], back: true })} oncancel={() => { confirm = null; target = null; }} />
-<Confirm open={confirm === 'sendBackAll'} title={t('qu.sendBackAll')} message={t('qu.sendBackAllDesc', { name: q?.name ?? '' })} confirmLabel={t('qu.sendBackAll')} {busy} onconfirm={() => redrive({ all: true, back: true })} oncancel={() => { confirm = null; }} />
-<Confirm open={confirm === 'redriveAll'} title={t('qu.redriveAll')} message={t('qu.redriveAllDesc', { name: q?.name ?? '' })} confirmLabel={t('qu.redrive')} {busy} onconfirm={() => redrive({ all: true })} oncancel={() => { confirm = null; }} />
-<Confirm open={confirm === 'deleteMessage'} title={t('qu.deleteMessage')} message={t('qu.deleteMessageDesc')} danger confirmLabel={t('common.delete')} {busy} onconfirm={deleteMessage} oncancel={() => { confirm = null; target = null; }} />
-<Confirm open={confirm === 'purge'} title={t('qu.purge')} message={t('qu.purgeDesc', { name: q?.name ?? '', what: purgeLabel })} danger typeWord={q?.name} confirmLabel={t('qu.purge')} {busy} onconfirm={purge} oncancel={() => { confirm = null; }} />
-<Confirm open={confirm === 'delete'} title={t('qu.delete')} message={t('qu.deleteDesc')} danger typeWord={q?.name} confirmLabel={t('common.delete')} {busy} onconfirm={deleteQueue} oncancel={() => { confirm = null; }} />
+<QueueForm {failure} open={editOpen} initial={q} queues={queueNames} {busy} onsubmit={save} onclose={() => { editOpen = false; }} />
+<Confirm {failure} open={confirm === 'pause'} title={t('qu.pause')} message={t('qu.pauseDesc', { name: q?.name ?? '' })} danger irreversible={false} confirmLabel={t('qu.pause')} {busy} onconfirm={() => setPaused(true)} oncancel={() => { confirm = null; }} />
+<Confirm {failure} open={confirm === 'redrive'} title={t('qu.redrive')} message={t('qu.redriveDesc')} confirmLabel={t('qu.redrive')} {busy} onconfirm={() => redrive({ ids: [target.id] })} oncancel={() => { confirm = null; target = null; }} />
+<Confirm {failure} open={confirm === 'sendBack'} title={t('qu.sendBack')} message={t('qu.sendBackDesc', { queue: target?.meta?.origin?.queue ?? '' })} confirmLabel={t('qu.sendBack')} {busy} onconfirm={() => redrive({ ids: [target.id], back: true })} oncancel={() => { confirm = null; target = null; }} />
+<Confirm {failure} open={confirm === 'sendBackAll'} title={t('qu.sendBackAll')} message={t('qu.sendBackAllDesc', { name: q?.name ?? '' })} confirmLabel={t('qu.sendBackAll')} {busy} onconfirm={() => redrive({ all: true, back: true })} oncancel={() => { confirm = null; }} />
+<Confirm {failure} open={confirm === 'redriveAll'} title={t('qu.redriveAll')} message={t('qu.redriveAllDesc', { name: q?.name ?? '' })} confirmLabel={t('qu.redrive')} {busy} onconfirm={() => redrive({ all: true })} oncancel={() => { confirm = null; }} />
+<Confirm {failure} open={confirm === 'deleteMessage'} title={t('qu.deleteMessage')} message={t('qu.deleteMessageDesc')} danger confirmLabel={t('common.delete')} {busy} onconfirm={deleteMessage} oncancel={() => { confirm = null; target = null; }} />
+<Confirm {failure} open={confirm === 'purge'} title={t('qu.purge')} message={t('qu.purgeDesc', { name: q?.name ?? '', what: purgeLabel })} danger typeWord={q?.name} confirmLabel={t('qu.purge')} {busy} onconfirm={purge} oncancel={() => { confirm = null; }} />
+<Confirm {failure} open={confirm === 'delete'} title={t('qu.delete')} message={t('qu.deleteDesc')} danger typeWord={q?.name} confirmLabel={t('common.delete')} {busy} onconfirm={deleteQueue} oncancel={() => { confirm = null; }} />
 
 <style>
   .stat-row { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }

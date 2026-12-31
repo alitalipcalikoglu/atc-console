@@ -1,4 +1,5 @@
 <script>
+  import { DialogError } from '#lib/client/dialog-error.svelte.js';
   import { Paged } from '#lib/client/paged.svelte.js';
   import RefreshButton from '#lib/components/RefreshButton.svelte';
   import LinkRow from '#lib/components/LinkRow.svelte';
@@ -33,6 +34,7 @@
   import { toasts } from '#lib/client/toast.svelte.js';
   /** @type {{ sid: string }} */
   let { sid } = $props();
+  const failure = new DialogError();
   const service = $derived(poller.for(sid));
   $effect(() => service.subscribe(() => Promise.all([list.load(), summary.load()])));
   const refreshNow = () => service.trigger();
@@ -68,7 +70,7 @@
   /** @param {any} m */
   async function retry(m) {
     try { const r = /** @type {any} */ (await api.post(`/services/${sid}/atc-notify/messages/${m.id}/retry`)); list.items = list.items.map((x) => (x.id === m.id ? r : x)); toasts.ok(t('notify.retryDone')); summary.load(); }
-    catch (e) { toasts.error(e); }
+    catch (e) { failure.show(e); }
   }
   const cancellable = (/** @type {any} */ m) => m.status === 'scheduled' || m.status === 'queued';
   /** @type {any|null} */ let cancelling = $state(null);
@@ -78,7 +80,7 @@
     actionBusy = true;
     const id = cancelling.id;
     try { const r = /** @type {any} */ (await api.post(`/services/${sid}/atc-notify/messages/${id}/cancel`)); list.items = list.items.map((x) => (x.id === id ? r : x)); toasts.ok(t('notify.cancelled')); cancelling = null; summary.load(); }
-    catch (e) { toasts.error(e); } finally { actionBusy = false; }
+    catch (e) { failure.show(e); } finally { actionBusy = false; }
   }
   // Bulk retry: every failed message (of the filtered template when one is set), up to 500 per run.
   let retryAllOpen = $state(false);
@@ -88,7 +90,7 @@
     try {
       const r = /** @type {{ retried: number, stoppedByQuota: boolean }} */ (await api.post(`/services/${sid}/atc-notify/messages/retry`, { status: 'failed', limit: 500, ...(retryTemplate ? { template: retryTemplate } : {}) }));
       toasts.ok(t(r.stoppedByQuota ? 'notify.retryAllQuota' : 'notify.retryAllDone', { n: fmt.int(r.retried) })); retryAllOpen = false; list.load(); summary.load();
-    } catch (e) { toasts.error(e); } finally { actionBusy = false; }
+    } catch (e) { failure.show(e); } finally { actionBusy = false; }
   }
 
   // Send dialog
@@ -104,7 +106,7 @@
   async function openSend() {
     sendOpen = true;
     if (!templates.length) {
-      try { templates = /** @type {{ items: any[] }} */ (await api.get(`/services/${sid}/atc-notify/templates`)).items; } catch (e) { toasts.error(e); }
+      try { templates = /** @type {{ items: any[] }} */ (await api.get(`/services/${sid}/atc-notify/templates`)).items; } catch (e) { failure.show(e); }
     }
     fillSample();
   }
@@ -130,7 +132,7 @@
     try {
       const r = /** @type {any} */ (await api.post(`/services/${sid}/atc-notify/messages`, { channel: 'email', template: tplName, to: to.split(',').map((s) => s.trim()).filter(Boolean), data }));
       toasts.ok(t('notify.sendDone', { id: Fmt.short(r.id) })); sendOpen = false; list.load(); summary.load();
-    } catch (e) { toasts.error(e); } finally { sendBusy = false; }
+    } catch (e) { failure.show(e); } finally { sendBusy = false; }
   }
   const svc = $derived(services.get(sid));
   const m = $derived(summary.data?.summary);
@@ -197,10 +199,10 @@
   </Panel>
 </Page>
 
-<Confirm open={cancelling !== null} title={t('notify.cancel')} message={t('notify.cancelDesc', { to: cancelling?.to.join(', ') ?? '' })} danger confirmLabel={t('notify.cancel')} busy={actionBusy} onconfirm={cancel} oncancel={() => { cancelling = null; }} />
-<Confirm open={retryAllOpen} title={t('notify.retryAll')} message={retryTemplate ? t('notify.retryAllTplDesc', { template: retryTemplate, n: fmt.int(failedCount) }) : t('notify.retryAllDesc', { n: fmt.int(failedCount) })} confirmLabel={t('notify.retryAll')} busy={actionBusy} onconfirm={retryAll} oncancel={() => { retryAllOpen = false; }} />
+<Confirm {failure} open={cancelling !== null} title={t('notify.cancel')} message={t('notify.cancelDesc', { to: cancelling?.to.join(', ') ?? '' })} danger confirmLabel={t('notify.cancel')} busy={actionBusy} onconfirm={cancel} oncancel={() => { cancelling = null; }} />
+<Confirm {failure} open={retryAllOpen} title={t('notify.retryAll')} message={retryTemplate ? t('notify.retryAllTplDesc', { template: retryTemplate, n: fmt.int(failedCount) }) : t('notify.retryAllDesc', { n: fmt.int(failedCount) })} confirmLabel={t('notify.retryAll')} busy={actionBusy} onconfirm={retryAll} oncancel={() => { retryAllOpen = false; }} />
 
-<Dialog help={t('help.dialog.notifySend')} open={sendOpen} title={t('notify.sendTitle')} onclose={() => { sendOpen = false; }} wide>
+<Dialog {failure} help={t('help.dialog.notifySend')} open={sendOpen} title={t('notify.sendTitle')} onclose={() => { sendOpen = false; }} wide>
   <p class="small muted lead">{t('notify.sendDesc')}</p>
   <div class="stack">
     <div class="field"><FieldLabel for="tpl" help={t('help.notify.template')}>{t('notify.template')}</FieldLabel>

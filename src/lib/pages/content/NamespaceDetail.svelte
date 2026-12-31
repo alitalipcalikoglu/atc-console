@@ -1,4 +1,5 @@
 <script>
+  import { DialogError } from '#lib/client/dialog-error.svelte.js';
   import { Paged } from '#lib/client/paged.svelte.js';
   import RefreshButton from '#lib/components/RefreshButton.svelte';
   import LinkRow from '#lib/components/LinkRow.svelte';
@@ -34,6 +35,7 @@
   const session = useSession();
   /** @type {{ sid: string, id: string }} */
   let { sid, id } = $props();
+  const failure = new DialogError();
   const fmt = $derived(new Fmt(i18n.lang));
   const base = $derived(`/services/${sid}/atc-content/namespaces/${encodeURIComponent(id)}`);
   const res = new Resource(() => api.get(base));
@@ -78,7 +80,7 @@
   /** @param {() => Promise<unknown>} fn @param {string|null} ok */
   async function run(fn, ok) {
     busy = true;
-    try { await fn(); if (ok) toasts.ok(ok); confirm = null; target = null; return true; } catch (err) { toasts.error(err); return false; } finally { busy = false; }
+    try { await fn(); if (ok) toasts.ok(ok); confirm = null; target = null; return true; } catch (err) { failure.show(err); return false; } finally { busy = false; }
   }
   let editOpen = $state(false);
   /** @param {Record<string, unknown>} patch */
@@ -90,10 +92,9 @@
     busy = true;
     try { const r = /** @type {any} */ (await api.post(`${base}/publish`, {})); toasts.ok(t('ct.publishedOk', { n: r.release.number })); confirm = null; await Promise.all([res.load(), releases.load()]); }
     catch (err) {
-      confirm = null;
       // UNPUBLISHABLE lists the drifted values; show them in the key table.
-      if (err instanceof ApiError && err.code === 'UNPUBLISHABLE') toasts.error(t('ct.unpublishable', { n: /** @type {any} */ (err.details)?.problems?.length ?? '?' }));
-      else toasts.error(err);
+      if (err instanceof ApiError && err.code === 'UNPUBLISHABLE') { confirm = null; toasts.error(t('ct.unpublishable', { n: /** @type {any} */ (err.details)?.problems?.length ?? '?' })); }
+      else failure.show(err);
     } finally { busy = false; }
   }
   /** @param {boolean} restoreDraft */
@@ -117,7 +118,7 @@
       if (r.mismatched.length) toasts.info(t('ct.keyMismatch', { l: r.mismatched.join(', ') })); else toasts.ok(t('ct.keySaved', { key }));
       keyOpen = false; keyEntry = null;
       await Promise.all([res.load(), keys.load()]);
-    } catch (err) { toasts.error(err); } finally { busy = false; }
+    } catch (err) { failure.show(err); } finally { busy = false; }
   }
   const deleteKey = () => run(async () => { await api.delete(`${base}/keys/${encodeURIComponent(target.key)}`); keyOpen = false; keyEntry = null; await Promise.all([res.load(), keys.load()]); }, t('ct.keyDeleted'));
 
@@ -131,7 +132,7 @@
       if (dryRun) toasts.info(t('ct.dryRunDone', { a: report.added, u: report.updated, r: report.removed }));
       else { toasts.ok(t('ct.importDone', { a: report.added, u: report.updated, s: report.unchanged, i: report.invalidCount })); await Promise.all([res.load(), keys.load()]); }
     }
-    catch (err) { toasts.error(err); } finally { busy = false; }
+    catch (err) { failure.show(err); } finally { busy = false; }
   }
   let diffOpen = $state(false);
 
@@ -277,20 +278,20 @@
   {/if}
 </Page>
 
-<NamespaceForm open={editOpen} initial={ns} {busy} onsubmit={saveNamespace} onclose={() => { editOpen = false; }} />
-<LocaleForm open={localeOpen} {ns} locale={localeTarget} {busy} onsubmit={saveLocale} onclose={() => { localeOpen = false; localeTarget = null; }} />
-<KeyEditor open={keyOpen} {sid} {base} {ns} entry={keyEntry} {busy} admin={session.isAdmin} {canMt} onsubmit={saveKey} onassign={session.isAdmin ? assign : undefined} onmt={session.isAdmin ? (l) => { mtLocale = l; confirm = 'mt'; } : undefined} onreview={session.isAdmin ? reviewValue : undefined} ondelete={session.isAdmin ? () => { target = keyEntry; confirm = 'deleteKey'; } : undefined} onclose={() => { keyOpen = false; keyEntry = null; }} />
-<ImportDialog open={importOpen} {ns} {busy} {report} onsubmit={runImport} onclose={() => { importOpen = false; report = null; }} />
+<NamespaceForm {failure} open={editOpen} initial={ns} {busy} onsubmit={saveNamespace} onclose={() => { editOpen = false; }} />
+<LocaleForm {failure} open={localeOpen} {ns} locale={localeTarget} {busy} onsubmit={saveLocale} onclose={() => { localeOpen = false; localeTarget = null; }} />
+<KeyEditor {failure} open={keyOpen} {sid} {base} {ns} entry={keyEntry} {busy} admin={session.isAdmin} {canMt} onsubmit={saveKey} onassign={session.isAdmin ? assign : undefined} onmt={session.isAdmin ? (l) => { mtLocale = l; confirm = 'mt'; } : undefined} onreview={session.isAdmin ? reviewValue : undefined} ondelete={session.isAdmin ? () => { target = keyEntry; confirm = 'deleteKey'; } : undefined} onclose={() => { keyOpen = false; keyEntry = null; }} />
+<ImportDialog {failure} open={importOpen} {ns} {busy} {report} onsubmit={runImport} onclose={() => { importOpen = false; report = null; }} />
 <ReleaseDiff open={diffOpen} {base} releases={releases.items} onclose={() => { diffOpen = false; }} />
 <ExportDialog open={exportOpen} {sid} {ns} onclose={() => { exportOpen = false; }} />
-<Confirm open={confirm === 'publish'} title={t('ct.publish')} message={t('ct.publishDesc', { n: nextRelease })} confirmLabel={t('ct.publish')} {busy} onconfirm={publish} oncancel={() => { confirm = null; }} />
-<Confirm open={confirm === 'rollback'} title={t('ct.rollback')} message={t('ct.rollbackDesc', { r: target?.number ?? '' })} confirmLabel={t('ct.rollback')} {busy} onconfirm={() => rollback(false)} oncancel={() => { confirm = null; target = null; }} />
-<Confirm open={confirm === 'restore'} title={t('ct.rollbackRestore')} message={t('ct.rollbackRestoreDesc', { r: target?.number ?? '' })} danger confirmLabel={t('ct.rollbackRestore')} {busy} onconfirm={() => rollback(true)} oncancel={() => { confirm = null; target = null; }} />
-<Confirm open={confirm === 'makeDefault'} title={t('ct.makeDefault')} message={t('ct.makeDefaultDesc', { l: target?.locale ?? '' })} confirmLabel={t('ct.makeDefault')} {busy} onconfirm={() => run(async () => { await api.patch(base, { defaultLocale: target.locale }); await reloadAll(); }, t('ct.updated'))} oncancel={() => { confirm = null; target = null; }} />
-<Confirm open={confirm === 'deleteLocale'} title={t('ct.deleteLocale')} message={t('ct.deleteLocaleDesc', { l: target?.locale ?? '' })} danger typeWord={target?.locale} confirmLabel={t('common.delete')} {busy} onconfirm={() => run(async () => { await api.delete(`${base}/locales/${encodeURIComponent(target.locale)}`); if (missing === target.locale) missing = ''; await reloadAll(); }, t('ct.localeDeleted', { l: target?.locale ?? '' }))} oncancel={() => { confirm = null; target = null; }} />
-<Confirm open={confirm === 'mt'} title={t('ct.mt')} message={t(keyEntry?.values?.[mtLocale ?? ''] ? 'ct.mtOverwriteDesc' : 'ct.mtDesc', { l: mtLocale ?? '' })} confirmLabel={t('ct.mt')} {busy} onconfirm={translate} oncancel={() => { confirm = null; mtLocale = null; }} />
-<Confirm open={confirm === 'deleteKey'} title={t('ct.deleteKey')} message={t('ct.deleteKeyDesc', { key: target?.key ?? '' })} danger typeWord={target?.key} confirmLabel={t('common.delete')} {busy} onconfirm={deleteKey} oncancel={() => { confirm = null; target = null; }} />
-<Confirm open={confirm === 'delete'} title={t('ct.delete')} message={t('ct.deleteDesc')} danger typeWord={ns?.name} confirmLabel={t('common.delete')} {busy} onconfirm={() => run(async () => { await api.delete(base); Navigation.follow(`/atc-content/${sid}`); }, t('ct.deleted'))} oncancel={() => { confirm = null; }} />
+<Confirm {failure} open={confirm === 'publish'} title={t('ct.publish')} message={t('ct.publishDesc', { n: nextRelease })} confirmLabel={t('ct.publish')} {busy} onconfirm={publish} oncancel={() => { confirm = null; }} />
+<Confirm {failure} open={confirm === 'rollback'} title={t('ct.rollback')} message={t('ct.rollbackDesc', { r: target?.number ?? '' })} confirmLabel={t('ct.rollback')} {busy} onconfirm={() => rollback(false)} oncancel={() => { confirm = null; target = null; }} />
+<Confirm {failure} open={confirm === 'restore'} title={t('ct.rollbackRestore')} message={t('ct.rollbackRestoreDesc', { r: target?.number ?? '' })} danger confirmLabel={t('ct.rollbackRestore')} {busy} onconfirm={() => rollback(true)} oncancel={() => { confirm = null; target = null; }} />
+<Confirm {failure} open={confirm === 'makeDefault'} title={t('ct.makeDefault')} message={t('ct.makeDefaultDesc', { l: target?.locale ?? '' })} confirmLabel={t('ct.makeDefault')} {busy} onconfirm={() => run(async () => { await api.patch(base, { defaultLocale: target.locale }); await reloadAll(); }, t('ct.updated'))} oncancel={() => { confirm = null; target = null; }} />
+<Confirm {failure} open={confirm === 'deleteLocale'} title={t('ct.deleteLocale')} message={t('ct.deleteLocaleDesc', { l: target?.locale ?? '' })} danger typeWord={target?.locale} confirmLabel={t('common.delete')} {busy} onconfirm={() => run(async () => { await api.delete(`${base}/locales/${encodeURIComponent(target.locale)}`); if (missing === target.locale) missing = ''; await reloadAll(); }, t('ct.localeDeleted', { l: target?.locale ?? '' }))} oncancel={() => { confirm = null; target = null; }} />
+<Confirm {failure} open={confirm === 'mt'} title={t('ct.mt')} message={t(keyEntry?.values?.[mtLocale ?? ''] ? 'ct.mtOverwriteDesc' : 'ct.mtDesc', { l: mtLocale ?? '' })} confirmLabel={t('ct.mt')} {busy} onconfirm={translate} oncancel={() => { confirm = null; mtLocale = null; }} />
+<Confirm {failure} open={confirm === 'deleteKey'} title={t('ct.deleteKey')} message={t('ct.deleteKeyDesc', { key: target?.key ?? '' })} danger typeWord={target?.key} confirmLabel={t('common.delete')} {busy} onconfirm={deleteKey} oncancel={() => { confirm = null; target = null; }} />
+<Confirm {failure} open={confirm === 'delete'} title={t('ct.delete')} message={t('ct.deleteDesc')} danger typeWord={ns?.name} confirmLabel={t('common.delete')} {busy} onconfirm={() => run(async () => { await api.delete(base); Navigation.follow(`/atc-content/${sid}`); }, t('ct.deleted'))} oncancel={() => { confirm = null; }} />
 
 <style>
   .layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }

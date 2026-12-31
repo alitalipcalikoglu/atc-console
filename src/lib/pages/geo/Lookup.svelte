@@ -1,4 +1,5 @@
 <script>
+  import { DialogError } from '#lib/client/dialog-error.svelte.js';
   import { FormValidation } from '#lib/client/validation.js';
   import RefreshButton from '#lib/components/RefreshButton.svelte';
   import LinkRow from '#lib/components/LinkRow.svelte';
@@ -36,6 +37,7 @@
   import { toasts } from '#lib/client/toast.svelte.js';
   /** @type {{ sid: string }} */
   let { sid } = $props();
+  const failure = new DialogError();
   const service = $derived(poller.for(sid));
   $effect(() => service.subscribe(() => Promise.all([stats.load(), list.load()])));
   const fmt = $derived(new Fmt(i18n.lang));
@@ -82,7 +84,7 @@
   let reloading = $state(false);
   async function reload() {
     reloading = true;
-    try { await api.post(`${base}/database/reload`, {}); toasts.ok(t('ge.reloaded')); await stats.load(); } catch (e) { toasts.error(e); } finally { reloading = false; }
+    try { await api.post(`${base}/database/reload`, {}); toasts.ok(t('ge.reloaded')); await stats.load(); } catch (e) { failure.show(e); } finally { reloading = false; }
   }
   let createOpen = $state(false);
   let creating = $state(false);
@@ -90,7 +92,7 @@
   async function create(body) {
     creating = true;
     try { const r = /** @type {any} */ (await api.post(`${base}/collections`, body)); toasts.ok(t('ge.created', { name: r.collection.name })); createOpen = false; Navigation.follow(`/atc-geo/${sid}/collections/${r.collection.name}`); }
-    catch (e) { toasts.error(e); } finally { creating = false; }
+    catch (e) { failure.show(e); } finally { creating = false; }
   }
   /** @param {any} c */
   const flagName = (c) => (c ? `${c.code}${c.name && c.name !== c.code ? ` · ${c.name}` : ''}` : '–');
@@ -217,7 +219,7 @@
   </div>
 </Page>
 
-<CollectionForm open={createOpen} busy={creating} onsubmit={create} onclose={() => { createOpen = false; }} />
+<CollectionForm {failure} open={createOpen} busy={creating} onsubmit={create} onclose={() => { createOpen = false; }} />
 
 <style>
   .layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }

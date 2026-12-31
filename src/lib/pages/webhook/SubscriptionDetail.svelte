@@ -1,4 +1,5 @@
 <script>
+  import { DialogError } from '#lib/client/dialog-error.svelte.js';
   import { Paged } from '#lib/client/paged.svelte.js';
   import RefreshButton from '#lib/components/RefreshButton.svelte';
   import Page from '#lib/components/Page.svelte';
@@ -29,6 +30,7 @@
   import { toasts } from '#lib/client/toast.svelte.js';
   /** @type {{ sid: string, id: string }} */
   let { sid, id } = $props();
+  const failure = new DialogError();
   const fmt = $derived(new Fmt(i18n.lang));
   const base = $derived(`/services/${sid}/atc-webhook-out/subscriptions/${encodeURIComponent(id)}`);
   const res = new Resource(() => api.get(base));
@@ -42,7 +44,7 @@
   /** @param {() => Promise<unknown>} fn @param {string|null} ok */
   async function run(fn, ok) {
     busy = true;
-    try { await fn(); if (ok) toasts.ok(ok); await res.load(); } catch (err) { toasts.error(err); } finally { busy = false; }
+    try { await fn(); if (ok) toasts.ok(ok); confirm = null; await res.load(); return true; } catch (err) { failure.show(err); return false; } finally { busy = false; }
   }
   /** @type {'delete'|'pause'|'rotate'|null} */ let confirm = $state(null);
   let editOpen = $state(false);
@@ -56,12 +58,12 @@
   async function save(patch) {
     if (!Object.keys(patch).length) { toasts.info(t('wh.noChanges')); editOpen = false; return; }
     // A receiver moved to another origin loses the stored credential and headers it was not given again; the service says which.
-    await run(async () => {
+    const saved = await run(async () => {
       const r = /** @type {any} */ (await api.patch(base, patch));
       if (r?.authDropped) toasts.info(t('wh.authDropped'));
       if (r?.headersDropped?.length) toasts.info(t('wh.headersDropped', { names: r.headersDropped.join(', ') }));
     }, t('wh.updated'));
-    editOpen = false;
+    if (saved) editOpen = false;
   }
   // Bulk redelivery of a window: dialog for the window, confirmation before the receiver gets traffic, result with a cursor to continue.
   let bulkOpen = $state(false);
@@ -81,13 +83,13 @@
       toasts.ok(t('wh.redeliveredBulk', { queued: r.queued, skipped: r.skipped, scanned: r.scanned }));
       bulkConfirm = false;
       await res.load();
-    } catch (e) { toasts.error(e); } finally { busy = false; }
+    } catch (e) { failure.show(e); } finally { busy = false; }
   }
   const retrySummary = $derived(s?.retry ? `${s.retry.maxAttempts} × ${s.retry.backoffBaseSec}s…${s.retry.backoffCapSec}s` : t('wh.serverDefault'));
-  const pause = () => run(() => api.patch(base, { enabled: false }), t('wh.pausedOk')).then(() => { confirm = null; });
+  const pause = () => run(() => api.patch(base, { enabled: false }), t('wh.pausedOk'));
   const resume = () => run(() => api.patch(base, { enabled: true }), t('wh.resumed'));
   const sendTest = () => run(async () => { const r = /** @type {any} */ (await api.post(`${base}/test`, {})); toasts.ok(t('wh.testQueued', { id: r.delivery.id })); }, null);
-  const rotate = () => run(async () => { const r = /** @type {any} */ (await api.post(`${base}/rotate`, {})); secret = r.secret; secretUntil = r.previousValidUntil; }, t('wh.rotated')).then(() => { confirm = null; });
+  const rotate = () => run(async () => { const r = /** @type {any} */ (await api.post(`${base}/rotate`, {})); secret = r.secret; secretUntil = r.previousValidUntil; }, t('wh.rotated'));
   /** Local datetime input → ISO; the window end is optional. */
   const toIso = (/** @type {string} */ v) => (v ? new Date(v).toISOString() : undefined);
   const replayValid = $derived(Boolean(replayFrom) && !Number.isNaN(Date.parse(replayFrom)) && (!replayTo || Date.parse(replayTo) > Date.parse(replayFrom)));
@@ -153,9 +155,9 @@
   {/if}
 </Page>
 
-<SubscriptionForm open={editOpen} initial={s} busy={busy} onsubmit={save} onclose={() => { editOpen = false; }} />
+<SubscriptionForm {failure} open={editOpen} initial={s} busy={busy} onsubmit={save} onclose={() => { editOpen = false; }} />
 <SecretDialog {secret} previousValidUntil={secretUntil} onclose={() => { secret = null; secretUntil = null; }} />
-<Dialog help={t('help.dialog.whReplay')} open={replayOpen} title={t('wh.replay')} onclose={() => { replayOpen = false; }}>
+<Dialog {failure} help={t('help.dialog.whReplay')} open={replayOpen} title={t('wh.replay')} onclose={() => { replayOpen = false; }}>
   <p class="small muted lead">{t('wh.replayDesc')}</p>
   <div class="grid field-grid">
     <div class="field"><FieldLabel for="rp-from" help={t('help.wh.replayFrom')}>{t('wh.replayFrom')}</FieldLabel><input id="rp-from" class="input" type="datetime-local" bind:value={replayFrom} required disabled={replayResult !== null} /></div>
@@ -168,7 +170,7 @@
     {:else}<button class="btn primary" onclick={() => replay(replayResult?.nextCursor ?? null)} disabled={busy}>{t('wh.continue')}</button>{/if}
   {/snippet}
 </Dialog>
-<Dialog help={t('help.dialog.whRedeliver')} open={bulkOpen} title={t('wh.redeliverBulk')} onclose={() => { bulkOpen = false; }}>
+<Dialog {failure} help={t('help.dialog.whRedeliver')} open={bulkOpen} title={t('wh.redeliverBulk')} onclose={() => { bulkOpen = false; }}>
   <p class="small muted lead">{t('wh.redeliverBulkDesc')}</p>
   <div class="grid field-grid">
     <div class="field"><FieldLabel for="rb-since" help={t('help.wh.redeliverSince')}>{t('wh.redeliverSince')}</FieldLabel><input id="rb-since" class="input" type="datetime-local" bind:value={bulkSince} required disabled={bulkResult !== null} /></div>
@@ -182,10 +184,10 @@
     {:else if bulkResult.nextCursor !== null}<button class="btn primary" onclick={() => redeliverBulk(bulkResult?.nextCursor ?? null)} disabled={busy}>{t('wh.continue')}</button>{/if}
   {/snippet}
 </Dialog>
-<Confirm open={bulkConfirm} title={t('wh.redeliverBulk')} message={t('wh.redeliverConfirm')} danger irreversible={false} confirmLabel={t('wh.redeliverBulk')} busy={busy} onconfirm={() => redeliverBulk(null)} oncancel={() => { bulkConfirm = false; }} />
-<Confirm open={confirm === 'pause'} title={t('wh.pause')} message={t('wh.pauseDesc')} confirmLabel={t('wh.pause')} busy={busy} onconfirm={pause} oncancel={() => { confirm = null; }} />
-<Confirm open={confirm === 'rotate'} title={t('wh.rotate')} message={t('wh.rotateDesc')} danger confirmLabel={t('wh.rotate')} busy={busy} onconfirm={rotate} oncancel={() => { confirm = null; }} />
-<Confirm open={confirm === 'delete'} title={t('wh.delete')} message={t('wh.deleteDesc')} danger typeWord={s?.name} confirmLabel={t('common.delete')} busy={busy} onconfirm={() => run(async () => { await api.delete(base); Navigation.follow(`/atc-webhook-out/${sid}`); }, t('wh.deleted'))} oncancel={() => { confirm = null; }} />
+<Confirm {failure} open={bulkConfirm} title={t('wh.redeliverBulk')} message={t('wh.redeliverConfirm')} danger irreversible={false} confirmLabel={t('wh.redeliverBulk')} busy={busy} onconfirm={() => redeliverBulk(null)} oncancel={() => { bulkConfirm = false; }} />
+<Confirm {failure} open={confirm === 'pause'} title={t('wh.pause')} message={t('wh.pauseDesc')} confirmLabel={t('wh.pause')} busy={busy} onconfirm={pause} oncancel={() => { confirm = null; }} />
+<Confirm {failure} open={confirm === 'rotate'} title={t('wh.rotate')} message={t('wh.rotateDesc')} danger confirmLabel={t('wh.rotate')} busy={busy} onconfirm={rotate} oncancel={() => { confirm = null; }} />
+<Confirm {failure} open={confirm === 'delete'} title={t('wh.delete')} message={t('wh.deleteDesc')} danger typeWord={s?.name} confirmLabel={t('common.delete')} busy={busy} onconfirm={() => run(async () => { await api.delete(base); Navigation.follow(`/atc-webhook-out/${sid}`); }, t('wh.deleted'))} oncancel={() => { confirm = null; }} />
 
 <style>
   .header-value { display: inline-block; max-width: 260px; vertical-align: bottom; }

@@ -8,8 +8,8 @@
   import KeyActivity from './KeyActivity.svelte';
   import MemorySuggestions from './MemorySuggestions.svelte';
   import { t } from '#lib/client/i18n.svelte.js';
-  /** @type {{ open: boolean, sid: string, base: string, ns: any, entry?: any, busy?: boolean, admin?: boolean, canMt?: boolean, onsubmit: (key: string, body: { description?: string, values?: Record<string, string|null> }) => void, ondelete?: () => void, onreview?: (locale: string, decision: 'approve'|'reject', value: string) => void, onassign?: (locale: string, assignee: string|null) => void, onmt?: (locale: string) => void, onclose: () => void }} */
-  let { open, sid, base, ns, entry = null, busy = false, admin = false, canMt = false, onsubmit, ondelete, onreview, onassign, onmt, onclose } = $props();
+  /** @type {{ failure?: import('#lib/client/dialog-error.svelte.js').DialogError, open: boolean, sid: string, base: string, ns: any, entry?: any, busy?: boolean, admin?: boolean, canMt?: boolean, onsubmit: (key: string, body: { description?: string, values?: Record<string, string|null> }) => void, ondelete?: () => void, onreview?: (locale: string, decision: 'approve'|'reject', value: string) => void, onassign?: (locale: string, assignee: string|null) => void, onmt?: (locale: string) => void, onclose: () => void }} */
+  let { open, sid, base, ns, entry = null, busy = false, admin = false, canMt = false, onsubmit, ondelete, onreview, onassign, onmt, onclose, failure = undefined } = $props();
   /** @type {HTMLFormElement|undefined} */
   let formEl = $state();
   let key = $state('');
@@ -38,7 +38,7 @@
   }
 </script>
 
-<Dialog help={t('help.dialog.ctKey')} {open} title={entry ? entry.key : t('ct.addKey')} {onclose} wide>
+<Dialog {failure} help={t('help.dialog.ctKey')} {open} title={entry ? entry.key : t('ct.addKey')} {onclose} wide>
   <form {@attach FormValidation.attach} bind:this={formEl} class="stack" onsubmit={(e) => { e.preventDefault(); submit(); }}>
     {#if !entry}
       <div class="field"><FieldLabel for="ck-key" help={t('help.ct.key')}>{t('ct.key')}</FieldLabel><input id="ck-key" class="input mono" bind:value={key} required maxlength="128" pattern={'[a-z0-9][a-z0-9._\\-]{0,127}'} placeholder="cart.items" /><span class="hint">{t('ct.keyHint')}</span></div>

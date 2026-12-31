@@ -1,4 +1,5 @@
 <script>
+  import { DialogError } from '#lib/client/dialog-error.svelte.js';
   import { Paged } from '#lib/client/paged.svelte.js';
   import RefreshButton from '#lib/components/RefreshButton.svelte';
   import LinkRow from '#lib/components/LinkRow.svelte';
@@ -33,6 +34,7 @@
   const session = useSession();
   /** @type {{ sid: string }} */
   let { sid } = $props();
+  const failure = new DialogError();
   const service = $derived(poller.for(sid));
   const fmt = $derived(new Fmt(i18n.lang));
   const base = $derived(`/services/${sid}/atc-export`);
@@ -59,7 +61,7 @@
   async function create(body) {
     creating = true;
     try { const r = /** @type {any} */ (await api.post(`${base}/exports`, body)); toasts.ok(t('ex.created')); createOpen = false; Navigation.follow(`/atc-export/${sid}/exports/${r.export.id}`); }
-    catch (e) { toasts.error(e); } finally { creating = false; }
+    catch (e) { failure.show(e); } finally { creating = false; }
   }
   const STATUSES = ['queued', 'running', 'succeeded', 'failed', 'cancelled'];
 </script>
@@ -111,7 +113,7 @@
   </Panel>
 </Page>
 
-<ExportForm open={createOpen} sources={srcList} busy={creating} onsubmit={create} onclose={() => { createOpen = false; }} />
+<ExportForm {failure} open={createOpen} sources={srcList} busy={creating} onsubmit={create} onclose={() => { createOpen = false; }} />
 
 <style>
   .stat-row { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); margin-bottom: 20px; }

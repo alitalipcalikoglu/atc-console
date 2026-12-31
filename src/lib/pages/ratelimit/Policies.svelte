@@ -1,4 +1,5 @@
 <script>
+  import { DialogError } from '#lib/client/dialog-error.svelte.js';
   import { Paged } from '#lib/client/paged.svelte.js';
   import RefreshButton from '#lib/components/RefreshButton.svelte';
   import LinkRow from '#lib/components/LinkRow.svelte';
@@ -28,6 +29,7 @@
   import { toasts } from '#lib/client/toast.svelte.js';
   /** @type {{ sid: string }} */
   let { sid } = $props();
+  const failure = new DialogError();
   const service = $derived(poller.for(sid));
   $effect(() => service.subscribe(() => Promise.all([list.load(), stats.load(), summary.load()])));
   const refreshNow = () => service.trigger();
@@ -50,7 +52,7 @@
   async function create(body) {
     creating = true;
     try { const r = /** @type {any} */ (await api.post(`${base}/policies`, body)); toasts.ok(t('rl.created', { name: r.policy.name })); createOpen = false; Navigation.follow(`/atc-ratelimit/${sid}/policies/${r.policy.name}`); }
-    catch (e) { toasts.error(e); } finally { creating = false; }
+    catch (e) { failure.show(e); } finally { creating = false; }
   }
   const svc = $derived(services.get(sid));
 </script>
@@ -98,7 +100,7 @@
   </Panel>
 </Page>
 
-<PolicyForm open={createOpen} busy={creating} onsubmit={create} onclose={() => { createOpen = false; }} />
+<PolicyForm {failure} open={createOpen} busy={creating} onsubmit={create} onclose={() => { createOpen = false; }} />
 
 <style>
   .backend { margin: -12px 0 20px; }

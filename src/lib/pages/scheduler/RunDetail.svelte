@@ -1,4 +1,5 @@
 <script>
+  import { DialogError } from '#lib/client/dialog-error.svelte.js';
   import RefreshButton from '#lib/components/RefreshButton.svelte';
   import Page from '#lib/components/Page.svelte';
   import Empty from '#lib/components/Empty.svelte';
@@ -19,6 +20,7 @@
   import { toasts } from '#lib/client/toast.svelte.js';
   /** @type {{ sid: string, id: string }} */
   let { sid, id } = $props();
+  const failure = new DialogError();
   const fmt = $derived(new Fmt(i18n.lang));
   const base = $derived(`/services/${sid}/atc-scheduler/runs/${encodeURIComponent(id)}`);
   const res = new Resource(() => api.get(base));
@@ -29,7 +31,7 @@
   let confirm = $state(false);
   async function cancel() {
     busy = true;
-    try { const out = /** @type {any} */ (await api.post(`${base}/cancel`, {})); toasts.ok(out?.run?.cancelRequested ? t('sc.cancelRequested') : t('sc.cancelled')); confirm = false; await res.load(); } catch (e) { toasts.error(e); } finally { busy = false; }
+    try { const out = /** @type {any} */ (await api.post(`${base}/cancel`, {})); toasts.ok(out?.run?.cancelRequested ? t('sc.cancelRequested') : t('sc.cancelled')); confirm = false; await res.load(); } catch (e) { failure.show(e); } finally { busy = false; }
   }
 </script>
 
@@ -72,4 +74,4 @@
   {/if}
 </Page>
 
-<Confirm open={confirm} title={t('sc.cancel')} message={r?.status === 'running' ? t('sc.cancelRunningDesc') : t('sc.cancelDesc')} danger confirmLabel={t('sc.cancel')} busy={busy} onconfirm={cancel} oncancel={() => { confirm = false; }} />
+<Confirm {failure} open={confirm} title={t('sc.cancel')} message={r?.status === 'running' ? t('sc.cancelRunningDesc') : t('sc.cancelDesc')} danger confirmLabel={t('sc.cancel')} busy={busy} onconfirm={cancel} oncancel={() => { confirm = false; }} />

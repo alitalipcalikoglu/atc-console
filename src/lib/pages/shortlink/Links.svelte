@@ -1,4 +1,5 @@
 <script>
+  import { DialogError } from '#lib/client/dialog-error.svelte.js';
   import { Paged } from '#lib/client/paged.svelte.js';
   import RefreshButton from '#lib/components/RefreshButton.svelte';
   import LinkRow from '#lib/components/LinkRow.svelte';
@@ -34,6 +35,7 @@
   import { toasts } from '#lib/client/toast.svelte.js';
   /** @type {{ sid: string }} */
   let { sid } = $props();
+  const failure = new DialogError();
   const service = $derived(poller.for(sid));
   $effect(() => service.subscribe(() => Promise.all([list.load(), summary.load(), overview.load()])));
   const refreshNow = () => service.trigger();
@@ -58,7 +60,7 @@
   async function createBatch(body) {
     busy = true;
     try { const r = /** @type {any} */ (await api.post(`/services/${sid}/atc-shortlink/links/batch`, body)); toasts.ok(t('sl.batchDone', { created: r.created, failed: r.failed })); await list.load(); return r; }
-    catch (e) { toasts.error(e); return null; } finally { busy = false; }
+    catch (e) { failure.show(e); return null; } finally { busy = false; }
   }
   /** @param {any} body */
   async function create(body) {
@@ -69,7 +71,7 @@
       toasts.ok(t(r.deduplicated ? 'sl.deduplicated' : 'sl.created', { code: r.link.code }));
       createOpen = false; Navigation.follow(`/atc-shortlink/${sid}/links/${r.link.code}`);
     }
-    catch (e) { toasts.error(e); } finally { busy = false; }
+    catch (e) { failure.show(e); } finally { busy = false; }
   }
   const svc = $derived(services.get(sid));
   const m = $derived(summary.data?.summary);
@@ -143,5 +145,5 @@
   </Panel>
 </Page>
 
-<LinkForm {sid} open={createOpen} title={t('sl.create')} submitLabel={t('sl.create')} {busy} onsubmit={create} onclose={() => { createOpen = false; }} />
-<BatchForm open={batchOpen} {sid} {busy} onsubmit={createBatch} onclose={() => { batchOpen = false; }} />
+<LinkForm {failure} {sid} open={createOpen} title={t('sl.create')} submitLabel={t('sl.create')} {busy} onsubmit={create} onclose={() => { createOpen = false; }} />
+<BatchForm {failure} open={batchOpen} {sid} {busy} onsubmit={createBatch} onclose={() => { batchOpen = false; }} />

@@ -1,4 +1,5 @@
 <script>
+  import { DialogError } from '#lib/client/dialog-error.svelte.js';
   import RefreshButton from '#lib/components/RefreshButton.svelte';
   import Confirm from '#lib/components/Confirm.svelte';
   import { Paged } from '#lib/client/paged.svelte.js';
@@ -33,6 +34,7 @@
   import { toasts } from '#lib/client/toast.svelte.js';
   /** @type {{ sid: string }} */
   let { sid } = $props();
+  const failure = new DialogError();
   const service = $derived(poller.for(sid));
   $effect(() => service.subscribe(() => Promise.all([list.load(), stats.load()])));
   const refreshNow = () => service.trigger();
@@ -75,7 +77,7 @@
         toasts.ok(t(next ? 'fl.enabledIn' : 'fl.disabledIn', { key: f.key, env }));
       }
       stats.load();
-    } catch (e) { toasts.error(e); } finally { busy = { ...busy, [id]: false }; }
+    } catch (e) { failure.show(e); } finally { busy = { ...busy, [id]: false }; }
   }
   let createOpen = $state(false);
   let creating = $state(false);
@@ -83,7 +85,7 @@
   async function create(body) {
     creating = true;
     try { const r = /** @type {any} */ (await api.post(`/services/${sid}/atc-flags/flags`, body)); toasts.ok(t('fl.created', { key: r.flag.key })); createOpen = false; Navigation.follow(`/atc-flags/${sid}/flags/${r.flag.key}`); }
-    catch (e) { toasts.error(e); } finally { creating = false; }
+    catch (e) { failure.show(e); } finally { creating = false; }
   }
   const svc = $derived(services.get(sid));
   /** @param {any} f @param {string} env */
@@ -142,7 +144,7 @@
   </Panel>
 </Page>
 
-<FlagForm open={createOpen} busy={creating} onsubmit={create} onclose={() => { createOpen = false; }} />
+<FlagForm {failure} open={createOpen} busy={creating} onsubmit={create} onclose={() => { createOpen = false; }} />
 
-<Confirm open={switching !== null} title={t(switching?.next ? 'fl.switchOn' : 'fl.switchOff')} message={t(switching?.next ? 'fl.switchOnDesc' : 'fl.switchOffDesc', { key: switching?.flag.key ?? '', env: switching?.env ?? '' })} irreversible={false} danger={!switching?.next} confirmLabel={t(switching?.next ? 'fl.switchOn' : 'fl.switchOff')} onconfirm={applySwitch} oncancel={() => { switching = null; }} />
+<Confirm {failure} open={switching !== null} title={t(switching?.next ? 'fl.switchOn' : 'fl.switchOff')} message={t(switching?.next ? 'fl.switchOnDesc' : 'fl.switchOffDesc', { key: switching?.flag.key ?? '', env: switching?.env ?? '' })} irreversible={false} danger={!switching?.next} confirmLabel={t(switching?.next ? 'fl.switchOn' : 'fl.switchOff')} onconfirm={applySwitch} oncancel={() => { switching = null; }} />
 

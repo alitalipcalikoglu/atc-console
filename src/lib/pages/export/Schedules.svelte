@@ -1,4 +1,5 @@
 <script>
+  import { DialogError } from '#lib/client/dialog-error.svelte.js';
   import { Paged } from '#lib/client/paged.svelte.js';
   import RefreshButton from '#lib/components/RefreshButton.svelte';
   import LinkRow from '#lib/components/LinkRow.svelte';
@@ -29,6 +30,7 @@
   const session = useSession();
   /** @type {{ sid: string }} */
   let { sid } = $props();
+  const failure = new DialogError();
   const base = $derived(`/services/${sid}/atc-export`);
   const svc = $derived(services.get(sid));
   let enabledFilter = $state(route.url.searchParams.get('enabled') ?? '');
@@ -43,17 +45,18 @@
   let formOpen = $state(false);
   /** @type {any} */ let doomed = $state(null);
   /** @type {any} */ let pausing = $state(null);
-  async function pause() { await toggle(pausing); pausing = null; }
+  async function pause() { if (await toggle(pausing)) pausing = null; }
   let busy = $state(false);
   /** @type {any} */ let formError = $state(null);
   /** @param {() => Promise<unknown>} fn @param {string} ok */
   async function run(fn, ok) {
     busy = true;
-    try { await fn(); toasts.ok(ok); return true; } catch (e) { toasts.error(e); return false; } finally { busy = false; }
+    try { await fn(); toasts.ok(ok); return true; } catch (e) { failure.show(e); return false; } finally { busy = false; }
   }
   /** @param {Record<string, unknown>} body */
   async function save(body) {
     formError = null;
+    if (editing && !Object.keys(body).length) { toasts.info(t('common.noChanges')); formOpen = false; editing = null; return; }
     busy = true;
     try {
       if (editing) await api.patch(`${base}/schedules/${editing.id}`, body); else await api.post(`${base}/schedules`, body);
@@ -61,7 +64,7 @@
       formOpen = false; editing = null; await list.load();
     } catch (e) {
       // A bad cron or time zone is shown on its own field; anything else is a toast.
-      if (['INVALID_CRON', 'INVALID_TIMEZONE'].includes(/** @type {any} */ (e)?.code)) formError = e; else toasts.error(e);
+      if (['INVALID_CRON', 'INVALID_TIMEZONE'].includes(/** @type {any} */ (e)?.code)) formError = e; else failure.show(e);
     } finally { busy = false; }
   }
   /** @param {any} s */
@@ -108,9 +111,9 @@
   </Panel>
 </Page>
 
-<ScheduleForm open={formOpen} sources={srcList} initial={editing} {busy} error={formError} onsubmit={save} onclose={() => { formOpen = false; editing = null; formError = null; }} />
-<Confirm open={pausing !== null} title={t('ex.pause')} message={t('ex.pauseDesc', { name: pausing?.name ?? '' })} danger irreversible={false} confirmLabel={t('ex.pause')} {busy} onconfirm={pause} oncancel={() => { pausing = null; }} />
-<Confirm open={doomed !== null} title={t('ex.deleteSchedule')} message={t('ex.deleteScheduleDesc')} danger typeWord={word(doomed)} confirmLabel={t('common.delete')} {busy} onconfirm={remove} oncancel={() => { doomed = null; }} />
+<ScheduleForm {failure} open={formOpen} sources={srcList} initial={editing} {busy} error={formError} onsubmit={save} onclose={() => { formOpen = false; editing = null; formError = null; }} />
+<Confirm {failure} open={pausing !== null} title={t('ex.pause')} message={t('ex.pauseDesc', { name: pausing?.name ?? '' })} danger irreversible={false} confirmLabel={t('ex.pause')} {busy} onconfirm={pause} oncancel={() => { pausing = null; }} />
+<Confirm {failure} open={doomed !== null} title={t('ex.deleteSchedule')} message={t('ex.deleteScheduleDesc')} danger typeWord={word(doomed)} confirmLabel={t('common.delete')} {busy} onconfirm={remove} oncancel={() => { doomed = null; }} />
 
 <style>
   .select.auto { width: auto; }

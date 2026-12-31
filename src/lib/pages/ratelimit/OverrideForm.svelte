@@ -1,4 +1,5 @@
 <script>
+  import { untrack } from 'svelte';
   import { FormValidation } from '#lib/client/validation.js';
   /**
    * Set or replace a subject override: custom windows (sliding policy) or a capacity and rate (bucket
@@ -13,8 +14,8 @@
   import { LimitRows } from '#lib/client/limits.js';
   import { Fmt } from '#lib/client/format.js';
   import { t } from '#lib/client/i18n.svelte.js';
-  /** @type {{ open: boolean, subject?: string, initial?: any, policy?: any, busy?: boolean, onsubmit: (subject: string, body: any) => void, onclose: () => void }} */
-  let { open, subject = '', initial = null, policy = null, busy = false, onsubmit, onclose } = $props();
+  /** @type {{ failure?: import('#lib/client/dialog-error.svelte.js').DialogError, open: boolean, subject?: string, initial?: any, policy?: any, busy?: boolean, onsubmit: (subject: string, body: any) => void, onclose: () => void }} */
+  let { open, subject = '', initial = null, policy = null, busy = false, onsubmit, onclose, failure = undefined } = $props();
   /** @type {HTMLFormElement|undefined} */
   let formEl = $state();
   const CAPACITY = { min: 0, max: 1_000_000_000 };
@@ -29,14 +30,19 @@
   /** @type {import('#lib/client/limits.js').LimitRow[]} */ let rows = $state([LimitRows.blank()]);
   const bucket = $derived(Boolean(policy) && policy.algorithm !== 'sliding');
   const rateField = $derived(policy?.algorithm === 'leaky_bucket' ? 'drainPerSec' : 'refillPerSec');
+  /** The stored expiry and how the field showed it: left alone, the exact time is sent back (the field has no seconds). */
+  let stored = { field: '', iso: /** @type {string|null} */ (null) };
   $effect(() => {
     if (!open) return;
-    subj = initial?.subject ?? subject; note = initial?.note ?? ''; expiresAt = Fmt.localInput(initial?.expiresAt);
-    mode = initial?.blocked ? 'block' : 'limits';
-    const src = initial && !initial.blocked ? initial.limits : policy?.limits;
-    rows = src?.length ? LimitRows.fromLimits(src) : [LimitRows.blank()];
-    capacity = initial && !initial.blocked && initial.capacity != null ? initial.capacity : policy?.capacity ?? 100;
-    rate = initial && !initial.blocked && initial.rate != null ? initial.rate : null;
+    untrack(() => {
+      subj = initial?.subject ?? subject; note = initial?.note ?? ''; expiresAt = Fmt.localInput(initial?.expiresAt);
+      mode = initial?.blocked ? 'block' : 'limits';
+      const src = initial && !initial.blocked ? initial.limits : policy?.limits;
+      rows = src?.length ? LimitRows.fromLimits(src) : [LimitRows.blank()];
+      capacity = initial && !initial.blocked && initial.capacity != null ? initial.capacity : policy?.capacity ?? 100;
+      rate = initial && !initial.blocked && initial.rate != null ? initial.rate : null;
+      stored = { field: expiresAt, iso: initial?.expiresAt ?? null };
+    });
   });
   const expiryOk = $derived(!expiresAt || Date.parse(expiresAt) > Date.now());
   const capacityOk = $derived(NumberField.valid(capacity, CAPACITY));
@@ -45,14 +51,14 @@
   function submit() {
     if (!valid) return;
     /** @type {Record<string, unknown>} */
-    const body = { note: note.trim(), expiresAt: expiresAt ? new Date(expiresAt).toISOString() : null };
+    const body = { note: note.trim(), expiresAt: expiresAt === stored.field ? stored.iso : expiresAt ? new Date(expiresAt).toISOString() : null };
     if (bucket) { body.capacity = mode === 'block' ? 0 : Number(capacity); if (mode !== 'block' && rate !== null) body[rateField] = Number(rate); }
     else body.limits = mode === 'block' ? [{ window: 3600, limit: 0 }] : LimitRows.toLimits(rows);
     onsubmit(subj.trim(), body);
   }
 </script>
 
-<Dialog help={t('help.dialog.rlOverride')} {open} title={initial ? t('rl.editOverride') : t('rl.addOverride')} {onclose}>
+<Dialog help={t('help.dialog.rlOverride')} {open} {failure} title={initial ? t('rl.editOverride') : t('rl.addOverride')} {onclose}>
   <form {@attach FormValidation.attach} bind:this={formEl} class="stack" onsubmit={(e) => { e.preventDefault(); submit(); }}>
     <div class="field"><FieldLabel for="of-subject" help={t('help.rl.subject')}>{t('rl.subject')}</FieldLabel><input id="of-subject" class="input mono" bind:value={subj} maxlength="200" required disabled={Boolean(initial)} placeholder="key_7f3a" /><span class="hint">{t('rl.subjectHint')}</span></div>
     <div class="field"><span class="small group-label">{t('rl.overrideKind')}<HelpTip text={t('help.rl.overrideKind')} /></span>

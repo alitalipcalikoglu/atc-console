@@ -1,4 +1,5 @@
 <script>
+  import { DialogError } from '#lib/client/dialog-error.svelte.js';
   import RefreshButton from '#lib/components/RefreshButton.svelte';
   import Page from '#lib/components/Page.svelte';
   import AuditLink from '#lib/components/AuditLink.svelte';
@@ -26,6 +27,7 @@
   import { toasts } from '#lib/client/toast.svelte.js';
   /** @type {{ sid: string, id: string }} */
   let { sid, id } = $props();
+  const failure = new DialogError();
   const fmt = $derived(new Fmt(i18n.lang));
   const res = new Resource(() => api.get(`/services/${sid}/atc-media/files/${id}`));
   $effect(() => { res.load(); });
@@ -36,7 +38,7 @@
   let busy = $state(false);
   /** @type {'delete'|'purge'|null} */ let confirm = $state(null);
   /** Visibility awaiting its confirmation. @type {'public'|'private'|null} */ let visibility = $state(null);
-  async function setVisibility() { await run(() => api.patch(base, { visibility }), t('common.updated')); visibility = null; }
+  async function setVisibility() { if (await run(() => api.patch(base, { visibility }), t('common.updated'))) visibility = null; }
   /** The tag editor's unsaved set, or null while it mirrors the file; saved as a whole set, the way media replaces tags. @type {string[]|null} */
   let edited = $state(null);
   const tags = $derived(edited ?? /** @type {string[]} */ (f?.tags ?? []));
@@ -62,15 +64,21 @@
     assigning = null;
   }
   /** @param {() => Promise<unknown>} fn @param {string} ok */
-  async function run(fn, ok) { busy = true; try { await fn(); toasts.ok(ok); await res.load(); } catch (e) { toasts.error(e); } finally { busy = false; confirm = null; renameOpen = false; } }
-  async function sign() { try { signed = /** @type {any} */ (await api.post(`${base}/urls?ttl=${Number(ttl) || 900}`)).urls; } catch (e) { toasts.error(e); } }
+  async function run(fn, ok) { busy = true; try { await fn(); toasts.ok(ok); confirm = null; renameOpen = false; await res.load(); return true; } catch (e) { failure.show(e); return false; } finally { busy = false; } }
+  /** The name without its extension: what the rename field starts with. */
+  const stem = () => f.name.replace(/\.[^.]+$/, '');
+  function rename() {
+    if (newName.trim() === stem()) { toasts.info(t('common.noChanges')); renameOpen = false; return; }
+    run(() => api.patch(base, { name: newName.trim() }), t('common.updated'));
+  }
+  async function sign() { try { signed = /** @type {any} */ (await api.post(`${base}/urls?ttl=${Number(ttl) || 900}`)).urls; } catch (e) { failure.show(e); } }
 </script>
 
 <Page help={t('help.page.mediaFile')} docs={sid} title={f?.name ?? t('media.file')} back="/atc-media/{sid}">
   {#snippet actions()}
     <AuditLink targetId={id} />
     {#if f && session.isAdmin}
-      <button class="btn" onclick={() => { newName = f.name.replace(/\.[^.]+$/, ''); renameOpen = true; }} disabled={busy}>{t('media.rename')}</button>
+      <button class="btn" onclick={() => { newName = stem(); renameOpen = true; }} disabled={busy}>{t('media.rename')}</button>
       <button class="btn" onclick={() => { visibility = f.visibility === 'public' ? 'private' : 'public'; }} disabled={busy}><Icon name={f.visibility === 'public' ? 'lock' : 'globe'} size={16} /> {f.visibility === 'public' ? t('media.private') : t('media.public')}</button>
       <button class="btn danger" onclick={() => { confirm = 'delete'; }} disabled={busy} aria-label={t('common.delete')} title={t('common.delete')}><Icon name="trash" size={16} /><span class="hide-m"> {t('common.delete')}</span></button>
       <RowMenu label={t('common.actions')} items={[
@@ -125,21 +133,21 @@
   {/if}
 </Page>
 
-<Confirm open={visibility !== null} title={t(visibility === 'public' ? 'media.makePublic' : 'media.makePrivate')} message={t(visibility === 'public' ? 'media.makePublicDesc' : 'media.makePrivateDesc', { name: f?.name ?? '' })} irreversible={false} danger={visibility === 'public'} confirmLabel={t(visibility === 'public' ? 'media.makePublic' : 'media.makePrivate')} {busy} onconfirm={setVisibility} oncancel={() => { visibility = null; }} />
-<Confirm open={confirm === 'delete'} title={t('media.delete')} message={t('media.deleteDesc', { days: 7 })} danger irreversible={false} confirmLabel={t('common.delete')} {busy} onconfirm={() => run(async () => { await api.delete(base); Navigation.follow(`/atc-media/${sid}`); }, t('media.deleted'))} oncancel={() => { confirm = null; }} />
-<Confirm open={confirm === 'purge'} title={t('media.purge')} message={t('media.purgeDesc', { name: f?.name ?? '' })} danger typeWord={f?.name} confirmLabel={t('media.purge')} {busy} onconfirm={() => run(async () => { await api.delete(`${base}?permanent=true`); Navigation.follow(`/atc-media/${sid}`); }, t('media.purged'))} oncancel={() => { confirm = null; }} />
-<Dialog help={t('help.dialog.mediaRename')} open={renameOpen} title={t('media.rename')} onclose={() => { renameOpen = false; }}>
+<Confirm {failure} open={visibility !== null} title={t(visibility === 'public' ? 'media.makePublic' : 'media.makePrivate')} message={t(visibility === 'public' ? 'media.makePublicDesc' : 'media.makePrivateDesc', { name: f?.name ?? '' })} irreversible={false} danger={visibility === 'public'} confirmLabel={t(visibility === 'public' ? 'media.makePublic' : 'media.makePrivate')} {busy} onconfirm={setVisibility} oncancel={() => { visibility = null; }} />
+<Confirm {failure} open={confirm === 'delete'} title={t('media.delete')} message={t('media.deleteDesc', { days: 7 })} danger irreversible={false} confirmLabel={t('common.delete')} {busy} onconfirm={() => run(async () => { await api.delete(base); Navigation.follow(`/atc-media/${sid}`); }, t('media.deleted'))} oncancel={() => { confirm = null; }} />
+<Confirm {failure} open={confirm === 'purge'} title={t('media.purge')} message={t('media.purgeDesc', { name: f?.name ?? '' })} danger typeWord={f?.name} confirmLabel={t('media.purge')} {busy} onconfirm={() => run(async () => { await api.delete(`${base}?permanent=true`); Navigation.follow(`/atc-media/${sid}`); }, t('media.purged'))} oncancel={() => { confirm = null; }} />
+<Dialog {failure} help={t('help.dialog.mediaRename')} open={renameOpen} title={t('media.rename')} onclose={() => { renameOpen = false; }}>
   <div class="field"><FieldLabel for="nn" help={t('help.media.name')}>{t('media.newName')}</FieldLabel><input id="nn" class="input" bind:value={newName} /></div>
-  {#snippet footer()}<button class="btn" onclick={() => { renameOpen = false; }}>{t('common.cancel')}</button><button class="btn primary" onclick={() => run(() => api.patch(base, { name: newName.trim() }), t('common.updated'))} disabled={busy || !newName.trim()}>{t('common.save')}</button>{/snippet}
+  {#snippet footer()}<button class="btn" onclick={() => { renameOpen = false; }}>{t('common.cancel')}</button><button class="btn primary" onclick={rename} disabled={busy || !newName.trim()}>{t('common.save')}</button>{/snippet}
 </Dialog>
-<Dialog help={t('help.dialog.mediaOwner')} open={ownerOpen} title={t('media.assign')} onclose={() => { ownerOpen = false; }}>
+<Dialog {failure} help={t('help.dialog.mediaOwner')} open={ownerOpen} title={t('media.assign')} onclose={() => { ownerOpen = false; }}>
   <div class="stack">
     <div class="field"><FieldLabel for="ow-key" help={t('help.media.ownerKey')}>{t('media.owner')}</FieldLabel><input id="ow-key" class="input mono" bind:value={newOwner} maxlength="64" autocomplete="off" /></div>
     <div class="field"><FieldLabel for="ow-user" help={t('help.media.ownerEndUser')}>{t('media.endUser')}</FieldLabel><input id="ow-user" class="input mono" bind:value={newEndUser} maxlength="128" autocomplete="off" /></div>
   </div>
   {#snippet footer()}<button class="btn" onclick={() => { ownerOpen = false; }} disabled={busy}>{t('common.cancel')}</button><button class="btn primary" onclick={chooseOwner} disabled={busy || !ownerValid || !ownerChanged}>{t('common.save')}</button>{/snippet}
 </Dialog>
-<Confirm open={assigning !== null} title={t('media.assign')} message={t(assigning?.endUser ? 'media.assignDesc' : 'media.unassignDesc', { name: f?.name ?? '', owner: assigning?.owner ?? f?.owner ?? '', user: assigning?.endUser ?? '' })} irreversible={false} confirmLabel={t('media.assign')} {busy} onconfirm={assign} oncancel={() => { assigning = null; }} />
+<Confirm {failure} open={assigning !== null} title={t('media.assign')} message={t(assigning?.endUser ? 'media.assignDesc' : 'media.unassignDesc', { name: f?.name ?? '', owner: assigning?.owner ?? f?.owner ?? '', user: assigning?.endUser ?? '' })} irreversible={false} confirmLabel={t('media.assign')} {busy} onconfirm={assign} oncancel={() => { assigning = null; }} />
 
 <style>
   .detail { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 16px; align-items: start; }

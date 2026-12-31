@@ -1,4 +1,5 @@
 <script>
+  import { untrack } from 'svelte';
   import { FormValidation } from '#lib/client/validation.js';
   /**
    * Create/edit dialog body shared by the list and detail pages. Emits a plain create/patch object:
@@ -10,29 +11,31 @@
   import LinkSettingsFields from './LinkSettingsFields.svelte';
   import { LinkSettings } from '#lib/client/link-settings.js';
   import { t } from '#lib/client/i18n.svelte.js';
-  /** @type {{ open: boolean, sid: string, title: string, submitLabel: string, initial?: any, busy?: boolean, onsubmit: (body: any) => void, onclose: () => void }} */
-  let { open, sid, title, submitLabel, initial = null, busy = false, onsubmit, onclose } = $props();
+  /** @type {{ failure?: import('#lib/client/dialog-error.svelte.js').DialogError, open: boolean, sid: string, title: string, submitLabel: string, initial?: any, busy?: boolean, onsubmit: (body: any) => void, onclose: () => void }} */
+  let { open, sid, title, submitLabel, initial = null, busy = false, onsubmit, onclose, failure = undefined } = $props();
   /** @type {HTMLFormElement|undefined} */
   let formEl = $state();
   let url = $state('');
   let slug = $state('');
   let v = $state(LinkSettings.from());
   let dateError = $state('');
+  /** The link as it was when the dialog opened: an edit is measured against this. @type {any} */
+  let before = $state.raw(null);
   $effect(() => {
     if (!open) return;
-    url = initial?.url ?? ''; slug = initial?.code ?? ''; v = LinkSettings.from(initial); dateError = '';
+    untrack(() => { before = $state.snapshot(initial); url = before?.url ?? ''; slug = before?.code ?? ''; v = LinkSettings.from(before); dateError = ''; });
   });
   const valid = $derived(url.trim() !== '' && !LinkSettings.problems(v).any);
   function submit() {
-    const built = LinkSettings.toBody(v, initial);
+    const built = LinkSettings.toBody(v, before);
     if ('error' in built) { dateError = t('sl.invalidDate'); return; }
-    const body = { url: url.trim(), ...built.body };
+    const body = { ...(url.trim() === before?.url ? {} : { url: url.trim() }), ...built.body };
     if (!initial && slug.trim()) body.slug = slug.trim();
     onsubmit(body);
   }
 </script>
 
-<Dialog help={t('help.dialog.slLink')} {open} {title} {onclose} wide>
+<Dialog help={t('help.dialog.slLink')} {open} {failure} {title} {onclose} wide>
   {#if !initial}<p class="small muted lead">{t('sl.createDesc')}</p>{/if}
   <form {@attach FormValidation.attach} bind:this={formEl} class="stack" onsubmit={(e) => { e.preventDefault(); submit(); }}>
     <div class="field"><FieldLabel for="lf-url" help={t('help.sl.url')}>{t('sl.url')}</FieldLabel><input id="lf-url" class="input" type="url" placeholder="https://" bind:value={url} required /></div>

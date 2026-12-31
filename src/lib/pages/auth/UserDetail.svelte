@@ -1,4 +1,5 @@
 <script>
+  import { DialogError } from '#lib/client/dialog-error.svelte.js';
   import RefreshButton from '#lib/components/RefreshButton.svelte';
   import Page from '#lib/components/Page.svelte';
   import AuditLink from '#lib/components/AuditLink.svelte';
@@ -23,6 +24,7 @@
   import { toasts } from '#lib/client/toast.svelte.js';
   /** @type {{ sid: string, id: string }} */
   let { sid, id } = $props();
+  const failure = new DialogError();
   const res = new Resource(() => api.get(`/services/${sid}/atc-auth/users/${id}`));
   $effect(() => { res.load(); });
   const d = $derived(/** @type {any} */ (res.data));
@@ -47,7 +49,7 @@
   /** @param {() => Promise<unknown>} fn @param {string} ok */
   async function run(fn, ok, reload = true) {
     busy = true;
-    try { await fn(); toasts.ok(ok); if (reload) await res.load(); } catch (e) { toasts.error(e); } finally { busy = false; confirm = null; revoking = null; forgetting = null; removingKey = null; }
+    try { await fn(); toasts.ok(ok); confirm = null; revoking = null; forgetting = null; removingKey = null; if (reload) await res.load(); return true; } catch (e) { failure.show(e); return false; } finally { busy = false; }
   }
   const base = $derived(`/services/${sid}/atc-auth/users/${id}`);
 </script>
@@ -154,20 +156,20 @@
   {/if}
 </Page>
 
-<Confirm open={revoking !== null} title={t('auth.revoke')} message={t('auth.revokeDesc')} danger confirmLabel={t('auth.revoke')} {busy} onconfirm={() => run(() => api.delete(`${base}/sessions/${revoking}`), t('auth.revoked'))} oncancel={() => { revoking = null; }} />
-<Confirm open={confirm === 'disable'} title={t('auth.disable')} message={t('auth.disableDesc')} danger irreversible={false} confirmLabel={t('auth.disable')} {busy} onconfirm={() => run(() => api.patch(base, { status: 'disabled' }), t('auth.updated'))} oncancel={() => { confirm = null; }} />
-<Confirm open={confirm === 'revokeAll'} title={t('auth.revokeAll')} message={t('auth.revokeAllDesc')} danger confirmLabel={t('auth.revokeAll')} {busy} onconfirm={() => run(async () => { const r = /** @type {any} */ (await api.delete(`${base}/sessions`)); toasts.info(t('auth.revokedAll', { n: r.revoked })); }, t('auth.updated'))} oncancel={() => { confirm = null; }} />
-<Dialog help={t('help.dialog.authEmail')} open={emailOpen} title={t('auth.changeEmail')} onclose={() => { emailOpen = false; }}>
+<Confirm {failure} open={revoking !== null} title={t('auth.revoke')} message={t('auth.revokeDesc')} danger confirmLabel={t('auth.revoke')} {busy} onconfirm={() => run(() => api.delete(`${base}/sessions/${revoking}`), t('auth.revoked'))} oncancel={() => { revoking = null; }} />
+<Confirm {failure} open={confirm === 'disable'} title={t('auth.disable')} message={t('auth.disableDesc')} danger irreversible={false} confirmLabel={t('auth.disable')} {busy} onconfirm={() => run(() => api.patch(base, { status: 'disabled' }), t('auth.updated'))} oncancel={() => { confirm = null; }} />
+<Confirm {failure} open={confirm === 'revokeAll'} title={t('auth.revokeAll')} message={t('auth.revokeAllDesc')} danger confirmLabel={t('auth.revokeAll')} {busy} onconfirm={() => run(async () => { const r = /** @type {any} */ (await api.delete(`${base}/sessions`)); toasts.info(t('auth.revokedAll', { n: r.revoked })); }, t('auth.updated'))} oncancel={() => { confirm = null; }} />
+<Dialog {failure} help={t('help.dialog.authEmail')} open={emailOpen} title={t('auth.changeEmail')} onclose={() => { emailOpen = false; }}>
   <p class="small muted lead">{t('auth.changeEmailDesc')}</p>
   <div class="field"><FieldLabel for="ne" help={t('help.auth.newEmail')}>{t('auth.newEmail')}</FieldLabel><input id="ne" class="input" type="email" autocomplete="off" bind:value={newEmail} aria-invalid={newEmail && !emailOk ? 'true' : undefined} /></div>
-  {#snippet footer()}<button class="btn" onclick={() => { emailOpen = false; }}>{t('common.cancel')}</button><button class="btn primary" disabled={busy || !emailOk} onclick={async () => { await run(() => api.patch(base, { email: newEmail.trim() }), t('auth.emailChanged')); emailOpen = false; }}>{t('common.save')}</button>{/snippet}
+  {#snippet footer()}<button class="btn" onclick={() => { emailOpen = false; }}>{t('common.cancel')}</button><button class="btn primary" disabled={busy || !emailOk} onclick={async () => { if (await run(() => api.patch(base, { email: newEmail.trim() }), t('auth.emailChanged'))) emailOpen = false; }}>{t('common.save')}</button>{/snippet}
 </Dialog>
-<Confirm open={confirm === 'resetEmail'} title={t('auth.resetEmail')} message={t('auth.resetEmailDesc', { email: u?.email ?? '' })} irreversible={false} confirmLabel={t('auth.resetEmail')} {busy} onconfirm={() => run(() => api.post(`${base}/password-reset-email`, { email: u.email }), t('auth.sent'), false)} oncancel={() => { confirm = null; }} />
-<Confirm open={confirm === 'unlock'} title={t('auth.unlock')} message={t('auth.unlockDesc')} irreversible={false} confirmLabel={t('auth.unlock')} {busy} onconfirm={() => run(() => api.post(`${base}/unlock`, {}), t('auth.unlocked'))} oncancel={() => { confirm = null; }} />
-<Confirm open={confirm === 'forceChange'} title={t('auth.forceChange')} message={t('auth.forceChangeDesc')} danger irreversible={false} confirmLabel={t('auth.forceChange')} {busy} onconfirm={() => run(() => api.patch(base, { mustChangePassword: true }), t('auth.forceChanged'))} oncancel={() => { confirm = null; }} />
-<Confirm open={forgetting !== null} title={t('auth.forget')} message={t('auth.forgetDesc')} danger confirmLabel={t('auth.forget')} {busy} onconfirm={() => run(() => api.delete(`${base}/devices/${forgetting}`), t('auth.forgotten'))} oncancel={() => { forgetting = null; }} />
-<Confirm open={confirm === 'forgetAll'} title={t('auth.forgetAll')} message={t('auth.forgetAllDesc')} danger confirmLabel={t('auth.forgetAll')} {busy} onconfirm={() => run(async () => { const r = /** @type {any} */ (await api.delete(`${base}/devices`)); toasts.info(t('auth.forgottenAll', { n: r.forgotten })); }, t('auth.updated'))} oncancel={() => { confirm = null; }} />
-<Confirm open={removingKey !== null} title={t('auth.removePasskey')} message={t('auth.removePasskeyDesc', { name: removingKey?.name ?? removingKey?.id ?? '' })} danger confirmLabel={t('common.delete')} {busy} onconfirm={() => run(() => api.delete(`${base}/passkeys/${removingKey.id}`), t('auth.passkeyRemoved'))} oncancel={() => { removingKey = null; }} />
-<Confirm open={confirm === 'resetMfa'} title={t('auth.resetMfa')} message={t('auth.resetMfaDesc')} danger irreversible={false} confirmLabel={t('auth.resetMfa')} {busy} onconfirm={() => run(() => api.delete(`${base}/mfa`), t('auth.mfaWasReset'))} oncancel={() => { confirm = null; }} />
-<Confirm open={confirm === 'anonymize'} title={t('auth.anonymizeTitle')} message={t('auth.anonymizeDesc')} danger typeWord={u?.email ?? ''} confirmLabel={t('auth.anonymize')} {busy} onconfirm={() => run(() => api.post(`${base}/anonymize`, {}), t('auth.anonymized'))} oncancel={() => { confirm = null; }} />
-<Confirm open={confirm === 'delete'} title={t('auth.deleteUser')} message={t('auth.deleteDesc')} danger typeWord={u?.email ?? ''} confirmLabel={t('common.delete')} {busy} onconfirm={() => run(async () => { await api.delete(base); Navigation.follow(`/atc-auth/${sid}`); }, t('auth.userDeleted'), false)} oncancel={() => { confirm = null; }} />
+<Confirm {failure} open={confirm === 'resetEmail'} title={t('auth.resetEmail')} message={t('auth.resetEmailDesc', { email: u?.email ?? '' })} irreversible={false} confirmLabel={t('auth.resetEmail')} {busy} onconfirm={() => run(() => api.post(`${base}/password-reset-email`, { email: u.email }), t('auth.sent'), false)} oncancel={() => { confirm = null; }} />
+<Confirm {failure} open={confirm === 'unlock'} title={t('auth.unlock')} message={t('auth.unlockDesc')} irreversible={false} confirmLabel={t('auth.unlock')} {busy} onconfirm={() => run(() => api.post(`${base}/unlock`, {}), t('auth.unlocked'))} oncancel={() => { confirm = null; }} />
+<Confirm {failure} open={confirm === 'forceChange'} title={t('auth.forceChange')} message={t('auth.forceChangeDesc')} danger irreversible={false} confirmLabel={t('auth.forceChange')} {busy} onconfirm={() => run(() => api.patch(base, { mustChangePassword: true }), t('auth.forceChanged'))} oncancel={() => { confirm = null; }} />
+<Confirm {failure} open={forgetting !== null} title={t('auth.forget')} message={t('auth.forgetDesc')} danger confirmLabel={t('auth.forget')} {busy} onconfirm={() => run(() => api.delete(`${base}/devices/${forgetting}`), t('auth.forgotten'))} oncancel={() => { forgetting = null; }} />
+<Confirm {failure} open={confirm === 'forgetAll'} title={t('auth.forgetAll')} message={t('auth.forgetAllDesc')} danger confirmLabel={t('auth.forgetAll')} {busy} onconfirm={() => run(async () => { const r = /** @type {any} */ (await api.delete(`${base}/devices`)); toasts.info(t('auth.forgottenAll', { n: r.forgotten })); }, t('auth.updated'))} oncancel={() => { confirm = null; }} />
+<Confirm {failure} open={removingKey !== null} title={t('auth.removePasskey')} message={t('auth.removePasskeyDesc', { name: removingKey?.name ?? removingKey?.id ?? '' })} danger confirmLabel={t('common.delete')} {busy} onconfirm={() => run(() => api.delete(`${base}/passkeys/${removingKey.id}`), t('auth.passkeyRemoved'))} oncancel={() => { removingKey = null; }} />
+<Confirm {failure} open={confirm === 'resetMfa'} title={t('auth.resetMfa')} message={t('auth.resetMfaDesc')} danger irreversible={false} confirmLabel={t('auth.resetMfa')} {busy} onconfirm={() => run(() => api.delete(`${base}/mfa`), t('auth.mfaWasReset'))} oncancel={() => { confirm = null; }} />
+<Confirm {failure} open={confirm === 'anonymize'} title={t('auth.anonymizeTitle')} message={t('auth.anonymizeDesc')} danger typeWord={u?.email ?? ''} confirmLabel={t('auth.anonymize')} {busy} onconfirm={() => run(() => api.post(`${base}/anonymize`, {}), t('auth.anonymized'))} oncancel={() => { confirm = null; }} />
+<Confirm {failure} open={confirm === 'delete'} title={t('auth.deleteUser')} message={t('auth.deleteDesc')} danger typeWord={u?.email ?? ''} confirmLabel={t('common.delete')} {busy} onconfirm={() => run(async () => { await api.delete(base); Navigation.follow(`/atc-auth/${sid}`); }, t('auth.userDeleted'), false)} oncancel={() => { confirm = null; }} />

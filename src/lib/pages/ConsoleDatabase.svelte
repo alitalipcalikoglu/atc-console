@@ -1,4 +1,5 @@
 <script>
+  import { DialogError } from '#lib/client/dialog-error.svelte.js';
   /** The console's own SQLite file: size, write-ahead log, free pages and the last checkpoint, with the checkpoint action for an account that is not limited to some services. */
   import Panel from '#lib/components/Panel.svelte';
   import Icon from '#lib/components/Icon.svelte';
@@ -13,6 +14,7 @@
   import { Fmt } from '#lib/client/format.js';
   import { t, i18n } from '#lib/client/i18n.svelte.js';
   import { toasts } from '#lib/client/toast.svelte.js';
+  const failure = new DialogError();
   const session = useSession();
   const fmt = $derived(new Fmt(i18n.lang));
   const res = new Resource(() => api.get('/health'));
@@ -26,7 +28,7 @@
       const r = /** @type {any} */ (await api.post('/maintenance/checkpoint', {}));
       if (r.busy) toasts.warn(t('about.dbBusy')); else toasts.ok(t('about.dbCheckpointed', { n: fmt.int(r.checkpointedFrames) }));
       confirm = false; await res.load();
-    } catch (e) { toasts.error(e); confirm = false; } finally { busy = false; }
+    } catch (e) { failure.show(e); } finally { busy = false; }
   }
   /** Re-load on demand; the page's refresh button calls it. */
   export function reload() { return res.load(); }
@@ -49,7 +51,7 @@
     <p class="small muted note">{t('about.dbBackup')}</p>
   {/if}
 </Panel>
-<Confirm open={confirm} title={t('about.dbCheckpoint')} message={t('about.dbCheckpointDesc')} confirmLabel={t('about.dbCheckpoint')} {busy} onconfirm={checkpoint} oncancel={() => { confirm = false; }} />
+<Confirm {failure} open={confirm} title={t('about.dbCheckpoint')} message={t('about.dbCheckpointDesc')} confirmLabel={t('about.dbCheckpoint')} {busy} onconfirm={checkpoint} oncancel={() => { confirm = false; }} />
 
 <style>
   .note { margin: 12px 0 0; }

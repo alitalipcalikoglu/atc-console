@@ -1,4 +1,5 @@
 <script>
+  import { Changes } from '#lib/client/changes.js';
   import { FormValidation } from '#lib/client/validation.js';
   /** Create or edit a recurring export: name, cron with its time zone, what to do with missed runs, source, output options, the source's filters, completion e-mail and the enabled switch. */
   import { untrack } from 'svelte';
@@ -13,8 +14,8 @@
   import { useSession } from '#lib/client/session.svelte.js';
   import { t } from '#lib/client/i18n.svelte.js';
   const session = useSession();
-  /** @type {{ open: boolean, sources: any[], initial?: any, busy?: boolean, error?: any, onsubmit: (body: Record<string, unknown>) => void, onclose: () => void }} */
-  let { open, sources, initial = null, busy = false, error = null, onsubmit, onclose } = $props();
+  /** @type {{ failure?: import('#lib/client/dialog-error.svelte.js').DialogError, open: boolean, sources: any[], initial?: any, busy?: boolean, error?: any, onsubmit: (body: Record<string, unknown>) => void, onclose: () => void }} */
+  let { open, sources, initial = null, busy = false, error = null, onsubmit, onclose, failure = undefined } = $props();
   const PRESETS = ['@hourly', '@daily', '@weekly', '@monthly'];
   /** @type {HTMLFormElement|undefined} */
   let formEl = $state();
@@ -37,6 +38,7 @@
       name = initial?.name ?? ''; cron = initial?.cron ?? '0 6 * * *'; timezone = initial?.timezone ?? TimeZones.local(); catchUp = initial?.catchUp ?? 'none'; enabled = initial?.enabled ?? true; source = initial?.source ?? sources[0]?.id ?? '';
       ({ format, picked, compress, bom, delimiter } = ExportOptions.state(initial));
       filters = { ...(initial?.filters ?? {}) }; email = initial?.notifyEmail ?? '';
+      opened = initial ? fields(true) : {};
     });
   });
   const zones = $derived(TimeZones.list([timezone]));
@@ -44,19 +46,29 @@
   const missing = $derived(Object.entries(spec?.filters ?? {}).some(([n, f]) => /** @type {any} */ (f).required && !(filters[n] ?? '').trim()));
   /** @param {string} id */
   function pickSource(id) { source = id; filters = {}; picked = {}; if (!(sources.find((s) => s.id === id)?.formats ?? ['csv']).includes(format)) format = 'csv'; }
-  function submit() {
+  /** What an edit would have sent when the dialog opened. @type {Record<string, unknown>} */
+  let opened = {};
+  /** @param {boolean} update */
+  function fields(update) {
     const f = Object.fromEntries(Object.entries(filters).map(([k, v]) => [k, v.trim()]).filter(([, v]) => v));
-    const update = initial !== null;
-    onsubmit({
+    return {
       cron: cron.trim(), timezone, catchUp, source, enabled, filters: f,
       ...ExportOptions.body({ format, columns: spec?.columns ?? [], picked, compress, bom, delimiter }, update),
       ...(name.trim() ? { name: name.trim() } : update ? { name: null } : {}),
       ...(email.trim() ? { notifyEmail: email.trim() } : update ? { notifyEmail: null } : {}),
-    });
+    };
+  }
+  function submit() {
+    if (initial === null) { onsubmit(fields(false)); return; }
+    const next = fields(true);
+    const patch = Changes.of(next, opened);
+    // Columns, filters and CSV options belong to their source and format: they travel together.
+    if ('source' in patch || 'format' in patch) Object.assign(patch, { source: next.source, format: next.format, filters: next.filters, ...('columns' in next ? { columns: next.columns } : {}), ...('compress' in next ? { compress: next.compress } : {}), ...('csv' in next ? { csv: next.csv } : {}) });
+    onsubmit(patch);
   }
 </script>
 
-<Dialog help={t('help.dialog.schedule')} {open} title={initial ? t('ex.editSchedule') : t('ex.createSchedule')} {onclose}>
+<Dialog help={t('help.dialog.schedule')} {open} {failure} title={initial ? t('ex.editSchedule') : t('ex.createSchedule')} {onclose}>
   <form {@attach FormValidation.attach} bind:this={formEl} class="stack" onsubmit={(e) => { e.preventDefault(); submit(); }}>
     {#if !sources.length}<p class="small muted">{t('ex.noSources')}</p>{:else}
       <div class="field"><FieldLabel for="sf-name" help={t('help.ex.scheduleName')}>{t('ex.name')} <span class="faint">({t('common.optional')})</span></FieldLabel><input id="sf-name" class="input" bind:value={name} maxlength="100" /></div>

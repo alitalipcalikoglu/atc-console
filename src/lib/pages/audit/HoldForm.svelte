@@ -5,8 +5,8 @@
   import FieldLabel from '#lib/components/FieldLabel.svelte';
   import Dialog from '#lib/components/Dialog.svelte';
   import { t } from '#lib/client/i18n.svelte.js';
-  /** @type {{ open: boolean, sources: string[], busy?: boolean, onsubmit: (body: { source?: string, from: string, to: string, reason: string }) => void, onclose: () => void }} */
-  let { open, sources, busy = false, onsubmit, onclose } = $props();
+  /** @type {{ failure?: import('#lib/client/dialog-error.svelte.js').DialogError, open: boolean, sources: string[], busy?: boolean, onsubmit: (body: { source?: string, from: string, to: string, reason: string }) => void, onclose: () => void }} */
+  let { open, sources, busy = false, onsubmit, onclose, failure = undefined } = $props();
   /** @type {HTMLFormElement|undefined} */
   let formEl = $state();
   let source = $state('');
@@ -25,7 +25,7 @@
   }
 </script>
 
-<Dialog help={t('help.dialog.auditHold')} {open} title={t('ev.holdCreate')} {onclose}>
+<Dialog help={t('help.dialog.auditHold')} {open} {failure} title={t('ev.holdCreate')} {onclose}>
   <form {@attach FormValidation.attach} bind:this={formEl} class="stack" onsubmit={(e) => { e.preventDefault(); if (valid) submit(); }}>
     <div class="field"><FieldLabel for="hold-source" help={t('help.audit.holdSource')}>{t('ev.source')}</FieldLabel>
       <input id="hold-source" class="input" list="hold-sources" bind:value={source} maxlength="64" placeholder={t('ev.holdAllSources')} pattern="[A-Za-z0-9_\-]*" autocomplete="off" />

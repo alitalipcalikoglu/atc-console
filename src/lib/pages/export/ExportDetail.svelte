@@ -1,4 +1,5 @@
 <script>
+  import { DialogError } from '#lib/client/dialog-error.svelte.js';
   /** One export job: state, progress, filters, error, download, and cancel/retry/delete through Confirm. */
   import RefreshButton from '#lib/components/RefreshButton.svelte';
   import Page from '#lib/components/Page.svelte';
@@ -22,6 +23,7 @@
   const session = useSession();
   /** @type {{ sid: string, id: string }} */
   let { sid, id } = $props();
+  const failure = new DialogError();
   const fmt = $derived(new Fmt(i18n.lang));
   const base = $derived(`/services/${sid}/atc-export/exports/${encodeURIComponent(id)}`);
   const res = new Resource(() => api.get(base));
@@ -34,7 +36,7 @@
   /** @param {() => Promise<unknown>} fn @param {string|null} ok */
   async function run(fn, ok) {
     busy = true;
-    try { await fn(); if (ok) toasts.ok(ok); confirm = null; } catch (err) { toasts.error(err); } finally { busy = false; }
+    try { await fn(); if (ok) toasts.ok(ok); confirm = null; } catch (err) { failure.show(err); } finally { busy = false; }
   }
   const cancel = () => run(async () => { await api.post(`${base}/cancel`, {}); await res.load(); }, t('ex.cancelled'));
   const retry = () => run(async () => { await api.post(`${base}/retry`, {}); await res.load(); }, t('ex.retried'));
@@ -100,9 +102,9 @@
   {/if}
 </Page>
 
-<Confirm open={confirm === 'cancel'} title={t('ex.cancel')} message={t('ex.cancelDesc')} danger confirmLabel={t('ex.cancel')} {busy} onconfirm={cancel} oncancel={() => { confirm = null; }} />
-<Confirm open={confirm === 'retry'} title={t('ex.retry')} message={t('ex.retryDesc')} confirmLabel={t('ex.retry')} {busy} onconfirm={retry} oncancel={() => { confirm = null; }} />
-<Confirm open={confirm === 'delete'} title={t('ex.delete')} message={t('ex.deleteDesc')} danger typeWord={x?.id.slice(-6)} confirmLabel={t('common.delete')} {busy} onconfirm={remove} oncancel={() => { confirm = null; }} />
+<Confirm {failure} open={confirm === 'cancel'} title={t('ex.cancel')} message={t('ex.cancelDesc')} danger confirmLabel={t('ex.cancel')} {busy} onconfirm={cancel} oncancel={() => { confirm = null; }} />
+<Confirm {failure} open={confirm === 'retry'} title={t('ex.retry')} message={t('ex.retryDesc')} confirmLabel={t('ex.retry')} {busy} onconfirm={retry} oncancel={() => { confirm = null; }} />
+<Confirm {failure} open={confirm === 'delete'} title={t('ex.delete')} message={t('ex.deleteDesc')} danger typeWord={x?.id.slice(-6)} confirmLabel={t('common.delete')} {busy} onconfirm={remove} oncancel={() => { confirm = null; }} />
 
 <style>
   .head-row { margin-bottom: 8px; }

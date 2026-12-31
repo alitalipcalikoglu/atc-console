@@ -1,4 +1,5 @@
 <script>
+  import { Changes } from '#lib/client/changes.js';
   import { FormValidation } from '#lib/client/validation.js';
   import { AlertWebhook } from '#lib/client/alert-webhook.js';
   /** Create a monitor (kind, id + settings) or edit one. A seeded monitor's URL is fixed by MONITOR_SEEDS; the kind is fixed once created. */
@@ -10,8 +11,8 @@
   import Dialog from '#lib/components/Dialog.svelte';
   import StatusBadge from '#lib/components/StatusBadge.svelte';
   import { t } from '#lib/client/i18n.svelte.js';
-  /** @type {{ open: boolean, initial?: any, busy?: boolean, onsubmit: (id: string, body: Record<string, unknown>) => void, onclose: () => void }} */
-  let { open, initial = null, busy = false, onsubmit, onclose } = $props();
+  /** @type {{ failure?: import('#lib/client/dialog-error.svelte.js').DialogError, open: boolean, initial?: any, busy?: boolean, onsubmit: (id: string, body: Record<string, unknown>) => void, onclose: () => void }} */
+  let { open, initial = null, busy = false, onsubmit, onclose, failure = undefined } = $props();
   /** @type {HTMLFormElement|undefined} */
   let formEl = $state();
   const RULES = {
@@ -50,6 +51,7 @@
       expect = (initial?.expectStatus ?? [200]).join(', '); expectText = initial?.expectText ?? ''; warnDays = initial?.warnDays ?? 14; graceSec = initial?.graceSec ?? 60;
       failThreshold = initial?.failThreshold ?? defaultThreshold(false); wasHeartbeat = false; isPublic = initial?.public ?? false; dnsType = initial?.dnsType ?? 'A';
       routeOn = Boolean(initial?.alerts); emails = (initial?.alerts?.emails ?? []).join(', '); severity = initial?.alerts?.severity ?? 'all'; webhookUrl = ''; removeWebhook = false;
+      opened = initial ? fields() : {};
     });
   });
   const seeded = $derived(initial?.origin === 'env');
@@ -72,7 +74,9 @@
     if (heartbeat !== wasHeartbeat && failThreshold === defaultThreshold(wasHeartbeat)) failThreshold = defaultThreshold(heartbeat);
     wasHeartbeat = heartbeat;
   }
-  function submit() {
+  /** What an edit would have sent when the dialog opened. @type {Record<string, unknown>} */
+  let opened = {};
+  function fields() {
     /** @type {Record<string, unknown>} */
     const body = { name: name.trim() || (initial ? initial.name : id.trim()), description: description.trim(), intervalSec: Number(intervalSec), failThreshold: Number(failThreshold), public: isPublic };
     if (!initial) body.kind = kind;
@@ -92,11 +96,15 @@
       else if (webhookSet) alerts.keepWebhook = true;
       body.alerts = alerts;
     } else if (initial?.alerts) body.alerts = null;
-    onsubmit(initial ? initial.id : id.trim(), body);
+    return body;
+  }
+  function submit() {
+    const body = fields();
+    onsubmit(initial ? initial.id : id.trim(), initial ? Changes.of(body, opened) : body);
   }
 </script>
 
-<Dialog help={t('help.dialog.stMonitor')} {open} title={initial ? t('stx.edit') : t('stx.create')} {onclose} wide>
+<Dialog help={t('help.dialog.stMonitor')} {open} {failure} title={initial ? t('stx.edit') : t('stx.create')} {onclose} wide>
   <form {@attach FormValidation.attach} bind:this={formEl} class="stack" onsubmit={(e) => { e.preventDefault(); if (valid) submit(); }}>
     <div class="grid two-cols">
       {#if !initial}<div class="field"><FieldLabel for="mf-id" help={t('help.st.id')}>{t('stx.id')}</FieldLabel><input id="mf-id" class="input mono" bind:value={id} required placeholder="shop-api" /><span class="hint">{t('stx.idHint')}</span></div>{/if}

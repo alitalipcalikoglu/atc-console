@@ -1,4 +1,5 @@
 <script>
+  import { DialogError } from '#lib/client/dialog-error.svelte.js';
   import { Paged } from '#lib/client/paged.svelte.js';
   import { FormValidation } from '#lib/client/validation.js';
   /** One place collection: places, JSON upload, nearby test, clear and delete. */
@@ -29,6 +30,7 @@
   import { toasts } from '#lib/client/toast.svelte.js';
   /** @type {{ sid: string, id: string }} */
   let { sid, id } = $props();
+  const failure = new DialogError();
   const PAGE = 50;
   const fmt = $derived(new Fmt(i18n.lang));
   const base = $derived(`/services/${sid}/atc-geo/collections/${encodeURIComponent(id)}`);
@@ -62,14 +64,13 @@
   /** @param {() => Promise<unknown>} fn @param {string|null} ok */
   async function run(fn, ok) {
     busy = true;
-    try { await fn(); if (ok) toasts.ok(ok); confirm = null; target = null; } catch (err) { toasts.error(err); } finally { busy = false; }
+    try { await fn(); if (ok) toasts.ok(ok); confirm = null; target = null; return true; } catch (err) { failure.show(err); return false; } finally { busy = false; }
   }
   let editOpen = $state(false);
   /** @param {Record<string, unknown>} patch */
   async function save(patch) {
     if (!Object.keys(patch).length) { toasts.info(t('ge.noChanges')); editOpen = false; return; }
-    await run(async () => { await api.patch(base, patch); await res.load(); }, t('ge.updated'));
-    editOpen = false;
+    if (await run(async () => { await api.patch(base, patch); await res.load(); }, t('ge.updated'))) editOpen = false;
   }
   let uploadOpen = $state(false);
   let uploadText = $state('');
@@ -79,7 +80,7 @@
   async function upload() {
     if (!parsed) return;
     const { batches, oversized } = UploadBatches.split(/** @type {any[]} */ (parsed), { key: 'places', maxItems: UPLOAD_PLACES, maxBytes: BodyLimits.GEO });
-    if (!batches) { toasts.push('danger', t('ge.placeTooLarge', { id: String(oversized?.id ?? oversized?.name ?? '?'), mib: BodyLimits.GEO / BodyLimits.MIB })); return; }
+    if (!batches) { failure.show(t('ge.placeTooLarge', { id: String(oversized?.id ?? oversized?.name ?? '?'), mib: BodyLimits.GEO / BodyLimits.MIB })); return; }
     await run(async () => {
       let created = 0;
       let updated = 0;
@@ -166,8 +167,8 @@
   {/if}
 </Page>
 
-<CollectionForm open={editOpen} initial={x} busy={busy} onsubmit={save} onclose={() => { editOpen = false; }} />
-<Dialog help={t('help.dialog.geoUpload')} open={uploadOpen} title={t('ge.upload')} onclose={() => { uploadOpen = false; }} wide>
+<CollectionForm {failure} open={editOpen} initial={x} busy={busy} onsubmit={save} onclose={() => { editOpen = false; }} />
+<Dialog {failure} help={t('help.dialog.geoUpload')} open={uploadOpen} title={t('ge.upload')} onclose={() => { uploadOpen = false; }} wide>
   <div class="stack">
     <p class="small muted">{t('ge.uploadHint')}</p>
     <textarea id="ge-upload" class="textarea mono" rows="12" bind:value={uploadText} placeholder={'[\n  { "id": "kadikoy", "name": "Kadıköy", "lat": 40.9903, "lng": 29.0252, "attrs": { "type": "store" } }\n]'} aria-label={t('ge.upload')}></textarea><HelpTip text={t('help.ge.upload')} for="ge-upload" />
@@ -178,9 +179,9 @@
     <button class="btn primary" onclick={upload} disabled={busy || !parsed}>{t('ge.upload')}</button>
   {/snippet}
 </Dialog>
-<Confirm open={confirm === 'deletePlace'} title={t('ge.deletePlace')} message={t('ge.deletePlaceDesc', { s: target?.name ?? '' })} danger confirmLabel={t('common.delete')} busy={busy} onconfirm={deletePlace} oncancel={() => { confirm = null; target = null; }} />
-<Confirm open={confirm === 'clear'} title={t('ge.clear')} message={t('ge.clearDesc')} danger typeWord={x?.name} confirmLabel={t('ge.clear')} busy={busy} onconfirm={clear} oncancel={() => { confirm = null; }} />
-<Confirm open={confirm === 'delete'} title={t('ge.delete')} message={t('ge.deleteDesc')} danger typeWord={x?.name} confirmLabel={t('common.delete')} busy={busy} onconfirm={() => run(async () => { await api.delete(base); Navigation.follow(`/atc-geo/${sid}`); }, t('ge.deleted'))} oncancel={() => { confirm = null; }} />
+<Confirm {failure} open={confirm === 'deletePlace'} title={t('ge.deletePlace')} message={t('ge.deletePlaceDesc', { s: target?.name ?? '' })} danger confirmLabel={t('common.delete')} busy={busy} onconfirm={deletePlace} oncancel={() => { confirm = null; target = null; }} />
+<Confirm {failure} open={confirm === 'clear'} title={t('ge.clear')} message={t('ge.clearDesc')} danger typeWord={x?.name} confirmLabel={t('ge.clear')} busy={busy} onconfirm={clear} oncancel={() => { confirm = null; }} />
+<Confirm {failure} open={confirm === 'delete'} title={t('ge.delete')} message={t('ge.deleteDesc')} danger typeWord={x?.name} confirmLabel={t('common.delete')} busy={busy} onconfirm={() => run(async () => { await api.delete(base); Navigation.follow(`/atc-geo/${sid}`); }, t('ge.deleted'))} oncancel={() => { confirm = null; }} />
 
 <style>
   .layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }

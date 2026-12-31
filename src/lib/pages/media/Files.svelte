@@ -1,4 +1,5 @@
 <script>
+  import { DialogError } from '#lib/client/dialog-error.svelte.js';
   import { Paged } from '#lib/client/paged.svelte.js';
   import RefreshButton from '#lib/components/RefreshButton.svelte';
   import LinkRow from '#lib/components/LinkRow.svelte';
@@ -36,6 +37,7 @@
   import { toasts } from '#lib/client/toast.svelte.js';
   /** @type {{ sid: string }} */
   let { sid } = $props();
+  const failure = new DialogError();
   const service = $derived(poller.for(sid));
   $effect(() => service.subscribe(() => Promise.all([list.load(), summary.load(), usage.load()])));
   const refreshNow = () => service.trigger();
@@ -82,13 +84,13 @@
   /** @param {any} f */
   async function restore(f) {
     busy = true;
-    try { await api.post(`${base}/files/${f.id}/restore`); list.items = list.items.filter((x) => x.id !== f.id); toasts.ok(t('media.restored')); summary.load(); usage.load(); } catch (e) { toasts.error(e); } finally { busy = false; }
+    try { await api.post(`${base}/files/${f.id}/restore`); list.items = list.items.filter((x) => x.id !== f.id); toasts.ok(t('media.restored')); summary.load(); usage.load(); } catch (e) { failure.show(e); } finally { busy = false; }
   }
   async function purge() {
     if (!purging) return;
     busy = true;
     const id = purging.id;
-    try { await api.delete(`${base}/files/${id}?permanent=true`); list.items = list.items.filter((x) => x.id !== id); toasts.ok(t('media.purged')); purging = null; summary.load(); usage.load(); } catch (e) { toasts.error(e); } finally { busy = false; }
+    try { await api.delete(`${base}/files/${id}?permanent=true`); list.items = list.items.filter((x) => x.id !== id); toasts.ok(t('media.purged')); purging = null; summary.load(); usage.load(); } catch (e) { failure.show(e); } finally { busy = false; }
   }
 
   // Upload
@@ -118,7 +120,7 @@
         uploads = uploads.filter((u) => u !== entry);
       } catch (e) {
         entry.error = ErrorText.of(e, t('common.error'));
-        toasts.error(e);
+        failure.show(e);
         // A full storage takes none of the remaining files either.
         if (ChunkedUpload.isFull(e)) { storageFull = { message: entry.error, skipped: queue.length - position - 1 }; break; }
       }
@@ -229,7 +231,7 @@
   <LoadMore {list} />
 </Page>
 
-<Confirm open={purging !== null} title={t('media.purge')} message={t('media.purgeDesc', { name: purging?.name ?? '' })} danger typeWord={purging?.name} confirmLabel={t('media.purge')} {busy} onconfirm={purge} oncancel={() => { purging = null; }} />
+<Confirm {failure} open={purging !== null} title={t('media.purge')} message={t('media.purgeDesc', { name: purging?.name ?? '' })} danger typeWord={purging?.name} confirmLabel={t('media.purge')} {busy} onconfirm={purge} oncancel={() => { purging = null; }} />
 
 <style>
   .filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px; align-items: center; }

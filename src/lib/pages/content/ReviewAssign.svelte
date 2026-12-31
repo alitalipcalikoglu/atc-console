@@ -1,4 +1,5 @@
 <script>
+  import { untrack } from 'svelte';
   import { FormValidation } from '#lib/client/validation.js';
   /** The review of one value: what it is, who wrote it, and who is assigned to review it; assign or clear the assignee. */
   import Dialog from '#lib/components/Dialog.svelte';
@@ -6,17 +7,17 @@
   import StatusBadge from '#lib/components/StatusBadge.svelte';
   import Time from '#lib/components/Time.svelte';
   import { t } from '#lib/client/i18n.svelte.js';
-  /** @type {{ open: boolean, sid: string, item: any, admin: boolean, busy?: boolean, onsubmit: (assignee: string|null) => void, onclose: () => void }} */
-  let { open, sid, item, admin, busy = false, onsubmit, onclose } = $props();
+  /** @type {{ failure?: import('#lib/client/dialog-error.svelte.js').DialogError, open: boolean, sid: string, item: any, admin: boolean, busy?: boolean, onsubmit: (assignee: string|null) => void, onclose: () => void }} */
+  let { open, sid, item, admin, busy = false, onsubmit, onclose, failure = undefined } = $props();
   /** @type {HTMLFormElement|undefined} */
   let formEl = $state();
   let assignee = $state('');
-  $effect(() => { if (open) assignee = item?.assignee ?? ''; });
+  $effect(() => { if (open) untrack(() => { assignee = item?.assignee ?? ''; }); });
   const next = $derived(assignee.trim() || null);
   const changed = $derived(next !== (item?.assignee ?? null));
 </script>
 
-<Dialog help={t('help.dialog.ctReview')} {open} title={item ? `${item.key} · ${item.locale}` : t('ct.review')} {onclose}>
+<Dialog help={t('help.dialog.ctReview')} {open} {failure} title={item ? `${item.key} · ${item.locale}` : t('ct.review')} {onclose}>
   {#if item}
     <dl class="kv">
       <dt>{t('ct.namespace')}</dt><dd><a href="/atc-content/{sid}/namespaces/{item.namespace}?q={encodeURIComponent(item.key)}"><code>{item.namespace}</code></a></dd>

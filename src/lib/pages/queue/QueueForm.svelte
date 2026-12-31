@@ -1,4 +1,5 @@
 <script>
+  import { Changes } from '#lib/client/changes.js';
   import { FormValidation } from '#lib/client/validation.js';
   /** Create a queue (name + settings) or edit an existing queue's settings. `queues` lists the names a dead-letter queue can be picked from. */
   import { untrack } from 'svelte';
@@ -8,8 +9,8 @@
   import CheckField from '#lib/components/CheckField.svelte';
   import Dialog from '#lib/components/Dialog.svelte';
   import { t } from '#lib/client/i18n.svelte.js';
-  /** @type {{ open: boolean, initial?: any, busy?: boolean, queues?: string[], onsubmit: (name: string, body: Record<string, unknown>) => void, onclose: () => void }} */
-  let { open, initial = null, busy = false, queues = [], onsubmit, onclose } = $props();
+  /** @type {{ failure?: import('#lib/client/dialog-error.svelte.js').DialogError, open: boolean, initial?: any, busy?: boolean, queues?: string[], onsubmit: (name: string, body: Record<string, unknown>) => void, onclose: () => void }} */
+  let { open, initial = null, busy = false, queues = [], onsubmit, onclose, failure = undefined } = $props();
   /** @type {HTMLFormElement|undefined} */
   let formEl = $state();
   const RULES = {
@@ -50,6 +51,7 @@
       pushOn = Boolean(initial?.push); pushUrl = initial?.push?.url ?? 'https://'; pushSecret = ''; pushConcurrency = initial?.push?.concurrency ?? 1;
       pushRetryOn = Boolean(initial?.push?.retry); pushMaxAttempts = initial?.push?.retry?.maxAttempts ?? 5; pushBackoffBase = initial?.push?.retry?.backoffBaseSec ?? 5; pushBackoffCap = initial?.push?.retry?.backoffCapSec ?? 900; pushTimeoutMs = initial?.push?.timeoutMs ?? null;
       defaultTtlSec = initial?.defaultTtlSec ?? 0; deadLetterQueue = initial?.deadLetterQueue ?? ''; maxDepth = initial?.maxDepth ?? 0;
+      opened = initial ? fields() : {};
     });
   });
   const secretOk = $derived(pushSecret.length >= 32 && pushSecret.length <= 256 || (pushSecret === '' && Boolean(initial?.push)));
@@ -62,10 +64,13 @@
   const valid = $derived((initial || /^[a-z][a-z0-9._-]{0,63}$/.test(name.trim())) && numbersOk && Number(backoffMaxSec) >= Number(backoffBaseSec) && pushOk);
   /** Only send `push` when it changes: on → settings, off after on → null. */
   const pushBody = () => (pushOn ? { push: { url: pushUrl.trim(), concurrency: Number(pushConcurrency), ...(pushSecret ? { secret: pushSecret } : {}), retry: pushRetryOn ? { maxAttempts: Number(pushMaxAttempts), backoffBaseSec: Number(pushBackoffBase), backoffCapSec: Number(pushBackoffCap) } : null, timeoutMs: NumberField.value(pushTimeoutMs) } } : initial?.push ? { push: null } : {});
-  const submit = () => onsubmit(initial ? initial.name : name.trim(), { description: description.trim(), visibilitySec: Number(visibilitySec), maxAttempts: Number(maxAttempts), backoffBaseSec: Number(backoffBaseSec), backoffMaxSec: Number(backoffMaxSec), defaultTtlSec: Number(defaultTtlSec), deadLetterQueue: deadLetterQueue || null, maxDepth: Number(maxDepth), ...pushBody() });
+  /** What an edit would have sent when the dialog opened. @type {Record<string, unknown>} */
+  let opened = {};
+  const fields = () => ({ description: description.trim(), visibilitySec: Number(visibilitySec), maxAttempts: Number(maxAttempts), backoffBaseSec: Number(backoffBaseSec), backoffMaxSec: Number(backoffMaxSec), defaultTtlSec: Number(defaultTtlSec), deadLetterQueue: deadLetterQueue || null, maxDepth: Number(maxDepth), ...pushBody() });
+  const submit = () => onsubmit(initial ? initial.name : name.trim(), initial ? Changes.of(fields(), opened) : fields());
 </script>
 
-<Dialog help={t('help.dialog.quQueue')} {open} title={initial ? t('qu.edit') : t('qu.create')} {onclose}>
+<Dialog help={t('help.dialog.quQueue')} {open} {failure} title={initial ? t('qu.edit') : t('qu.create')} {onclose}>
   <form {@attach FormValidation.attach} bind:this={formEl} class="stack" onsubmit={(e) => { e.preventDefault(); if (valid) submit(); }}>
     {#if !initial}<div class="field"><FieldLabel for="qf-name" help={t('help.qu.name')}>{t('qu.name')}</FieldLabel><input id="qf-name" class="input mono" bind:value={name} required pattern={'[a-z][a-z0-9._\\-]{0,63}'} placeholder="emails" /><span class="hint">{t('qu.nameHint')}</span></div>{/if}
     <div class="field"><FieldLabel for="qf-desc" help={t('help.qu.description')}>{t('qu.description')}</FieldLabel><input id="qf-desc" class="input" bind:value={description} maxlength="500" /></div>

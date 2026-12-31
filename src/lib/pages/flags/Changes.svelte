@@ -1,4 +1,5 @@
 <script>
+  import { DialogError } from '#lib/client/dialog-error.svelte.js';
   /** Change requests of protected environments: what was asked, by whom; approve or reject (four eyes). */
   import { Paged } from '#lib/client/paged.svelte.js';
   import RefreshButton from '#lib/components/RefreshButton.svelte';
@@ -19,6 +20,7 @@
   import { toasts } from '#lib/client/toast.svelte.js';
   /** @type {{ sid: string }} */
   let { sid } = $props();
+  const failure = new DialogError();
   const session = useSession();
   const base = $derived(`/services/${sid}/atc-flags/changes`);
   /** @type {''|'pending'|'approved'|'rejected'|'expired'} */ let status = $state('pending');
@@ -41,7 +43,7 @@
       toasts.ok(t(pending.action === 'approve' ? 'fl.chApproved' : 'fl.chRejected', { key: pending.key, env: pending.env }));
       pending = null;
       await list.load();
-    } catch (e) { toasts.error(e); } finally { busy = false; }
+    } catch (e) { failure.show(e); } finally { busy = false; }
   }
 </script>
 
@@ -81,7 +83,7 @@
   </Panel>
 </Page>
 
-<Confirm open={pending !== null} title={pending?.action === 'approve' ? t('fl.chApprove') : t('fl.chReject')}
+<Confirm {failure} open={pending !== null} title={pending?.action === 'approve' ? t('fl.chApprove') : t('fl.chReject')}
   message={pending ? t(pending.action === 'approve' ? 'fl.chApproveDesc' : 'fl.chRejectDesc', { key: pending.key, env: pending.env }) : ''}
   danger={pending?.action === 'approve'} irreversible={true} confirmLabel={pending?.action === 'approve' ? t('fl.chApprove') : t('fl.chReject')} {busy}
   onconfirm={decide} oncancel={() => { pending = null; }} />

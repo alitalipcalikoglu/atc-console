@@ -1,4 +1,5 @@
 <script>
+  import { DialogError } from '#lib/client/dialog-error.svelte.js';
   import { Paged } from '#lib/client/paged.svelte.js';
   import { FormValidation } from '#lib/client/validation.js';
   import RefreshButton from '#lib/components/RefreshButton.svelte';
@@ -34,6 +35,7 @@
   import { toasts } from '#lib/client/toast.svelte.js';
   /** @type {{ sid: string }} */
   let { sid } = $props();
+  const failure = new DialogError();
   /** @type {HTMLFormElement|undefined} */
   let formEl = $state();
   const service = $derived(poller.for(sid));
@@ -56,7 +58,7 @@
     try {
       const r = /** @type {any} */ (await api.post(`/services/${sid}/atc-auth/users`, { email: nEmail.trim(), password: nPassword, ...(nName.trim() ? { name: nName.trim() } : {}) }));
       toasts.ok(t('auth.userCreated')); createOpen = false; nEmail = nName = nPassword = ''; Navigation.follow(`/atc-auth/${sid}/users/${r.user.id}`);
-    } catch (e) { toasts.error(e); } finally { busy = false; }
+    } catch (e) { failure.show(e); } finally { busy = false; }
   }
   const svc = $derived(services.get(sid));
   const m = $derived(summary.data?.summary);
@@ -104,7 +106,7 @@
   </Panel>
 </Page>
 
-<Dialog help={t('help.dialog.authCreate')} open={createOpen} title={t('auth.createUser')} onclose={() => { createOpen = false; }}>
+<Dialog {failure} help={t('help.dialog.authCreate')} open={createOpen} title={t('auth.createUser')} onclose={() => { createOpen = false; }}>
   <p class="small muted lead">{t('auth.createDesc')}</p>
   <form {@attach FormValidation.attach} bind:this={formEl} class="stack" onsubmit={(e) => { e.preventDefault(); create(); }}>
     <div class="field"><FieldLabel for="ne" help={t('help.auth.email')}>{t('common.email')}</FieldLabel><input id="ne" class="input" type="email" bind:value={nEmail} required /></div>

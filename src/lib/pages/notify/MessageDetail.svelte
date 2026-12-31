@@ -1,4 +1,5 @@
 <script>
+  import { DialogError } from '#lib/client/dialog-error.svelte.js';
   import RefreshButton from '#lib/components/RefreshButton.svelte';
   import Page from '#lib/components/Page.svelte';
   import Icon from '#lib/components/Icon.svelte';
@@ -18,16 +19,17 @@
   import { toasts } from '#lib/client/toast.svelte.js';
   /** @type {{ sid: string, id: string }} */
   let { sid, id } = $props();
+  const failure = new DialogError();
   const res = new Resource(() => api.get(`/services/${sid}/atc-notify/messages/${id}`));
   $effect(() => { res.load(); });
   const m = $derived(/** @type {any} */ (res.data));
-  async function retry() { try { res.data = await api.post(`/services/${sid}/atc-notify/messages/${id}/retry`); toasts.ok(t('notify.retryDone')); } catch (e) { toasts.error(e); } }
+  async function retry() { try { res.data = await api.post(`/services/${sid}/atc-notify/messages/${id}/retry`); toasts.ok(t('notify.retryDone')); } catch (e) { failure.show(e); } }
   let confirmCancel = $state(false);
   let busy = $state(false);
   const cancellable = $derived(m?.status === 'scheduled' || m?.status === 'queued');
   async function cancel() {
     busy = true;
-    try { res.data = await api.post(`/services/${sid}/atc-notify/messages/${id}/cancel`); toasts.ok(t('notify.cancelled')); confirmCancel = false; } catch (e) { toasts.error(e); } finally { busy = false; }
+    try { res.data = await api.post(`/services/${sid}/atc-notify/messages/${id}/cancel`); toasts.ok(t('notify.cancelled')); confirmCancel = false; } catch (e) { failure.show(e); } finally { busy = false; }
   }
 </script>
 
@@ -77,7 +79,7 @@
   {/if}
 </Page>
 
-<Confirm open={confirmCancel} title={t('notify.cancel')} message={t('notify.cancelDesc', { to: m?.to.join(', ') ?? '' })} danger confirmLabel={t('notify.cancel')} {busy} onconfirm={cancel} oncancel={() => { confirmCancel = false; }} />
+<Confirm {failure} open={confirmCancel} title={t('notify.cancel')} message={t('notify.cancelDesc', { to: m?.to.join(', ') ?? '' })} danger confirmLabel={t('notify.cancel')} {busy} onconfirm={cancel} oncancel={() => { confirmCancel = false; }} />
 
 <style>
   .retry-note { padding: 12px 16px; }

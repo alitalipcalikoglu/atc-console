@@ -61,6 +61,16 @@ export class LinkSettings {
       body.expiresAt = new Date(ts).toISOString();
     } else body.expiresAt = null;
     body.maxClicks = NumberField.value(v.maxClicks);
+    // An edit leaves out what still reads as it did: an expired link would be refused its own past date,
+    // and a date sent back without its seconds would move the expiry.
+    if (initial) {
+      const opened = LinkSettings.from(initial);
+      if (v.permanent === opened.permanent) delete body.permanent;
+      if (v.tags === opened.tags) delete body.tags;
+      if (v.note === opened.note) delete body.note;
+      if (v.expires === opened.expires) delete body.expiresAt;
+      if (NumberField.value(v.maxClicks) === NumberField.value(opened.maxClicks)) delete body.maxClicks;
+    }
     const p = LinkSettings.problems(v);
     const params = v.utm === 'fixed' ? Object.fromEntries(LinkSettings.fixedParams(v).map((k) => [k, v.utmParams[k].trim()])) : null;
     const targets = LinkTargets.toApi(v.targets);

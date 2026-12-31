@@ -1,4 +1,5 @@
 <script>
+  import { DialogError } from '#lib/client/dialog-error.svelte.js';
   import { Paged } from '#lib/client/paged.svelte.js';
   import { FormValidation } from '#lib/client/validation.js';
   /**
@@ -20,6 +21,7 @@
   import { toasts } from '#lib/client/toast.svelte.js';
   /** @type {{ base: string, keyName: string, locales: string[], admin: boolean }} base is the namespace URL (`/services/<sid>/atc-content/namespaces/<ns>`) */
   let { base, keyName, locales, admin } = $props();
+  const failure = new DialogError();
   const url = $derived(`${base}/keys/${encodeURIComponent(keyName)}`);
   /** @type {'history'|'comments'|''} */ let tab = $state('');
 
@@ -48,13 +50,13 @@
     try {
       await api.post(`${url}/comments`, { text: text.trim(), ...(mediaId.trim() ? { mediaId: mediaId.trim() } : {}) });
       text = ''; mediaId = ''; toasts.ok(t('ct.commentAdded')); await comments.load();
-    } catch (e) { toasts.error(e); } finally { saving = false; }
+    } catch (e) { failure.show(e); } finally { saving = false; }
   }
   /** @type {any} */ let doomed = $state(null);
   async function removeComment() {
     saving = true;
     try { await api.delete(`${url}/comments/${doomed.id}`); toasts.ok(t('ct.commentDeleted')); doomed = null; await comments.load(); }
-    catch (e) { doomed = null; toasts.error(e); } finally { saving = false; }
+    catch (e) { failure.show(e); } finally { saving = false; }
   }
 </script>
 
@@ -115,7 +117,7 @@
   {/if}
 </div>
 
-<Confirm open={doomed !== null} title={t('ct.deleteComment')} message={t('ct.deleteCommentDesc')} danger confirmLabel={t('common.delete')} busy={saving} onconfirm={removeComment} oncancel={() => { doomed = null; }} />
+<Confirm {failure} open={doomed !== null} title={t('ct.deleteComment')} message={t('ct.deleteCommentDesc')} danger confirmLabel={t('common.delete')} busy={saving} onconfirm={removeComment} oncancel={() => { doomed = null; }} />
 
 <style>
   .activity { border-top: 1px solid var(--border); padding-top: 12px; }

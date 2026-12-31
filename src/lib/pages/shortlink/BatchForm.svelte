@@ -1,4 +1,5 @@
 <script>
+  import { untrack } from 'svelte';
   import { FormValidation } from '#lib/client/validation.js';
   /** Create many links at once: one destination per line (optionally followed by a code), every other setting shared by all lines like the single create dialog; shows the per-line outcome. */
   import Dialog from '#lib/components/Dialog.svelte';
@@ -7,15 +8,15 @@
   import { LinkSettings } from '#lib/client/link-settings.js';
   import StatusBadge from '#lib/components/StatusBadge.svelte';
   import { t } from '#lib/client/i18n.svelte.js';
-  /** @type {{ open: boolean, sid: string, busy?: boolean, onsubmit: (body: { links: object[] }) => Promise<any>, onclose: () => void }} */
-  let { open, sid, busy = false, onsubmit, onclose } = $props();
+  /** @type {{ failure?: import('#lib/client/dialog-error.svelte.js').DialogError, open: boolean, sid: string, busy?: boolean, onsubmit: (body: { links: object[] }) => Promise<any>, onclose: () => void }} */
+  let { open, sid, busy = false, onsubmit, onclose, failure = undefined } = $props();
   /** @type {HTMLFormElement|undefined} */
   let formEl = $state();
   let text = $state('');
   let v = $state(LinkSettings.from());
   let dateError = $state('');
   /** @type {{ created: number, failed: number, results: any[] }|null} */ let outcome = $state(null);
-  $effect(() => { if (open) { text = ''; v = LinkSettings.from(); dateError = ''; outcome = null; } });
+  $effect(() => { if (open) untrack(() => { text = ''; v = LinkSettings.from(); dateError = ''; outcome = null; }); });
   const lines = $derived(text.split('\n').map((l) => l.trim()).filter(Boolean));
   const built = $derived(LinkSettings.toBody(v));
   const links = $derived(lines.map((line) => { const [url, slug] = line.split(/\s+/); return { url, ...(slug ? { slug } : {}), ...('body' in built ? built.body : {}) }; }));
@@ -29,7 +30,7 @@
   const resultOf = (i) => outcome?.results.find((r) => r.index === i);
 </script>
 
-<Dialog {open} title={t('sl.batch')} help={t('help.dialog.shortlinkBatch')} {onclose} wide>
+<Dialog {open} {failure} title={t('sl.batch')} help={t('help.dialog.shortlinkBatch')} {onclose} wide>
   {#if outcome}
     <p class="small no-margin">{t('sl.batchDone', { created: outcome.created, failed: outcome.failed })}</p>
     <div class="table-wrap follows"><table class="table">

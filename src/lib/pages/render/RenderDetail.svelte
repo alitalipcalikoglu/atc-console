@@ -1,4 +1,5 @@
 <script>
+  import { DialogError } from '#lib/client/dialog-error.svelte.js';
   /** One render job: state, template and version, outcome, the PDF download, and cancel through Confirm. */
   import RefreshButton from '#lib/components/RefreshButton.svelte';
   import Page from '#lib/components/Page.svelte';
@@ -21,6 +22,7 @@
   const session = useSession();
   /** @type {{ sid: string, id: string }} */
   let { sid, id } = $props();
+  const failure = new DialogError();
   const fmt = $derived(new Fmt(i18n.lang));
   const base = $derived(`/services/${sid}/atc-render/renders/${encodeURIComponent(id)}`);
   const res = new Resource(() => api.get(base));
@@ -30,7 +32,7 @@
   let busy = $state(false);
   async function cancel() {
     busy = true;
-    try { await api.post(`${base}/cancel`, {}); toasts.ok(t('rd.jobCancelled')); confirm = false; await res.load(); } catch (err) { toasts.error(err); } finally { busy = false; }
+    try { await api.post(`${base}/cancel`, {}); toasts.ok(t('rd.jobCancelled')); confirm = false; await res.load(); } catch (err) { failure.show(err); } finally { busy = false; }
   }
   const stored = $derived(j?.status === 'succeeded' && j.result?.fileId && session.isAdmin);
   let opening = $state(false);
@@ -43,7 +45,7 @@
       const { url } = await api.get(`${base}/url`);
       if (tab) tab.location.href = url; else window.open(url, '_blank', 'noopener');
       await res.load();
-    } catch (err) { tab?.close(); toasts.error(err); } finally { opening = false; }
+    } catch (err) { tab?.close(); failure.show(err); } finally { opening = false; }
   }
   const downloadable = $derived(j?.status === 'succeeded' && j.result?.download && session.isAdmin);
 </script>
@@ -94,7 +96,7 @@
   {/if}
 </Page>
 
-<Confirm open={confirm} title={t('rd.cancelJob')} message={t(j?.status === 'running' ? 'rd.cancelRunningDesc' : 'rd.cancelJobDesc')} danger confirmLabel={t('rd.cancelJob')} {busy} onconfirm={cancel} oncancel={() => { confirm = false; }} />
+<Confirm {failure} open={confirm} title={t('rd.cancelJob')} message={t(j?.status === 'running' ? 'rd.cancelRunningDesc' : 'rd.cancelJobDesc')} danger confirmLabel={t('rd.cancelJob')} {busy} onconfirm={cancel} oncancel={() => { confirm = false; }} />
 
 <style>
   .head-row { margin-bottom: 8px; }

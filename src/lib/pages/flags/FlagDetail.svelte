@@ -1,4 +1,5 @@
 <script>
+  import { DialogError } from '#lib/client/dialog-error.svelte.js';
   import RefreshButton from '#lib/components/RefreshButton.svelte';
   import Page from '#lib/components/Page.svelte';
   import Empty from '#lib/components/Empty.svelte';
@@ -30,6 +31,7 @@
   import { toasts } from '#lib/client/toast.svelte.js';
   /** @type {{ sid: string, id: string }} */
   let { sid, id } = $props();
+  const failure = new DialogError();
   const base = $derived(`/services/${sid}/atc-flags/flags/${encodeURIComponent(id)}`);
   const res = new Resource(() => api.get(base));
   $effect(() => { res.load(); });
@@ -64,7 +66,7 @@
   async function run(e, fn, ok) {
     busy = { ...busy, [e]: true };
     // A protected environment answers 202 with a change request instead of applying the change.
-    try { const r = /** @type {any} */ (await fn()); toasts.ok(r?.change ? t('fl.chRequested', { env: r.change.env }) : ok); await res.load(); } catch (err) { toasts.error(err); } finally { busy = { ...busy, [e]: false }; }
+    try { const r = /** @type {any} */ (await fn()); toasts.ok(r?.change ? t('fl.chRequested', { env: r.change.env }) : ok); await res.load(); return true; } catch (err) { failure.show(err); return false; } finally { busy = { ...busy, [e]: false }; }
   }
   /** @param {string} e */
   const save = (e) => run(e, () => { const s = drafts[e]; return api.patch(`${base}/envs/${e}`, { value: s.value, offValue: s.offValue, percentage: s.percentage, rules: s.rules, variations: s.variations }); }, t('fl.saved', { env: e }));
@@ -93,7 +95,7 @@
   let editOpen = $state(false);
   /** @type {'delete'|'archive'|'reshuffle'|null} */ let confirm = $state(null);
   /** @param {object} patch @param {string} ok */
-  async function patchFlag(patch, ok) { await run('flag', () => api.patch(base, patch), ok); editOpen = false; confirm = null; }
+  async function patchFlag(patch, ok) { if (!Object.keys(patch).length) { toasts.info(t('common.noChanges')); editOpen = false; return; } if (await run('flag', () => api.patch(base, patch), ok)) { editOpen = false; confirm = null; } }
 
   // Evaluate tester
   let evEnv = $state('');
@@ -110,7 +112,7 @@
       for (const line of evAttrs.split('\n')) { const i = line.indexOf('='); if (i > 0) attrs[line.slice(0, i).trim()] = line.slice(i + 1).trim(); }
       const context = { ...(evUser.trim() ? { userId: evUser.trim() } : {}), ...(evEmail.trim() ? { email: evEmail.trim() } : {}), ...(Object.keys(attrs).length ? { attrs } : {}) };
       evResult = await api.post(`/services/${sid}/atc-flags/evaluate`, { env: evEnv, context, keys: [id] });
-    } catch (e) { toasts.error(e); } finally { evBusy = false; }
+    } catch (e) { failure.show(e); } finally { evBusy = false; }
   }
   const REASON_TONE = /** @type {Record<string, string>} */ ({ rule: 'success', rollout: 'success', default: 'success', variation: 'success', disabled: 'disabled', prerequisite: 'disabled', excluded: 'expired', missing: 'failure' });
   /** @param {any} h */
@@ -200,12 +202,12 @@
   {/if}
 </Page>
 
-<FlagForm open={editOpen} initial={f} busy={busy.flag} onsubmit={(body) => patchFlag(body, t('fl.updated'))} onclose={() => { editOpen = false; }} />
-<Confirm open={switching !== null} title={t(switching?.next ? 'fl.switchOn' : 'fl.switchOff')} message={t(switching?.next ? 'fl.switchOnDesc' : 'fl.switchOffDesc', { key: id, env: switching?.env ?? '' })} irreversible={false} danger={!switching?.next} confirmLabel={t(switching?.next ? 'fl.switchOn' : 'fl.switchOff')} onconfirm={applySwitch} oncancel={() => { switching = null; }} />
-<Confirm open={copying !== null} title={t('fl.copyTitle')} message={t('fl.copyDesc', { key: id, from: copying?.from ?? '', to: copying?.to ?? '' })} danger irreversible={false} confirmLabel={t('fl.copyTitle')} onconfirm={applyCopy} oncancel={() => { copying = null; }} />
-<Confirm open={confirm === 'archive'} title={t('fl.archive')} message={t('fl.archiveDesc')} confirmLabel={t('fl.archive')} busy={busy.flag} onconfirm={() => patchFlag({ archived: true }, t('fl.archived'))} oncancel={() => { confirm = null; }} />
-<Confirm open={confirm === 'reshuffle'} title={t('fl.reshuffle')} message={t('fl.reshuffleDesc')} confirmLabel={t('fl.reshuffle')} busy={busy.flag} onconfirm={() => patchFlag({ reshuffle: true }, t('fl.reshuffled'))} oncancel={() => { confirm = null; }} />
-<Confirm open={confirm === 'delete'} title={t('fl.delete')} message={t('fl.deleteDesc')} danger typeWord={f?.key} confirmLabel={t('common.delete')} busy={busy.flag} onconfirm={() => run('flag', async () => { const r = /** @type {any} */ (await api.delete(base)); if (r?.change) { confirm = null; return r; } Navigation.follow(`/atc-flags/${sid}`); }, t('fl.deleted'))} oncancel={() => { confirm = null; }} />
+<FlagForm {failure} open={editOpen} initial={f} busy={busy.flag} onsubmit={(body) => patchFlag(body, t('fl.updated'))} onclose={() => { editOpen = false; }} />
+<Confirm {failure} open={switching !== null} title={t(switching?.next ? 'fl.switchOn' : 'fl.switchOff')} message={t(switching?.next ? 'fl.switchOnDesc' : 'fl.switchOffDesc', { key: id, env: switching?.env ?? '' })} irreversible={false} danger={!switching?.next} confirmLabel={t(switching?.next ? 'fl.switchOn' : 'fl.switchOff')} onconfirm={applySwitch} oncancel={() => { switching = null; }} />
+<Confirm {failure} open={copying !== null} title={t('fl.copyTitle')} message={t('fl.copyDesc', { key: id, from: copying?.from ?? '', to: copying?.to ?? '' })} danger irreversible={false} confirmLabel={t('fl.copyTitle')} onconfirm={applyCopy} oncancel={() => { copying = null; }} />
+<Confirm {failure} open={confirm === 'archive'} title={t('fl.archive')} message={t('fl.archiveDesc')} confirmLabel={t('fl.archive')} busy={busy.flag} onconfirm={() => patchFlag({ archived: true }, t('fl.archived'))} oncancel={() => { confirm = null; }} />
+<Confirm {failure} open={confirm === 'reshuffle'} title={t('fl.reshuffle')} message={t('fl.reshuffleDesc')} confirmLabel={t('fl.reshuffle')} busy={busy.flag} onconfirm={() => patchFlag({ reshuffle: true }, t('fl.reshuffled'))} oncancel={() => { confirm = null; }} />
+<Confirm {failure} open={confirm === 'delete'} title={t('fl.delete')} message={t('fl.deleteDesc')} danger typeWord={f?.key} confirmLabel={t('common.delete')} busy={busy.flag} onconfirm={() => run('flag', async () => { const r = /** @type {any} */ (await api.delete(base)); if (r?.change) { confirm = null; return r; } Navigation.follow(`/atc-flags/${sid}`); }, t('fl.deleted'))} oncancel={() => { confirm = null; }} />
 
 <style>
   .linkish { background: none; border: 0; padding: 0; color: var(--accent); cursor: pointer; font: inherit; }

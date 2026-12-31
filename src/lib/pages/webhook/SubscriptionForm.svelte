@@ -1,4 +1,6 @@
 <script>
+  import { Changes } from '#lib/client/changes.js';
+  import { untrack } from 'svelte';
   import { FormValidation } from '#lib/client/validation.js';
   /** Create or edit a subscription. Editing sends only the fields that changed; the receiver credential is write-only and sent only when replaced or cleared. */
   import Dialog from '#lib/components/Dialog.svelte';
@@ -8,8 +10,8 @@
   import { NumberField } from '#lib/client/number-field.js';
   import { WebhookFilter } from '#lib/client/webhook-filter.js';
   import { t } from '#lib/client/i18n.svelte.js';
-  /** @type {{ open: boolean, initial?: any, busy?: boolean, onsubmit: (body: any) => void, onclose: () => void }} */
-  let { open, initial = null, busy = false, onsubmit, onclose } = $props();
+  /** @type {{ failure?: import('#lib/client/dialog-error.svelte.js').DialogError, open: boolean, initial?: any, busy?: boolean, onsubmit: (body: any) => void, onclose: () => void }} */
+  let { open, initial = null, busy = false, onsubmit, onclose, failure = undefined } = $props();
   /** @type {HTMLFormElement|undefined} */
   let formEl = $state();
   const ATTEMPTS = { min: 1, max: 50 };
@@ -36,15 +38,20 @@
   /** @type {'keep'|'none'|'bearer'|'basic'|'oauth2'} */ let authMode = $state('none');
   let tokenUrl = $state(''); let clientId = $state(''); let clientSecret = $state(''); let scope = $state(''); let token = $state(''); let username = $state(''); let password = $state('');
   const AUTH_TYPES = /** @type {const} */ (['bearer', 'basic', 'oauth2']);
+  /** What an edit would have sent when the dialog opened. @type {Record<string, unknown>} */
+  let opened = {};
   $effect(() => {
     if (!open) return;
-    const s = initial;
-    name = s?.name ?? ''; description = s?.description ?? ''; url = s?.url ?? ''; enabled = s ? s.status === 'active' : true;
-    events = (s?.events ?? ['*']).join('\n');
-    headers = Object.entries(s?.headers ?? {}).map(([k, v]) => `${k}: ${v}`).join('\n');
-    retryOn = Boolean(s?.retry); maxAttempts = s?.retry?.maxAttempts ?? 8; backoffBaseSec = s?.retry?.backoffBaseSec ?? 30; backoffCapSec = s?.retry?.backoffCapSec ?? 3600;
-    timeoutMs = s?.timeoutMs ?? null; maxPerSecond = s?.maxPerSecond ?? 0; filter = WebhookFilter.render(s?.filter);
-    authMode = s?.auth ? 'keep' : 'none'; tokenUrl = s?.auth?.tokenUrl ?? ''; clientId = s?.auth?.clientId ?? ''; clientSecret = ''; scope = s?.auth?.scope ?? ''; token = ''; username = s?.auth?.username ?? ''; password = '';
+    untrack(() => {
+      const s = initial;
+      name = s?.name ?? ''; description = s?.description ?? ''; url = s?.url ?? ''; enabled = s ? s.status === 'active' : true;
+      events = (s?.events ?? ['*']).join('\n');
+      headers = Object.entries(s?.headers ?? {}).map(([k, v]) => `${k}: ${v}`).join('\n');
+      retryOn = Boolean(s?.retry); maxAttempts = s?.retry?.maxAttempts ?? 8; backoffBaseSec = s?.retry?.backoffBaseSec ?? 30; backoffCapSec = s?.retry?.backoffCapSec ?? 3600;
+      timeoutMs = s?.timeoutMs ?? null; maxPerSecond = s?.maxPerSecond ?? 0; filter = WebhookFilter.render(s?.filter);
+      authMode = s?.auth ? 'keep' : 'none'; tokenUrl = s?.auth?.tokenUrl ?? ''; clientId = s?.auth?.clientId ?? ''; clientSecret = ''; scope = s?.auth?.scope ?? ''; token = ''; username = s?.auth?.username ?? ''; password = '';
+      opened = initial ? fields() : {};
+    });
   });
   const origin = (/** @type {string} */ u) => { try { return new URL(u).origin; } catch { return ''; } };
   /** The stored credential is lost when the receiver moves to another origin unless a credential is sent along. */
@@ -73,20 +80,18 @@
   });
   const valid = $derived(Boolean(url.trim()) && Boolean(name.trim()) && patterns.length > 0 && !parsedHeaders.error && !('error' in parsedFilter) && authValid && NumberField.valid(timeoutMs, TIMEOUT) && NumberField.valid(maxPerSecond, PER_SECOND)
     && (!retryOn || (NumberField.valid(maxAttempts, ATTEMPTS) && NumberField.valid(backoffBaseSec, BACKOFF) && NumberField.valid(backoffCapSec, BACKOFF) && Number(backoffCapSec) >= Number(backoffBaseSec))));
+  const fields = () => ({ name: name.trim(), description: description.trim(), url: url.trim(), events: patterns, headers: parsedHeaders.value ?? {}, retry: retryOn ? { maxAttempts: Number(maxAttempts), backoffBaseSec: Number(backoffBaseSec), backoffCapSec: Number(backoffCapSec) } : null, timeoutMs: NumberField.value(timeoutMs), filter: 'value' in parsedFilter ? parsedFilter.value : [], maxPerSecond: Number(maxPerSecond) });
   function build() {
-    const full = { name: name.trim(), description: description.trim(), url: url.trim(), events: patterns, headers: parsedHeaders.value ?? {}, retry: retryOn ? { maxAttempts: Number(maxAttempts), backoffBaseSec: Number(backoffBaseSec), backoffCapSec: Number(backoffCapSec) } : null, timeoutMs: NumberField.value(timeoutMs), filter: 'value' in parsedFilter ? parsedFilter.value : [], maxPerSecond: Number(maxPerSecond) };
     const auth = authBody();
-    if (!initial) return { ...full, enabled, ...(auth ? { auth } : {}) };
-    const before = { name: initial.name, description: initial.description, url: initial.url, events: initial.events, headers: initial.headers, retry: initial.retry, timeoutMs: initial.timeoutMs, filter: initial.filter ?? [], maxPerSecond: initial.maxPerSecond };
-    /** @type {Record<string, unknown>} */ const patch = {};
-    for (const k of /** @type {(keyof typeof full)[]} */ (Object.keys(full))) if (JSON.stringify(k === 'events' ? [...full.events].sort() : full[k]) !== JSON.stringify(before[k])) patch[k] = full[k];
+    if (!initial) return { ...fields(), enabled, ...(auth ? { auth } : {}) };
+    const patch = Changes.of(fields(), opened);
     if (auth !== undefined) patch.auth = auth;
     return patch;
   }
   function submit() { if (valid) onsubmit(build()); }
 </script>
 
-<Dialog help={t('help.dialog.whSubscription')} {open} title={initial ? t('wh.edit') : t('wh.create')} {onclose} wide>
+<Dialog help={t('help.dialog.whSubscription')} {open} {failure} title={initial ? t('wh.edit') : t('wh.create')} {onclose} wide>
   <form {@attach FormValidation.attach} bind:this={formEl} class="stack" onsubmit={(e) => { e.preventDefault(); submit(); }}>
     <div class="field"><FieldLabel for="sf-name" help={t('help.wh.name')}>{t('wh.name')}</FieldLabel><input id="sf-name" class="input mono" bind:value={name} required pattern="[a-z0-9]+([.\-_][a-z0-9]+)*" placeholder="kargocu-a" /><span class="hint">{t('wh.nameHint')}</span></div>
     <div class="field"><FieldLabel for="sf-desc" help={t('help.wh.description')}>{t('fl.description')}</FieldLabel><input id="sf-desc" class="input" bind:value={description} maxlength="500" /></div>

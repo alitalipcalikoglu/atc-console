@@ -1,4 +1,5 @@
 <script>
+  import { DialogError } from '#lib/client/dialog-error.svelte.js';
   import { PasswordHint } from '#lib/client/password-hint.js';
   import HelpTip from '#lib/components/HelpTip.svelte';
   import FieldLabel from '#lib/components/FieldLabel.svelte';
@@ -19,6 +20,7 @@
   const session = useSession();
   import { t } from '#lib/client/i18n.svelte.js';
   import { toasts } from '#lib/client/toast.svelte.js';
+  const failure = new DialogError();
   const list = new Resource(() => api.get('/admins'));
   $effect(() => { list.load(); });
   const items = $derived(/** @type {any} */ (list.data)?.items ?? []);
@@ -28,9 +30,13 @@
   /** Pending consequential action, confirmed in a modal. @type {{ kind: 'delete'|'disable'|'role'|'password'|'services', admin: any }|null} */ let pending = $state(null);
   let fUsername = $state(''); let fName = $state(''); let fPassword = $state(''); /** @type {'admin'|'viewer'} */ let fRole = $state('viewer'); /** @type {string[]} */ let fServices = $state([]);
   /** @param {() => Promise<unknown>} fn @param {string} ok */
-  async function run(fn, ok) { busy = true; try { await fn(); toasts.ok(ok); await list.load(); dialog = null; pending = null; } catch (e) { toasts.error(e); } finally { busy = false; } }
+  async function run(fn, ok) { busy = true; try { await fn(); toasts.ok(ok); await list.load(); dialog = null; pending = null; } catch (e) { failure.show(e); } finally { busy = false; } }
   /** @param {(a: any) => Promise<unknown>} fn @param {string} ok */
-  const confirmed = (fn, ok) => { const p = pending; if (p) run(() => fn(p.admin), ok); };
+  const confirmed = async (fn, ok) => {
+    const p = pending;
+    // A confirmation that lies over a form closes either way, so a refusal is read next to the fields.
+    if (p) { await run(() => fn(p.admin), ok); if (dialog) pending = null; }
+  };
   function openCreate() { fUsername = fName = fPassword = ''; fRole = 'viewer'; fServices = []; dialog = 'create'; }
 </script>
 
@@ -70,7 +76,7 @@
   </Panel>
 </Page>
 
-<Dialog help={t('help.dialog.adminCreate')} open={dialog === 'create'} title={t('admins.create')} onclose={() => { dialog = null; }}>
+<Dialog {failure} help={t('help.dialog.adminCreate')} open={dialog === 'create'} title={t('admins.create')} onclose={() => { dialog = null; }}>
   <div class="stack">
     <div class="field"><FieldLabel for="ae" help={t('help.admins.username')}>{t('common.username')}</FieldLabel><input id="ae" class="input" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="64" bind:value={fUsername} required /></div>
     <div class="field"><FieldLabel for="an" help={t('help.admins.name')}>{t('common.name')} <span class="faint">({t('common.optional')})</span></FieldLabel><input id="an" class="input" bind:value={fName} /></div>
@@ -84,21 +90,21 @@
   </div>
   {#snippet footer()}<button class="btn" onclick={() => { dialog = null; }}>{t('common.cancel')}</button><button class="btn primary" disabled={busy || !fUsername || !fPassword} onclick={() => run(() => api.post('/admins', { services: fServices.length ? fServices : null, username: fUsername.trim(), name: fName.trim(), password: fPassword, role: fRole }), t('admins.created'))}>{t('admins.create')}</button>{/snippet}
 </Dialog>
-<Dialog help={t('help.dialog.adminServices')} open={dialog === 'services'} title="{t('admins.editServices')} · {target?.username ?? ''}" onclose={() => { dialog = null; }}>
+<Dialog {failure} help={t('help.dialog.adminServices')} open={dialog === 'services'} title="{t('admins.editServices')} · {target?.username ?? ''}" onclose={() => { dialog = null; }}>
   <ServiceScope bind:value={fServices} idPrefix="es" />
   <p class="small muted follows near">{t('admins.scopedNote')}</p>
   {#snippet footer()}<button class="btn" onclick={() => { dialog = null; }}>{t('common.cancel')}</button><button class="btn primary" disabled={busy} onclick={() => { pending = { kind: 'services', admin: target }; }}>{t('common.save')}</button>{/snippet}
 </Dialog>
-<Dialog help={t('help.dialog.adminPassword')} open={dialog === 'password'} title="{t('admins.resetPassword')} · {target?.username ?? ''}" onclose={() => { dialog = null; }}>
+<Dialog {failure} help={t('help.dialog.adminPassword')} open={dialog === 'password'} title="{t('admins.resetPassword')} · {target?.username ?? ''}" onclose={() => { dialog = null; }}>
   <p class="small muted lead">{t('admins.resetDesc')}</p>
   <div class="field"><FieldLabel for="rp" help={t('help.admins.newPassword')}>{t('account.new')}</FieldLabel><input id="rp" class="input" type="password" autocomplete="new-password" bind:value={fPassword} />{#if PasswordHint.weak(fPassword)}<span class="hint warn-text">{t('common.weakPassword')}</span>{/if}</div>
   {#snippet footer()}<button class="btn" onclick={() => { dialog = null; }}>{t('common.cancel')}</button><button class="btn primary" disabled={busy || fPassword.length < 12} onclick={() => { pending = { kind: 'password', admin: target }; }}>{t('common.save')}</button>{/snippet}
 </Dialog>
-<Confirm open={pending?.kind === 'services'} title={t('admins.editServices')} message={fServices.length ? t('admins.servicesConfirm', { name: pending?.admin.username ?? '', services: fServices.join(', ') }) : t('admins.servicesAllConfirm', { name: pending?.admin.username ?? '' })} irreversible={false} confirmLabel={t('common.save')} {busy} onconfirm={() => confirmed((a) => api.patch(`/admins/${a.id}`, { services: fServices.length ? fServices : null }), t('admins.servicesSaved'))} oncancel={() => { pending = null; }} />
-<Confirm open={pending?.kind === 'password'} title={t('admins.resetPassword')} message="{pending?.admin.username ?? ''}: {t('admins.resetDesc')}" danger irreversible={false} confirmLabel={t('admins.resetPassword')} {busy} onconfirm={() => confirmed((a) => api.post(`/admins/${a.id}/password`, { password: fPassword }), t('admins.passwordSet'))} oncancel={() => { pending = null; }} />
-<Confirm open={pending?.kind === 'delete'} title={t('admins.delete')} message="{pending?.admin.username ?? ''}: {t('admins.deleteDesc')}" danger typeWord={pending?.admin.username ?? ''} confirmLabel={t('common.delete')} {busy} onconfirm={() => confirmed((a) => api.delete(`/admins/${a.id}`), t('admins.deleted'))} oncancel={() => { pending = null; }} />
-<Confirm open={pending?.kind === 'disable'} title={t('admins.disable')} message="{pending?.admin.username ?? ''}: {t('admins.disableDesc')}" danger irreversible={false} confirmLabel={t('admins.disable')} {busy} onconfirm={() => confirmed((a) => api.patch(`/admins/${a.id}`, { status: 'disabled' }), t('admins.updated'))} oncancel={() => { pending = null; }} />
-<Confirm open={pending?.kind === 'role'} title={t('common.role')} message="{pending?.admin.username ?? ''}: {pending?.admin.role === 'admin' ? t('admins.toViewerDesc') : t('admins.toAdminDesc')}" confirmLabel={t('common.confirm')} {busy} onconfirm={() => confirmed((a) => api.patch(`/admins/${a.id}`, { role: a.role === 'admin' ? 'viewer' : 'admin' }), t('admins.updated'))} oncancel={() => { pending = null; }} />
+<Confirm {failure} open={pending?.kind === 'services'} title={t('admins.editServices')} message={fServices.length ? t('admins.servicesConfirm', { name: pending?.admin.username ?? '', services: fServices.join(', ') }) : t('admins.servicesAllConfirm', { name: pending?.admin.username ?? '' })} irreversible={false} confirmLabel={t('common.save')} {busy} onconfirm={() => confirmed((a) => api.patch(`/admins/${a.id}`, { services: fServices.length ? fServices : null }), t('admins.servicesSaved'))} oncancel={() => { pending = null; }} />
+<Confirm {failure} open={pending?.kind === 'password'} title={t('admins.resetPassword')} message="{pending?.admin.username ?? ''}: {t('admins.resetDesc')}" danger irreversible={false} confirmLabel={t('admins.resetPassword')} {busy} onconfirm={() => confirmed((a) => api.post(`/admins/${a.id}/password`, { password: fPassword }), t('admins.passwordSet'))} oncancel={() => { pending = null; }} />
+<Confirm {failure} open={pending?.kind === 'delete'} title={t('admins.delete')} message="{pending?.admin.username ?? ''}: {t('admins.deleteDesc')}" danger typeWord={pending?.admin.username ?? ''} confirmLabel={t('common.delete')} {busy} onconfirm={() => confirmed((a) => api.delete(`/admins/${a.id}`), t('admins.deleted'))} oncancel={() => { pending = null; }} />
+<Confirm {failure} open={pending?.kind === 'disable'} title={t('admins.disable')} message="{pending?.admin.username ?? ''}: {t('admins.disableDesc')}" danger irreversible={false} confirmLabel={t('admins.disable')} {busy} onconfirm={() => confirmed((a) => api.patch(`/admins/${a.id}`, { status: 'disabled' }), t('admins.updated'))} oncancel={() => { pending = null; }} />
+<Confirm {failure} open={pending?.kind === 'role'} title={t('common.role')} message="{pending?.admin.username ?? ''}: {pending?.admin.role === 'admin' ? t('admins.toViewerDesc') : t('admins.toAdminDesc')}" confirmLabel={t('common.confirm')} {busy} onconfirm={() => confirmed((a) => api.patch(`/admins/${a.id}`, { role: a.role === 'admin' ? 'viewer' : 'admin' }), t('admins.updated'))} oncancel={() => { pending = null; }} />
 
 <style>
   .agent { max-width: 180px; display: block; }

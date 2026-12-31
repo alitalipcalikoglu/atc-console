@@ -1,4 +1,6 @@
 <script>
+  import { Changes } from '#lib/client/changes.js';
+  import { DialogError } from '#lib/client/dialog-error.svelte.js';
   /**
    * Notify's e-mail templates: the ones shipped in code and the operator templates stored in the
    * database. An operator template with a code template's name overrides it; deleting the override
@@ -25,6 +27,7 @@
   import { toasts } from '#lib/client/toast.svelte.js';
   /** @type {{ sid: string }} */
   let { sid } = $props();
+  const failure = new DialogError();
   const session = useSession();
   const base = $derived(`/services/${sid}/atc-notify/templates`);
   const list = new Resource(() => api.get(base));
@@ -62,12 +65,14 @@
   /** @param {any} tpl */
   async function openEdit(tpl) {
     if (tpl.source === 'db') {
-      try { const d = /** @type {any} */ (await api.get(`${base}/${encodeURIComponent(tpl.name)}`)); fill(d.template); versions = d.versions ?? []; mode = 'edit'; } catch (e) { toasts.error(e); }
+      try { const d = /** @type {any} */ (await api.get(`${base}/${encodeURIComponent(tpl.name)}`)); fill(d.template); opened = body(); versions = d.versions ?? []; mode = 'edit'; } catch (e) { failure.show(e); }
     } else {
       // A code template exposes only its descriptor; the override starts from its name, description and schema.
       fill({ name: tpl.name, description: tpl.description, schema: tpl.schema }); versions = []; mode = 'create';
     }
   }
+  /** What the edit dialog would have sent when it opened. @type {Record<string, unknown>} */
+  let opened = {};
   function body() {
     /** @type {Record<string, unknown>} */ const content = { appName: appName.trim(), subject: subject.trim(), title: title.trim(), paragraphs: paragraphList };
     if (buttonLabel.trim()) content.button = { label: buttonLabel.trim(), url: buttonUrl.trim() };
@@ -80,15 +85,19 @@
     busy = true;
     try {
       if (mode === 'create') await api.post(base, { name, ...payload });
-      else await api.patch(`${base}/${encodeURIComponent(name)}`, payload);
+      else {
+        const patch = Changes.of(payload, opened);
+        if (!Object.keys(patch).length) { toasts.info(t('common.noChanges')); mode = null; return; }
+        await api.patch(`${base}/${encodeURIComponent(name)}`, patch);
+      }
       toasts.ok(t('notify.tplSaved')); mode = null; await list.load();
-    } catch (e) { toasts.error(e); } finally { busy = false; }
+    } catch (e) { failure.show(e); } finally { busy = false; }
   }
   /** @type {any|null} */ let deleting = $state(null);
   async function remove() {
     if (!deleting) return;
     busy = true;
-    try { await api.delete(`${base}/${encodeURIComponent(deleting.name)}`); toasts.ok(t('notify.tplDeleted')); deleting = null; await list.load(); } catch (e) { toasts.error(e); } finally { busy = false; }
+    try { await api.delete(`${base}/${encodeURIComponent(deleting.name)}`); toasts.ok(t('notify.tplDeleted')); deleting = null; await list.load(); } catch (e) { failure.show(e); } finally { busy = false; }
   }
   const tone = (/** @type {any} */ x) => (x.overrides ? 'override' : x.source === 'db' ? 'active' : 'default');
 </script>
@@ -122,7 +131,7 @@
   </Panel>
 </Page>
 
-<Dialog help={t('help.dialog.notifyTemplate')} open={mode !== null} title={mode === 'edit' ? t('notify.tplEdit') : t('notify.tplCreate')} onclose={() => { mode = null; }} wide>
+<Dialog {failure} help={t('help.dialog.notifyTemplate')} open={mode !== null} title={mode === 'edit' ? t('notify.tplEdit') : t('notify.tplCreate')} onclose={() => { mode = null; }} wide>
   <div class="stack">
     <div class="field"><FieldLabel for="tp-name" help={t('help.notify.tplName')}>{t('common.name')}</FieldLabel><input id="tp-name" class="input mono" bind:value={name} disabled={mode === 'edit'} placeholder="order-shipped" aria-invalid={name && !NAME_RE.test(name) ? 'true' : undefined} /></div>
     <div class="field"><FieldLabel for="tp-desc" help={t('help.notify.tplDescription')}>{t('notify.tplDescription')}</FieldLabel><input id="tp-desc" class="input" bind:value={description} maxlength="500" /></div>
@@ -151,7 +160,7 @@
   {/snippet}
 </Dialog>
 
-<Confirm open={deleting !== null} title={t('notify.tplDelete')} message={t(deleting?.overrides ? 'notify.tplDeleteOverrideDesc' : 'notify.tplDeleteDesc', { name: deleting?.name ?? '' })} danger typeWord={deleting?.name} confirmLabel={t('common.delete')} {busy} onconfirm={remove} oncancel={() => { deleting = null; }} />
+<Confirm {failure} open={deleting !== null} title={t('notify.tplDelete')} message={t(deleting?.overrides ? 'notify.tplDeleteOverrideDesc' : 'notify.tplDeleteDesc', { name: deleting?.name ?? '' })} danger typeWord={deleting?.name} confirmLabel={t('common.delete')} {busy} onconfirm={remove} oncancel={() => { deleting = null; }} />
 
 <style>
   .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }

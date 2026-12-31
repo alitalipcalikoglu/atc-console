@@ -1,4 +1,5 @@
 <script>
+  import { DialogError } from '#lib/client/dialog-error.svelte.js';
   import RefreshButton from '#lib/components/RefreshButton.svelte';
   import LinkRow from '#lib/components/LinkRow.svelte';
   /** Status service home: monitors by state, open incidents and the monitor list with uptime and latency. */
@@ -29,6 +30,7 @@
   const session = useSession();
   /** @type {{ sid: string }} */
   let { sid } = $props();
+  const failure = new DialogError();
   const service = $derived(poller.for(sid));
   const fmt = $derived(new Fmt(i18n.lang));
   const base = $derived(`/services/${sid}/atc-status`);
@@ -56,7 +58,7 @@
     if (!ackTarget) return;
     acking = true;
     try { await api.post(`${base}/alerts/${encodeURIComponent(ackTarget.id)}/ack`, {}); toasts.ok(t('stx.alertAcked')); ackTarget = null; await alertsRes.load(); }
-    catch (e) { toasts.error(e); } finally { acking = false; }
+    catch (e) { failure.show(e); } finally { acking = false; }
   }
   let createOpen = $state(false);
   let creating = $state(false);
@@ -68,7 +70,7 @@
       toasts.ok(t('stx.created', { id })); createOpen = false;
       if (r.pingPath) { pingPath = r.pingPath; afterPing = `/atc-status/${sid}/monitors/${id}`; } else Navigation.follow(`/atc-status/${sid}/monitors/${id}`);
     }
-    catch (e) { toasts.error(e); } finally { creating = false; }
+    catch (e) { failure.show(e); } finally { creating = false; }
   }
 </script>
 
@@ -153,8 +155,8 @@
 </Page>
 
 <PingToken path={pingPath} onclose={() => { pingPath = null; if (afterPing) { const to = afterPing; afterPing = null; Navigation.follow(to); } }} />
-<Confirm open={ackTarget !== null} title={t('stx.alertAckTitle')} message={t('stx.alertAckDesc')} confirmLabel={t('stx.alertAck')} busy={acking} onconfirm={ack} oncancel={() => { ackTarget = null; }} />
-<MonitorForm open={createOpen} busy={creating} onsubmit={create} onclose={() => { createOpen = false; }} />
+<Confirm {failure} open={ackTarget !== null} title={t('stx.alertAckTitle')} message={t('stx.alertAckDesc')} confirmLabel={t('stx.alertAck')} busy={acking} onconfirm={ack} oncancel={() => { ackTarget = null; }} />
+<MonitorForm {failure} open={createOpen} busy={creating} onsubmit={create} onclose={() => { createOpen = false; }} />
 
 <style>
   .stat-row { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); margin-bottom: 20px; }

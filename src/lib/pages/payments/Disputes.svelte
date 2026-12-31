@@ -1,4 +1,5 @@
 <script>
+  import { DialogError } from '#lib/client/dialog-error.svelte.js';
   /** Payment disputes (chargebacks): deadlines, text evidence (save, then submit) and acceptance, each final step through Confirm. */
   import { Paged } from '#lib/client/paged.svelte.js';
   import RefreshButton from '#lib/components/RefreshButton.svelte';
@@ -23,6 +24,7 @@
   import { toasts } from '#lib/client/toast.svelte.js';
   /** @type {{ sid: string }} */
   let { sid } = $props();
+  const failure = new DialogError();
   const session = useSession();
   const fmt = $derived(new Fmt(i18n.lang));
   const base = $derived(`/services/${sid}/atc-payments/disputes`);
@@ -54,11 +56,11 @@
       toasts.ok(t(submit ? 'pm.evSubmitted' : 'pm.evSaved'));
       editing = null; confirm = null;
       await list.load();
-    } catch (e) { toasts.error(e); } finally { busy = false; }
+    } catch (e) { failure.show(e); confirm = null; } finally { busy = false; }
   }
   async function accept() {
     busy = true;
-    try { await api.post(`${base}/${encodeURIComponent(accepting.id)}/accept`, {}); toasts.ok(t('pm.dsAccepted')); accepting = null; confirm = null; await list.load(); } catch (e) { toasts.error(e); } finally { busy = false; }
+    try { await api.post(`${base}/${encodeURIComponent(accepting.id)}/accept`, {}); toasts.ok(t('pm.dsAccepted')); accepting = null; confirm = null; await list.load(); } catch (e) { failure.show(e); } finally { busy = false; }
   }
 </script>
 
@@ -94,7 +96,7 @@
   </Panel>
 </Page>
 
-<Dialog help={t('help.dialog.pmEvidence')} open={editing !== null} title={t('pm.evidence')} onclose={() => { editing = null; }}>
+<Dialog {failure} help={t('help.dialog.pmEvidence')} open={editing !== null} title={t('pm.evidence')} onclose={() => { editing = null; }}>
   <div class="stack">
     {#each FIELDS as f (f)}
       <div class="field"><FieldLabel for="ev-{f}" help={FIELD_HELP[f]}>{t(`pm.ev.${f}`)}</FieldLabel>
@@ -109,5 +111,5 @@
     <button class="btn primary" onclick={() => { confirm = 'submit'; }} disabled={busy || !Object.keys(filled).length}>{t('pm.evSubmit')}</button>
   {/snippet}
 </Dialog>
-<Confirm open={confirm === 'submit'} title={t('pm.evSubmit')} message={t('pm.evSubmitDesc')} danger confirmLabel={t('pm.evSubmit')} {busy} onconfirm={() => save(true)} oncancel={() => { confirm = null; }} />
-<Confirm open={confirm === 'accept'} title={t('pm.dsAccept')} message={t('pm.dsAcceptDesc', { amount: accepting ? fmt.money(accepting.amount, accepting.currency) : '' })} danger typeWord={accepting?.id ?? ''} confirmLabel={t('pm.dsAccept')} {busy} onconfirm={accept} oncancel={() => { confirm = null; accepting = null; }} />
+<Confirm {failure} open={confirm === 'submit'} title={t('pm.evSubmit')} message={t('pm.evSubmitDesc')} danger confirmLabel={t('pm.evSubmit')} {busy} onconfirm={() => save(true)} oncancel={() => { confirm = null; }} />
+<Confirm {failure} open={confirm === 'accept'} title={t('pm.dsAccept')} message={t('pm.dsAcceptDesc', { amount: accepting ? fmt.money(accepting.amount, accepting.currency) : '' })} danger typeWord={accepting?.id ?? ''} confirmLabel={t('pm.dsAccept')} {busy} onconfirm={accept} oncancel={() => { confirm = null; accepting = null; }} />

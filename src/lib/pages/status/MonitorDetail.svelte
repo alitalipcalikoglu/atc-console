@@ -1,4 +1,5 @@
 <script>
+  import { DialogError } from '#lib/client/dialog-error.svelte.js';
   /** One monitor: state, uptime, settings, check history and incidents; check now, edit, pause, delete. */
   import { Paged } from '#lib/client/paged.svelte.js';
   import RefreshButton from '#lib/components/RefreshButton.svelte';
@@ -30,6 +31,7 @@
   const session = useSession();
   /** @type {{ sid: string, id: string }} */
   let { sid, id } = $props();
+  const failure = new DialogError();
   const fmt = $derived(new Fmt(i18n.lang));
   const svcBase = $derived(`/services/${sid}/atc-status`);
   const base = $derived(`${svcBase}/monitors/${encodeURIComponent(id)}`);
@@ -52,7 +54,7 @@
   let confirmUpdate = $state(false);
   async function postUpdate() {
     busy = true;
-    try { await api.post(`${svcBase}/incidents/${updating}/updates`, { status: updStatus, message: updMessage.trim() }); toasts.ok(t('stx.updPosted')); updating = null; await incidents.load(); } catch (e) { toasts.error(e); } finally { busy = false; confirmUpdate = false; }
+    try { await api.post(`${svcBase}/incidents/${updating}/updates`, { status: updStatus, message: updMessage.trim() }); toasts.ok(t('stx.updPosted')); updating = null; await incidents.load(); } catch (e) { failure.show(e); } finally { busy = false; confirmUpdate = false; }
   }
   // Post-mortem: plain public text, shown on the status page and in the feed once the incident is resolved, so saving asks first.
   /** @type {any|null} */ let writing = $state(null);
@@ -66,7 +68,7 @@
     try {
       await api.patch(`${svcBase}/incidents/${encodeURIComponent(writing.id)}`, { postmortem: postmortem.trim() ? postmortem : null });
       toasts.ok(t(postmortem.trim() ? 'stx.pmSaved' : 'stx.pmCleared')); confirmPostmortem = false; writing = null; await incidents.load();
-    } catch (e) { toasts.error(e); confirmPostmortem = false; } finally { busy = false; }
+    } catch (e) { failure.show(e); confirmPostmortem = false; } finally { busy = false; }
   }
   let editOpen = $state(false);
   let confirmDelete = $state(false);
@@ -76,26 +78,27 @@
   async function rotate() {
     busy = true;
     try { const r = /** @type {any} */ (await api.put(base, { rotateToken: true })); pingPath = r.pingPath ?? null; confirmRotate = false; toasts.ok(t('stx.rotated')); await res.load(); }
-    catch (e) { toasts.error(e); } finally { busy = false; confirmRotate = false; }
+    catch (e) { failure.show(e); } finally { busy = false; }
   }
   async function checkNow() {
     busy = true;
     try { const r = /** @type {any} */ (await api.post(`${base}/check`, {})); if (r.check.ok) toasts.ok(t('stx.checkOk', { ms: fmt.int(r.check.latencyMs) })); else toasts.error(new Error(t('stx.checkFailed', { error: r.check.error }))); await reloadAll(); }
-    catch (e) { toasts.error(e); } finally { busy = false; }
+    catch (e) { failure.show(e); } finally { busy = false; }
   }
   /** @param {string} _id @param {Record<string, unknown>} body */
   async function save(_id, body) {
+    if (!Object.keys(body).length) { toasts.info(t('common.noChanges')); editOpen = false; return; }
     busy = true;
-    try { await api.put(base, body); toasts.ok(t('stx.updated')); editOpen = false; await res.load(); } catch (e) { toasts.error(e); } finally { busy = false; }
+    try { await api.put(base, body); toasts.ok(t('stx.updated')); editOpen = false; await res.load(); } catch (e) { failure.show(e); } finally { busy = false; }
   }
   /** @param {boolean} paused */
   async function setPaused(paused) {
     busy = true;
-    try { await api.put(base, { paused }); toasts.ok(t(paused ? 'stx.pausedOk' : 'stx.resumedOk')); await res.load(); } catch (e) { toasts.error(e); } finally { busy = false; confirmPause = false; }
+    try { await api.put(base, { paused }); toasts.ok(t(paused ? 'stx.pausedOk' : 'stx.resumedOk')); confirmPause = false; await res.load(); } catch (e) { failure.show(e); } finally { busy = false; }
   }
   async function remove() {
     busy = true;
-    try { await api.delete(base); toasts.ok(t('stx.deleted')); Navigation.follow(`/atc-status/${sid}`); } catch (e) { toasts.error(e); } finally { busy = false; confirmDelete = false; }
+    try { await api.delete(base); toasts.ok(t('stx.deleted')); Navigation.follow(`/atc-status/${sid}`); } catch (e) { failure.show(e); } finally { busy = false; }
   }
 </script>
 
@@ -200,27 +203,27 @@
   {/if}
 </Page>
 
-<Dialog help={t('help.dialog.statusIncidentUpdate')} open={updating !== null} title={t('stx.updPost')} onclose={() => { updating = null; }}>
+<Dialog {failure} help={t('help.dialog.statusIncidentUpdate')} open={updating !== null} title={t('stx.updPost')} onclose={() => { updating = null; }}>
   <div class="stack">
     <div class="field"><FieldLabel for="upd-status" help={t('help.stx.updStatus')}>{t('stx.updStatus')}</FieldLabel><select id="upd-status" class="select" bind:value={updStatus}>{#each ['investigating', 'identified', 'monitoring', 'resolved'] as st (st)}<option value={st}>{t(`stx.upd.${st}`)}</option>{/each}</select></div>
     <div class="field"><FieldLabel for="upd-message" help={t('help.stx.updMessage')}>{t('stx.updMessage')}</FieldLabel><textarea id="upd-message" class="input" rows="4" maxlength="2000" bind:value={updMessage}></textarea></div>
   </div>
   {#snippet footer()}<button class="btn" onclick={() => { updating = null; }} disabled={busy}>{t('common.cancel')}</button><button class="btn primary" onclick={() => { confirmUpdate = true; }} disabled={busy || !updMessage.trim()}>{t('stx.updPost')}</button>{/snippet}
 </Dialog>
-<Dialog help={t('help.dialog.statusPostmortem')} open={writing !== null} title={t('stx.pm')} onclose={() => { writing = null; }} wide>
+<Dialog {failure} help={t('help.dialog.statusPostmortem')} open={writing !== null} title={t('stx.pm')} onclose={() => { writing = null; }} wide>
   <div class="stack">
     <p class="small muted no-margin">{t('stx.pmDesc')}</p>
     <div class="field"><FieldLabel for="pm-text" help={t('help.stx.pmText')}>{t('stx.pmText')}</FieldLabel><textarea id="pm-text" class="input" rows="12" maxlength="20000" bind:value={postmortem}></textarea><span class="hint">{t('stx.pmCount', { n: fmt.int(postmortem.length), max: fmt.int(20000) })}</span></div>
   </div>
   {#snippet footer()}<button class="btn" onclick={() => { writing = null; }} disabled={busy}>{t('common.cancel')}</button><button class="btn primary" onclick={() => { confirmPostmortem = true; }} disabled={busy || postmortem === (writing?.postmortem ?? '')}>{postmortem.trim() ? t('stx.pmPublish') : t('stx.pmClear')}</button>{/snippet}
 </Dialog>
-<Confirm open={confirmPostmortem} title={postmortem.trim() ? t('stx.pmPublish') : t('stx.pmClear')} message={postmortem.trim() ? t('stx.pmPublishDesc') : t('stx.pmClearDesc')} confirmLabel={postmortem.trim() ? t('stx.pmPublish') : t('stx.pmClear')} danger={!postmortem.trim()} {busy} onconfirm={savePostmortem} oncancel={() => { confirmPostmortem = false; }} />
+<Confirm {failure} open={confirmPostmortem} title={postmortem.trim() ? t('stx.pmPublish') : t('stx.pmClear')} message={postmortem.trim() ? t('stx.pmPublishDesc') : t('stx.pmClearDesc')} confirmLabel={postmortem.trim() ? t('stx.pmPublish') : t('stx.pmClear')} danger={!postmortem.trim()} {busy} onconfirm={savePostmortem} oncancel={() => { confirmPostmortem = false; }} />
 <PingToken path={pingPath} onclose={() => { pingPath = null; }} />
-<Confirm open={confirmPause} title={t('stx.pause')} message={t('stx.pauseDesc', { name: m?.name ?? '' })} danger irreversible={false} confirmLabel={t('stx.pause')} {busy} onconfirm={() => setPaused(true)} oncancel={() => { confirmPause = false; }} />
-<Confirm open={confirmUpdate} title={t('stx.updPost')} message={`${t('stx.updConfirmDesc', { name: m?.name ?? '' })}${updStatus === 'resolved' ? ` ${t('stx.updConfirmResolve')}` : ''}`} irreversible confirmLabel={t('stx.updPost')} {busy} onconfirm={postUpdate} oncancel={() => { confirmUpdate = false; }} />
-<Confirm open={confirmRotate} title={t('stx.rotateTitle')} message={t('stx.rotateDesc')} danger confirmLabel={t('stx.rotate')} {busy} onconfirm={rotate} oncancel={() => { confirmRotate = false; }} />
-<MonitorForm open={editOpen} initial={m} {busy} onsubmit={save} onclose={() => { editOpen = false; }} />
-<Confirm open={confirmDelete} title={t('stx.deleteTitle')} message={t('stx.deleteDesc')} danger typeWord={m?.id} confirmLabel={t('common.delete')} {busy} onconfirm={remove} oncancel={() => { confirmDelete = false; }} />
+<Confirm {failure} open={confirmPause} title={t('stx.pause')} message={t('stx.pauseDesc', { name: m?.name ?? '' })} danger irreversible={false} confirmLabel={t('stx.pause')} {busy} onconfirm={() => setPaused(true)} oncancel={() => { confirmPause = false; }} />
+<Confirm {failure} open={confirmUpdate} title={t('stx.updPost')} message={`${t('stx.updConfirmDesc', { name: m?.name ?? '' })}${updStatus === 'resolved' ? ` ${t('stx.updConfirmResolve')}` : ''}`} irreversible confirmLabel={t('stx.updPost')} {busy} onconfirm={postUpdate} oncancel={() => { confirmUpdate = false; }} />
+<Confirm {failure} open={confirmRotate} title={t('stx.rotateTitle')} message={t('stx.rotateDesc')} danger confirmLabel={t('stx.rotate')} {busy} onconfirm={rotate} oncancel={() => { confirmRotate = false; }} />
+<MonitorForm {failure} open={editOpen} initial={m} {busy} onsubmit={save} onclose={() => { editOpen = false; }} />
+<Confirm {failure} open={confirmDelete} title={t('stx.deleteTitle')} message={t('stx.deleteDesc')} danger typeWord={m?.id} confirmLabel={t('common.delete')} {busy} onconfirm={remove} oncancel={() => { confirmDelete = false; }} />
 
 <style>
   .stat-row { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }

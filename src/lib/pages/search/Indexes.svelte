@@ -1,4 +1,5 @@
 <script>
+  import { DialogError } from '#lib/client/dialog-error.svelte.js';
   import RefreshButton from '#lib/components/RefreshButton.svelte';
   import LinkRow from '#lib/components/LinkRow.svelte';
   import Page from '#lib/components/Page.svelte';
@@ -26,6 +27,7 @@
   import { toasts } from '#lib/client/toast.svelte.js';
   /** @type {{ sid: string }} */
   let { sid } = $props();
+  const failure = new DialogError();
   const service = $derived(poller.for(sid));
   $effect(() => service.subscribe(() => Promise.all([list.load(), stats.load()])));
   const refreshNow = () => service.trigger();
@@ -43,7 +45,7 @@
   async function create(body) {
     creating = true;
     try { const r = /** @type {any} */ (await api.post(`${base}/indexes`, body)); toasts.ok(t('se.created', { name: r.index.name })); createOpen = false; Navigation.follow(`/atc-search/${sid}/indexes/${r.index.name}`); }
-    catch (e) { toasts.error(e); } finally { creating = false; }
+    catch (e) { failure.show(e); } finally { creating = false; }
   }
   const svc = $derived(services.get(sid));
 </script>
@@ -88,4 +90,4 @@
 </Page>
 
 <ContentSync {sid} open={syncOpen} onclose={() => { syncOpen = false; }} onsynced={refreshNow} />
-<IndexForm open={createOpen} busy={creating} onsubmit={create} onclose={() => { createOpen = false; }} />
+<IndexForm {failure} open={createOpen} busy={creating} onsubmit={create} onclose={() => { createOpen = false; }} />

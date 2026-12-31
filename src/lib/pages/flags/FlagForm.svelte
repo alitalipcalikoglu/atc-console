@@ -1,4 +1,6 @@
 <script>
+  import { Changes } from '#lib/client/changes.js';
+  import { untrack } from 'svelte';
   import { FormValidation } from '#lib/client/validation.js';
   /** Create (key + kind + initial values + prerequisites) or edit (description, tags, prerequisites) dialog. */
   import Dialog from '#lib/components/Dialog.svelte';
@@ -9,8 +11,8 @@
   import Icon from '#lib/components/Icon.svelte';
   import { Variations } from '#lib/client/variations.js';
   import { t } from '#lib/client/i18n.svelte.js';
-  /** @type {{ open: boolean, initial?: any, busy?: boolean, onsubmit: (body: any) => void, onclose: () => void }} */
-  let { open, initial = null, busy = false, onsubmit, onclose } = $props();
+  /** @type {{ failure?: import('#lib/client/dialog-error.svelte.js').DialogError, open: boolean, initial?: any, busy?: boolean, onsubmit: (body: any) => void, onclose: () => void }} */
+  let { open, initial = null, busy = false, onsubmit, onclose, failure = undefined } = $props();
   /** @type {HTMLFormElement|undefined} */
   let formEl = $state();
   let key = $state('');
@@ -27,22 +29,23 @@
   const DEFAULTS = /** @type {const} */ ({ boolean: [true, false], string: ['', ''], number: [0, 0], json: [null, null] });
   /** @type {Kind[]} */
   const KINDS = ['boolean', 'string', 'number', 'json'];
-  $effect(() => { if (!open) return; key = initial?.key ?? ''; kind = initial?.kind ?? 'boolean'; description = initial?.description ?? ''; tags = (initial?.tags ?? []).join(', '); [value, offValue] = DEFAULTS.boolean; enabled = false; prereqs = initialPrereqs(); });
+  /** What an edit would have sent when the dialog opened. @type {Record<string, unknown>} */
+  let opened = {};
+  const edited = () => ({ description: description.trim(), tags: tags.split(',').map((s) => s.trim()).filter(Boolean), prerequisites: normPrereqs(prereqs) });
+  $effect(() => { if (!open) return; untrack(() => { key = initial?.key ?? ''; kind = initial?.kind ?? 'boolean'; description = initial?.description ?? ''; tags = (initial?.tags ?? []).join(', '); [value, offValue] = DEFAULTS.boolean; enabled = false; prereqs = initialPrereqs(); opened = edited(); }); });
   const valuesOk = $derived(Boolean(initial) || Variations.numbersOk(kind, [value, offValue]));
   /** @param {Kind} k */
   function pickKind(k) { kind = k; [value, offValue] = DEFAULTS[k]; }
   function submit() {
     if (!valuesOk) return;
-    const tagList = tags.split(',').map((s) => s.trim()).filter(Boolean);
-    const prerequisites = normPrereqs(prereqs);
-    // Prerequisites are sent only when they changed: under PROTECTED_ENVS they go through review, so an untouched list must not open a change request.
-    const prereqChanged = JSON.stringify(prerequisites) !== JSON.stringify(normPrereqs(initialPrereqs()));
-    if (initial) { onsubmit({ description: description.trim(), tags: tagList, ...(prereqChanged ? { prerequisites } : {}) }); return; }
+    // Only what changed is sent; above all the prerequisites, which under PROTECTED_ENVS open a change request.
+    if (initial) { onsubmit(Changes.of(edited(), opened)); return; }
+    const { tags: tagList, prerequisites } = edited();
     onsubmit({ key: key.trim(), kind, description: description.trim(), tags: tagList, value, offValue, enabled, ...(prerequisites.length ? { prerequisites } : {}) });
   }
 </script>
 
-<Dialog help={t('help.dialog.flag')} {open} title={initial ? t('fl.edit') : t('fl.create')} {onclose}>
+<Dialog help={t('help.dialog.flag')} {open} {failure} title={initial ? t('fl.edit') : t('fl.create')} {onclose}>
   <form {@attach FormValidation.attach} bind:this={formEl} class="stack" onsubmit={(e) => { e.preventDefault(); submit(); }}>
     {#if !initial}
       <div class="field"><FieldLabel for="ff-key" help={t('help.fl.key')}>{t('fl.key')}</FieldLabel><input id="ff-key" class="input mono" bind:value={key} required pattern="[a-z0-9]+([.\-_][a-z0-9]+)*" placeholder="checkout.new" /><span class="hint">{t('fl.keyHint')}</span></div>

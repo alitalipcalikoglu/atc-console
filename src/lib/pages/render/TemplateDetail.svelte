@@ -1,4 +1,5 @@
 <script>
+  import { DialogError } from '#lib/client/dialog-error.svelte.js';
   /** One render template: versions, the layout editor with sample data, preview, publish, delete. */
   import { untrack } from 'svelte';
   import RefreshButton from '#lib/components/RefreshButton.svelte';
@@ -26,6 +27,7 @@
   const session = useSession();
   /** @type {{ sid: string, id: string }} */
   let { sid, id } = $props();
+  const failure = new DialogError();
   const base = $derived(`/services/${sid}/atc-render/templates/${encodeURIComponent(id)}`);
   const res = new Resource(() => api.get(base));
   $effect(() => { res.load(); });
@@ -52,7 +54,7 @@
       if (r.version.sampleData) { dataText = JSON.stringify(r.version.sampleData, null, 2); hasSample = true; } else hasSample = false;
       editingFrom = v;
       problems = [];
-    } catch (e) { toasts.error(e); }
+    } catch (e) { failure.show(e); }
   }
   // Fill the editor once with the latest version; reloads of the page data never overwrite edits.
   $effect(() => { const latest = x?.latestVersion; if (latest) untrack(() => { if (editingFrom === null) loadVersion(latest); }); });
@@ -68,7 +70,7 @@
       problems = Array.isArray(d) ? d.map((p) => ({ path: p.path ?? '', message: p.message ?? '' })) : [{ path: d?.block ?? '', message: err.message }];
       return;
     }
-    toasts.error(err);
+    failure.show(err);
   }
   async function preview() {
     busy = true;
@@ -98,11 +100,11 @@
       toasts.ok(t('rd.published', { n: r.version.version }));
       editingFrom = r.version.version; note = ''; problems = []; confirm = null;
       await res.load();
-    } catch (e) { confirm = null; show(e); } finally { busy = false; }
+    } catch (e) { problems = []; show(e); if (problems.length) confirm = null; } finally { busy = false; }
   }
   async function remove() {
     busy = true;
-    try { await api.delete(base); toasts.ok(t('rd.deleted')); Navigation.follow(`/atc-render/${sid}`); } catch (e) { toasts.error(e); } finally { busy = false; confirm = null; }
+    try { await api.delete(base); toasts.ok(t('rd.deleted')); Navigation.follow(`/atc-render/${sid}`); } catch (e) { failure.show(e); } finally { busy = false; }
   }
   let queueOpen = $state(false);
   /** @param {{ template: string, version: number, data: object, filename?: string, store: boolean }} body */
@@ -115,7 +117,7 @@
   /** @param {{ description: string }} body */
   async function describe(body) {
     busy = true;
-    try { await api.patch(base, body); toasts.ok(t('rd.updated')); editOpen = false; await res.load(); } catch (e) { toasts.error(e); } finally { busy = false; }
+    try { await api.patch(base, body); toasts.ok(t('rd.updated')); editOpen = false; await res.load(); } catch (e) { failure.show(e); } finally { busy = false; }
   }
 </script>
 
@@ -179,11 +181,11 @@
   {/if}
 </Page>
 
-<TemplateForm open={editOpen} initial={x} {busy} onsubmit={describe} onclose={() => { editOpen = false; }} />
+<TemplateForm {failure} open={editOpen} initial={x} {busy} onsubmit={describe} onclose={() => { editOpen = false; }} />
 <PageNumbersForm open={pageNumbersOpen} current={layout.value?.pageNumbers ?? null} onsubmit={applyPageNumbers} onclose={() => { pageNumbersOpen = false; }} />
-<RenderForm open={queueOpen} template={id} version={x?.latestVersion ?? 1} dataText={dataText} {busy} onsubmit={queue} onclose={() => { queueOpen = false; }} />
-<Confirm open={confirm === 'publish'} title={t('rd.publish')} message={t('rd.publishDesc', { n: (x?.latestVersion ?? 0) + 1 })} confirmLabel={t('rd.publish')} {busy} onconfirm={publish} oncancel={() => { confirm = null; }} />
-<Confirm open={confirm === 'delete'} title={t('rd.delete')} message={t('rd.deleteDesc')} danger typeWord={x?.name} confirmLabel={t('common.delete')} {busy} onconfirm={remove} oncancel={() => { confirm = null; }} />
+<RenderForm {failure} open={queueOpen} template={id} version={x?.latestVersion ?? 1} dataText={dataText} {busy} onsubmit={queue} onclose={() => { queueOpen = false; }} />
+<Confirm {failure} open={confirm === 'publish'} title={t('rd.publish')} message={t('rd.publishDesc', { n: (x?.latestVersion ?? 0) + 1 })} confirmLabel={t('rd.publish')} {busy} onconfirm={publish} oncancel={() => { confirm = null; }} />
+<Confirm {failure} open={confirm === 'delete'} title={t('rd.delete')} message={t('rd.deleteDesc')} danger typeWord={x?.name} confirmLabel={t('common.delete')} {busy} onconfirm={remove} oncancel={() => { confirm = null; }} />
 
 <style>
   .layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }

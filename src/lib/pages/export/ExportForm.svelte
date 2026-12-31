@@ -8,8 +8,8 @@
   import ExportOutput from './ExportOutput.svelte';
   import { ExportOptions } from '#lib/client/export-options.js';
   import { t } from '#lib/client/i18n.svelte.js';
-  /** @type {{ open: boolean, sources: any[], busy?: boolean, onsubmit: (body: Record<string, unknown>) => void, onclose: () => void }} */
-  let { open, sources, busy = false, onsubmit, onclose } = $props();
+  /** @type {{ failure?: import('#lib/client/dialog-error.svelte.js').DialogError, open: boolean, sources: any[], busy?: boolean, onsubmit: (body: Record<string, unknown>) => void, onclose: () => void }} */
+  let { open, sources, busy = false, onsubmit, onclose, failure = undefined } = $props();
   /** @type {HTMLFormElement|undefined} */
   let formEl = $state();
   let source = $state('');
@@ -32,7 +32,7 @@
   }
 </script>
 
-<Dialog help={t('help.dialog.export')} {open} title={t('ex.create')} {onclose}>
+<Dialog help={t('help.dialog.export')} {open} {failure} title={t('ex.create')} {onclose}>
   <form {@attach FormValidation.attach} bind:this={formEl} class="stack" onsubmit={(e) => { e.preventDefault(); submit(); }}>
     {#if !sources.length}<p class="small muted">{t('ex.noSources')}</p>{:else}
       <div class="field"><FieldLabel for="xf-source" help={t('help.ex.source')}>{t('ex.source')}</FieldLabel>

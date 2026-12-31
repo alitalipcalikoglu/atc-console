@@ -1,0 +1,26 @@
+import assert from 'node:assert/strict';
+import { readdirSync, readFileSync } from 'node:fs';
+import { join, relative } from 'node:path';
+import { test } from 'node:test';
+
+const pages = new URL('../src/lib/pages', import.meta.url).pathname;
+const files = readdirSync(pages, { recursive: true, encoding: 'utf8' }).filter((f) => f.endsWith('.svelte')).map((f) => join(pages, f));
+
+/** Dialogs that send nothing: they only show something. */
+const VIEW_ONLY = ['open={secret !== null}', 'open={path !== null}', "t('bk.rekeyResult')", "t('ct.diff')", "t('ct.export')", "t('sl.exportTitle')", "t('rd.pageNumbers')", "t('outbox.detail')", "t('links.search')"];
+
+test('every dialog that saves or confirms is told where to show a refusal', () => {
+  const unwired = [];
+  for (const file of files) {
+    for (const line of readFileSync(file, 'utf8').split('\n')) {
+      if (!/<(Dialog|Confirm) /.test(line) || VIEW_ONLY.some((v) => line.includes(v))) continue;
+      if (!line.includes('{failure}')) unwired.push(`${relative(pages, file)}: ${line.trim().slice(0, 80)}`);
+    }
+  }
+  assert.deepEqual(unwired, []);
+});
+
+test('a page with a dialog reports failures to it, not past it', () => {
+  const past = files.filter((f) => /<(Dialog|Confirm) \{failure\}/.test(readFileSync(f, 'utf8')) && /toasts\.error\((e|err|error)\)/.test(readFileSync(f, 'utf8')));
+  assert.deepEqual(past.map((f) => relative(pages, f)), []);
+});
