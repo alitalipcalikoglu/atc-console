@@ -42,4 +42,4 @@ The message is really queued and delivered, marked `transactional: true` (it rea
 
 ## Suppressing an address
 
-**Suppressions** (app bar), **Suppress address** (admin) asks for confirmation before adding one: no mail at all goes to a suppressed address until it is allowed again, password resets included.
+**Suppressions** (app bar), **Suppress address** (admin) asks for confirmation before adding one: no mail at all goes to a suppressed address until it is allowed again, password resets included. An entry marked *opted out* is a bounce or an operator's block lying over the recipient's own opt-out: **Allow mail again** says so and removes only the entry on top, the address stays blocked by the opt-out, and a second removal deletes that too.

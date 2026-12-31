@@ -28,7 +28,7 @@ Columns: name with description, schedule (cron with timezone, or "One-shot" with
 
 A target key works only for the origins the service lists for it. When the scheduler refuses the pair (`TARGET_KEY_MISMATCH`, or `UNKNOWN_TARGET_KEY` for a removed key), the form stays open and shows the service's message under **Target key** until the URL or the key changes.
 
-The console opens the new job's page. Validation errors from the service (`INVALID_SCHEDULE`, `INVALID_TARGET`, …) show as a toast with the reason.
+The console opens the new job's page. Validation errors from the service (`INVALID_SCHEDULE`, `INVALID_TARGET`, …) are shown in the dialog with the reason, and what was typed stays.
 
 ## The job page
 

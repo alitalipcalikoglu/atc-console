@@ -2,7 +2,7 @@
 
 **Exports** page (one per configured `atc-export` service): five stats (queued, running, succeeded in the last 24 hours with their row count, failed in the last 24 hours, bytes written in the last 24 hours with the total kept in media) and the job list, newest first: source with the short job id, a status badge (with *cancel requested* while a running export winds down), progress in rows and bytes, format, created and finished times. A status filter and a source filter narrow the list; both are kept in the URL. Auto-refresh in the app bar keeps the list moving while exports run.
 
-**New export** (app bar, admin) asks for the source (only the sources configured on the export service are offered), CSV or NDJSON, the source's own filters (required ones are marked; values with a fixed list are selects, dates are ISO strings) and an optional e-mail address for a completion message. Creating it opens the job.
+**New export** (app bar, admin) asks for the source (only the sources configured on the export service are offered), CSV or NDJSON, the source's own filters (required ones are marked; values with a fixed list are selects, dates are ISO strings) and an optional e-mail address for a completion message. Creating it opens the job. Which sources hold personal data comes from the export service; the form names them. Creating, downloading and retrying those needs an admin export key, and the job page repeats it.
 
 ## The job page
 

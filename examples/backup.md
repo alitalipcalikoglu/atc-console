@@ -17,7 +17,7 @@ Status, source, trigger (scheduled, manual, before restore), who created it, sta
 App bar (admin, OK backups only):
 
 - **Download**: the database file through the console, as an attachment with `X-Checksum-SHA256`. Admins only, because the file holds everything the source service stores.
-- **Restore**: choose *To a file* (a plain file name in the backup service's restore folder; *Replace an existing file* asks for confirmation) or *Live database* (danger: type the source id to confirm). The backup service refuses live restores unless `ALLOW_LIVE_RESTORE=true`; stop the source service first and start it afterwards. A safety backup is taken before the live file is replaced.
+- **Restore**: choose *To a file* (a plain file name in the backup service's restore folder; *Replace an existing file* asks for confirmation) or *Live database* (danger: type the source id to confirm). The backup service refuses live restores unless `ALLOW_LIVE_RESTORE=true`; stop the source service first and start it afterwards. A safety backup is taken before the live file is replaced. When the live database was too damaged for a safety backup, the backup page names the file the replaced database was set aside as in the restore folder (its `-wal` or `-journal` file lies next to it).
 - ⋯: **Verify** (re-hashes the file and runs the SQLite integrity check; the result is shown on the page) and **Delete** (typed confirmation with the source id; the file and its media copy go).
 
 ## Media copy state, unauthenticated records and import

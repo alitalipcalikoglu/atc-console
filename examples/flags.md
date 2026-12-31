@@ -28,7 +28,7 @@ One panel per environment, side by side on desktop, stacked on phones. Each hold
 - **Save** (one `PATCH` with the whole panel) and **Discard**; **Copy to …** promotes the panel to another environment,
 - who last changed it and when, with the state version.
 
-Edits stay local until **Save**, so a half-typed rule never reaches applications. The switch is the exception: it writes immediately, because it is the kill switch.
+Edits stay local until **Save**, so a half-typed rule never reaches applications. The switch is the exception: it writes immediately, because it is the kill switch. They survive a reload of the flag. A field changed elsewhere meanwhile is named in the panel (**Discard** takes the stored values), and **Save** reads the flag first and stops rather than overwrite a newer value unread.
 
 App bar: **Edit** (description, tags), **Archive** / **Unarchive**, delete (type the key to confirm). The description line has **Reshuffle buckets** (draws new rollout buckets; asks for confirmation).
 

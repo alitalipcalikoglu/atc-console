@@ -87,6 +87,8 @@ npm run lint
 
 An emptied number field is never read as 0: where the field is optional it means "unset" (the service's default, or no limit), and where it is required the form shows what is wrong and cannot be saved.
 
+**Forms and unsaved input.** A save the service refuses leaves the dialog open with what was typed and shows the service's message in it. Edit forms send only the fields that changed. Unsaved edits in the flag panels and the content key editor survive reloads; a field changed elsewhere meanwhile is named, and a save reads the record again first instead of overwriting a newer value unread. Reloading a list, auto-refresh included, keeps the pages added with **Load more**.
+
 ## Boundaries
 
 **Purpose:** an operator's admin UI and read/act layer over every other service.

@@ -6,7 +6,7 @@
 
 Two panels side by side (stacked on phones):
 
-**Layout editor.** The layout JSON (filled with the latest version when the page opens) and a sample data JSON. Both are checked as you type; invalid JSON is shown under the field and disables the buttons. **Load into editor** on any version replaces the editor content with that version.
+**Layout editor.** The layout JSON (filled with the latest version when the page opens) and a sample data JSON. Both are checked as you type; invalid JSON is shown under the field and disables the buttons. **Load into editor** on any version replaces the editor content with that version, after a confirmation when the editor holds unpublished changes.
 
 **Versions.** Every version, newest first, with its note, author and time.
 
