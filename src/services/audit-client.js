@@ -52,6 +52,11 @@ export class AuditClient extends ServiceClient {
     return this.json('GET', `/v1/chain/verify?${p}`, { timeoutMs: 120_000 });
   }
 
+  /** Accepts the event verification stops at; needs the console's audit key to be `admin`. @param {{ seq: number, reason: string }} body */
+  acknowledge(body) {
+    return this.json('POST', '/v1/chain/acknowledgements', { body });
+  }
+
   /**
    * Streaming export; the caller pipes the response body through. With `limit` the continuation cursor
    * comes back as a plain `X-Next-Cursor` header (a trailer is not readable by `fetch`).

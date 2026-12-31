@@ -149,6 +149,16 @@ const CASES = {
     await page.click(`=[...document.querySelectorAll('.dialog-foot button')][1]`);
     assert.deepEqual(await page.events(), [['confirm']]);
   },
+  async 'Confirm that asks for a reason stays locked until one is written, and hands it over'() {
+    await page.show('confirm', { open: true, danger: true, reasonLabel: 'Reason' });
+    const locked = () => page.js(`document.querySelector('.dialog-foot .btn.solid').disabled`);
+    assert.equal(await locked(), true);
+    await fill('#confirm-reason', '  ');
+    assert.equal(await locked(), true);
+    await fill('#confirm-reason', 'compared with the log ');
+    await page.click('.dialog-foot .btn.solid');
+    assert.deepEqual(await page.events(), [['confirm', 'compared with the log']]);
+  },
   async 'RowMenu runs a choice once, with the focus back on its button, and closes'() {
     await page.show('rowmenu');
     await page.click('[aria-label="row"]');

@@ -8,6 +8,7 @@
   import { NumberField } from '#lib/client/number-field.js';
   import HelpTip from '#lib/components/HelpTip.svelte';
   import Panel from '#lib/components/Panel.svelte';
+  import ChainVerdict from './ChainVerdict.svelte';
   import RankedList from '#lib/components/RankedList.svelte';
   import StatusBadge from '#lib/components/StatusBadge.svelte';
   import Icon from '#lib/components/Icon.svelte';
@@ -155,6 +156,8 @@
       </div>
     </div></div>
   {/if}
+
+  {#if verdict}<ChainVerdict {sid} {verdict} onacknowledged={verify} />{/if}
 
   <Panel title={t('ev.events')} flush>
     {#snippet aside()}

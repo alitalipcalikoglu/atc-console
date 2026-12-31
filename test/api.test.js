@@ -347,6 +347,9 @@ const fake = createServer((req, res) => {
     if (p === '/v1/stats' && String(req.headers.authorization).endsWith('s'.repeat(40))) return json(200, { days: 7, links: { total: 10, active: 9, clicks: 120 }, clicksInWindow: 40, topLinks: [] });
     if (p === '/v1/stats') return json(200, { windowHours: 24, total: 42, byOutcome: { success: 40, failure: 2 }, bySource: [], topActions: [], topActors: [], topFailures: [] });
     if (p === '/v1/chain/head') return json(200, { seq: 42, hash: 'ab'.repeat(32) });
+    if (p === '/v1/chain/acknowledgements' && req.method === 'POST') return JSON.parse(body).seq === 88
+      ? json(409, { error: { code: 'NOT_ACKNOWLEDGEABLE', message: 'seq 88 is intact' } })
+      : json(201, { acknowledgement: { seq: JSON.parse(body).seq, id: 'e640', kind: 'acknowledged', eventId: 'e999', by: 'atc-console', reason: JSON.parse(body).reason } });
     if (p === '/v1/chain/verify') return json(200, { ok: true, checked: 42, fromSeq: 1, toSeq: 42, firstBroken: null, head: { seq: 42, hash: 'ab'.repeat(32) } });
     if (p === '/v1/links' && req.method === 'GET') return json(200, { items: [{ code: 'abc1234', url: 'https://example.com', status: 'active' }], nextCursor: null });
     if (p === '/v1/links' && req.method === 'POST') return JSON.parse(body).dedupe ? json(200, { link: { code: 'abc1234', url: JSON.parse(body).url, status: 'active' }, deduplicated: true }) : json(201, { link: { code: 'new1234', url: JSON.parse(body).url, status: 'active' } });
@@ -818,6 +821,25 @@ test('audit service: events with filters, detail, stats, chain, streamed export 
   assert.equal(ndjson.headers['content-type'], 'application/x-ndjson; charset=utf-8');
   assert.deepEqual(log.json().items[0].meta, { format: 'csv', filter: { source: 'atc-auth' } });
   assert.equal((await t.app.inject({ url: '/api/services/atc-notify/atc-audit/events', headers: { cookie } })).statusCode, 404, 'wrong service type');
+});
+
+test('audit service: an admin acknowledges the broken event; refusals are relayed (audited)', async () => {
+  const { cookie } = await signIn(t);
+  const viewer = await signIn(t, { username: 'viewer-ack', role: 'viewer' });
+  const url = '/api/services/atc-audit/atc-audit/chain/acknowledgements';
+  const post = (/** @type {object} */ payload, headers = { cookie, ...CSRF }) => t.app.inject({ method: 'POST', url, headers, payload });
+  seen.length = 0;
+  assert.equal((await post({ seq: 640, reason: 'x' }, { cookie: viewer.cookie, ...CSRF })).statusCode, 403);
+  for (const bad of [{ seq: 640 }, { seq: 640, reason: '  ' }, { seq: 0, reason: 'x' }, { seq: 640, reason: 'x', extra: 1 }]) assert.equal((await post(bad)).statusCode, 400, JSON.stringify(bad));
+  assert.equal(seen.length, 0, 'nothing reached the service');
+  const res = await post({ seq: 640, reason: 'compared with the shop log' });
+  assert.equal(res.statusCode, 201, res.body);
+  assert.equal(res.json().acknowledgement.eventId, 'e999');
+  assert.deepEqual([seen.at(-1)?.method, seen.at(-1)?.url, JSON.parse(String(seen.at(-1)?.body))], ['POST', '/v1/chain/acknowledgements', { seq: 640, reason: 'compared with the shop log' }]);
+  const refused = await post({ seq: 88, reason: 'x' });
+  assert.deepEqual([refused.statusCode, refused.json().error.code, refused.json().error.message], [409, 'NOT_ACKNOWLEDGEABLE', 'seq 88 is intact']);
+  const log = await t.app.inject({ url: '/api/audit?action=atc-audit.chain.acknowledge', headers: { cookie } });
+  assert.deepEqual(log.json().items.map((/** @type {any} */ e) => e.meta), [{ seq: 640, reason: 'compared with the shop log' }]);
 });
 
 test('shortlink: list, create, detail with stats, patch, delete, QR proxy, overview', async () => {

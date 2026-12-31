@@ -49,7 +49,7 @@
     <input id="inner-input" />
   </Dialog>
 {:else if name === 'confirm'}
-  <Confirm open={props.open} title="Delete" message="Gone for good" typeWord={props.typeWord} danger={props.danger} busy={props.busy} onconfirm={() => note('confirm')} oncancel={() => { note('cancel'); props.open = false; }} />
+  <Confirm open={props.open} title="Delete" message="Gone for good" typeWord={props.typeWord} danger={props.danger} busy={props.busy} reasonLabel={props.reasonLabel} onconfirm={(/** @type {string|undefined} */ reason) => note('confirm', ...(reason === undefined ? [] : [reason]))} oncancel={() => { note('cancel'); props.open = false; }} />
 {:else if name === 'rowmenu'}
   <div id="outside" style:height="40px">outside</div>
   <div style:position="fixed" style:right="0" style:bottom="0"><RowMenu label="corner" items={items('corner')} /></div>

@@ -3118,6 +3118,54 @@ paths:
           $ref: "#/components/responses/Unreachable"
         default:
           $ref: "#/components/responses/DownstreamDefault"
+  /api/services/{sid}/atc-audit/chain/acknowledgements:
+    post:
+      operationId: atc-console.atc-audit.chain.acknowledge
+      tags:
+        - atc-audit
+      summary: Acknowledge the event chain verification stops at.
+      description: >-
+        Typed pass-through to the **audit** service instance named by `sid` — console relays this to its `POST /v1/chain/acknowledgements`. There is no generic proxy anywhere in console: this route is hand-written,
+        individually schema-validated and individually role-gated. The service refuses with `404 EVENT_NOT_FOUND` or `409 NOT_ACKNOWLEDGEABLE`, relayed as is.
+
+
+        **Requires the `admin` role** (`requireAdmin`): a signed-in `viewer` gets `403 FORBIDDEN`.
+
+
+        Recorded in console's own activity log (`GET /api/audit`).
+
+
+        Needs an audit key with the `admin` role.
+      parameters:
+        - $ref: "#/components/parameters/SidParam"
+        - $ref: "#/components/parameters/CsrfHeader"
+      x-required-role: admin
+      x-stack-visibility: operator
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {"type":"object","additionalProperties":false,"required":["seq","reason"],"properties":{"seq":{"type":"integer","minimum":1},"reason":{"type":"string","maxLength":500,"pattern":"\\S"}}}
+      responses:
+        "201":
+          description: Pass-through of the audit service's own `POST /v1/chain/acknowledgements` response body, relayed unchanged. See the audit service's own OpenAPI document for the authoritative body.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PassThrough"
+          x-stack-contract-confidence: low
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/ProxyNotFound"
+        "502":
+          $ref: "#/components/responses/Unreachable"
+        default:
+          $ref: "#/components/responses/DownstreamDefault"
   /api/services/{sid}/atc-audit/chain/verify:
     get:
       operationId: atc-console.atc-audit.chain.verify

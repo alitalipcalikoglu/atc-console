@@ -32,6 +32,8 @@ Three links pivot from one event to the related list: **Events of this actor**, 
 
 **Verify chain** in the app bar asks the service to recompute every hash from its oldest kept event to the head (`GET /v1/chain/verify`). A green toast reports how many events were checked; a red one names the first broken position and the reason (`hash mismatch at seq N` or `seq N is missing`). The result also colours the *Chain head* card. The check is recorded in the [console log](audit.md) as `atc-audit.chain.verify` with the outcome.
 
+The **Chain verification** panel then stays on the page. Events that a plain read does not reproduce are listed in two separate groups: **Proven unchanged** (the service rebuilt the original text, shown per column) and **Acknowledged** (a person accepted the content: who, when, why, and the acknowledgement event). When verification is broken, an admin gets **Acknowledge event N** for the first broken event: compare it with the sender's own records, write the reason (required, kept in the chain for good) and confirm; verification runs again. The service decides what can be acknowledged and its refusal is shown as is (`EVENT_NOT_FOUND`, `NOT_ACKNOWLEDGEABLE`: treat the latter as tampering). The console's audit key needs the `admin` role. The console log records it as `atc-audit.chain.acknowledge` with the seq and reason.
+
 On very large logs the service caps one call at `VERIFY_MAX_ROWS` (default 100 000) and answers `RANGE_TOO_LARGE`; verify in ranges from the command line in that case, see the service's own examples.
 
 ## Exporting
@@ -51,6 +53,7 @@ The page and its overview card refresh on the service's own schedule (`polling` 
 | `GET /api/services/:id/atc-audit/stats?hours=24` | window aggregates |
 | `GET /api/services/:id/atc-audit/chain/head` | `{ seq, hash }` |
 | `GET /api/services/:id/atc-audit/chain/verify?fromSeq&toSeq` | recompute; audited |
+| `POST /api/services/:id/atc-audit/chain/acknowledgements` | `{ seq, reason }`; admin only, audited |
 | `GET /api/services/:id/atc-audit/events/export?format=csv&limit=&cursor=&…` | streamed download inside a sandboxed CSP; `X-Next-Cursor` forwarded; audited |
 | `GET/POST /api/services/:id/atc-audit/holds`, `DELETE …/holds/:holdId` | legal holds; writes are admin only and audited |
 | `GET /api/services/:id/atc-audit/chain/anchors` | signed anchors |
@@ -63,4 +66,4 @@ The page and its overview card refresh on the service's own schedule (`polling` 
 
 Pitfall: adding and releasing holds needs the console's audit key to have the `admin` role (`readwrite` is refused with `403`).
 
-Viewers can do everything on this page: all of it is reading. Errors from the service (`UPSTREAM_UNREACHABLE`, `RANGE_TOO_LARGE`, …) show in an error box with **Retry**.
+Viewers can read everything on this page; acknowledging an event, like holds, is for admins. Errors from the service (`UPSTREAM_UNREACHABLE`, `RANGE_TOO_LARGE`, …) show in an error box with **Retry**.
