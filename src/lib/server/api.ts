@@ -3,10 +3,8 @@ import addFormats from 'ajv-formats';
 import { ConsoleError } from '../../domain/errors.js';
 import { ServiceError } from '../../services/client.js';
 
-/** Default JSON body cap. Routes that carry documents (content import, render preview) pass a larger one. */
+/** Default JSON body cap. Routes that carry documents pass the target service's own, see `BodyLimits`. */
 export const BODY_LIMIT = 64 * 1024;
-/** The larger cap for those document-carrying routes. */
-export const DOCUMENT_BODY_LIMIT = 2 * 1024 * 1024;
 const ajv = new Ajv({ coerceTypes: false, removeAdditional: false });
 addFormats(ajv);
 

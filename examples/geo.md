@@ -22,7 +22,7 @@ Three tabs: countries (flag, localized name, EU badge, the three codes, continen
 
 **Places** shows every place (name, id, coordinates, attributes as badges) with paging. Per row (admin): **Delete place** (confirmation).
 
-Actions in the app bar: **Upload places** (a JSON array of `{ id, name, lat, lng, attrs? }` or an object with a `places` array; the dialog says how many rows it parsed; same ids update, one bad row rejects the whole upload), **Edit** (description), and under ⋯: **Clear collection** (typed confirmation) and **Delete collection** (typed confirmation).
+Actions in the app bar: **Upload places** (a JSON array of `{ id, name, lat, lng, attrs? }` or an object with a `places` array; the dialog says how many rows it parsed; same ids update; a large list is sent in several requests of at most 5000 places and 2 MiB, so a bad row rejects its request and stops the upload while earlier requests stay stored; a place too large for any request is named and nothing is sent), **Edit** (description), and under ⋯: **Clear collection** (typed confirmation) and **Delete collection** (typed confirmation).
 
 ## Recorded in the console log
 
@@ -37,3 +37,7 @@ Actions in the app bar: **Upload places** (a JSON array of `{ id, name, lat, lng
 - **IP database** panel also shows the MMDB auto-refresh (interval, last attempt and result, next run, counters), the flags file and the time zone file.
 
 Recorded: none of these lookups write to the console log (read-only).
+
+## Place ids
+
+A place id may be any text up to 200 characters, `/`, `%` and non-ASCII included. An id that is exactly `.` or `..` cannot be addressed in a URL (`…/places/..` would mean the collection), so the console refuses to delete it; clear the collection or use a client that sends the path as it is.

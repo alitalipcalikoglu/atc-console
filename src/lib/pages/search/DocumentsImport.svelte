@@ -1,8 +1,10 @@
 <script>
-  /** Index documents from pasted text or a file: a JSON array or one JSON document per line; sent in batches of 500. */
+  /** Index documents from pasted text or a file: a JSON array or one JSON document per line; sent in batches of at most 500 that fit the body cap. */
   import Dialog from '#lib/components/Dialog.svelte';
   import HelpTip from '#lib/components/HelpTip.svelte';
   import { api } from '#lib/client/api.js';
+  import { UploadBatches } from '#lib/client/upload-batches.js';
+  import { BodyLimits } from '#lib/body-limits.js';
   import { Fmt } from '#lib/client/format.js';
   import { t, i18n } from '#lib/client/i18n.svelte.js';
   import { toasts } from '#lib/client/toast.svelte.js';
@@ -34,12 +36,14 @@
   }
   async function submit() {
     if (!docs || !valid) return;
+    const { batches, oversized } = UploadBatches.split(docs, { key: 'documents', maxItems: BATCH, maxBytes: BodyLimits.SEARCH });
+    if (!batches) { toasts.push('danger', t('se.docTooLarge', { id: oversized.id, mib: BodyLimits.SEARCH / BodyLimits.MIB })); return; }
     busy = true;
     let created = 0;
     let updated = 0;
     try {
-      for (let i = 0; i < docs.length; i += BATCH) {
-        const r = /** @type {any} */ (await api.put(`${base}/documents`, { documents: docs.slice(i, i + BATCH) }));
+      for (const documents of batches) {
+        const r = /** @type {any} */ (await api.put(`${base}/documents`, { documents }));
         created += r.created ?? 0; updated += r.updated ?? 0;
       }
       toasts.ok(t('se.docsIndexed', { created: fmt.int(created), updated: fmt.int(updated) }));

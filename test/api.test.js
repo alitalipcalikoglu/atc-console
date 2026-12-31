@@ -1310,7 +1310,9 @@ test('acting admin: content, export, render and flags get the signed-in person a
   assert.ok(JSON.stringify(big).length > 64 * 1024 && JSON.stringify(big).length < 2 * 1024 * 1024);
   let res = await t.app.inject({ method: 'POST', url: '/api/services/atc-content/atc-content/namespaces/web/import', headers: { cookie, ...CSRF }, payload: big });
   assert.equal(res.statusCode, 200, 'content import accepts up to 2 MiB');
-  res = await t.app.inject({ method: 'PUT', url: '/api/services/atc-content/atc-content/namespaces/web/keys/k1', headers: { cookie, ...CSRF }, payload: { values: { en: 'x'.repeat(70 * 1024) } } });
+  res = await t.app.inject({ method: 'PUT', url: '/api/services/atc-content/atc-content/namespaces/web/keys/k1', headers: { cookie, ...CSRF }, payload: { values: { en: 'x'.repeat(1024 * 1024) } } });
+  assert.equal(res.statusCode, 413, 'key values stop at the content service\'s 1 MiB');
+  res = await t.app.inject({ method: 'POST', url: '/api/services/atc-content/atc-content/namespaces/web/publish', headers: { cookie, ...CSRF }, payload: { note: 'x'.repeat(70 * 1024) } });
   assert.equal(res.statusCode, 413, 'other routes keep 64 KiB');
   res = await t.app.inject({ method: 'POST', url: '/api/services/atc-content/atc-content/namespaces/web/import', headers: { cookie, ...CSRF }, payload: { locale: 'tr', strings: { a: 'x'.repeat(2 * 1024 * 1024) } } });
   assert.equal(res.statusCode, 413, 'and import stops at 2 MiB');

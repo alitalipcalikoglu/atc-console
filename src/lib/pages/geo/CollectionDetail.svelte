@@ -18,6 +18,8 @@
   import RankedList from '#lib/components/RankedList.svelte';
   import CollectionForm from './CollectionForm.svelte';
   import { api } from '#lib/client/api.js';
+  import { UploadBatches } from '#lib/client/upload-batches.js';
+  import { BodyLimits } from '#lib/body-limits.js';
   import { Resource } from '#lib/client/resource.svelte.js';
   import { Navigation } from '#lib/client/navigation.js';
   import { useSession } from '#lib/client/session.svelte.js';
@@ -72,7 +74,29 @@
   let uploadOpen = $state(false);
   let uploadText = $state('');
   const parsed = $derived.by(() => { try { const v = JSON.parse(uploadText); const arr = Array.isArray(v) ? v : Array.isArray(v?.places) ? v.places : null; return arr && arr.length ? arr : null; } catch { return null; } });
-  const upload = () => run(async () => { const r = /** @type {any} */ (await api.put(`${base}/places`, { places: parsed })); toasts.ok(t('ge.uploaded', { c: r.created, u: r.updated })); uploadOpen = false; uploadText = ''; await Promise.all([res.load(), places.load()]); }, null);
+  /** The most places one request may carry. */
+  const UPLOAD_PLACES = 5000;
+  async function upload() {
+    if (!parsed) return;
+    const { batches, oversized } = UploadBatches.split(/** @type {any[]} */ (parsed), { key: 'places', maxItems: UPLOAD_PLACES, maxBytes: BodyLimits.GEO });
+    if (!batches) { toasts.push('danger', t('ge.placeTooLarge', { id: String(oversized?.id ?? oversized?.name ?? '?'), mib: BodyLimits.GEO / BodyLimits.MIB })); return; }
+    await run(async () => {
+      let created = 0;
+      let updated = 0;
+      let sent = 0;
+      try {
+        for (const batch of batches) {
+          const r = /** @type {any} */ (await api.put(`${base}/places`, { places: batch }));
+          created += r.created; updated += r.updated; sent += 1;
+        }
+        toasts.ok(t('ge.uploaded', { c: created, u: updated }));
+        uploadOpen = false; uploadText = '';
+      } finally {
+        // Earlier requests of a failed upload are already stored.
+        if (sent) await Promise.all([res.load(), places.load()]);
+      }
+    }, null);
+  }
   const clear = () => run(async () => { const r = /** @type {any} */ (await api.post(`${base}/clear`, {})); toasts.ok(t('ge.cleared', { n: r.removed })); near = null; await Promise.all([res.load(), places.load()]); }, null);
   const deletePlace = () => run(async () => { await api.delete(`${base}/places/${encodeURIComponent(target.id)}`); await Promise.all([res.load(), places.load()]); }, t('ge.placeDeleted'));
   /** @param {Record<string, unknown>} attrs */

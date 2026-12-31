@@ -5756,6 +5756,9 @@ paths:
 
 
         Recorded in console's own activity log (`GET /api/audit`).
+
+
+        This route accepts bodies up to 128 KiB (other console routes: 64 KiB).
       parameters:
         - $ref: "#/components/parameters/SidParam"
         - $ref: "#/components/parameters/CsrfHeader"
@@ -5977,6 +5980,9 @@ paths:
 
 
         Recorded in console's own activity log (`GET /api/audit`).
+
+
+        This route accepts bodies up to 128 KiB (other console routes: 64 KiB).
       parameters:
         - $ref: "#/components/parameters/SidParam"
         - $ref: "#/components/parameters/IdParam"
@@ -7002,6 +7008,9 @@ paths:
 
 
         Recorded in console's own activity log (`GET /api/audit`).
+
+
+        This route accepts bodies up to 8 MiB (other console routes: 64 KiB).
       parameters:
         - $ref: "#/components/parameters/SidParam"
         - $ref: "#/components/parameters/IdParam"
@@ -7140,6 +7149,9 @@ paths:
 
 
         Recorded in console's own activity log (`GET /api/audit`).
+
+
+        This route accepts bodies up to 8 MiB (other console routes: 64 KiB).
       parameters:
         - $ref: "#/components/parameters/SidParam"
         - $ref: "#/components/parameters/IdParam"
@@ -7304,11 +7316,14 @@ paths:
   
   
         Replaces the whole list (`[]` removes every group). Each group holds 2-20 entries; at most 1 000 groups.
-        This route accepts bodies up to 2 MiB. The activity log keeps the group count, never the words.
+        The activity log keeps the group count, never the words.
   
   
   
         Recorded in console's own activity log (`GET /api/audit`).
+
+
+        This route accepts bodies up to 8 MiB (other console routes: 64 KiB).
       parameters:
         - $ref: "#/components/parameters/SidParam"
         - $ref: "#/components/parameters/IdParam"
@@ -7374,12 +7389,14 @@ paths:
   
   
   
-        Replaces the whole list (`[]` removes every word); at most 1 000 words. This route accepts bodies up to
-        2 MiB.
+        Replaces the whole list (`[]` removes every word); at most 1 000 words.
   
   
   
         Recorded in console's own activity log (`GET /api/audit`).
+
+
+        This route accepts bodies up to 8 MiB (other console routes: 64 KiB).
       parameters:
         - $ref: "#/components/parameters/SidParam"
         - $ref: "#/components/parameters/IdParam"
@@ -9472,6 +9489,9 @@ paths:
 
 
         Recorded in console's own activity log (`GET /api/audit`).
+
+
+        This route accepts bodies up to 2 MiB (other console routes: 64 KiB).
       parameters:
         - $ref: "#/components/parameters/SidParam"
         - $ref: "#/components/parameters/IdParam"
@@ -10096,6 +10116,9 @@ paths:
 
 
         Recorded in console's own activity log (`GET /api/audit`).
+
+
+        This route accepts bodies up to 1 MiB (other console routes: 64 KiB).
       parameters:
         - $ref: "#/components/parameters/SidParam"
         - $ref: "#/components/parameters/IdParam"
@@ -10184,7 +10207,7 @@ paths:
         Recorded in console's own activity log (`GET /api/audit`).
 
 
-        Accepts request bodies up to 2 MiB (other console routes: 64 KiB).
+        This route accepts bodies up to 2 MiB (other console routes: 64 KiB).
       parameters:
         - $ref: "#/components/parameters/SidParam"
         - $ref: "#/components/parameters/IdParam"
@@ -11381,6 +11404,9 @@ paths:
 
 
         Recorded in console's own activity log (`GET /api/audit`).
+
+
+        This route accepts bodies up to 4 MiB (other console routes: 64 KiB).
       parameters:
         - $ref: "#/components/parameters/SidParam"
         - $ref: "#/components/parameters/CsrfHeader"
@@ -11548,6 +11574,9 @@ paths:
 
 
         Recorded in console's own activity log (`GET /api/audit`).
+
+
+        This route accepts bodies up to 4 MiB (other console routes: 64 KiB).
       parameters:
         - $ref: "#/components/parameters/SidParam"
         - $ref: "#/components/parameters/IdParam"
@@ -11628,14 +11657,16 @@ paths:
         Relays the body to the **render** service instance named by `sid` (`POST /v1/render/preview`) and
         streams the PDF back as an attachment (`preview.pdf`) with `content-security-policy: default-src 'none';
         sandbox` and `cache-control: no-store`. Validation errors (with the failing block path) and 422 render
-        errors are relayed as `ServiceError`s with the service's `details`. This route accepts bodies up to 2 MiB
-        (other console routes: 64 KiB).
+        errors are relayed as `ServiceError`s with the service's `details`.
 
 
         **Requires the `admin` role** (`requireAdmin`): a signed-in `viewer` gets `403 FORBIDDEN`.
 
 
         Recorded in console's own activity log (`GET /api/audit`).
+
+
+        This route accepts bodies up to 4 MiB (other console routes: 64 KiB).
       parameters:
         - $ref: "#/components/parameters/SidParam"
         - $ref: "#/components/parameters/CsrfHeader"
@@ -12022,6 +12053,9 @@ paths:
 
 
         Recorded in console's own activity log (`GET /api/audit`).
+
+
+        This route accepts bodies up to 320 KiB (other console routes: 64 KiB).
       parameters:
         - $ref: "#/components/parameters/SidParam"
         - $ref: "#/components/parameters/IdParam"
@@ -14670,6 +14704,9 @@ paths:
 
 
         Recorded in console's own activity log (`GET /api/audit`).
+
+
+        This route accepts bodies up to 256 KiB (other console routes: 64 KiB).
       parameters:
         - $ref: "#/components/parameters/SidParam"
         - $ref: "#/components/parameters/IdParam"
@@ -14761,6 +14798,9 @@ paths:
 
 
         Recorded in console's own activity log (`GET /api/audit`).
+
+
+        This route accepts bodies up to 1 MiB (other console routes: 64 KiB).
       parameters:
         - $ref: "#/components/parameters/SidParam"
         - $ref: "#/components/parameters/IdParam"
@@ -15451,6 +15491,9 @@ paths:
 
 
         Recorded in console's own activity log (`GET /api/audit`).
+
+
+        This route accepts bodies up to 4 MiB (other console routes: 64 KiB).
       parameters:
         - $ref: "#/components/parameters/SidParam"
         - $ref: "#/components/parameters/CsrfHeader"
@@ -15675,6 +15718,9 @@ paths:
   
   
         Recorded in console's own activity log (`GET /api/audit`).
+
+
+        This route accepts bodies up to 4 MiB (other console routes: 64 KiB).
       parameters:
         - $ref: "#/components/parameters/SidParam"
         - $ref: "#/components/parameters/IdParam"
@@ -15733,6 +15779,9 @@ paths:
 
 
         Recorded in console's own activity log (`GET /api/audit`).
+
+
+        This route accepts bodies up to 2 MiB (other console routes: 64 KiB).
       parameters:
         - $ref: "#/components/parameters/SidParam"
         - $ref: "#/components/parameters/CsrfHeader"

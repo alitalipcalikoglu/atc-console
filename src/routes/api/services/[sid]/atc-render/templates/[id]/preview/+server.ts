@@ -1,4 +1,5 @@
 import { RenderClient, Schemas } from '#lib/server/m4-contract.js';
+import { BodyLimits } from '#lib/body-limits.js';
 import { jsonRoute, record } from '#lib/server/m4.js';
 import { SPECIAL_CONTENT_SECURITY_POLICY } from '#lib/server/m5.js';
 
@@ -7,7 +8,7 @@ import { SPECIAL_CONTENT_SECURITY_POLICY } from '#lib/server/m5.js';
 export const POST = jsonRoute({
   auth: 'admin',
   params: Schemas.renderParams,
-  body: Schemas.renderTemplatePreview,
+  body: Schemas.renderTemplatePreview, bodyLimit: BodyLimits.RENDER,
   handler: async (context) => {
     const downstream = await context.runtime.clients.get(context.params.sid, RenderClient).previewTemplate(context.params.id, context.body);
     record(context, 'atc-render.template.preview', context.params.id, { service: context.params.sid, version: context.body.version ?? null, sample: context.body.data === undefined });
