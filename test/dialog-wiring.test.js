@@ -32,3 +32,9 @@ test('adding or saving a content key reads the stored key first', () => {
   assert.match(save, /await storedKey\(key\)[\s\S]*api\.put\(/);
   assert.match(save, /!keyEntry && stored\) throw/);
 });
+
+test('geo lookups ask on submit, not on every keystroke, and share the holder that drops late answers', () => {
+  const source = page('geo/Lookup.svelte');
+  assert.doesNotMatch(source, /\$effect\(\(\) => \{ if \(ip\)/);
+  assert.equal(source.match(/new Resource\(\(\) => api\.get\(`\$\{base\}\/(ip|phone|distance)\?/g)?.length, 3);
+});

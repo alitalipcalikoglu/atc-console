@@ -1,4 +1,5 @@
 <script>
+  import { untrack } from 'svelte';
   import { DialogError } from '#lib/client/dialog-error.svelte.js';
   import { FormValidation } from '#lib/client/validation.js';
   import RefreshButton from '#lib/components/RefreshButton.svelte';
@@ -50,35 +51,33 @@
   const items = $derived(/** @type {any[]} */ (list.data?.items ?? []));
   const svc = $derived(services.get(sid));
 
-  // ---- lookups: each keeps its own input, result and error
+  // ---- lookups: asked on submit, never while typing; a Resource drops an answer a newer question overtook
   let ip = $state(route.url.searchParams.get('ip') ?? '');
-  /** @type {any} */ let ipResult = $state(null);
-  /** @type {unknown} */ let ipError = $state(null);
-  let ipBusy = $state(false);
-  async function lookupIp() {
-    const v = ip.trim(); if (!v) return;
-    ipBusy = true; Navigation.replaceQuery(route.url, { ip: v });
-    try { ipResult = await api.get(`${base}/ip?ip=${encodeURIComponent(v)}&lang=${i18n.lang}`); ipError = null; } catch (e) { ipError = e; ipResult = null; } finally { ipBusy = false; }
+  const ipLookup = new Resource(() => api.get(`${base}/ip?ip=${encodeURIComponent(ip.trim())}&lang=${i18n.lang}`));
+  function lookupIp() {
+    if (!ip.trim()) return;
+    Navigation.replaceQuery(route.url, { ip: ip.trim() });
+    ipLookup.load();
   }
   let phone = $state('');
   let phoneCountry = $state('');
-  /** @type {any} */ let phoneResult = $state(null);
-  /** @type {unknown} */ let phoneError = $state(null);
-  async function lookupPhone() {
-    const v = phone.trim(); if (!v) return;
-    try { phoneResult = await api.get(`${base}/phone?number=${encodeURIComponent(v)}${phoneCountry.trim() ? `&country=${encodeURIComponent(phoneCountry.trim())}` : ''}`); phoneError = null; } catch (e) { phoneError = e; phoneResult = null; }
+  const phoneLookup = new Resource(() => api.get(`${base}/phone?number=${encodeURIComponent(phone.trim())}${phoneCountry.trim() ? `&country=${encodeURIComponent(phoneCountry.trim())}` : ''}`));
+  function lookupPhone() {
+    if (phone.trim()) phoneLookup.load();
   }
   let from = $state('');
   let to = $state('');
-  /** @type {any} */ let distResult = $state(null);
-  /** @type {unknown} */ let distError = $state(null);
   const pair = /^\s*-?\d{1,3}(\.\d+)?\s*,\s*-?\d{1,3}(\.\d+)?\s*$/;
   const distValid = $derived(pair.test(from) && pair.test(to));
-  async function lookupDistance() {
-    if (!distValid) return;
-    try { distResult = await api.get(`${base}/distance?from=${encodeURIComponent(from.trim())}&to=${encodeURIComponent(to.trim())}`); distError = null; } catch (e) { distError = e; distResult = null; }
+  const distanceLookup = new Resource(() => api.get(`${base}/distance?from=${encodeURIComponent(from.trim())}&to=${encodeURIComponent(to.trim())}`));
+  function lookupDistance() {
+    if (distValid) distanceLookup.load();
   }
-  $effect(() => { if (ip) lookupIp(); });
+  const ipResult = $derived(/** @type {any} */ (ipLookup.data));
+  const phoneResult = $derived(/** @type {any} */ (phoneLookup.data));
+  const distResult = $derived(/** @type {any} */ (distanceLookup.data));
+  // An address that came with the link is looked up once, on arrival.
+  $effect(() => { untrack(lookupIp); });
 
   // ---- database reload, collections
   let reloading = $state(false);
@@ -119,9 +118,9 @@
       <Panel title={t('ge.ipLookup')} bodyClass="stack">
         <form {@attach FormValidation.attach} class="row" onsubmit={(e) => { e.preventDefault(); lookupIp(); }}>
           <input id="ge-ip" class="input grow mono" bind:value={ip} placeholder="81.5.6.7, 2a02:6b8::1" aria-label={t('ge.ip')} maxlength="64" /><HelpTip text={t('help.ge.ip')} for="ge-ip" />
-          <button type="submit" class="btn" disabled={!ip.trim() || ipBusy}><Icon name="search" size={16} /><span class="hide-m"> {t('ge.lookup')}</span></button>
+          <button type="submit" class="btn" disabled={!ip.trim() || ipLookup.loading}><Icon name="search" size={16} /><span class="hide-m"> {t('ge.lookup')}</span></button>
         </form>
-        {#if ipError}<ErrorBox error={ipError} onretry={lookupIp} />
+        {#if ipLookup.error}<ErrorBox error={ipLookup.error} onretry={lookupIp} />
         {:else if ipResult}
           <div class="row wrap tight"><span class="mono">{ipResult.ip}</span><StatusBadge status={ipResult.kind} label={t(`ge.kind.${ipResult.kind}`)} />{#if ipResult.kind === 'public'}<StatusBadge status={ipResult.found ? 'found' : 'missing'} label={ipResult.found ? t('ge.found') : t('ge.notFound')} />{/if}</div>
           {#if ipResult.flags?.length && !(ipResult.found || ipResult.asn)}<div class="row wrap tighter"><IpFlags flags={ipResult.flags} /></div>{/if}
@@ -150,7 +149,7 @@
           <input id="ge-phone-country" class="input mono country" bind:value={phoneCountry} placeholder="TR" aria-label={t('ge.country')} maxlength="3" /><HelpTip text={t('help.ge.phoneCountry')} for="ge-phone-country" />
           <button type="submit" class="btn" disabled={!phone.trim()}><Icon name="search" size={16} /><span class="hide-m"> {t('ge.lookup')}</span></button>
         </form>
-        {#if phoneError}<ErrorBox error={phoneError} onretry={lookupPhone} />
+        {#if phoneLookup.error}<ErrorBox error={phoneLookup.error} onretry={lookupPhone} />
         {:else if phoneResult}
           <dl class="kv">
             <dt>E.164</dt><dd class="row">{#if phoneResult.e164}<span class="mono">{phoneResult.e164}</span><CopyButton text={phoneResult.e164} />{:else}–{/if}<StatusBadge status={phoneResult.valid ? 'valid' : 'invalid'} label={phoneResult.valid ? t('ge.valid') : t('ge.invalid')} /></dd>
@@ -167,7 +166,7 @@
           <input id="ge-to" class="input grow mono keep" bind:value={to} placeholder="39.9334, 32.8597" aria-label={t('ge.to')} /><HelpTip text={t('help.ge.to')} for="ge-to" />
           <button type="submit" class="btn" disabled={!distValid}><Icon name="route" size={16} /><span class="hide-m"> {t('ge.compute')}</span></button>
         </form>
-        {#if distError}<ErrorBox error={distError} onretry={lookupDistance} />
+        {#if distanceLookup.error}<ErrorBox error={distanceLookup.error} onretry={lookupDistance} />
         {:else if distResult}<p><strong>{fmt.int(Math.round(distResult.km))} km</strong> <span class="faint">· {fmt.int(Math.round(distResult.mi))} mi · {t('ge.bearing')} {distResult.bearing}°</span></p>
         {:else}<p class="small faint">{t('ge.distanceHint')}</p>{/if}
       </Panel>
