@@ -42,7 +42,7 @@ On very large logs the service caps one call at `VERIFY_MAX_ROWS` (default 100 0
 
 ## Auto-refresh
 
-The page and its overview card refresh on the service's own schedule (`polling` in `services.json`, changed from the app bar by admins). One run reloads the list, the statistics and the numbers together; the service-level timing panel shows how long the audit service takes to answer.
+The page and its overview card refresh on the service's own schedule (changed from the app bar by admins; `polling` in `services.json` is the initial value). One run reloads the list, the statistics and the numbers together; the service-level timing panel shows how long the audit service takes to answer.
 
 ## Behind the scenes
 

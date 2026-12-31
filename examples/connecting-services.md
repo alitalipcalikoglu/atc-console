@@ -25,7 +25,7 @@
 - `url`: bare origin the console calls. Private network addresses are fine and preferred.
 - `apiKeyEnv` / `metricsTokenEnv`: **names** of environment variables in `.env`, never the secret itself. Missing or short (< 32 chars) values stop the process at start.
 - `actorSigningKeyEnv` (flags, content, export, render): names the variable holding that service's `ACTOR_SIGNING_KEY`. `actorKeyId` (default `atc-console`): the console's key id there. See "Acting for people" below.
-- `polling` (optional): `{ "enabled": true, "intervalSec": 30 }` makes the service's page, and its card on the overview, refresh at that interval while open and visible. The interval is a floor: the console times every run, keeps the last ten, and never polls faster than 1.3× the average response time (avg 10 s → effective 13 s), restarting the timer when that changes. Runs are serialised per service; a tick during a run is coalesced into one follow-up. Changed from the UI by admins; the console rewrites the file (atomic temp-file rename) and keeps every other field untouched. Allowed interval 5–3600 s.
+- `polling` (optional): `{ "enabled": true, "intervalSec": 30 }` makes the service's page, and its card on the overview, refresh at that interval while open and visible. The interval is a floor: the console times every run, keeps the last ten, and never polls faster than 1.3× the average response time (avg 10 s → effective 13 s), restarting the timer when that changes. Runs are serialised per service; a tick during a run is coalesced into one follow-up. The file gives the initial value and is never written: a change made in the UI by an admin is stored in the console's database and wins over the file from then on. Allowed interval 5–3600 s.
 - Two instances of the same type show as tabs on that service's page.
 
 Validation errors are exact: `services[3].apiKeyEnv refers to MEDIA_US_API_KEY, which is not set`.
@@ -89,4 +89,4 @@ Every other `403` (`FORBIDDEN`, `UPSTREAM_REJECTED`, a domain code such as a dis
 | `GET /api/services` | configured services (no secrets) |
 | `GET /api/services/overview` | health, readiness, latency and parsed metrics for all (used by scripts; the UI probes one service at a time) |
 | `GET /api/services/:id/status` | the same for one |
-| `PATCH /api/services/:id/settings { polling }` | admin only; persists the auto-refresh setting, audited as `service.settings.update` |
+| `PATCH /api/services/:id/settings { polling }` | admin only; stores the auto-refresh setting in the console's database, audited as `service.settings.update` |

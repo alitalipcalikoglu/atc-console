@@ -168,21 +168,14 @@ test('ServiceRegistry polling setting: defaults, validation, update and atomic s
     assert.deepEqual(r.get('atc-notify')?.polling, { enabled: true, intervalSec: 15 });
     assert.deepEqual(r.get('atc-auth')?.polling, { enabled: false, intervalSec: 30 }, 'default when absent');
     assert.deepEqual(r.describe()[0].polling, { enabled: true, intervalSec: 15 });
+    const before = readFileSync(path, 'utf8');
     r.updatePolling('atc-auth', { enabled: true, intervalSec: 60 });
     assert.deepEqual(r.get('atc-auth')?.polling, { enabled: true, intervalSec: 60 });
-    r.save();
-    const written = JSON.parse(readFileSync(path, 'utf8'));
-    assert.deepEqual(written.services[1].polling, { enabled: true, intervalSec: 60 });
-    assert.equal(written.services[1].extraNote, 'kept as-is', 'unknown fields survive a save');
-    assert.equal(written.services[1].apiKeyEnv, 'AUTH_API_KEY', 'secrets stay as env names');
-    assert.equal(JSON.stringify(written).includes(servicesEnv.AUTH_API_KEY), false, 'no secret ever written');
-    const reloaded = ServiceRegistry.load(path, servicesEnv);
-    assert.deepEqual(reloaded.get('atc-auth')?.polling, { enabled: true, intervalSec: 60 });
+    assert.equal(readFileSync(path, 'utf8'), before, 'the services file is only read');
     assert.throws(() => r.updatePolling('atc-auth', { enabled: true, intervalSec: 1 }), ConfigError);
     assert.throws(() => r.updatePolling('atc-auth', { enabled: 'yes', intervalSec: 30 }), ConfigError);
     assert.throws(() => r.updatePolling('nope', { enabled: true, intervalSec: 30 }), ConfigError);
     assert.throws(() => ServiceRegistry.parse({ services: [{ id: 'a', type: 'atc-gateway', url: 'http://h:1', polling: { intervalSec: 99999 } }] }, {}), ConfigError);
-    assert.throws(() => new ServiceRegistry([]).save(), /not loaded from a file/);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

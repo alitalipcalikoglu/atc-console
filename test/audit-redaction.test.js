@@ -43,7 +43,7 @@ test('migration v6 -> v7: secrets already in the audit log are redacted, the row
     v6.close();
 
     const v7 = new Database(path);
-    assert.equal(v7.schemaVersion, 7);
+    assert.equal(v7.schemaVersion, Database.MIGRATIONS.length);
     const rows = /** @type {any[]} */ (v7.prepare('SELECT admin_username, action, target, meta, ip, at FROM audit ORDER BY id').all());
     assert.ok(!JSON.stringify(rows).includes(SECRET));
     assert.deepEqual(rows.map((r) => [r.admin_username, r.target, r.ip, r.at]), Array(5).fill(['ayse', 't', '10.0.0.1', 5]));

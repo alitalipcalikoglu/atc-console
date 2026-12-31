@@ -4,6 +4,7 @@ import { ActorToken } from '@atc-web/atc-service-core/actor';
 import { createServer } from 'node:http';
 import { after, before, test } from 'node:test';
 import { ADMIN_PASSWORD, CSRF, servicesEnv, signIn, testConsole } from './helpers.js';
+import { ServiceSettingsStore } from '../src/store/service-settings-store.js';
 
 const PACKAGE_VERSION = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version;
 
@@ -772,7 +773,7 @@ test('admin management over HTTP', async () => {
   assert.ok(res.json().items.some((/** @type {any} */ s) => s.current));
 });
 
-test('PATCH /api/services/:sid/settings writes polling to services.json, audited, admin only', async () => {
+test('PATCH /api/services/:sid/settings stores polling in the console database, never in services.json, audited, admin only', async () => {
   const path = t.servicesFile;
   const { cookie } = await signIn(t);
     const viewer = await signIn(t, { username: 'viewer2', role: 'viewer' });
@@ -783,7 +784,8 @@ test('PATCH /api/services/:sid/settings writes polling to services.json, audited
     res = await t.app.inject({ method: 'PATCH', url: '/api/services/atc-notify/settings', headers: { cookie, ...CSRF }, payload: { polling: { enabled: true, intervalSec: 60 } } });
     assert.equal(res.statusCode, 200, res.body);
     assert.deepEqual(res.json().service.polling, { enabled: true, intervalSec: 60 });
-    assert.deepEqual(JSON.parse(readFileSync(path, 'utf8')).services[0].polling, { enabled: true, intervalSec: 60 });
+    assert.equal(JSON.parse(readFileSync(path, 'utf8')).services[0].polling, undefined, 'services.json is only read');
+    assert.deepEqual(new ServiceSettingsStore(t.db).polling(), [{ id: 'atc-notify', polling: { enabled: true, intervalSec: 60 } }]);
     assert.deepEqual((await t.app.inject({ url: '/api/services', headers: { cookie } })).json().items[0].polling, { enabled: true, intervalSec: 60 });
     assert.equal((await t.app.inject({ method: 'PATCH', url: '/api/services/nope/settings', headers: { cookie, ...CSRF }, payload: { polling: { enabled: false, intervalSec: 30 } } })).statusCode, 404);
     const audit = await t.app.inject({ url: '/api/audit?action=service.', headers: { cookie } });

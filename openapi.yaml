@@ -1171,7 +1171,8 @@ paths:
         - services
       summary: Change a service's console-side polling settings.
       description: >-
-        Purely console-side state, persisted to `services.json`; the service itself is never contacted. Note
+        Purely console-side state, stored in the console's database (`services.json` only gives the initial value
+        and is never written); the service itself is never contacted. Note
         the `404` here is console's own `NOT_FOUND`, not the proxy layer's `UNKNOWN_SERVICE`.
 
 

@@ -107,5 +107,14 @@ export class Database extends CoreDatabase {
     UPDATE audit SET meta = json_remove(meta, '$.patch.target.body')
      WHERE action = 'atc-scheduler.job.update' AND json_type(meta, '$.patch.target.body') IS NOT NULL;
     `,
+    `
+    -- Auto-refresh per service as admins set it. services.json gives the value until then and is only read.
+    CREATE TABLE service_settings (
+      service_id            TEXT PRIMARY KEY,
+      polling_enabled       INTEGER NOT NULL CHECK (polling_enabled IN (0, 1)),
+      polling_interval_sec  INTEGER NOT NULL,
+      updated_at            INTEGER NOT NULL
+    );
+    `,
   ];
 }

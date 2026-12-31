@@ -18,6 +18,7 @@ import { ServiceRegistry } from '../../services/registry.js';
 import { AdminStore } from '../../store/admin-store.js';
 import { AuditStore } from '../../store/audit-store.js';
 import { SessionStore } from '../../store/session-store.js';
+import { ServiceSettingsStore } from '../../store/service-settings-store.js';
 import { AuditClient } from '@atc-web/atc-service-core/audit';
 
 const RUNTIME_STATE = Symbol.for('atc.console.sveltekit.runtime');
@@ -56,6 +57,7 @@ export class ConsoleRuntime {
       this.admins = new AdminStore(this.db, keyring);
       this.sessions = new SessionStore(this.db);
       this.audit = new AuditStore(this.db);
+      this.serviceSettings = new ServiceSettingsStore(this.db);
       this.dbHealth = new DbHealth({ db: this.db, audit: this.audit });
       this.hasher = new PasswordHasher({ logN: config.scryptLogN });
       this.auth = new ConsoleAuth({
@@ -111,6 +113,7 @@ export class ConsoleRuntime {
   prepareM4() {
     if (this.m4) return this.m4;
     const registry = ServiceRegistry.load(this.config.servicesFile);
+    for (const { id, polling } of this.serviceSettings.polling()) if (registry.get(id)) registry.updatePolling(id, polling);
     const clients = new ServiceClients(registry, { timeoutMs: this.config.serviceTimeoutMs });
     const docs = new OpenApiDocuments(clients);
     const auditService = registry.ofType('atc-audit')[0];

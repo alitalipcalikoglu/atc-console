@@ -36,7 +36,7 @@ test('M2 runtime owns one process-scoped database and one maintenance lifecycle'
   assert.ok(timer);
   runtime.start();
   assert.equal(runtime.maintenance.timer, timer);
-  assert.equal(runtime.db.schemaVersion, 7);
+  assert.equal(runtime.db.schemaVersion, 8);
   runtime.checkReadiness();
   assert.deepEqual(Runtime.diagnostics(), {
     initializations: 1,

@@ -57,7 +57,7 @@ npm run lint
 |---|---|---|
 | Overview | health, readiness, latency and headline numbers of every service; cards with auto-refresh enabled tick at their own interval | refresh one service at a time (no global refresh) |
 | Global search | Ctrl+K: every page, any generated id (`pay_`, `usr_`, …) straight to its detail page, audit events about any target; Audit buttons on payment, queue, monitor, file and user pages, and links back from audit events | – |
-| Service pages | – | auto-refresh per service (Off / 15 s / 30 s / 1 min / 5 min), stored in `services.json` |
+| Service pages | – | auto-refresh per service (Off / 15 s / 30 s / 1 min / 5 min), stored in the console's database |
 | Notify | queue counters, messages by status, delivery errors, attempts, refused recipients, undelivered events | retry failed messages, send a test message from a template, retry undelivered events |
 | Auth | users, verification state, MFA state, lockouts, sessions per device, audit trail | create user, disable/enable, delete, revoke one or all sessions, resend verification, send password reset, change email, export, anonymize, reset MFA |
 | Media | files as grid or list with previews, storage numbers, the console key's usage and quota, end user column and filters, undelivered events | drag-and-drop upload (public/private), rename, switch visibility, soft delete and restore, generate signed links, create upload tickets, change a file's owner, retry undelivered events |
@@ -107,7 +107,7 @@ An emptied number field is never read as 0: where the field is optional it means
 
 `type` is one of `atc-notify`, `atc-auth`, `atc-media`, `atc-gateway`, `atc-audit`, `atc-shortlink`, `atc-flags`, `atc-scheduler`, `atc-webhook-out`, `atc-search`, `atc-ratelimit`, `atc-geo`, `atc-content`, `atc-export`, `atc-render`, `atc-queue`, `atc-backup`, `atc-status`, `atc-payments` and selects the screens and endpoints; several instances of one type are allowed (tabs appear). `url` is the internal address the console calls; `publicUrl` is optional information for auth. The gateway needs `metricsTokenEnv` instead of an API key. The flags, content, export and render entries carry `actorSigningKeyEnv` (that service's `ACTOR_SIGNING_KEY`, for example `FLAGS_ACTOR_SIGNING_KEY`): every request to it names the signed-in admin in `X-Actor` and proves the name with `X-Actor-Signature` (HMAC-SHA256 over person, key id, service, time and console role), so records carry the person and two-person rules hold. Every service has its own secret; the console refuses to start when two share one. Without it such a service answers writes with `400 ACTOR_REQUIRED`, and the page says what to set. `actorKeyId` names the console's key id on that service when it is not `atc-console`. The auth key needs the `admin` role there: unlocking an account, changing an address, removing MFA and forcing a password change are refused to a lesser key (`403`). The file is validated at startup with precise error messages. Changing connections means a restart (`pm2 reload console`).
 
-Each service may carry `"polling": { "enabled": false, "intervalSec": 30 }`: auto-refresh of that service's page in the UI. Admins change it from the page's app bar (Auto-refresh: Off / 15 s / 30 s / 1 min / 5 min); the console writes it back to `services.json` atomically, so the setting is shared by every admin and survives restarts. There is no global refresh; each service polls at its own interval, on its own page and on the overview card, only while that page is open and the tab is visible.
+Each service may carry `"polling": { "enabled": false, "intervalSec": 30 }`: auto-refresh of that service's page in the UI. Admins change it from the page's app bar (Auto-refresh: Off / 15 s / 30 s / 1 min / 5 min); the console stores it in its own database, so the setting is shared by every admin and survives restarts. `services.json` is only read (a read-only mount is fine): its value applies until an admin changes it in the console, and from then on the stored one wins. There is no global refresh; each service polls at its own interval, on its own page and on the overview card, only while that page is open and the tab is visible.
 
 One scheduler per service owns the timer: requests never overlap (a tick that arrives while a request is in flight is folded into exactly one follow-up run), every run is timed, and the last ten durations drive an adaptive interval of at least 1.3× the average (a service averaging 10 s is asked every 13 s at most, whatever the setting says). When the effective interval changes the old timer is destroyed and a new one started. The service page shows the numbers: setting, effective interval, average, last, runs, errors, coalesced ticks and a bar per request.
 
@@ -265,7 +265,7 @@ services'.
 
 ## Backup / restore
 
-Back up the console's own database (admins, sessions, its log) and `services.json` together;
+Back up the console's own database (admins, sessions, its log, auto-refresh settings) and `services.json` together;
 restoring either alone leaves the connection list momentarily out of date but not unsafe.
 `stack backup`/`stack restore` from the workspace root (see `atc-stack/docs/UPGRADE.md`) captures both
 together. On every start, before applying a pending migration to an existing database, the service
