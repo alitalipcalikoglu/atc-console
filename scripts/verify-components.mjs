@@ -344,6 +344,17 @@ const CASES = {
     await save();
     assert.deepEqual(await submitted(), [{ disableAfterFailures: 0 }]);
   },
+  async 'JobForm: a refused target key is shown at its field until the URL or key changes'() {
+    await page.show('JobForm', { sid: 'atc-scheduler', targetKeys: ['flags'], timezones: ['UTC'], initial: { ...JOB, targetKey: 'flags' } });
+    const shown = () => page.js(`document.querySelector('#jf-key-error')?.textContent ?? ''`);
+    await fill('#jf-url', 'https://other.example/r');
+    await save();
+    await page.set({ keyError: 'target key "flags" may only be sent to https://e.example (TARGET_KEYS)' });
+    assert.match(await shown(), /may only be sent to/);
+    assert.equal(await page.js(`document.querySelector('#jf-key').getAttribute('aria-invalid')`), 'true');
+    await fill('#jf-url', 'https://e.example/r2');
+    assert.equal(await shown(), '');
+  },
   async 'QueueForm: an emptied push timeout restores the server default'() {
     await page.show('QueueForm', { initial: { name: 'emails', description: '', visibilitySec: 30, maxAttempts: 5, backoffBaseSec: 5, backoffMaxSec: 900, defaultTtlSec: 0, maxDepth: 0, push: { url: 'https://e.example/h', concurrency: 1, timeoutMs: 5000, retry: null } } });
     await fill('#qf-push-timeout', '');

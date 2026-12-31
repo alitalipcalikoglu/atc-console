@@ -13,8 +13,8 @@
   import { api } from '#lib/client/api.js';
   import { Fmt } from '#lib/client/format.js';
   import { t, i18n } from '#lib/client/i18n.svelte.js';
-  /** @type {{ open: boolean, sid: string, initial?: any, busy?: boolean, targetKeys: string[], timezones: string[], onsubmit: (body: any) => void, onclose: () => void }} */
-  let { open, sid, initial = null, busy = false, targetKeys, timezones, onsubmit, onclose } = $props();
+  /** @type {{ open: boolean, sid: string, initial?: any, busy?: boolean, keyError?: string, targetKeys: string[], timezones: string[], onsubmit: (body: any) => void, onclose: () => void }} */
+  let { open, sid, initial = null, busy = false, keyError = '', targetKeys, timezones, onsubmit, onclose } = $props();
   /** @type {HTMLFormElement|undefined} */
   let formEl = $state();
   const RULES = {
@@ -50,8 +50,12 @@
   /** Empty on create = the server's DEFAULT_DISABLE_AFTER_FAILURES. @type {number|null} */ let disableAfterFailures = $state(null);
   /** A patch cannot ask for the server's default again, so an edit must name a number. */
   const disableRules = $derived({ ...RULES.disableAfterFailures, optional: !initial });
+  /** What the service was last asked for; its refusal stands until the URL or the key changes. */
+  let sent = $state('');
+  const asked = $derived(JSON.stringify([url.trim(), targetKey]));
   $effect(() => {
     if (!open) return;
+    sent = '';
     const j = initial;
     name = j?.name ?? ''; description = j?.description ?? ''; tags = (j?.tags ?? []).join(', '); enabled = j?.enabled ?? true;
     mode = j?.schedule?.at ? 'at' : 'cron'; cron = j?.schedule?.cron ?? '0 9 * * *';
@@ -117,7 +121,7 @@
     for (const k of /** @type {(keyof typeof full)[]} */ (Object.keys(full))) if (JSON.stringify(full[k]) !== JSON.stringify(before[k])) patch[k] = full[k];
     return patch;
   }
-  function submit() { if (valid) onsubmit(build()); }
+  function submit() { if (valid) { sent = asked; onsubmit(build()); } }
 </script>
 
 <Dialog help={t('help.dialog.job')} {open} title={initial ? t('sc.edit') : t('sc.create')} {onclose} wide>
@@ -150,7 +154,7 @@
       <div class="field"><FieldLabel for="jf-body" help={t('help.sc.body')}>{t('sc.body')} <span class="faint">({t('common.optional')})</span></FieldLabel><textarea id="jf-body" class="textarea mono" rows="3" bind:value={body} disabled={!hasBody} placeholder={'{ "full": true }'} aria-invalid={parsedBody.error ? 'true' : undefined}></textarea>{#if parsedBody.error}<span class="error">{parsedBody.error}</span>{:else if !hasBody}<span class="hint">{t('sc.bodyHint')}</span>{/if}</div>
     </div>
     <div class="grid field-grid narrow">
-      <div class="field"><FieldLabel for="jf-key" help={t('help.sc.targetKey')}>{t('sc.targetKey')}</FieldLabel><select id="jf-key" class="select" bind:value={targetKey}><option value="">{t('sc.noTargetKey')}</option>{#each targetKeys as k (k)}<option value={k}>{k}</option>{/each}</select><span class="hint">{t('sc.targetKeyHint')}</span></div>
+      <div class="field"><FieldLabel for="jf-key" help={t('help.sc.targetKey')}>{t('sc.targetKey')}</FieldLabel><select id="jf-key" class="select" bind:value={targetKey} aria-invalid={keyError && sent === asked ? 'true' : undefined} aria-describedby={keyError && sent === asked ? 'jf-key-error' : undefined}><option value="">{t('sc.noTargetKey')}</option>{#each targetKeys as k (k)}<option value={k}>{k}</option>{/each}</select>{#if keyError && sent === asked}<span class="error" id="jf-key-error" role="alert" {@attach (el) => el.scrollIntoView({ block: 'nearest' })}>{keyError}</span>{:else}<span class="hint">{t('sc.targetKeyHint')}</span>{/if}</div>
       <div class="field"><FieldLabel for="jf-timeout" help={t('help.sc.timeout')}>{t('sc.timeout')}</FieldLabel><NumberInput id="jf-timeout" {...RULES.timeoutMs} bind:value={timeoutMs} /></div>
       <div class="field"><FieldLabel for="jf-retry" help={t('help.sc.retry')}>{t('sc.retryMax')}</FieldLabel><NumberInput id="jf-retry" {...RULES.retryMax} bind:value={retryMax} /></div>
       <div class="field"><FieldLabel for="jf-backoff" help={t('help.sc.backoff')}>{t('sc.backoff')}</FieldLabel><NumberInput id="jf-backoff" {...RULES.backoffSec} bind:value={backoffSec} /><span class="hint">{t('sc.retryHint')}</span></div>

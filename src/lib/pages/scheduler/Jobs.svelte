@@ -22,6 +22,7 @@
   import Confirm from '#lib/components/Confirm.svelte';
   import FieldLabel from '#lib/components/FieldLabel.svelte';
   import JobForm from './JobForm.svelte';
+  import { JobErrors } from '#lib/client/job-errors.js';
   import RunCancel from './RunCancel.svelte';
   import { poller } from '#lib/client/poller.svelte.js';
   import { api } from '#lib/client/api.js';
@@ -93,6 +94,7 @@
   }
   let createOpen = $state(false);
   let creating = $state(false);
+  let keyError = $state('');
   /** @type {string[]} */ let targetKeys = $state([]);
   /** @type {string[]} */ let timezones = $state([]);
   /** Target keys and timezones are fetched once, before the dialog opens, so its defaults can use them. */
@@ -103,13 +105,15 @@
         targetKeys = /** @type {any} */ (k).items; timezones = /** @type {any} */ (z).items;
       } catch (e) { toasts.error(e); return; }
     }
+    keyError = '';
     createOpen = true;
   }
   /** @param {any} body */
   async function create(body) {
     creating = true;
+    keyError = '';
     try { const r = /** @type {any} */ (await api.post(`/services/${sid}/atc-scheduler/jobs`, body)); toasts.ok(t('sc.created', { name: r.job.name })); createOpen = false; Navigation.follow(`/atc-scheduler/${sid}/jobs/${r.job.name}`); }
-    catch (e) { toasts.error(e); } finally { creating = false; }
+    catch (e) { keyError = JobErrors.targetKey(e); if (!keyError) toasts.error(e); } finally { creating = false; }
   }
   const svc = $derived(services.get(sid));
 </script>
@@ -200,7 +204,7 @@
   </div>
 </Page>
 
-<JobForm open={createOpen} {sid} busy={creating} {targetKeys} {timezones} onsubmit={create} onclose={() => { createOpen = false; }} />
+<JobForm open={createOpen} {sid} busy={creating} {targetKeys} {timezones} onsubmit={create} {keyError} onclose={() => { createOpen = false; }} />
 <Dialog help={t('help.dialog.scPause')} open={pauseOpen} title={t('sc.pauseAll')} onclose={() => { pauseOpen = false; }}>
   <div class="stack">
     <p class="small muted">{t('sc.pauseAllDesc')}</p>

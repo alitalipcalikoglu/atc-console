@@ -14,6 +14,7 @@
   import LoadMore from '#lib/components/LoadMore.svelte';
   import StatusBadge from '#lib/components/StatusBadge.svelte';
   import JobForm from './JobForm.svelte';
+  import { JobErrors } from '#lib/client/job-errors.js';
   import RunCancel from './RunCancel.svelte';
   import { api } from '#lib/client/api.js';
   import { Resource } from '#lib/client/resource.svelte.js';
@@ -44,6 +45,7 @@
   }
   /** @type {'delete'|'pause'|null} */ let confirm = $state(null);
   let editOpen = $state(false);
+  let keyError = $state('');
   /** @type {string[]} */ let targetKeys = $state([]);
   /** @type {string[]} */ let timezones = $state([]);
   async function openEdit() {
@@ -53,13 +55,24 @@
         targetKeys = /** @type {any} */ (k).items; timezones = /** @type {any} */ (z).items;
       } catch (e) { toasts.error(e); return; }
     }
+    keyError = '';
     editOpen = true;
   }
   /** @param {Record<string, unknown>} patch */
   async function save(patch) {
     if (!Object.keys(patch).length) { toasts.info(t('sc.noChanges')); editOpen = false; return; }
-    await run(() => api.patch(base, patch), t('sc.updated'));
-    editOpen = false;
+    busy = true;
+    keyError = '';
+    try {
+      await api.patch(base, patch);
+      toasts.ok(t('sc.updated'));
+      editOpen = false;
+      await res.load();
+    } catch (e) {
+      // A refused target key is shown at its field, with the form kept; anything else is reported as before.
+      keyError = JobErrors.targetKey(e);
+      if (!keyError) { toasts.error(e); editOpen = false; }
+    } finally { busy = false; }
   }
   async function runNow() {
     busy = true;
@@ -136,6 +149,6 @@
   {/if}
 </Page>
 
-<JobForm open={editOpen} {sid} initial={j} busy={busy} {targetKeys} {timezones} onsubmit={save} onclose={() => { editOpen = false; }} />
+<JobForm open={editOpen} {sid} initial={j} busy={busy} {targetKeys} {timezones} onsubmit={save} {keyError} onclose={() => { editOpen = false; }} />
 <Confirm open={confirm === 'pause'} title={t('sc.pause')} message={t('sc.pauseDesc')} confirmLabel={t('sc.pause')} busy={busy} onconfirm={pause} oncancel={() => { confirm = null; }} />
 <Confirm open={confirm === 'delete'} title={t('sc.delete')} message={t('sc.deleteDesc')} danger typeWord={j?.name} confirmLabel={t('common.delete')} busy={busy} onconfirm={() => run(async () => { await api.delete(base); Navigation.follow(`/atc-scheduler/${sid}`); }, t('sc.deleted'))} oncancel={() => { confirm = null; }} />
