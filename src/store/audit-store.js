@@ -1,3 +1,5 @@
+import { AuditRedactor } from '../domain/audit-redactor.js';
+
 /** @typedef {import('../db.js').Database} Database */
 /** @typedef {import('../types.js').AuditRow} AuditRow */
 
@@ -25,7 +27,9 @@ export class AuditStore {
    * @param {{ adminId?: string|null, adminUsername?: string|null, action: string, target?: string|null, meta?: object|null, ip?: string|null }} e
    * @param {number} [now]
    */
-  record({ adminId = null, adminUsername = null, action, target = null, meta = null, ip = null }, now = Date.now()) {
+  record({ adminId = null, adminUsername = null, action, target = null, meta: raw = null, ip = null }, now = Date.now()) {
+    // The one way in: nothing is stored or forwarded unredacted.
+    const meta = AuditRedactor.redact(raw);
     this.stmt.insert.run(adminId, adminUsername, action, target, meta ? JSON.stringify(meta) : null, ip, now);
     this.onRecord?.({ adminId, adminUsername, action, target, meta, ip }, now);
   }

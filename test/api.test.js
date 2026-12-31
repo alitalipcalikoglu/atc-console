@@ -933,6 +933,11 @@ test('scheduler: jobs, detail with runs, run now, patch, runs, cancel, preview, 
   assert.deepEqual(log.json().items.map((/** @type {any} */ e) => e.action).slice(0, 5), ['atc-scheduler.job.delete', 'atc-scheduler.run.cancel', 'atc-scheduler.job.update', 'atc-scheduler.job.run', 'atc-scheduler.job.create']);
   assert.deepEqual(log.json().items[1].meta, { service: 'atc-scheduler' });
   assert.deepEqual(log.json().items[3].meta, { service: 'atc-scheduler', run: 8 });
+  const target = { url: 'https://example.com/r', method: 'POST', headers: { authorization: 'Bearer target-secret-value' }, body: { key: 'target-body-secret' } };
+  assert.equal((await t.app.inject({ method: 'PATCH', url: '/api/services/atc-scheduler/atc-scheduler/jobs/nightly', headers: { cookie, ...CSRF }, payload: { target } })).statusCode, 200);
+  const masked = await t.app.inject({ url: '/api/audit?action=atc-scheduler.job.update', headers: { cookie: viewer.cookie } });
+  assert.ok(!masked.body.includes('target-secret-value') && !masked.body.includes('target-body-secret'));
+  assert.deepEqual(masked.json().items[0].meta.patch.target, { url: 'https://example.com/r', method: 'POST', headers: ['authorization'] });
   assert.equal((await t.app.inject({ url: '/api/services/atc-flags/atc-scheduler/jobs', headers: { cookie } })).statusCode, 404, 'wrong service type');
 });
 
@@ -1313,6 +1318,12 @@ test('queue: queues, settings, messages, redrive, purge, delete (audited, admin 
   assert.deepEqual([res.statusCode, seen.at(-1)?.url], [204, '/v1/queues/emails?force=true']);
   const log = await t.app.inject({ url: '/api/audit?action=atc-queue.', headers: { cookie } });
   assert.deepEqual(log.json().items.map((/** @type {any} */ e) => e.action), ['atc-queue.queue.delete', 'atc-queue.message.delete', 'atc-queue.queue.purge', 'atc-queue.message.redrive', 'atc-queue.message.redrive', 'atc-queue.message.enqueue', 'atc-queue.queue.upsert']);
+  // A viewer reads the console log: a push secret must not be in it.
+  const secret = 'push-secret-'.repeat(4);
+  assert.equal((await t.app.inject({ method: 'PUT', url: `${B}/queues/emails`, headers: { cookie, ...CSRF }, payload: { push: { url: 'https://example.com/hook', secret } } })).statusCode, 200);
+  const after = await t.app.inject({ url: '/api/audit?action=atc-queue.queue.upsert', headers: { cookie: viewer.cookie } });
+  assert.ok(!after.body.includes(secret));
+  assert.deepEqual(after.json().items[0].meta.settings.push, { url: 'https://example.com/hook', secret: '[set]' });
 });
 
 test('backup: sources, run, history, verify, restore, download, delete (audited, admin only)', async () => {

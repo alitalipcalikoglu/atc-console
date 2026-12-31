@@ -2,6 +2,8 @@
 
 **Console log** page (the console's own audit trail, not the audit service): every action performed through the console, newest first, with actor username, action, target, details and IP.
 
+Details never hold a secret: a password, secret, token or key reads `[set]` (`null` means it was removed), custom headers are listed by name, and the request body of a scheduler job is left out. Viewers can read this log.
+
 ## What is recorded
 
 | Prefix | Examples |

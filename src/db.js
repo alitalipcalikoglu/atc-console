@@ -96,5 +96,16 @@ export class Database extends CoreDatabase {
     -- Every totp_secret is sealed; there is no plaintext migration state left to track.
     DROP TABLE totp_seal_state;
     `,
+    `
+    -- Entries written before meta was redacted: a queue's push secret, and a scheduler job's target
+    -- headers (names are kept) and body. secure_delete overwrites the old values in the file.
+    PRAGMA secure_delete = ON;
+    UPDATE audit SET meta = json_set(meta, '$.settings.push.secret', '[set]')
+     WHERE action = 'atc-queue.queue.upsert' AND json_type(meta, '$.settings.push.secret') = 'text';
+    UPDATE audit SET meta = json_set(meta, '$.patch.target.headers', json((SELECT json_group_array(key) FROM json_each(audit.meta, '$.patch.target.headers'))))
+     WHERE action = 'atc-scheduler.job.update' AND json_type(meta, '$.patch.target.headers') = 'object';
+    UPDATE audit SET meta = json_remove(meta, '$.patch.target.body')
+     WHERE action = 'atc-scheduler.job.update' AND json_type(meta, '$.patch.target.body') IS NOT NULL;
+    `,
   ];
 }

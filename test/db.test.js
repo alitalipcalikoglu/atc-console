@@ -105,7 +105,10 @@ test('migration v5 -> v6: totp_seal_state is dropped, admins and their sealed se
     v5.prepare('INSERT INTO totp_seal_state (id, fully_sealed_at) VALUES (1, 1000)').run();
     v5.close();
 
-    const v6 = new Database(path);
+    class V6Only extends Database {
+      static MIGRATIONS = Database.MIGRATIONS.slice(0, 6);
+    }
+    const v6 = new V6Only(path);
     assert.equal(v6.schemaVersion, 6);
     assert.equal(v6.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'totp_seal_state'").get(), undefined);
     assert.equal(/** @type {any} */ (v6.prepare("SELECT totp_secret FROM admins WHERE id = 'adm_1'").get()).totp_secret, 'v2.k.i.c.t');
