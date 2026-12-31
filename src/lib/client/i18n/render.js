@@ -151,7 +151,7 @@ export const RENDER = {
     'rd.invalidJson': 'Geçersiz JSON: {msg}',
     'rd.loadVersion': 'Düzenleyiciye yükle',
     'rd.loaded': '{v}. sürüm düzenleyiciye yüklendi.',
-    'rd.loadOverEdits': 'Editörde yayımlanmamış değişiklikler var. {v} sürümünü yüklemek bunların yerine geçer.',
+    'rd.loadOverEdits': 'Editörde yayımlanmamış değişiklikler var. {v}. sürümü yüklemek bunların yerine geçer.',
     'rd.editingFrom': '{v}. sürümden düzenleniyor.',
     'rd.preview': 'PDF önizle',
     'rd.previewHint': 'Düzenleyicideki içeriği örnek veriyle üretir ve PDF olarak indirir. Hiçbir şey kaydedilmez.',

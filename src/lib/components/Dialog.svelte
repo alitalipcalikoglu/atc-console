@@ -58,7 +58,7 @@
         <button class="btn ghost icon sm" data-close onclick={onclose} aria-label={t('common.close')} title={t('common.close')}><Icon name="x" size={18} /></button>
       </div>
       <div class="dialog-body">{@render children()}</div>
-      {#if failure?.error}<div class="dialog-error" role="alert"><Icon name="alert" size={18} /><p>{ErrorText.describe(failure.error, t('common.error'))}</p></div>{/if}
+      {#if failure?.error}<div class="dialog-error" role="alert" {@attach (el) => el.scrollIntoView({ block: 'nearest' })}><Icon name="alert" size={18} /><p>{ErrorText.describe(failure.error, t('common.error'))}</p></div>{/if}
       {#if footer}<div class="dialog-foot" role="presentation" onclickcapture={() => failure?.clear()}>{@render footer()}</div>{/if}
     </div>
   </div>
