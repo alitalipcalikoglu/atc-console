@@ -1,4 +1,5 @@
 <script>
+  import { Suppression } from '#lib/client/suppression.js';
   import { DialogError } from '#lib/client/dialog-error.svelte.js';
   /** Notify's suppression list: who gets no mail and why; add an address, allow one again. */
   import { Paged } from '#lib/client/paged.svelte.js';
@@ -46,11 +47,18 @@
     busy = true;
     try { await api.post(base, { email: email.trim(), ...(note.trim() ? { note: note.trim() } : {}) }); toasts.ok(t('notify.supAdded')); addOpen = false; await list.load(); } catch (e) { failure.show(e); } finally { busy = false; asking = false; }
   }
-  /** @type {string|null} */ let removing = $state(null);
+  /** @type {any} */ let removing = $state(null);
+  const under = $derived(removing ? Suppression.underneath(removing) : null);
   async function remove() {
     if (!removing) return;
     busy = true;
-    try { await api.delete(`${base}/${encodeURIComponent(removing)}`); toasts.ok(t('notify.supRemoved')); removing = null; await list.load(); } catch (e) { failure.show(e); } finally { busy = false; }
+    const kept = under;
+    try {
+      await api.delete(`${base}/${encodeURIComponent(removing.email)}`);
+      if (kept) toasts.info(t('notify.supOptOutLeft', { email: removing.email })); else toasts.ok(t('notify.supRemoved'));
+      removing = null;
+      await list.load();
+    } catch (e) { failure.show(e); } finally { busy = false; }
   }
 </script>
 
@@ -72,11 +80,11 @@
         <thead><tr><th>{t('notify.address')}</th><th>{t('notify.reason')}</th><th class="hide-m">{t('notify.source')}</th><th class="hide-m">{t('notify.note')}</th><th>{t('common.created')}</th><th></th></tr></thead>
         <tbody>{#each list.items as s (s.email)}<tr>
           <td class="mono small truncate cap-xl" title={s.email}>{s.email}</td>
-          <td><StatusBadge status={s.reason} label={t(`notify.reason.${s.reason}`)} /></td>
+          <td><StatusBadge status={s.reason} label={t(`notify.reason.${s.reason}`)} />{#if Suppression.underneath(s)} <span class="badge warn" title={t('notify.supOptOutHint', { reason: t(`notify.reason.${s.optOut.reason}`) })}>{t('notify.supOptOut')}</span>{/if}</td>
           <td class="mono xs hide-m nowrap">{s.source}</td>
           <td class="small muted truncate hide-m cap-l" title={s.note ?? ''}>{s.note ?? '–'}</td>
           <td class="nowrap"><Time value={s.createdAt} /></td>
-          <td>{#if session.isAdmin}<button class="btn sm" onclick={() => { removing = s.email; }} disabled={busy}>{t('notify.supRemove')}</button>{/if}</td>
+          <td>{#if session.isAdmin}<button class="btn sm" onclick={() => { removing = s; }} disabled={busy}>{t('notify.supRemove')}</button>{/if}</td>
         </tr>{/each}</tbody>
       </table></div>
       <LoadMore {list} />
@@ -91,5 +99,5 @@
   </div>
   {#snippet footer()}<button class="btn" onclick={() => { addOpen = false; }} disabled={busy}>{t('common.cancel')}</button><button class="btn primary" onclick={() => { asking = true; }} disabled={busy || !emailOk}>{t('notify.supAdd')}</button>{/snippet}
 </Dialog>
-<Confirm {failure} open={removing !== null} title={t('notify.supRemove')} message={t('notify.supRemoveDesc')} irreversible={false} confirmLabel={t('notify.supRemove')} {busy} onconfirm={remove} oncancel={() => { removing = null; }} />
+<Confirm {failure} open={removing !== null} title={t('notify.supRemove')} message={under ? t('notify.supRemoveOverOptOut', { email: removing.email, reason: t(`notify.reason.${removing.reason}`), optOut: t(`notify.reason.${under.reason}`) }) : t('notify.supRemoveDesc')} irreversible={false} confirmLabel={t('notify.supRemove')} {busy} onconfirm={remove} oncancel={() => { removing = null; }} />
 <Confirm {failure} open={asking} title={t('notify.supAdd')} message={t('notify.supAddConfirm', { email: email.trim() })} danger irreversible={false} confirmLabel={t('notify.supAdd')} {busy} onconfirm={add} oncancel={() => { asking = false; }} />

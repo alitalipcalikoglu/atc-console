@@ -1,4 +1,6 @@
 <script>
+  import Notice from '#lib/components/Notice.svelte';
+  import { ExportSources } from '#lib/client/export-sources.js';
   import { DialogError } from '#lib/client/dialog-error.svelte.js';
   /** One export job: state, progress, filters, error, download, and cancel/retry/delete through Confirm. */
   import RefreshButton from '#lib/components/RefreshButton.svelte';
@@ -30,6 +32,8 @@
   const sources = new Resource(() => api.get(`/services/${sid}/atc-export/sources`));
   const sourceLabel = $derived(/** @type {any} */ (sources.data)?.items?.find((/** @type {any} */ s) => s.id === x?.source)?.label ?? x?.source);
   $effect(() => { res.load(); sources.load(); });
+  /** Whether downloading or retrying takes an admin export key; unknown until the sources are read. */
+  const personal = $derived(Boolean(sources.data) && Boolean(x) && ExportSources.needsAdminKey(/** @type {any} */ (sources.data).items, x.source));
   const x = $derived(/** @type {any} */ (res.data)?.export);
   /** @type {'cancel'|'retry'|'delete'|null} */ let confirm = $state(null);
   let busy = $state(false);
@@ -64,6 +68,7 @@
   {:else if !x}<Skeleton rows={8} />
   {:else}
     <div class="stack">
+      {#if personal}<Notice icon="lock">{t('ex.personalNeedsAdmin', { source: sourceLabel })}</Notice>{/if}
       <div class="card"><div class="card-body">
         <div class="row wrap head-row">
           <StatusBadge status={x.status} label={t(`ex.status.${x.status}`)} />

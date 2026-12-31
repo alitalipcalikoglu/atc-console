@@ -1,4 +1,5 @@
 <script>
+  import PersonalSources from '#lib/components/PersonalSources.svelte';
   import { Changes } from '#lib/client/changes.js';
   import { FormValidation } from '#lib/client/validation.js';
   /** Create or edit a recurring export: name, cron with its time zone, what to do with missed runs, source, output options, the source's filters, completion e-mail and the enabled switch. */
@@ -84,7 +85,7 @@
         <span class="hint">{t(`ex.catchUpHint.${catchUp}`)}</span></div>
       <div class="field"><span class="small field-label">{t('ex.enabled')}<HelpTip text={t('help.ex.enabled')} /></span><Switch checked={enabled} label={t('ex.enabled')} onchange={(next) => { enabled = next; }} /></div>
       <div class="field"><FieldLabel for="sf-source" help={t('help.ex.source')}>{t('ex.source')}</FieldLabel>
-        <select id="sf-source" class="select" value={source} onchange={(e) => pickSource(/** @type {HTMLSelectElement} */ (e.currentTarget).value)}>{#each sources as s (s.id)}<option value={s.id}>{s.label} ({s.id}){s.personal ? ` · ${t('ex.personal')}` : ''}</option>{/each}</select></div>
+        <select id="sf-source" class="select" value={source} onchange={(e) => pickSource(/** @type {HTMLSelectElement} */ (e.currentTarget).value)}>{#each sources as s (s.id)}<option value={s.id}>{s.label} ({s.id}){s.personal ? ` · ${t('ex.personal')}` : ''}</option>{/each}</select><PersonalSources {sources} /></div>
       <ExportOutput {spec} bind:format bind:picked bind:compress bind:bom bind:delimiter prefix="sf" />
       <ExportFilters {spec} bind:filters prefix="sf" />
       <div class="field"><FieldLabel for="sf-email" help={t('help.ex.email')}>{t('ex.notifyEmail')}</FieldLabel><input id="sf-email" class="input" type="email" bind:value={email} maxlength="254" placeholder="ops@example.com" /><span class="hint">{t('ex.notifyHint')}</span></div>

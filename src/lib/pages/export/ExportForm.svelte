@@ -1,4 +1,5 @@
 <script>
+  import PersonalSources from '#lib/components/PersonalSources.svelte';
   import { FormValidation } from '#lib/client/validation.js';
   /** New export: source, format and output options, the source's own filters and an optional completion e-mail. */
   import { untrack } from 'svelte';
@@ -36,7 +37,7 @@
   <form {@attach FormValidation.attach} bind:this={formEl} class="stack" onsubmit={(e) => { e.preventDefault(); submit(); }}>
     {#if !sources.length}<p class="small muted">{t('ex.noSources')}</p>{:else}
       <div class="field"><FieldLabel for="xf-source" help={t('help.ex.source')}>{t('ex.source')}</FieldLabel>
-        <select id="xf-source" class="select" value={source} onchange={(e) => pickSource(/** @type {HTMLSelectElement} */ (e.currentTarget).value)}>{#each sources as s (s.id)}<option value={s.id}>{s.label} ({s.id}){s.personal ? ` · ${t('ex.personal')}` : ''}</option>{/each}</select></div>
+        <select id="xf-source" class="select" value={source} onchange={(e) => pickSource(/** @type {HTMLSelectElement} */ (e.currentTarget).value)}>{#each sources as s (s.id)}<option value={s.id}>{s.label} ({s.id}){s.personal ? ` · ${t('ex.personal')}` : ''}</option>{/each}</select><PersonalSources {sources} /></div>
       <ExportOutput {spec} bind:format bind:picked bind:compress bind:bom bind:delimiter prefix="xf" />
       <ExportFilters {spec} bind:filters prefix="xf" />
       <div class="field"><FieldLabel for="xf-email" help={t('help.ex.email')}>{t('ex.notifyEmail')}</FieldLabel><input id="xf-email" class="input" type="email" bind:value={email} maxlength="254" placeholder="ops@example.com" /><span class="hint">{t('ex.notifyHint')}</span></div>

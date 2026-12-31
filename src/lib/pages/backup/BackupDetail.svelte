@@ -65,6 +65,8 @@
   let force = $state(false);
   /** The service refused a live restore because the owning service answers (409 OWNER_RUNNING). */
   let ownerRunning = $state(false);
+  /** Where the last restore put a live database too damaged to back up. @type {string|null} */
+  let damagedCopy = $state(null);
   /** @type {'overwrite'|'live'|'delete'|null} */ let confirm = $state(null);
   const hasMedia = $derived(b?.copy?.status === 'stored');
   const targetOk = $derived(/^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/.test(target));
@@ -83,6 +85,7 @@
       };
       const r = /** @type {any} */ (await api.post(`${base}/restore`, body));
       toasts.ok(r.live ? t('bk.restoredLive', { source: r.target }) : t('bk.restoredFile', { target: r.target }));
+      damagedCopy = r.damagedCopy ?? null;
       restoreOpen = false; confirm = null;
       await res.load();
     } catch (e) {
@@ -124,6 +127,7 @@
   {:else if !b}<Skeleton rows={8} />
   {:else}
     <div class="stack">
+      {#if damagedCopy}<Notice tone="warn" icon="alert">{t('bk.damagedCopy')} <code class="mono">{damagedCopy}</code></Notice>{/if}
       <Panel title={t('bk.details')}>
         {#snippet aside()}<span class="row wrap">{#if b.authenticated === false}<StatusBadge status="unauthenticated" />{/if}<StatusBadge status={b.status} label={t(`bk.s.${b.status}`)} /></span>{/snippet}
         {#if b.authenticated === false}<div class="desc-line"><Notice tone="warn">{t('bk.unauthenticatedNote')}</Notice></div>{/if}
