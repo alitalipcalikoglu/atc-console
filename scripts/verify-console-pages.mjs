@@ -4,6 +4,7 @@
  * `Empty`; when its requests fail it shows `ErrorBox`. The routes come from the file system
  * ({@link PageRoutes}), the data from {@link FixtureServices}. Pages are worked through in parallel tabs.
  *
+ * `PAGES_LANG=tr` and `PAGES_THEME=dark` set the language and theme,
  * `PAGES_ONLY=<substring>` runs a subset, `PAGES_TABS=<n>` sets the number of tabs. With
  * `M7_ARTIFACT_DIR=<dir>` every page is captured, and with `PAGES_DIALOGS=1` also every dialog and
  * segment that a button of the page opens, for comparing the look before and after a change. In that
@@ -26,9 +27,10 @@ const LISTS = new Set(['items', 'series', 'history', 'events', 'sessions', 'devi
 
 /** Runs in the page before any of its scripts: a standing clock and no motion, so that two runs look alike. */
 const STILL = `(() => {
-  // Every page starts as a first visit: no remembered theme or language, and no offer to install.
+  // Every page starts as a first visit: no remembered theme or language but the one of this run, and no offer to install.
   // The tabs share one storage, so nothing is kept in it: a theme picked in one tab must not reach another.
-  Storage.prototype.getItem = () => null;
+  const chosen = ${JSON.stringify({ 'console.lang': process.env.PAGES_LANG, 'console.theme': process.env.PAGES_THEME })};
+  Storage.prototype.getItem = (key) => chosen[key] ?? null;
   Storage.prototype.setItem = () => {};
   addEventListener('beforeinstallprompt', (event) => event.stopImmediatePropagation(), true);
   const at = Date.parse('2026-06-15T11:00:00.000Z');
