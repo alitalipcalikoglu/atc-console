@@ -43,6 +43,10 @@
   let hasSample = $state(false);
   let keepSample = $state(true);
   /** @type {number|null} */ let editingFrom = $state(null);
+  /** The editors as they were last filled or published: anything else is an unsaved edit. */
+  let kept = $state.raw({ layout: '', data: untrack(() => dataText) });
+  const edited = $derived(layoutText !== kept.layout || dataText !== kept.data);
+  /** A version waiting to replace edited editors. @type {number|null} */ let replacing = $state(null);
   /** @type {{ path: string, message: string }[]} */ let problems = $state([]);
   let busy = $state(false);
   /** @param {number} v */
@@ -52,9 +56,16 @@
       layoutText = JSON.stringify(r.version.layout, null, 2);
       // A version's own sample data fills the data editor; one without keeps what is there.
       if (r.version.sampleData) { dataText = JSON.stringify(r.version.sampleData, null, 2); hasSample = true; } else hasSample = false;
+      kept = { layout: layoutText, data: r.version.sampleData ? dataText : kept.data };
       editingFrom = v;
       problems = [];
     } catch (e) { failure.show(e); }
+  }
+  /** @param {number} v */
+  async function open(v) {
+    replacing = null;
+    await loadVersion(v);
+    toasts.info(t('rd.loaded', { v }));
   }
   // Fill the editor once with the latest version; reloads of the page data never overwrite edits.
   $effect(() => { const latest = x?.latestVersion; if (latest) untrack(() => { if (editingFrom === null) loadVersion(latest); }); });
@@ -98,7 +109,7 @@
       const sample = keepSample && data.value && Object.keys(data.value).length ? { sampleData: data.value } : {};
       const r = /** @type {any} */ (await api.post(`${base}/versions`, { layout: layout.value, ...(note.trim() ? { note: note.trim() } : {}), ...sample }));
       toasts.ok(t('rd.published', { n: r.version.version }));
-      editingFrom = r.version.version; note = ''; problems = []; confirm = null;
+      kept = { layout: layoutText, data: sample.sampleData ? dataText : kept.data }; editingFrom = r.version.version; note = ''; problems = []; confirm = null;
       await res.load();
     } catch (e) { problems = []; show(e); if (problems.length) confirm = null; } finally { busy = false; }
   }
@@ -170,7 +181,7 @@
                   <td class="mono">v{v.version}</td>
                   <td class="small truncate note">{v.note || '–'}</td>
                   <td class="hide-m small"><Time value={v.createdAt} /><div class="xs faint mono">{v.createdBy}</div></td>
-                  <td class="right"><button class="btn sm ghost" onclick={async () => { await loadVersion(v.version); toasts.info(t('rd.loaded', { v: v.version })); }}>{t('rd.loadVersion')}</button></td>
+                  <td class="right"><button class="btn sm ghost" onclick={() => { if (edited) replacing = v.version; else open(v.version); }}>{t('rd.loadVersion')}</button></td>
                 </tr>
               {/each}
             </tbody>
@@ -185,6 +196,7 @@
 <PageNumbersForm open={pageNumbersOpen} current={layout.value?.pageNumbers ?? null} onsubmit={applyPageNumbers} onclose={() => { pageNumbersOpen = false; }} />
 <RenderForm {failure} open={queueOpen} template={id} version={x?.latestVersion ?? 1} dataText={dataText} {busy} onsubmit={queue} onclose={() => { queueOpen = false; }} />
 <Confirm {failure} open={confirm === 'publish'} title={t('rd.publish')} message={t('rd.publishDesc', { n: (x?.latestVersion ?? 0) + 1 })} confirmLabel={t('rd.publish')} {busy} onconfirm={publish} oncancel={() => { confirm = null; }} />
+<Confirm {failure} open={replacing !== null} title={t('rd.loadVersion')} message={t('rd.loadOverEdits', { v: replacing ?? '' })} danger confirmLabel={t('rd.loadVersion')} onconfirm={() => { if (replacing !== null) open(replacing); }} oncancel={() => { replacing = null; }} />
 <Confirm {failure} open={confirm === 'delete'} title={t('rd.delete')} message={t('rd.deleteDesc')} danger typeWord={x?.name} confirmLabel={t('common.delete')} {busy} onconfirm={remove} oncancel={() => { confirm = null; }} />
 
 <style>

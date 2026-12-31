@@ -1,4 +1,6 @@
 <script>
+  import ChangedElsewhere from '#lib/components/ChangedElsewhere.svelte';
+  import { Changes } from '#lib/client/changes.js';
   import { DialogError } from '#lib/client/dialog-error.svelte.js';
   import RefreshButton from '#lib/components/RefreshButton.svelte';
   import Page from '#lib/components/Page.svelte';
@@ -41,6 +43,14 @@
   async function setVisibility() { if (await run(() => api.patch(base, { visibility }), t('common.updated'))) visibility = null; }
   /** The tag editor's unsaved set, or null while it mirrors the file; saved as a whole set, the way media replaces tags. @type {string[]|null} */
   let edited = $state(null);
+  /** The file's tags when the edit began: a different set stored since is shown before it is replaced. @type {string[]} */
+  let editedFrom = $state.raw([]);
+  const tagsMoved = $derived(edited !== null && !Changes.same(editedFrom, f?.tags ?? []));
+  /** @param {string[]} next */
+  function editTags(next) {
+    if (edited === null) editedFrom = [...(f?.tags ?? [])];
+    edited = next;
+  }
   const tags = $derived(edited ?? /** @type {string[]} */ (f?.tags ?? []));
   const tagsDirty = $derived(edited !== null);
   let renameOpen = $state(false);
@@ -115,10 +125,11 @@
         <Panel title={t('media.tags')}>
           {#snippet aside()}<div class="row"><HelpTip text={t('help.media.tags')} for="file-tags" />{#if session.isAdmin && tagsDirty}<button class="btn sm primary" onclick={() => run(async () => { await api.patch(base, { tags }); edited = null; }, t('media.tagsSaved'))} disabled={busy}>{t('common.save')}</button>{/if}</div>{/snippet}
           <div class="row wrap">
-            {#if session.isAdmin}<Tags id="file-tags" bind:tags={() => tags, (v) => { edited = v; }} />
+            {#if session.isAdmin}<Tags id="file-tags" bind:tags={() => tags, editTags} />
             {:else if tags.length}<Tags {tags} />
             {:else}<span class="small muted">{t('media.noTags')}</span>{/if}
           </div>
+          {#if tagsMoved}<ChangedElsewhere value={(f.tags ?? []).join(', ')} ontake={() => { edited = null; }} />{/if}
         </Panel>
         <Panel title={t('media.urls')} flush>
           {#snippet aside()}{#if f.visibility === 'private'}<div class="row"><input id="media-ttl" class="input ttl" inputmode="numeric" bind:value={ttl} aria-label={t('media.ttl')} /><HelpTip text={t('help.media.ttl')} for="media-ttl" /><button class="btn sm primary" onclick={sign}><Icon name="link" size={14} /> {t('media.signedUrl')}</button></div>{/if}{/snippet}
