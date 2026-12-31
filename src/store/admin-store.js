@@ -33,7 +33,17 @@ export class AdminStore {
       setTotpSecret: db.prepare(`UPDATE admins SET totp_secret = ?, totp_enabled_at = NULL, updated_at = ? WHERE id = ?`),
       enableTotp: db.prepare(`UPDATE admins SET totp_enabled_at = ?, updated_at = ? WHERE id = ? AND totp_secret IS NOT NULL`),
       disableTotp: db.prepare(`UPDATE admins SET totp_secret = NULL, totp_enabled_at = NULL, updated_at = ? WHERE id = ?`),
-      loginFailed: db.prepare(`UPDATE admins SET failed_logins = failed_logins + 1, locked_until = CASE WHEN failed_logins + 1 >= ? THEN ? ELSE locked_until END, updated_at = ? WHERE id = ? RETURNING failed_logins, locked_until`),
+      // An expired lock starts the count again, otherwise one typo after it would lock for another period.
+      loginFailed: db.prepare(`
+        UPDATE admins SET
+          failed_logins = CASE WHEN locked_until <= ?3 THEN 1 ELSE failed_logins + 1 END,
+          locked_until = CASE
+            WHEN (CASE WHEN locked_until <= ?3 THEN 1 ELSE failed_logins + 1 END) >= ?1 THEN ?2
+            WHEN locked_until <= ?3 THEN NULL
+            ELSE locked_until END,
+          updated_at = ?3
+        WHERE id = ?4 RETURNING failed_logins, locked_until`),
+      unlock: db.prepare(`UPDATE admins SET failed_logins = 0, locked_until = NULL, updated_at = ? WHERE id = ?`),
       loginSucceeded: db.prepare(`UPDATE admins SET failed_logins = 0, locked_until = NULL, last_login_at = ?, updated_at = ? WHERE id = ?`),
       remove: db.prepare(`DELETE FROM admins WHERE id = ?`),
     };
@@ -187,6 +197,11 @@ export class AdminStore {
   /** @param {string} id @param {number} [now] */
   recordLoginSuccess(id, now = Date.now()) {
     this.stmt.loginSucceeded.run(now, now, id);
+  }
+
+  /** Lifts a lockout; the last sign-in stays as it was. @param {string} id @param {number} [now] */
+  unlock(id, now = Date.now()) {
+    this.stmt.unlock.run(now, id);
   }
 
   /** @param {string} id */

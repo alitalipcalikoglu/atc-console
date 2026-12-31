@@ -56,7 +56,8 @@ export class AdminCli {
     const admin = args[0] ? this.admins.byUsername(args[0]) : undefined;
     if (!admin) throw new Error('no admin with that username');
     const password = await this.#newPassword();
-    const actor = { ...admin, username: 'cli' };
+    // Whoever runs this has the database: the actor is never limited by the target's own service scope.
+    const actor = { ...admin, username: 'cli', services: null };
     await this.service.resetPassword(admin.id, password, /** @type {any} */ (actor), { ip: null, userAgent: 'cli' });
     this.out(`password updated for ${admin.username}; their sessions were signed out`);
     return 0;

@@ -27,7 +27,7 @@ The token is random; only its hash is stored. The session ends after `CONSOLE_SE
 
 ## Wrong password, lockout
 
-Five failures (`CONSOLE_LOGIN_MAX_FAILURES`) lock the account for 15 minutes (`CONSOLE_LOGIN_LOCKOUT_MIN`). The sign-in page shows "Account locked. Try again in N seconds." Another admin can lift it from **Admins → Unlock**. Unknown emails get the same "email or password is incorrect" message and cost the same time as a wrong password.
+Five failures (`CONSOLE_LOGIN_MAX_FAILURES`) lock the account for 15 minutes (`CONSOLE_LOGIN_LOCKOUT_MIN`). The sign-in page shows "Account locked. Try again in N seconds." When the lockout has run out the count starts again, so one more typo does not lock the account. Another admin can lift it from **Admins → Unlock**. Unknown emails get the same "email or password is incorrect" message and cost the same time as a wrong password.
 
 Sign-in attempts are also rate limited per IP (`RATE_LIMIT_MAX` per minute → `429`).
 

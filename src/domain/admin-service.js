@@ -87,7 +87,7 @@ export class AdminService {
     const target = this.#require(id);
     if (patch.services !== undefined && target.id === actor.id) throw new ConsoleError('CONFLICT', 'you cannot change your own service access');
     this.#assertServices(patch.services);
-    const demoting = (patch.role === 'viewer' && target.role === 'admin') || (patch.status === 'disabled' && target.status === 'active' && target.role === 'admin');
+    const demoting = target.role === 'admin' && target.status === 'active' && (patch.role === 'viewer' || patch.status === 'disabled');
     if (demoting && this.admins.activeAdminCount() <= 1) throw new ConsoleError('LAST_ADMIN', 'at least one active administrator must remain');
     if (target.id === actor.id && (patch.role === 'viewer' || patch.status === 'disabled')) throw new ConsoleError('CONFLICT', 'you cannot demote or disable your own account');
     const now = this.now();
@@ -127,7 +127,7 @@ export class AdminService {
   unlock(id, actor, ctx) {
     AdminService.#assertUnscoped(actor);
     const target = this.#require(id);
-    this.admins.recordLoginSuccess(id, target.last_login_at ?? 0);
+    this.admins.unlock(id, this.now());
     this.audit.record({ adminId: actor.id, adminUsername: actor.username, action: 'admin.unlocked', target: target.username, ip: ctx.ip }, this.now());
   }
 
