@@ -44,7 +44,7 @@ export class AuditExport {
    * @param {string} url
    * @param {'ndjson'|'csv'} format
    * @param {typeof fetch} [fetchImpl]
-   * @returns {Promise<{ blob: Blob, name: string, nextCursor: string, rows: number }>}
+   * @returns {Promise<{ blob: Blob, name: string, nextCursor: string, rows: number, maxRows: number|null }>}
    */
   static async fetchPage(url, format, fetchImpl = fetch) {
     const res = await fetchImpl(url, { credentials: 'same-origin', headers: { accept: 'application/x-ndjson, text/csv' } });
@@ -58,7 +58,17 @@ export class AuditExport {
       name: AuditExport.fileName(res.headers.get('content-disposition'), `audit.${format}`),
       nextCursor: res.headers.get('x-next-cursor') ?? '',
       rows: AuditExport.countRows(bytes, format),
+      maxRows: Number(res.headers.get('x-export-max-rows')) || null,
     };
+  }
+
+  /**
+   * Whether a page left events behind: it is full, and full means the asked size or the service's own
+   * cap, whichever is smaller.
+   * @param {{ rows: number, nextCursor: string, maxRows: number|null }} page @param {number} asked
+   */
+  static more(page, asked) {
+    return Boolean(page.nextCursor) && page.rows >= Math.min(asked, page.maxRows ?? asked);
   }
 
   /** Hands a blob to the browser as a download. @param {Blob} blob @param {string} name */

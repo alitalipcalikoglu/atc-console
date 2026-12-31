@@ -31,3 +31,11 @@ test('audit export: the continuation cursor comes from the plain X-Next-Cursor h
     (e) => /** @type {any} */ (e).code === 'VALIDATION_FAILED' && /** @type {any} */ (e).status === 400,
   );
 });
+
+test('audit export: a page cut at the service cap is not the end of the log', async () => {
+  const body = '{"s":1}\n{"s":2}\n';
+  const capped = await AuditExport.fetchPage('/x', 'ndjson', /** @type {any} */ (async () => new Response(body, { headers: { 'x-next-cursor': 'c', 'x-export-max-rows': '2' } })));
+  assert.equal(AuditExport.more(capped, 10), true);
+  const short = await AuditExport.fetchPage('/x', 'ndjson', /** @type {any} */ (async () => new Response(body, { headers: { 'x-next-cursor': 'c', 'x-export-max-rows': '100' } })));
+  assert.deepEqual([AuditExport.more(short, 10), AuditExport.more(short, 2)], [false, true]);
+});

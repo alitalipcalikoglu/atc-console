@@ -96,7 +96,7 @@
   /** @type {number|null} */ let exportRows = $state(AuditExport.DEFAULT_ROWS);
   let resume = $state('');
   let exporting = $state(false);
-  /** @type {{ rows: number, nextCursor: string, asked: number, name: string }|null} */ let exported = $state(null);
+  /** @type {{ rows: number, nextCursor: string, more: boolean, name: string }|null} */ let exported = $state(null);
   /** The events page's own filters, without paging. */
   const exportFilters = $derived.by(() => { const p = new URLSearchParams(qs()); p.delete('limit'); p.delete('cursor'); p.delete('order'); if (f.order) p.set('order', f.order); return p; });
   async function runExport() {
@@ -105,7 +105,7 @@
       const rows = NumberField.value(exportRows) ?? AuditExport.DEFAULT_ROWS;
       const page = await AuditExport.fetchPage(AuditExport.url(sid, exportFilters, { format, rows, cursor: resume.trim() || undefined }), format);
       AuditExport.save(page.blob, page.name);
-      exported = { rows: page.rows, nextCursor: page.nextCursor, asked: rows, name: page.name };
+      exported = { rows: page.rows, nextCursor: page.nextCursor, more: AuditExport.more(page, rows), name: page.name };
     } catch (e) { failure.show(e); } finally { exporting = false; }
   }
 
@@ -222,7 +222,7 @@
     {#if exported}
       <div class="export-result" role="status">
         <p class="small no-margin">{t('ev.exportDone', { n: fmt.int(exported.rows), name: exported.name })}</p>
-        {#if exported.nextCursor && exported.rows >= exported.asked}
+        {#if exported.more}
           <p class="small muted no-margin">{t('ev.exportMore')}</p>
           <div class="row"><code class="mono small truncate grow" title={exported.nextCursor}>{exported.nextCursor}</code><CopyButton text={exported.nextCursor} />
             <button class="btn sm" onclick={() => { resume = exported?.nextCursor ?? ''; exported = null; }}>{t('ev.exportContinue')}</button></div>
