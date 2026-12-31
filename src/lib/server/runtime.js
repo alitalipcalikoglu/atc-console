@@ -53,7 +53,8 @@ export class ConsoleRuntime {
       const keyring = config.secretsKey
         ? new TotpKeyring({ current: config.secretsKey, previous: config.secretsPreviousKey })
         : null;
-      AdminStore.reseal(this.db, keyring);
+      const resealed = AdminStore.reseal(this.db, keyring);
+      this.log.info({ resealed }, 'reseal');
       this.admins = new AdminStore(this.db, keyring);
       this.sessions = new SessionStore(this.db);
       this.audit = new AuditStore(this.db);

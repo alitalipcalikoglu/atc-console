@@ -167,9 +167,8 @@ Rotation is supported online — no admin needs to disable and re-enrol TOTP.
    no-op. TOTP verification keeps
    working throughout — a value not yet resealed still opens via `SECRETS_PREVIOUS_KEY` in the
    meantime; nothing about this is disruptive to a signed-in admin mid-rotation.
-4. Confirm the reseal completed: `GET /api/me` or any TOTP verification exercises the code path, or
-   check the logs for the `reseal` line (`resealed: <n>`); `n` reaching `0` on a subsequent start (or
-   immediately, if there was nothing left) confirms every row is under K2.
+4. Confirm the reseal completed: every start logs one `reseal` line with `resealed: <n>` (level `info`).
+   A start that succeeds has every row under K2; `n` is how many it had to move, `0` from then on.
 5. Once confirmed, remove `SECRETS_PREVIOUS_KEY` and restart. K1 is now fully retired — nothing in
    this database needs it anymore.
 6. If you skip step 5 and leave `SECRETS_PREVIOUS_KEY` set indefinitely: harmless but pointless once
@@ -180,8 +179,12 @@ Rotation is supported online — no admin needs to disable and re-enrol TOTP.
 didn't notice — check for a `ConfigError` at startup, which is exactly what should stop you here):
 every `totp_secret` still sealed under K1 becomes permanently unrecoverable, the same unrecoverable
 state a lost single key always was. There is no support for re-keying a value whose only key is gone
-— the recovery is that admin disabling (impossible without their code, so: another admin resetting
-via `sqlite3 ... SET totp_secret = NULL`) and re-enrolling.
+— the recovery is to clear the second factor on the server and enrol again (both columns: with only the
+secret cleared, sign-in still asks for a code and no code can work):
+
+```bash
+sqlite3 data/console.db "UPDATE admins SET totp_secret = NULL, totp_enabled_at = NULL WHERE username = 'ali'"
+```
 
 **Backups and old keys.** A backup taken *before* a rotation completes contains ciphertext sealed
 under K1 (and possibly K2, mid-rotation) — restoring it needs whichever of those keys were live at
