@@ -5,6 +5,8 @@
   import { untrack } from 'svelte';
   import CheckField from '#lib/components/CheckField.svelte';
   import FieldLabel from '#lib/components/FieldLabel.svelte';
+  import NumberInput from '#lib/components/NumberInput.svelte';
+  import { NumberField } from '#lib/client/number-field.js';
   import Dialog from '#lib/components/Dialog.svelte';
   import StatusBadge from '#lib/components/StatusBadge.svelte';
   import { t } from '#lib/client/i18n.svelte.js';
@@ -12,6 +14,10 @@
   let { open, initial = null, busy = false, onsubmit, onclose } = $props();
   /** @type {HTMLFormElement|undefined} */
   let formEl = $state();
+  const RULES = {
+    intervalSec: { min: 10, max: 86400 }, timeoutMs: { min: 500, max: 60000 }, graceSec: { min: 0, max: 86400 },
+    warnDays: { min: 1, max: 365 }, failThreshold: { min: 1, max: 20 },
+  };
   /** @type {'http'|'tcp'|'tls'|'dns'|'heartbeat'} */ let kind = $state('http');
   /** @type {'A'|'AAAA'|'CNAME'|'MX'|'TXT'|'NS'} */ let dnsType = $state('A');
   let id = $state('');
@@ -19,15 +25,15 @@
   let description = $state('');
   let url = $state('');
   /** @type {'GET'|'HEAD'} */ let method = $state('GET');
-  let intervalSec = $state(60);
-  let timeoutMs = $state(5000);
+  /** @type {number|null} */ let intervalSec = $state(60);
+  /** @type {number|null} */ let timeoutMs = $state(5000);
   let expect = $state('200');
   let expectText = $state('');
-  let warnDays = $state(14);
-  let graceSec = $state(60);
+  /** @type {number|null} */ let warnDays = $state(14);
+  /** @type {number|null} */ let graceSec = $state(60);
   /** One missed ping is a loss: the next would be a whole interval later. @param {boolean} forHeartbeat */
   const defaultThreshold = (forHeartbeat) => (forHeartbeat ? 1 : 2);
-  let failThreshold = $state(defaultThreshold(false));
+  /** @type {number|null} */ let failThreshold = $state(defaultThreshold(false));
   let isPublic = $state(false);
   // Own alert routing. The webhook URL may carry a token, so it is write-only: the form knows only whether one is set.
   let routeOn = $state(false);
@@ -56,7 +62,9 @@
   const emailList = $derived(emails.split(/[\s,;]+/).filter(Boolean));
   const emailsOk = $derived(!routeOn || (emailList.length <= 10 && emailList.every((e) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e) && e.length <= 254)));
   const webhookOk = $derived(!routeOn || AlertWebhook.valid(webhookUrl));
-  const valid = $derived((initial || /^[a-z0-9][a-z0-9-]{0,63}$/.test(id.trim())) && (seeded || urlOk) && statusesOk && textOk && emailsOk && webhookOk && intervalSec >= 10 && (heartbeat || (timeoutMs >= 500 && timeoutMs <= intervalSec * 1000)) && failThreshold >= 1);
+  const valid = $derived((initial || /^[a-z0-9][a-z0-9-]{0,63}$/.test(id.trim())) && (seeded || urlOk) && statusesOk && textOk && emailsOk && webhookOk && NumberField.valid(intervalSec, RULES.intervalSec) && NumberField.valid(failThreshold, RULES.failThreshold)
+    && (heartbeat ? NumberField.valid(graceSec, RULES.graceSec) : NumberField.valid(timeoutMs, RULES.timeoutMs) && Number(timeoutMs) <= Number(intervalSec) * 1000)
+    && (kind !== 'tls' || NumberField.valid(warnDays, RULES.warnDays)));
   let wasHeartbeat = false;
   /** Carry the defaults that depend on the kind; what was typed stays. */
   function kindChanged() {
@@ -101,16 +109,16 @@
     <div class="field"><FieldLabel for="mf-desc" help={t('help.st.description')}>{t('stx.description')}</FieldLabel><input id="mf-desc" class="input" bind:value={description} maxlength="500" /></div>
     <div class="grid three-cols">
       {#if kind === 'http'}<div class="field"><FieldLabel for="mf-method" help={t('help.st.method')}>{t('stx.method')}</FieldLabel><select id="mf-method" class="select" bind:value={method}><option value="GET">GET</option><option value="HEAD">HEAD</option></select></div>{/if}
-      <div class="field"><FieldLabel for="mf-int" help={t('help.st.interval')}>{heartbeat ? t('stx.heartbeatInterval') : t('stx.interval')}</FieldLabel><input id="mf-int" class="input" type="number" min="10" max="86400" bind:value={intervalSec} /></div>
+      <div class="field"><FieldLabel for="mf-int" help={t('help.st.interval')}>{heartbeat ? t('stx.heartbeatInterval') : t('stx.interval')}</FieldLabel><NumberInput id="mf-int" {...RULES.intervalSec} bind:value={intervalSec} /></div>
       {#if heartbeat}
-        <div class="field"><FieldLabel for="mf-grace" help={t('help.st.grace')}>{t('stx.graceSec')}</FieldLabel><input id="mf-grace" class="input" type="number" min="0" max="86400" bind:value={graceSec} /><span class="hint">{t('stx.graceHint')}</span></div>
+        <div class="field"><FieldLabel for="mf-grace" help={t('help.st.grace')}>{t('stx.graceSec')}</FieldLabel><NumberInput id="mf-grace" {...RULES.graceSec} bind:value={graceSec} /><span class="hint">{t('stx.graceHint')}</span></div>
       {:else}
-        <div class="field"><FieldLabel for="mf-to" help={t('help.st.timeout')}>{t('stx.timeout')}</FieldLabel><input id="mf-to" class="input" type="number" min="500" max="60000" step="100" bind:value={timeoutMs} aria-invalid={timeoutMs > intervalSec * 1000 ? 'true' : undefined} /></div>
+        <div class="field"><FieldLabel for="mf-to" help={t('help.st.timeout')}>{t('stx.timeout')}</FieldLabel><NumberInput id="mf-to" {...RULES.timeoutMs} bind:value={timeoutMs} invalid={Number(timeoutMs) > Number(intervalSec) * 1000} /></div>
       {/if}
       {#if kind === 'http'}<div class="field"><FieldLabel for="mf-exp" help={t('help.st.expect')}>{t('stx.expect')}</FieldLabel><input id="mf-exp" class="input mono" bind:value={expect} aria-invalid={!statusesOk ? 'true' : undefined} /><span class="hint">{t('stx.expectHint')}</span></div>{/if}
       {#if kind === 'dns'}<div class="field"><FieldLabel for="mf-dns" help={t('help.st.dnsType')}>{t('stx.dnsType')}</FieldLabel><select id="mf-dns" class="select" bind:value={dnsType}>{#each ['A', 'AAAA', 'CNAME', 'MX', 'TXT', 'NS'] as d (d)}<option value={d}>{d}</option>{/each}</select></div>{/if}
-      {#if kind === 'tls'}<div class="field"><FieldLabel for="mf-warn" help={t('help.st.warnDays')}>{t('stx.warnDays')}</FieldLabel><input id="mf-warn" class="input" type="number" min="1" max="365" bind:value={warnDays} /></div>{/if}
-      <div class="field"><FieldLabel for="mf-th" help={t('help.st.threshold')}>{t('stx.threshold')}</FieldLabel><input id="mf-th" class="input" type="number" min="1" max="20" bind:value={failThreshold} /><span class="hint">{t('stx.thresholdHint')}</span></div>
+      {#if kind === 'tls'}<div class="field"><FieldLabel for="mf-warn" help={t('help.st.warnDays')}>{t('stx.warnDays')}</FieldLabel><NumberInput id="mf-warn" {...RULES.warnDays} bind:value={warnDays} /></div>{/if}
+      <div class="field"><FieldLabel for="mf-th" help={t('help.st.threshold')}>{t('stx.threshold')}</FieldLabel><NumberInput id="mf-th" {...RULES.failThreshold} bind:value={failThreshold} /><span class="hint">{t('stx.thresholdHint')}</span></div>
     </div>
     {#if kind === 'http'}
       <div class="field"><FieldLabel for="mf-text" help={t('help.st.expectText')}>{t('stx.expectText')}</FieldLabel><input id="mf-text" class="input" bind:value={expectText} maxlength="200" aria-invalid={!textOk ? 'true' : undefined} /><span class="hint">{t('stx.expectTextHint')}</span></div>

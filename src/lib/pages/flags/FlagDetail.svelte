@@ -4,6 +4,8 @@
   import Empty from '#lib/components/Empty.svelte';
   import HelpTip from '#lib/components/HelpTip.svelte';
   import FieldLabel from '#lib/components/FieldLabel.svelte';
+  import NumberInput from '#lib/components/NumberInput.svelte';
+  import { NumberField } from '#lib/client/number-field.js';
   import Panel from '#lib/components/Panel.svelte';
   import Icon from '#lib/components/Icon.svelte';
   import Skeleton from '#lib/components/Skeleton.svelte';
@@ -40,7 +42,7 @@
   const canEdit = $derived(session.isAdmin && f && !f.archived);
   /** Fields a panel edits and saves together; `enabled` belongs to the switch and is never part of a draft save. @param {any} s */
   const pick = (s) => ({ value: s.value, offValue: s.offValue, percentage: s.percentage, rules: s.rules, variations: s.variations ?? [] });
-  /** Draft per environment, edited locally and saved as one PATCH. @type {Record<string, { version: number, value: unknown, offValue: unknown, percentage: number, rules: any[], variations: any[] }>} */
+  /** Draft per environment, edited locally and saved as one PATCH. @type {Record<string, { version: number, value: unknown, offValue: unknown, percentage: number|null, rules: any[], variations: any[] }>} */
   let drafts = $state({});
   // Reload keeps a dirty draft as long as the live state it was based on is unchanged (same version);
   // saving one environment must not throw away unsaved edits in another.
@@ -55,7 +57,7 @@
     drafts = next;
   });
   const dirty = (/** @type {string} */ e) => Boolean(drafts[e] && f) && JSON.stringify(pick(drafts[e])) !== JSON.stringify(pick(f.environments[e]));
-  const clampPct = (/** @type {unknown} */ v) => Math.min(100, Math.max(0, Math.round(Number(v) || 0)));
+  const PERCENTAGE = { min: 0, max: 100 };
   /** @type {Record<string, boolean>} */ let busy = $state({});
   /** @param {string} e @param {() => Promise<unknown>} fn @param {string} ok */
   async function run(e, fn, ok) {
@@ -64,9 +66,11 @@
     try { const r = /** @type {any} */ (await fn()); toasts.ok(r?.change ? t('fl.chRequested', { env: r.change.env }) : ok); await res.load(); } catch (err) { toasts.error(err); } finally { busy = { ...busy, [e]: false }; }
   }
   /** @param {string} e */
-  const save = (e) => run(e, () => { const s = drafts[e]; return api.patch(`${base}/envs/${e}`, { value: s.value, offValue: s.offValue, percentage: clampPct(s.percentage), rules: s.rules, variations: s.variations }); }, t('fl.saved', { env: e }));
-  /** A draft is saveable when its rule ids are unique and its variations pass the shared check. @param {string} e */
-  const invalid = (e) => { const s = drafts[e]; return s.rules.some((/** @type {any} */ r, /** @type {number} */ i) => s.rules.findIndex((/** @type {any} */ x) => x.id === r.id) !== i) || Variations.check(s.variations) !== null; };
+  const save = (e) => run(e, () => { const s = drafts[e]; return api.patch(`${base}/envs/${e}`, { value: s.value, offValue: s.offValue, percentage: s.percentage, rules: s.rules, variations: s.variations }); }, t('fl.saved', { env: e }));
+  /** A draft is saveable when its numbers are filled in, its rule ids are unique and its variations pass the shared check. @param {string} e */
+  const invalid = (e) => { const s = drafts[e]; return !NumberField.valid(s.percentage, PERCENTAGE)
+    || !Variations.numbersOk(f.kind, [s.value, s.offValue, ...s.rules.map((/** @type {any} */ r) => r.value), ...s.variations.map((/** @type {any} */ v) => v.value)])
+    || s.rules.some((/** @type {any} */ r, /** @type {number} */ i) => s.rules.findIndex((/** @type {any} */ x) => x.id === r.id) !== i) || Variations.check(s.variations) !== null; };
   /** @param {string} e @param {boolean} next */
   const toggle = (e, next) => run(e, () => api.patch(`${base}/envs/${e}`, { enabled: next }), t(next ? 'fl.enabledIn' : 'fl.disabledIn', { key: id, env: e }));
   /** @param {string} from @param {string} to */
@@ -148,8 +152,8 @@
                 <div class="field"><FieldLabel for="{e}-value" help={t('help.fl.value')}>{t('fl.value')}</FieldLabel><ValueInput id="{e}-value" kind={f.kind} value={s.value} disabled={!canEdit} onchange={(v) => { drafts[e].value = v; }} /></div>
                 <div class="field"><FieldLabel for="{e}-off" help={t('help.fl.offValue')}>{t('fl.offValue')}</FieldLabel><ValueInput id="{e}-off" kind={f.kind} value={s.offValue} disabled={!canEdit} onchange={(v) => { drafts[e].offValue = v; }} /></div>
               </div>
-              <div class="field"><FieldLabel for="{e}-pct" help={t('help.fl.percentage')}>{t('fl.percentage')}: <strong>{s.percentage}%</strong></FieldLabel>
-                <div class="row"><input class="slider" id="{e}-pct" type="range" min="0" max="100" step="1" bind:value={s.percentage} disabled={!canEdit} /><input id="{e}-pct-n" class="input percent" type="number" min="0" max="100" bind:value={s.percentage} disabled={!canEdit} aria-label={t('fl.percentage')} /><HelpTip text={t('help.fl.percentageNumber')} for="{e}-pct-n" /></div>
+              <div class="field"><FieldLabel for="{e}-pct" help={t('help.fl.percentage')}>{t('fl.percentage')}: <strong>{NumberField.value(s.percentage) ?? '–'}%</strong></FieldLabel>
+                <div class="row"><input class="slider" id="{e}-pct" type="range" min="0" max="100" step="1" bind:value={s.percentage} disabled={!canEdit} /><NumberInput id="{e}-pct-n" class="percent" {...PERCENTAGE} bind:value={s.percentage} disabled={!canEdit} aria-label={t('fl.percentage')} /><HelpTip text={t('help.fl.percentageNumber')} for="{e}-pct-n" /></div>
                 <span class="hint">{t('fl.percentageHint')}</span></div>
               <div class="field"><span class="small group-label">{t('fl.rules')}<HelpTip text={t('help.fl.rules')} /></span><RuleEditor idPrefix="{e}-r" kind={f.kind} rules={s.rules} disabled={!canEdit} defaultValue={s.value} segments={segmentKeys} onchange={(rules) => { drafts[e].rules = rules; }} /></div>
               {#if f.kind !== 'boolean'}<div class="field"><span class="small group-label">{t('fl.variations')}<HelpTip text={t('help.fl.variations')} /></span><VariationsEditor idPrefix={e} kind={f.kind} variations={s.variations} disabled={!canEdit} defaultValue={s.value} onchange={(variations) => { drafts[e].variations = variations; }} /></div>{/if}
@@ -207,5 +211,5 @@
   .linkish:hover { text-decoration: underline; }
   .prerequisites { display: inline-flex; gap: 4px; vertical-align: middle; }
   .slider { flex: 1; }
-  .percent { width: 72px; }
+  .row > :global(input.percent) { width: 72px; }
 </style>

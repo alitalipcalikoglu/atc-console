@@ -6,6 +6,8 @@
   import Page from '#lib/components/Page.svelte';
   import AuditLink from '#lib/components/AuditLink.svelte';
   import FieldLabel from '#lib/components/FieldLabel.svelte';
+  import NumberInput from '#lib/components/NumberInput.svelte';
+  import { QueueSend } from '#lib/client/queue-send.js';
   import Panel from '#lib/components/Panel.svelte';
   import Icon from '#lib/components/Icon.svelte';
   import Skeleton from '#lib/components/Skeleton.svelte';
@@ -82,15 +84,16 @@
   // ---- send a message
   let sendOpen = $state(false);
   let sendBody = $state('{\n  "hello": "world"\n}');
-  let sendDelay = $state(0);
-  let sendPriority = $state(0);
+  /** @type {number|null} */ let sendDelay = $state(0);
+  /** @type {number|null} */ let sendPriority = $state(0);
   let sendKey = $state('');
-  /** @type {number|''} */ let sendTtl = $state('');
+  /** @type {number|null} */ let sendTtl = $state(null);
+  const draft = () => ({ body: parsed.value, delay: sendDelay, priority: sendPriority, key: sendKey, ttl: sendTtl });
   const parsed = $derived.by(() => { try { return { value: JSON.parse(sendBody), error: null }; } catch (e) { return { value: undefined, error: e instanceof Error ? e.message : String(e) }; } });
   async function send() {
     busy = true;
     try {
-      const r = /** @type {any} */ (await api.post(`${base}/messages`, { body: parsed.value, ...(Number(sendDelay) ? { delaySec: Number(sendDelay) } : {}), ...(Number(sendPriority) ? { priority: Number(sendPriority) } : {}), ...(sendKey.trim() ? { dedupeKey: sendKey.trim() } : {}), ...(sendTtl !== '' ? { ttlSec: Number(sendTtl) } : {}) }));
+      const r = /** @type {any} */ (await api.post(`${base}/messages`, QueueSend.request(draft())));
       if (r.deduplicated) toasts.info(t('qu.deduplicated')); else toasts.ok(t('qu.sent'));
       sendOpen = false;
       await reloadAll();
@@ -201,15 +204,15 @@
     <p class="small muted no-margin">{t('qu.sendHint')}</p>
     <div class="field"><FieldLabel for="qs-body" help={t('help.qu.body')}>{t('qu.body')}</FieldLabel><textarea id="qs-body" class="textarea mono" rows="8" bind:value={sendBody} aria-invalid={parsed.error ? 'true' : undefined}></textarea>{#if parsed.error}<span class="error">{t('qu.invalidJson', { msg: parsed.error })}</span>{/if}</div>
     <div class="grid three-cols">
-      <div class="field"><FieldLabel for="qs-delay" help={t('help.qu.delay')}>{t('qu.delay')}</FieldLabel><input id="qs-delay" class="input" type="number" min="0" bind:value={sendDelay} /></div>
-      <div class="field"><FieldLabel for="qs-prio" help={t('help.qu.priority')}>{t('qu.priority')}</FieldLabel><input id="qs-prio" class="input" type="number" min="-100" max="100" bind:value={sendPriority} /></div>
+      <div class="field"><FieldLabel for="qs-delay" help={t('help.qu.delay')}>{t('qu.delay')}</FieldLabel><NumberInput id="qs-delay" {...QueueSend.RULES.delay} bind:value={sendDelay} /></div>
+      <div class="field"><FieldLabel for="qs-prio" help={t('help.qu.priority')}>{t('qu.priority')}</FieldLabel><NumberInput id="qs-prio" {...QueueSend.RULES.priority} bind:value={sendPriority} /></div>
       <div class="field"><FieldLabel for="qs-key" help={t('help.qu.dedupe')}>{t('qu.dedupe')}</FieldLabel><input id="qs-key" class="input mono" bind:value={sendKey} maxlength="200" /></div>
-      <div class="field"><FieldLabel for="qs-ttl" help={t('help.qu.ttl')}>{t('qu.ttl')}</FieldLabel><input id="qs-ttl" class="input" type="number" min="0" max="31536000" bind:value={sendTtl} placeholder={q?.defaultTtlSec ? String(q.defaultTtlSec) : t('qu.never')} /><span class="hint">{t('qu.ttlHint')}</span></div>
+      <div class="field"><FieldLabel for="qs-ttl" help={t('help.qu.ttl')}>{t('qu.ttl')}</FieldLabel><NumberInput id="qs-ttl" {...QueueSend.RULES.ttl} bind:value={sendTtl} placeholder={q?.defaultTtlSec ? String(q.defaultTtlSec) : t('qu.never')} /><span class="hint">{t('qu.ttlHint')}</span></div>
     </div>
   </div>
   {#snippet footer()}
     <button class="btn" onclick={() => { sendOpen = false; }} disabled={busy}>{t('common.cancel')}</button>
-    <button class="btn primary" onclick={send} disabled={busy || parsed.error !== null}>{t('qu.send')}</button>
+    <button class="btn primary" onclick={send} disabled={busy || parsed.error !== null || !QueueSend.valid(draft())}>{t('qu.send')}</button>
   {/snippet}
 </Dialog>
 

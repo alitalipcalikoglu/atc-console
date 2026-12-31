@@ -4,7 +4,7 @@
  * unique keys and integer weights that sum to 100.
  */
 export class Variations {
-  /** @typedef {{ key: string, value: unknown, weight: number }} Variation */
+  /** @typedef {{ key: string, value: unknown, weight: number|null }} Variation */
   static MIN = 2;
   static MAX = 10;
   /**
@@ -15,9 +15,16 @@ export class Variations {
     if (!list.length) return null;
     if (list.length < Variations.MIN || list.length > Variations.MAX) return { key: 'fl.variationsCount' };
     if (new Set(list.map((v) => v.key)).size !== list.length) return { key: 'fl.duplicateKey' };
-    const sum = list.reduce((a, v) => a + (Number.isInteger(v.weight) ? v.weight : NaN), 0);
+    const sum = list.reduce((a, v) => a + (Number.isInteger(v.weight) ? Number(v.weight) : NaN), 0);
     if (sum !== 100) return { key: 'fl.weightsSum', n: Number.isNaN(sum) ? 0 : sum };
     return null;
+  }
+  /**
+   * Whether every value a number flag would serve is a number; an emptied field is not 0.
+   * @param {string} kind @param {unknown[]} values
+   */
+  static numbersOk(kind, values) {
+    return kind !== 'number' || values.every((v) => typeof v === 'number' && Number.isFinite(v));
   }
   /** Spreads 100 over `n` arms as evenly as integers allow (the remainder goes to the first arms). @param {number} n */
   static evenWeights(n) {

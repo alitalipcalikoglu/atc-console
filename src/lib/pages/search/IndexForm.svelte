@@ -3,6 +3,8 @@
   /** Create or edit an index. Editing sends only the fields that changed. */
   import Dialog from '#lib/components/Dialog.svelte';
   import FieldLabel from '#lib/components/FieldLabel.svelte';
+  import NumberInput from '#lib/components/NumberInput.svelte';
+  import { NumberField } from '#lib/client/number-field.js';
   import HelpTip from '#lib/components/HelpTip.svelte';
   import Switch from '#lib/components/Switch.svelte';
   import { t } from '#lib/client/i18n.svelte.js';
@@ -10,12 +12,13 @@
   let { open, initial = null, busy = false, onsubmit, onclose } = $props();
   /** @type {HTMLFormElement|undefined} */
   let formEl = $state();
+  const WEIGHT = { min: 0, max: 100, integer: false };
   let name = $state('');
   let description = $state('');
   let facets = $state('');
-  let wTitle = $state(5);
-  let wBody = $state(1);
-  let wTags = $state(3);
+  /** @type {number|null} */ let wTitle = $state(5);
+  /** @type {number|null} */ let wBody = $state(1);
+  /** @type {number|null} */ let wTags = $state(3);
   let language = $state('none');
   let typoTolerance = $state(false);
   $effect(() => {
@@ -23,7 +26,7 @@
     name = initial?.name ?? ''; description = initial?.description ?? ''; facets = (initial?.facets ?? []).join(', ');
     wTitle = initial?.weights?.title ?? 5; wBody = initial?.weights?.body ?? 1; wTags = initial?.weights?.tags ?? 3; language = initial?.language ?? 'none'; typoTolerance = initial?.typoTolerance === true;
   });
-  const valid = $derived(Boolean(initial || name.trim()) && [wTitle, wBody, wTags].every((w) => Number.isFinite(Number(w)) && Number(w) >= 0 && Number(w) <= 100));
+  const valid = $derived(Boolean(initial || name.trim()) && [wTitle, wBody, wTags].every((w) => NumberField.valid(w, WEIGHT)));
   function build() {
     const full = { description: description.trim(), weights: { title: Number(wTitle), body: Number(wBody), tags: Number(wTags) }, facets: [...new Set(facets.split(',').map((s) => s.trim()).filter(Boolean))], language, typoTolerance };
     if (!initial) return { name: name.trim(), ...full };
@@ -40,9 +43,9 @@
     <div class="field"><FieldLabel for="if-desc" help={t('help.se.description')}>{t('fl.description')}</FieldLabel><input id="if-desc" class="input" bind:value={description} maxlength="500" /></div>
     <div class="field"><span class="small group-label">{t('se.weights')}</span>
       <div class="grid weights">
-        <div class="field"><FieldLabel for="if-wt" help={t('help.se.wTitle')}>{t('se.title.w')}</FieldLabel><input id="if-wt" class="input" type="number" min="0" max="100" bind:value={wTitle} /></div>
-        <div class="field"><FieldLabel for="if-wb" help={t('help.se.wBody')}>{t('se.body.w')}</FieldLabel><input id="if-wb" class="input" type="number" min="0" max="100" bind:value={wBody} /></div>
-        <div class="field"><FieldLabel for="if-wg" help={t('help.se.wTags')}>{t('se.tags.w')}</FieldLabel><input id="if-wg" class="input" type="number" min="0" max="100" bind:value={wTags} /></div>
+        <div class="field"><FieldLabel for="if-wt" help={t('help.se.wTitle')}>{t('se.title.w')}</FieldLabel><NumberInput id="if-wt" {...WEIGHT} bind:value={wTitle} /></div>
+        <div class="field"><FieldLabel for="if-wb" help={t('help.se.wBody')}>{t('se.body.w')}</FieldLabel><NumberInput id="if-wb" {...WEIGHT} bind:value={wBody} /></div>
+        <div class="field"><FieldLabel for="if-wg" help={t('help.se.wTags')}>{t('se.tags.w')}</FieldLabel><NumberInput id="if-wg" {...WEIGHT} bind:value={wTags} /></div>
       </div><span class="hint">{t('se.weightsHint')}</span></div>
     <div class="field"><FieldLabel for="if-facets" help={t('help.se.facets')}>{t('se.facetKeys')} <span class="faint">({t('common.optional')})</span></FieldLabel><input id="if-facets" class="input mono" bind:value={facets} placeholder="brand, color, tags" /><span class="hint">{t('se.facetKeysHint')}</span></div>
     <div class="field"><FieldLabel for="if-lang" help={t('help.se.language')}>{t('se.language')}</FieldLabel><select id="if-lang" class="select" bind:value={language}><option value="none">{t('se.language.none')}</option><option value="tr">{t('se.language.tr')}</option></select><span class="hint">{t('se.languageHint')}</span></div>

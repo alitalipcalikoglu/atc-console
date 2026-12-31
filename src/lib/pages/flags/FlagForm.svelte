@@ -7,6 +7,7 @@
   import FieldLabel from '#lib/components/FieldLabel.svelte';
   import ValueInput from './ValueInput.svelte';
   import Icon from '#lib/components/Icon.svelte';
+  import { Variations } from '#lib/client/variations.js';
   import { t } from '#lib/client/i18n.svelte.js';
   /** @type {{ open: boolean, initial?: any, busy?: boolean, onsubmit: (body: any) => void, onclose: () => void }} */
   let { open, initial = null, busy = false, onsubmit, onclose } = $props();
@@ -27,9 +28,11 @@
   /** @type {Kind[]} */
   const KINDS = ['boolean', 'string', 'number', 'json'];
   $effect(() => { if (!open) return; key = initial?.key ?? ''; kind = initial?.kind ?? 'boolean'; description = initial?.description ?? ''; tags = (initial?.tags ?? []).join(', '); [value, offValue] = DEFAULTS.boolean; enabled = false; prereqs = initialPrereqs(); });
+  const valuesOk = $derived(Boolean(initial) || Variations.numbersOk(kind, [value, offValue]));
   /** @param {Kind} k */
   function pickKind(k) { kind = k; [value, offValue] = DEFAULTS[k]; }
   function submit() {
+    if (!valuesOk) return;
     const tagList = tags.split(',').map((s) => s.trim()).filter(Boolean);
     const prerequisites = normPrereqs(prereqs);
     // Prerequisites are sent only when they changed: under PROTECTED_ENVS they go through review, so an untouched list must not open a change request.
@@ -69,7 +72,7 @@
   </form>
   {#snippet footer()}
     <button class="btn" onclick={onclose} disabled={busy}>{t('common.cancel')}</button>
-    <button class="btn primary" onclick={() => formEl?.requestSubmit()} disabled={busy || (!initial && !key.trim())}>{initial ? t('common.save') : t('fl.create')}</button>
+    <button class="btn primary" onclick={() => formEl?.requestSubmit()} disabled={busy || (!initial && !key.trim()) || !valuesOk}>{initial ? t('common.save') : t('fl.create')}</button>
   {/snippet}
 </Dialog>
 

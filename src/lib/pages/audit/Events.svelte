@@ -4,6 +4,8 @@
   import LinkRow from '#lib/components/LinkRow.svelte';
   import Page from '#lib/components/Page.svelte';
   import FieldLabel from '#lib/components/FieldLabel.svelte';
+  import NumberInput from '#lib/components/NumberInput.svelte';
+  import { NumberField } from '#lib/client/number-field.js';
   import HelpTip from '#lib/components/HelpTip.svelte';
   import Panel from '#lib/components/Panel.svelte';
   import RankedList from '#lib/components/RankedList.svelte';
@@ -86,7 +88,9 @@
   // in the X-Next-Cursor header, so a long log is exported page by page ("resume from cursor").
   let exportOpen = $state(false);
   let format = $state(/** @type {'ndjson'|'csv'} */ ('ndjson'));
-  let exportRows = $state(AuditExport.DEFAULT_ROWS);
+  /** Empty = the default page. */
+  const EXPORT_ROWS = { min: 1, max: 1_000_000, optional: true };
+  /** @type {number|null} */ let exportRows = $state(AuditExport.DEFAULT_ROWS);
   let resume = $state('');
   let exporting = $state(false);
   /** @type {{ rows: number, nextCursor: string, asked: number, name: string }|null} */ let exported = $state(null);
@@ -95,7 +99,7 @@
   async function runExport() {
     exporting = true; exported = null;
     try {
-      const rows = Math.max(1, Math.floor(Number(exportRows) || AuditExport.DEFAULT_ROWS));
+      const rows = NumberField.value(exportRows) ?? AuditExport.DEFAULT_ROWS;
       const page = await AuditExport.fetchPage(AuditExport.url(sid, exportFilters, { format, rows, cursor: resume.trim() || undefined }), format);
       AuditExport.save(page.blob, page.name);
       exported = { rows: page.rows, nextCursor: page.nextCursor, asked: rows, name: page.name };
@@ -207,7 +211,7 @@
     <div class="field"><FieldLabel for="fmt" help={t('help.audit.format')}>{t('ev.format')}</FieldLabel>
       <select id="fmt" class="select" bind:value={format}><option value="ndjson">NDJSON</option><option value="csv">CSV</option></select></div>
     <div class="field"><FieldLabel for="exp-rows" help={t('help.audit.exportRows')}>{t('ev.exportRows')}</FieldLabel>
-      <input id="exp-rows" class="input" type="number" min="1" max="1000000" step="1" bind:value={exportRows} /></div>
+      <NumberInput id="exp-rows" {...EXPORT_ROWS} bind:value={exportRows} placeholder={String(AuditExport.DEFAULT_ROWS)} /></div>
     <div class="field"><FieldLabel for="exp-cursor" help={t('help.audit.exportCursor')}>{t('ev.exportResume')}</FieldLabel>
       <input id="exp-cursor" class="input mono" bind:value={resume} maxlength="4096" placeholder={t('ev.exportFromStart')} autocomplete="off" /></div>
     {#if exported}
@@ -223,7 +227,7 @@
   </div>
   {#snippet footer()}
     <button class="btn" onclick={() => { exportOpen = false; }}>{t('common.close')}</button>
-    <button class="btn primary" onclick={runExport} disabled={exporting}><Icon name="download" size={16} /> {exporting ? t('common.loading') : t('ev.download')}</button>
+    <button class="btn primary" onclick={runExport} disabled={exporting || !NumberField.valid(exportRows, EXPORT_ROWS)}><Icon name="download" size={16} /> {exporting ? t('common.loading') : t('ev.download')}</button>
   {/snippet}
 </Dialog>
 

@@ -7,6 +7,8 @@
    */
   import { untrack } from 'svelte';
   import FieldLabel from '#lib/components/FieldLabel.svelte';
+  import NumberInput from '#lib/components/NumberInput.svelte';
+  import { NumberField } from '#lib/client/number-field.js';
   import Dialog from '#lib/components/Dialog.svelte';
   import { t } from '#lib/client/i18n.svelte.js';
   /** @type {{ open: boolean, initial?: any, busy?: boolean, onsubmit: (body: Record<string, unknown>) => void, onclose: () => void }} */
@@ -15,6 +17,8 @@
   let formEl = $state();
   /** Period in days of each repeat: a window may not be longer than this. */
   const PERIOD_DAYS = { day: 1, week: 7, month: 28 };
+  /** Empty = repeats without a count limit. */
+  const COUNT = { min: 2, max: 1000, optional: true };
   const local = (/** @type {Date} */ d) => new Date(d.getTime() - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
   let title = $state('');
   let message = $state('');
@@ -22,7 +26,7 @@
   let startsAt = $state('');
   let endsAt = $state('');
   /** @type {''|'day'|'week'|'month'} */ let every = $state('');
-  let count = $state('');
+  /** @type {number|null} */ let count = $state(null);
   let until = $state('');
   $effect(() => {
     if (!open) return;
@@ -30,10 +34,10 @@
       if (initial) {
         title = initial.title; message = initial.message ?? ''; monitors = (initial.monitors ?? []).join(', ');
         startsAt = local(new Date(initial.startsAt)); endsAt = local(new Date(initial.endsAt));
-        every = initial.recurrence?.every ?? ''; count = initial.recurrence?.count ? String(initial.recurrence.count) : ''; until = initial.recurrence?.until ? local(new Date(initial.recurrence.until)) : '';
+        every = initial.recurrence?.every ?? ''; count = initial.recurrence?.count ?? null; until = initial.recurrence?.until ? local(new Date(initial.recurrence.until)) : '';
       } else {
         const start = new Date(Date.now() + 3_600_000); start.setMinutes(0, 0, 0);
-        title = ''; message = ''; monitors = ''; startsAt = local(start); endsAt = local(new Date(start.getTime() + 3_600_000)); every = ''; count = ''; until = '';
+        title = ''; message = ''; monitors = ''; startsAt = local(start); endsAt = local(new Date(start.getTime() + 3_600_000)); every = ''; count = null; until = '';
       }
     });
   });
@@ -43,9 +47,9 @@
   const lengthMs = $derived(new Date(endsAt).getTime() - new Date(startsAt).getTime());
   const timesOk = $derived(Boolean(startsAt && endsAt) && lengthMs > 0 && lengthMs <= 30 * 86_400_000 && new Date(endsAt) > new Date());
   const periodOk = $derived(!every || lengthMs <= PERIOD_DAYS[every] * 86_400_000);
-  const countOk = $derived(!count || (Number.isInteger(Number(count)) && Number(count) >= 2 && Number(count) <= 1000));
+  const countOk = $derived(!every || NumberField.valid(count, COUNT));
   const untilOk = $derived(!until || new Date(until) > new Date(startsAt));
-  const recurrence = $derived(every ? { every, ...(count ? { count: Number(count) } : {}), ...(until ? { until: new Date(until).toISOString() } : {}) } : null);
+  const recurrence = $derived(every ? { every, ...(NumberField.empty(count) ? {} : { count: Number(count) }), ...(until ? { until: new Date(until).toISOString() } : {}) } : null);
   /** The fields that differ from the window being edited (all of them when planning). */
   const body = $derived.by(() => {
     /** @type {Record<string, unknown>} */
@@ -78,7 +82,7 @@
     <div class="grid three-cols">
       <div class="field"><FieldLabel for="mnt-every" help={t('help.stx.mntEvery')}>{t('stx.mntRepeat')}</FieldLabel><select id="mnt-every" class="select" bind:value={every}><option value="">{t('stx.mntRepeatNo')}</option>{#each ['day', 'week', 'month'] as e (e)}<option value={e}>{t(`stx.mntEvery.${e}`)}</option>{/each}</select></div>
       {#if every}
-        <div class="field"><FieldLabel for="mnt-count" help={t('help.stx.mntCount')}>{t('stx.mntCount')}</FieldLabel><input id="mnt-count" class="input" type="number" min="2" max="1000" step="1" bind:value={count} aria-invalid={countOk ? undefined : 'true'} /></div>
+        <div class="field"><FieldLabel for="mnt-count" help={t('help.stx.mntCount')}>{t('stx.mntCount')}</FieldLabel><NumberInput id="mnt-count" {...COUNT} bind:value={count} /></div>
         <div class="field"><FieldLabel for="mnt-until" help={t('help.stx.mntUntil')}>{t('stx.mntUntil')}</FieldLabel><input id="mnt-until" class="input" type="datetime-local" bind:value={until} aria-invalid={untilOk ? undefined : 'true'} /></div>
       {/if}
     </div>

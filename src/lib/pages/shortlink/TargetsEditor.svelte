@@ -6,6 +6,7 @@
    */
   import Icon from '#lib/components/Icon.svelte';
   import FieldLabel from '#lib/components/FieldLabel.svelte';
+  import NumberInput from '#lib/components/NumberInput.svelte';
   import { LinkTargets } from '#lib/client/link-targets.js';
   import { t } from '#lib/client/i18n.svelte.js';
   /** @type {{ rows: import('#lib/client/link-targets.js').TargetRow[], idPrefix: string }} */
@@ -20,7 +21,7 @@
       <div class="field"><FieldLabel for="{idPrefix}-t{i}-country" help={t('help.sl.targetCountry')}>{t('sl.targetCountry')}</FieldLabel><input id="{idPrefix}-t{i}-country" class="input mono" placeholder="TR, DE" bind:value={r.country} /></div>
       <div class="field"><FieldLabel for="{idPrefix}-t{i}-device" help={t('help.sl.targetDevice')}>{t('sl.targetDevice')}</FieldLabel><input id="{idPrefix}-t{i}-device" class="input mono" placeholder="mobile" bind:value={r.device} /></div>
       <div class="field"><FieldLabel for="{idPrefix}-t{i}-lang" help={t('help.sl.targetLang')}>{t('sl.targetLang')}</FieldLabel><input id="{idPrefix}-t{i}-lang" class="input mono" placeholder="tr, en" bind:value={r.lang} /></div>
-      <div class="field"><FieldLabel for="{idPrefix}-t{i}-weight" help={t('help.sl.targetWeight')}>{t('sl.targetWeight')}</FieldLabel><input id="{idPrefix}-t{i}-weight" class="input" type="number" min="1" max="100" step="1" bind:value={r.weight} required /></div>
+      <div class="field"><FieldLabel for="{idPrefix}-t{i}-weight" help={t('help.sl.targetWeight')}>{t('sl.targetWeight')}</FieldLabel><NumberInput id="{idPrefix}-t{i}-weight" min={1} max={100} bind:value={r.weight} /></div>
       <button type="button" class="btn ghost icon sm danger rm" onclick={() => { rows = rows.filter((_, j) => j !== i); }} aria-label={t('common.remove')} title={t('common.remove')}><Icon name="trash" size={14} /></button>
     </div>
   {/each}

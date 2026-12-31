@@ -1,9 +1,11 @@
+import { NumberField } from './number-field.js';
+
 /**
  * Editing helpers for ratelimit limit lists: a limit is `{ window: seconds, limit: units }`, the
  * editor works with `{ n, unit, limit }` rows where the window is `n × unit`.
  * @typedef {{ window: number, limit: number }} Limit
  * @typedef {'s'|'m'|'h'|'d'} Unit
- * @typedef {{ n: number, unit: Unit, limit: number }} LimitRow
+ * @typedef {{ n: number|null, unit: Unit, limit: number|null }} LimitRow
  */
 export class LimitRows {
   /** @type {Record<Unit, number>} */
@@ -27,15 +29,18 @@ export class LimitRows {
     return rows.map((r) => ({ window: Number(r.n) * LimitRows.UNIT_SEC[r.unit], limit: Number(r.limit) })).sort((a, b) => a.window - b.window);
   }
 
+  /** A row whose length or limit is empty or out of range; an empty limit is not 0. @param {LimitRow} r */
+  static badRow(r) {
+    return !NumberField.valid(r.n, { min: 1 }) || !NumberField.valid(r.limit, { min: 0 });
+  }
+
   /** Rows are complete, integers in range, windows distinct. @param {LimitRow[]} rows @param {number} maxWindowSec */
   static valid(rows, maxWindowSec = 2_592_000) {
     if (!rows.length) return false;
     const seen = new Set();
     for (const r of rows) {
-      const n = Number(r.n);
-      const limit = Number(r.limit);
-      if (!Number.isInteger(n) || n < 1 || !Number.isInteger(limit) || limit < 0) return false;
-      const w = n * LimitRows.UNIT_SEC[r.unit];
+      if (LimitRows.badRow(r)) return false;
+      const w = Number(r.n) * LimitRows.UNIT_SEC[r.unit];
       if (w > maxWindowSec || seen.has(w)) return false;
       seen.add(w);
     }

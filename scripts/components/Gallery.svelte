@@ -11,7 +11,17 @@
   import RowMenu from '../../src/lib/components/RowMenu.svelte';
   import Switch from '../../src/lib/components/Switch.svelte';
   import Tags from '../../src/lib/components/Tags.svelte';
+  import PolicyForm from '../../src/lib/pages/ratelimit/PolicyForm.svelte';
+  import OverrideForm from '../../src/lib/pages/ratelimit/OverrideForm.svelte';
+  import LinkForm from '../../src/lib/pages/shortlink/LinkForm.svelte';
+  import SubscriptionForm from '../../src/lib/pages/webhook/SubscriptionForm.svelte';
+  import JobForm from '../../src/lib/pages/scheduler/JobForm.svelte';
+  import QueueForm from '../../src/lib/pages/queue/QueueForm.svelte';
+  import MonitorForm from '../../src/lib/pages/status/MonitorForm.svelte';
+  import FlagForm from '../../src/lib/pages/flags/FlagForm.svelte';
 
+  /** @type {Record<string, any>} */
+  const FORMS = { PolicyForm, OverrideForm, LinkForm, SubscriptionForm, JobForm, QueueForm, MonitorForm, FlagForm };
   /** @type {{ name: string, initial: Record<string, any>, events: any[][] }} */
   let { name, initial, events } = $props();
   // svelte-ignore state_referenced_locally
@@ -61,4 +71,7 @@
   <button id="elsewhere">Elsewhere</button>
 {:else if name === 'limits'}
   <LimitsEditor bind:rows={props.rows} max={props.max} disabled={props.disabled} />
+{:else if FORMS[name]}
+  {const Form = $derived(FORMS[name])}
+  <Form open {...props} onsubmit={(/** @type {any[]} */ ...args) => note('submit', ...$state.snapshot(args))} onclose={() => note('close')} />
 {/if}

@@ -3,7 +3,7 @@
  * the service takes `{ url, weight?, match? }`. Mirrors the service's shapes: country as ISO alpha-2,
  * device one of bot/mobile/desktop/other, language as a 2-3 letter primary subtag; a single value is
  * sent as a string, several as a list. Matching targets share the traffic by weight.
- * @typedef {{ url: string, weight: string, country: string, device: string, lang: string }} TargetRow
+ * @typedef {{ url: string, weight: number|string|null, country: string, device: string, lang: string }} TargetRow
  */
 export class LinkTargets {
   static MAX = 20;
@@ -11,7 +11,7 @@ export class LinkTargets {
 
   /** @returns {TargetRow} */
   static blank() {
-    return { url: '', weight: '100', country: '', device: '', lang: '' };
+    return { url: '', weight: 100, country: '', device: '', lang: '' };
   }
 
   /** "TR, de" → ['TR', 'de']; blank pieces dropped. @param {string} text */
@@ -26,7 +26,7 @@ export class LinkTargets {
 
   /** @param {any[]|null|undefined} targets @returns {TargetRow[]} */
   static fromApi(targets) {
-    return (targets ?? []).map((x) => ({ url: x.url, weight: String(x.weight ?? 100), country: LinkTargets.text(x.match?.country), device: LinkTargets.text(x.match?.device), lang: LinkTargets.text(x.match?.lang) }));
+    return (targets ?? []).map((x) => ({ url: x.url, weight: x.weight ?? 100, country: LinkTargets.text(x.match?.country), device: LinkTargets.text(x.match?.device), lang: LinkTargets.text(x.match?.lang) }));
   }
 
   /** @param {unknown[]} v */

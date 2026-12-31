@@ -85,6 +85,8 @@ npm run lint
 
 `viewer` accounts see everything and change nothing; write buttons are hidden and the API refuses mutations with `403`.
 
+An emptied number field is never read as 0: where the field is optional it means "unset" (the service's default, or no limit), and where it is required the form shows what is wrong and cannot be saved.
+
 ## Boundaries
 
 **Purpose:** an operator's admin UI and read/act layer over every other service.

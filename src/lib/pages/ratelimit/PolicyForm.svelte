@@ -8,6 +8,8 @@
   import Dialog from '#lib/components/Dialog.svelte';
   import HelpTip from '#lib/components/HelpTip.svelte';
   import FieldLabel from '#lib/components/FieldLabel.svelte';
+  import NumberInput from '#lib/components/NumberInput.svelte';
+  import { NumberField } from '#lib/client/number-field.js';
   import LimitsEditor from '#lib/components/LimitsEditor.svelte';
   import Switch from '#lib/components/Switch.svelte';
   import { LimitRows } from '#lib/client/limits.js';
@@ -15,27 +17,29 @@
   /** @type {{ open: boolean, initial?: any, busy?: boolean, onsubmit: (body: any) => void, onclose: () => void }} */
   let { open, initial = null, busy = false, onsubmit, onclose } = $props();
   const ALGORITHMS = ['sliding', 'token_bucket', 'leaky_bucket'];
+  const CAPACITY = { min: 0, max: 1_000_000_000 };
+  const RATE = { above: 0, max: 1_000_000, integer: false };
   /** @type {HTMLFormElement|undefined} */
   let formEl = $state();
   let name = $state('');
   let description = $state('');
   let algorithm = $state('sliding');
   let dryRun = $state(false);
-  let capacity = $state('100');
-  let rate = $state('10');
+  /** @type {number|null} */ let capacity = $state(100);
+  /** @type {number|null} */ let rate = $state(10);
   /** @type {import('#lib/client/limits.js').LimitRow[]} */ let rows = $state([LimitRows.blank()]);
   $effect(() => {
     if (!open) return;
     name = initial?.name ?? ''; description = initial?.description ?? '';
     algorithm = initial?.algorithm ?? 'sliding'; dryRun = initial?.dryRun ?? false;
     rows = initial?.limits?.length ? LimitRows.fromLimits(initial.limits) : [LimitRows.blank()];
-    capacity = String(initial?.capacity ?? 100);
-    rate = String(initial?.refillPerSec ?? initial?.drainPerSec ?? 10);
+    capacity = initial?.capacity ?? 100;
+    rate = initial?.refillPerSec ?? initial?.drainPerSec ?? 10;
   });
   const rateField = $derived(algorithm === 'leaky_bucket' ? 'drainPerSec' : 'refillPerSec');
   const bucket = $derived(algorithm !== 'sliding');
-  const capacityOk = $derived(/^\d{1,10}$/.test(capacity.trim()) && Number(capacity) <= 1_000_000_000);
-  const rateOk = $derived(Number(rate) > 0 && Number(rate) <= 1_000_000);
+  const capacityOk = $derived(NumberField.valid(capacity, CAPACITY));
+  const rateOk = $derived(NumberField.valid(rate, RATE));
   const valid = $derived(Boolean(initial || /^[a-z0-9]+([.\-_][a-z0-9]+)*$/.test(name.trim())) && (bucket ? capacityOk && rateOk : LimitRows.valid(rows)));
   /** The algorithm's own fields. */
   const definition = () => (bucket ? { capacity: Number(capacity), [rateField]: Number(rate) } : { limits: LimitRows.toLimits(rows) });
@@ -63,8 +67,8 @@
     </div>
     {#if bucket}
       <div class="grid field-grid narrow">
-        <div class="field"><FieldLabel for="pf-capacity" help={t('help.rl.capacity')}>{t('rl.capacity')}</FieldLabel><input id="pf-capacity" class="input" type="number" min="0" max="1000000000" step="1" bind:value={capacity} required /></div>
-        <div class="field"><FieldLabel for="pf-rate" help={algorithm === 'leaky_bucket' ? t('help.rl.drainPerSec') : t('help.rl.refillPerSec')}>{algorithm === 'leaky_bucket' ? t('rl.drainPerSec') : t('rl.refillPerSec')}</FieldLabel><input id="pf-rate" class="input" type="number" min="0" max="1000000" step="any" bind:value={rate} required /></div>
+        <div class="field"><FieldLabel for="pf-capacity" help={t('help.rl.capacity')}>{t('rl.capacity')}</FieldLabel><NumberInput id="pf-capacity" {...CAPACITY} bind:value={capacity} /></div>
+        <div class="field"><FieldLabel for="pf-rate" help={algorithm === 'leaky_bucket' ? t('help.rl.drainPerSec') : t('help.rl.refillPerSec')}>{algorithm === 'leaky_bucket' ? t('rl.drainPerSec') : t('rl.refillPerSec')}</FieldLabel><NumberInput id="pf-rate" {...RATE} bind:value={rate} /></div>
       </div>
       <span class="xs faint">{t('rl.capacityHint')}</span>
     {:else}

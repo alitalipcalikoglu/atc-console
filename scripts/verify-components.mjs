@@ -76,6 +76,21 @@ class Page {
 const page = new Page();
 const button = (/** @type {string} */ text) => `=[...document.querySelectorAll('button')].find((b) => b.textContent.trim() === ${JSON.stringify(text)})`;
 
+/** The dialog's own action. */
+const primary = `document.querySelector('.dialog-foot .btn.primary')`;
+/** Replaces a field's text the way a person does: everything selected, then typed or deleted. @param {string} selector @param {string} text */
+async function fill(selector, text) {
+  await page.js(`(() => { const el = document.querySelector(${JSON.stringify(selector)}); el.focus(); el.select(); })()`);
+  if (text) await page.type(text);
+  else await page.press('Backspace');
+}
+const save = () => page.click('.dialog-foot .btn.primary');
+/** What the form handed over last. @returns {Promise<any[]>} */
+const submitted = async () => (await page.events()).filter((/** @type {any[]} */ e) => e[0] === 'submit').at(-1).slice(1);
+/** The text under a number field. @param {string} selector */
+const message = (selector) => page.js(`document.querySelector(${JSON.stringify(selector)}).nextElementSibling?.textContent.trim()`);
+const JOB = { name: 'nightly', description: '', tags: [], enabled: true, schedule: { cron: '0 9 * * *', timezone: 'UTC' }, target: { url: 'https://e.example/r', method: 'POST', headers: {} }, targetKey: null, timeoutMs: 30000, retry: { max: 3, backoffSec: 30 }, misfire: 'fire_now', overlap: 'skip', maxConcurrency: 1, minIntervalSec: 0, jitterSec: 0, disableAfterFailures: 5 };
+
 const CASES = {
   async 'Dialog keeps the focus inside, closes the newest on Escape and gives the focus back'() {
     await page.show('dialog', { open: false, second: false, wide: false });
@@ -263,6 +278,83 @@ const CASES = {
     assert.deepEqual(await page.js('stage.get().rows.map((r) => r.unit)'), ['h', 'm']);
     await page.set({ disabled: true });
     assert.equal(await page.js(`[...document.querySelectorAll('.limit-row :is(input, select, button), button.add')].every((c) => c.disabled)`), true);
+  },
+  async 'PolicyForm: a typed bucket capacity is sent, an emptied limit is refused'() {
+    await page.show('PolicyForm');
+    await fill('#pf-name', 'api');
+    await fill('.limit-row input', '');
+    assert.equal(await page.js(primary + '.disabled'), true, 'an emptied limit is not 0');
+    assert.equal(await page.count('.limit-row .error'), 1);
+    await page.click(`=[...document.querySelectorAll('.seg button')][1]`);
+    await fill('#pf-capacity', '');
+    assert.equal(await message('#pf-capacity'), 'This field is required.');
+    await fill('#pf-capacity', '500');
+    await save();
+    assert.equal((await submitted())[0].capacity, 500);
+  },
+  async 'OverrideForm: capacity and rate can be typed, an emptied rate keeps the policy rate'() {
+    await page.show('OverrideForm', { subject: 'key_1', policy: { algorithm: 'token_bucket', capacity: 100, refillPerSec: 10 } });
+    await fill('#of-capacity', '500');
+    await fill('#of-rate', '2.5');
+    await save();
+    assert.deepEqual([(await submitted())[1].capacity, (await submitted())[1].refillPerSec], [500, 2.5]);
+    await fill('#of-rate', '');
+    await save();
+    assert.equal('refillPerSec' in (await submitted())[1], false);
+  },
+  async 'LinkForm: a typed click limit is sent and an emptied one means none'() {
+    await page.show('LinkForm', { sid: 'atc-shortlink', title: 'New', submitLabel: 'Create' });
+    await fill('input[type="url"]', 'https://example.com/a');
+    await fill('input[type="number"]', '5');
+    await save();
+    assert.equal((await submitted())[0].maxClicks, 5);
+    await fill('input[type="number"]', '');
+    await save();
+    assert.equal((await submitted())[0].maxClicks, null);
+  },
+  async 'SubscriptionForm: an emptied timeout restores the server default'() {
+    await page.show('SubscriptionForm', { initial: { name: 'a', description: '', url: 'https://e.example/h', events: ['*'], headers: {}, retry: null, timeoutMs: 5000, filter: [], maxPerSecond: 0, status: 'active' } });
+    await fill('#sf-timeout', '');
+    await save();
+    assert.deepEqual(await submitted(), [{ timeoutMs: null }]);
+    await fill('#sf-rate', '');
+    assert.equal(await page.js(primary + '.disabled'), true);
+  },
+  async 'JobForm: an emptied failure limit is left out on create and refused on edit, never 0'() {
+    await page.show('JobForm', { sid: 'atc-scheduler', targetKeys: [], timezones: ['UTC'] });
+    await fill('#jf-name', 'nightly');
+    await fill('#jf-url', 'https://e.example/r');
+    await save();
+    assert.equal('disableAfterFailures' in (await submitted())[0], false);
+    await page.show('JobForm', { sid: 'atc-scheduler', targetKeys: [], timezones: ['UTC'], initial: JOB });
+    await fill('#jf-daf', '');
+    assert.equal(await page.js(primary + '.disabled'), true);
+    assert.equal(await message('#jf-daf'), 'This field is required.');
+    await fill('#jf-daf', '0');
+    await save();
+    assert.deepEqual(await submitted(), [{ disableAfterFailures: 0 }]);
+  },
+  async 'QueueForm: an emptied push timeout restores the server default'() {
+    await page.show('QueueForm', { initial: { name: 'emails', description: '', visibilitySec: 30, maxAttempts: 5, backoffBaseSec: 5, backoffMaxSec: 900, defaultTtlSec: 0, maxDepth: 0, push: { url: 'https://e.example/h', concurrency: 1, timeoutMs: 5000, retry: null } } });
+    await fill('#qf-push-timeout', '');
+    await save();
+    assert.equal((await submitted())[1].push.timeoutMs, null);
+    await fill('#qf-depth', '');
+    assert.equal(await page.js(primary + '.disabled'), true);
+  },
+  async 'MonitorForm and a number flag: an emptied required number blocks saving'() {
+    await page.show('MonitorForm', { initial: { id: 'a', name: 'A', kind: 'http', url: 'https://e.example', intervalSec: 60, timeoutMs: 5000, expectStatus: [200], failThreshold: 2 } });
+    assert.equal(await page.js(primary + '.disabled'), false);
+    await fill('#mf-int', '');
+    assert.equal(await page.js(primary + '.disabled'), true);
+    await page.show('FlagForm');
+    await fill('#ff-key', 'a.b');
+    await page.click(`=[...document.querySelectorAll('.seg button')].find((b) => b.textContent.trim() === 'number')`);
+    await fill('#ff-on', '');
+    assert.equal(await page.js(primary + '.disabled'), true);
+    await fill('#ff-on', '1.5');
+    await save();
+    assert.equal((await submitted())[0].value, 1.5);
   },
 };
 

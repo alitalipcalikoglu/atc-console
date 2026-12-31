@@ -5,10 +5,11 @@
    */
   import Icon from '#lib/components/Icon.svelte';
   import FieldLabel from '#lib/components/FieldLabel.svelte';
+  import NumberInput from '#lib/components/NumberInput.svelte';
   import ValueInput from './ValueInput.svelte';
   import { Variations } from '#lib/client/variations.js';
   import { t } from '#lib/client/i18n.svelte.js';
-  /** @typedef {{ key: string, value: unknown, weight: number }} Variation */
+  /** @typedef {{ key: string, value: unknown, weight: number|null }} Variation */
   /** @type {{ kind: 'string'|'number'|'json', variations: Variation[], onchange: (v: Variation[]) => void, disabled?: boolean, defaultValue: unknown, idPrefix: string }} */
   let { kind, variations, onchange, disabled = false, defaultValue, idPrefix } = $props();
   const problem = $derived(Variations.check(variations));
@@ -29,7 +30,7 @@
     <div class="arm">
       <div class="field"><FieldLabel for="{idPrefix}-var-{i}-key" help={t('help.fl.variationKey')}>{t('fl.key')}</FieldLabel><input id="{idPrefix}-var-{i}-key" class="input mono" value={v.key} {disabled} pattern={'[a-z0-9][a-z0-9_\\-]{0,39}'} oninput={(e) => update(i, { key: /** @type {HTMLInputElement} */ (e.currentTarget).value })} /></div>
       <div class="field grow"><FieldLabel for="{idPrefix}-var-{i}-value" help={t('help.fl.variationValue')}>{t('fl.serves')}</FieldLabel><ValueInput id="{idPrefix}-var-{i}-value" {kind} value={v.value} {disabled} onchange={(val) => update(i, { value: val })} /></div>
-      <div class="field"><FieldLabel for="{idPrefix}-var-{i}-weight" help={t('help.fl.variationWeight')}>{t('fl.weight')}</FieldLabel><input id="{idPrefix}-var-{i}-weight" class="input" type="number" min="0" max="100" step="1" value={v.weight} {disabled} oninput={(e) => update(i, { weight: Math.round(Number(/** @type {HTMLInputElement} */ (e.currentTarget).value) || 0) })} /></div>
+      <div class="field"><FieldLabel for="{idPrefix}-var-{i}-weight" help={t('help.fl.variationWeight')}>{t('fl.weight')}</FieldLabel><NumberInput id="{idPrefix}-var-{i}-weight" min={0} max={100} value={v.weight} {disabled} onchange={(weight) => update(i, { weight })} /></div>
       {#if !disabled}<button class="btn ghost icon sm danger" onclick={() => remove(i)} aria-label={t('common.remove')} title={t('common.remove')}><Icon name="trash" size={14} /></button>{/if}
     </div>
   {/each}

@@ -4,12 +4,20 @@
   import Dialog from '#lib/components/Dialog.svelte';
   import CheckField from '#lib/components/CheckField.svelte';
   import FieldLabel from '#lib/components/FieldLabel.svelte';
+  import NumberInput from '#lib/components/NumberInput.svelte';
+  import { NumberField } from '#lib/client/number-field.js';
   import { WebhookFilter } from '#lib/client/webhook-filter.js';
   import { t } from '#lib/client/i18n.svelte.js';
   /** @type {{ open: boolean, initial?: any, busy?: boolean, onsubmit: (body: any) => void, onclose: () => void }} */
   let { open, initial = null, busy = false, onsubmit, onclose } = $props();
   /** @type {HTMLFormElement|undefined} */
   let formEl = $state();
+  const ATTEMPTS = { min: 1, max: 50 };
+  const BACKOFF = { min: 1 };
+  /** Empty = the server's default. */
+  const TIMEOUT = { min: 1000, max: 120000, optional: true };
+  /** 0 = no limit. */
+  const PER_SECOND = { min: 0, max: 10000 };
   let name = $state('');
   let description = $state('');
   let url = $state('');
@@ -18,11 +26,11 @@
   let enabled = $state(true);
   // Delivery policy
   let retryOn = $state(false);
-  let maxAttempts = $state(8);
-  let backoffBaseSec = $state(30);
-  let backoffCapSec = $state(3600);
-  /** @type {number|''} */ let timeoutMs = $state('');
-  let maxPerSecond = $state(0);
+  /** @type {number|null} */ let maxAttempts = $state(8);
+  /** @type {number|null} */ let backoffBaseSec = $state(30);
+  /** @type {number|null} */ let backoffCapSec = $state(3600);
+  /** @type {number|null} */ let timeoutMs = $state(null);
+  /** @type {number|null} */ let maxPerSecond = $state(0);
   let filter = $state('');
   // Receiver credential: `keep` leaves the stored one alone, `none` clears it, a type replaces it.
   /** @type {'keep'|'none'|'bearer'|'basic'|'oauth2'} */ let authMode = $state('none');
@@ -35,7 +43,7 @@
     events = (s?.events ?? ['*']).join('\n');
     headers = Object.entries(s?.headers ?? {}).map(([k, v]) => `${k}: ${v}`).join('\n');
     retryOn = Boolean(s?.retry); maxAttempts = s?.retry?.maxAttempts ?? 8; backoffBaseSec = s?.retry?.backoffBaseSec ?? 30; backoffCapSec = s?.retry?.backoffCapSec ?? 3600;
-    timeoutMs = s?.timeoutMs ?? ''; maxPerSecond = s?.maxPerSecond ?? 0; filter = WebhookFilter.render(s?.filter);
+    timeoutMs = s?.timeoutMs ?? null; maxPerSecond = s?.maxPerSecond ?? 0; filter = WebhookFilter.render(s?.filter);
     authMode = s?.auth ? 'keep' : 'none'; tokenUrl = s?.auth?.tokenUrl ?? ''; clientId = s?.auth?.clientId ?? ''; clientSecret = ''; scope = s?.auth?.scope ?? ''; token = ''; username = s?.auth?.username ?? ''; password = '';
   });
   const origin = (/** @type {string} */ u) => { try { return new URL(u).origin; } catch { return ''; } };
@@ -63,9 +71,10 @@
     }
     return { value: out };
   });
-  const valid = $derived(Boolean(url.trim()) && Boolean(name.trim()) && patterns.length > 0 && !parsedHeaders.error && !('error' in parsedFilter) && authValid && (!retryOn || Number(backoffCapSec) >= Number(backoffBaseSec)));
+  const valid = $derived(Boolean(url.trim()) && Boolean(name.trim()) && patterns.length > 0 && !parsedHeaders.error && !('error' in parsedFilter) && authValid && NumberField.valid(timeoutMs, TIMEOUT) && NumberField.valid(maxPerSecond, PER_SECOND)
+    && (!retryOn || (NumberField.valid(maxAttempts, ATTEMPTS) && NumberField.valid(backoffBaseSec, BACKOFF) && NumberField.valid(backoffCapSec, BACKOFF) && Number(backoffCapSec) >= Number(backoffBaseSec))));
   function build() {
-    const full = { name: name.trim(), description: description.trim(), url: url.trim(), events: patterns, headers: parsedHeaders.value ?? {}, retry: retryOn ? { maxAttempts: Number(maxAttempts), backoffBaseSec: Number(backoffBaseSec), backoffCapSec: Number(backoffCapSec) } : null, timeoutMs: timeoutMs === '' ? null : Number(timeoutMs), filter: 'value' in parsedFilter ? parsedFilter.value : [], maxPerSecond: Number(maxPerSecond) };
+    const full = { name: name.trim(), description: description.trim(), url: url.trim(), events: patterns, headers: parsedHeaders.value ?? {}, retry: retryOn ? { maxAttempts: Number(maxAttempts), backoffBaseSec: Number(backoffBaseSec), backoffCapSec: Number(backoffCapSec) } : null, timeoutMs: NumberField.value(timeoutMs), filter: 'value' in parsedFilter ? parsedFilter.value : [], maxPerSecond: Number(maxPerSecond) };
     const auth = authBody();
     if (!initial) return { ...full, enabled, ...(auth ? { auth } : {}) };
     const before = { name: initial.name, description: initial.description, url: initial.url, events: initial.events, headers: initial.headers, retry: initial.retry, timeoutMs: initial.timeoutMs, filter: initial.filter ?? [], maxPerSecond: initial.maxPerSecond };
@@ -90,14 +99,14 @@
     <div class="field"><CheckField id="sf-retry-on" bind:checked={retryOn} help={t('help.wh.retry')}>{t('wh.retryPolicy')}</CheckField></div>
     {#if retryOn}
       <div class="grid field-grid narrow">
-        <div class="field"><FieldLabel for="sf-attempts" help={t('help.wh.maxAttempts')}>{t('wh.maxAttempts')}</FieldLabel><input id="sf-attempts" class="input" type="number" min="1" max="50" bind:value={maxAttempts} /></div>
-        <div class="field"><FieldLabel for="sf-base" help={t('help.wh.backoffBase')}>{t('wh.backoffBase')}</FieldLabel><input id="sf-base" class="input" type="number" min="1" bind:value={backoffBaseSec} /></div>
-        <div class="field"><FieldLabel for="sf-cap" help={t('help.wh.backoffCap')}>{t('wh.backoffCap')}</FieldLabel><input id="sf-cap" class="input" type="number" min="1" bind:value={backoffCapSec} aria-invalid={Number(backoffCapSec) < Number(backoffBaseSec) ? 'true' : undefined} /></div>
+        <div class="field"><FieldLabel for="sf-attempts" help={t('help.wh.maxAttempts')}>{t('wh.maxAttempts')}</FieldLabel><NumberInput id="sf-attempts" {...ATTEMPTS} bind:value={maxAttempts} /></div>
+        <div class="field"><FieldLabel for="sf-base" help={t('help.wh.backoffBase')}>{t('wh.backoffBase')}</FieldLabel><NumberInput id="sf-base" {...BACKOFF} bind:value={backoffBaseSec} /></div>
+        <div class="field"><FieldLabel for="sf-cap" help={t('help.wh.backoffCap')}>{t('wh.backoffCap')}</FieldLabel><NumberInput id="sf-cap" {...BACKOFF} bind:value={backoffCapSec} invalid={Number(backoffCapSec) < Number(backoffBaseSec)} /></div>
       </div>
     {:else}<span class="hint">{t('wh.retryHint')}</span>{/if}
     <div class="grid field-grid narrow">
-      <div class="field"><FieldLabel for="sf-timeout" help={t('help.wh.timeout')}>{t('wh.timeoutMs')}</FieldLabel><input id="sf-timeout" class="input" type="number" min="1000" max="120000" step="500" bind:value={timeoutMs} placeholder={t('wh.serverDefault')} /><span class="hint">{t('wh.timeoutHint')}</span></div>
-      <div class="field"><FieldLabel for="sf-rate" help={t('help.wh.maxPerSecond')}>{t('wh.maxPerSecond')}</FieldLabel><input id="sf-rate" class="input" type="number" min="0" max="10000" bind:value={maxPerSecond} /><span class="hint">{t('wh.maxPerSecondHint')}</span></div>
+      <div class="field"><FieldLabel for="sf-timeout" help={t('help.wh.timeout')}>{t('wh.timeoutMs')}</FieldLabel><NumberInput id="sf-timeout" {...TIMEOUT} bind:value={timeoutMs} placeholder={t('wh.serverDefault')} /><span class="hint">{t('wh.timeoutHint')}</span></div>
+      <div class="field"><FieldLabel for="sf-rate" help={t('help.wh.maxPerSecond')}>{t('wh.maxPerSecond')}</FieldLabel><NumberInput id="sf-rate" {...PER_SECOND} bind:value={maxPerSecond} /><span class="hint">{t('wh.maxPerSecondHint')}</span></div>
     </div>
     <div class="field"><FieldLabel for="sf-filter" help={t('help.wh.filter')}>{t('wh.filter')} <span class="faint">({t('common.optional')})</span></FieldLabel><textarea id="sf-filter" class="textarea mono" rows="3" bind:value={filter} placeholder="order.total eq 10&#10;status in paid,refunded" aria-invalid={'error' in parsedFilter ? 'true' : undefined}></textarea>{#if 'error' in parsedFilter}<span class="error">{parsedFilter.error}</span>{:else}<span class="hint">{t('wh.filterHint')}</span>{/if}</div>
 

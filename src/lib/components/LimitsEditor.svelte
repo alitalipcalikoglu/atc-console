@@ -4,6 +4,7 @@
    * converts with LimitRows. Windows must be distinct; the editor flags duplicates and bad numbers.
    */
   import Icon from './Icon.svelte';
+  import NumberInput from './NumberInput.svelte';
   import { LimitRows } from '#lib/client/limits.js';
   import { t } from '#lib/client/i18n.svelte.js';
   /** @type {{ rows: import('../limits.js').LimitRow[], max?: number, disabled?: boolean }} */
@@ -11,19 +12,17 @@
   const windows = $derived(rows.map((r) => Number(r.n) * LimitRows.UNIT_SEC[r.unit]));
   /** @param {number} i */
   const dup = (i) => windows.some((w, j) => j !== i && w === windows[i]);
-  /** @param {number} i */
-  const bad = (i) => !Number.isInteger(Number(rows[i].n)) || Number(rows[i].n) < 1 || !Number.isInteger(Number(rows[i].limit)) || Number(rows[i].limit) < 0;
 </script>
 
 <div class="stack tight">
   {#each rows as r, i (i)}
     <div class="limit-row">
-      <input class="input" type="number" min="0" step="1" bind:value={r.limit} aria-label={t('rl.limitUnits')} {disabled} />
+      <NumberInput min={0} message={false} bind:value={r.limit} aria-label={t('rl.limitUnits')} {disabled} />
       <span class="small faint">{t('rl.per')}</span>
-      <input class="input" type="number" min="1" step="1" bind:value={r.n} aria-label={t('rl.windowLength')} {disabled} />
+      <NumberInput min={1} message={false} bind:value={r.n} aria-label={t('rl.windowLength')} {disabled} />
       <select class="select" bind:value={r.unit} aria-label={t('rl.windowUnit')} {disabled}>{#each LimitRows.UNITS as u (u)}<option value={u}>{t(`rl.unit.${u}`)}</option>{/each}</select>
       <button type="button" class="btn ghost icon sm" onclick={() => { rows = rows.filter((_, j) => j !== i); }} disabled={disabled || rows.length === 1} aria-label={t('rl.removeWindow')} title={t('rl.removeWindow')}><Icon name="x" size={14} /></button>
-      {#if dup(i)}<span class="error across">{t('rl.dupWindow')}</span>{:else if bad(i)}<span class="error across">{t('rl.badRow')}</span>{/if}
+      {#if dup(i)}<span class="error across">{t('rl.dupWindow')}</span>{:else if LimitRows.badRow(r)}<span class="error across">{t('rl.badRow')}</span>{/if}
     </div>
   {/each}
   {#if rows.length < max}<button type="button" class="btn sm add" onclick={() => { rows = [...rows, LimitRows.blank()]; }} {disabled}><Icon name="plus" size={14} /> {t('rl.addWindow')}</button>{/if}

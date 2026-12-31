@@ -1,19 +1,23 @@
 import { Fmt } from './format.js';
 import { LinkTargets } from './link-targets.js';
+import { NumberField } from './number-field.js';
 
 /**
  * The settings a short link carries besides its URL and code: expiry, click limit, tags, note, redirect
  * kind, UTM, targets, domain, password, interstitial, click webhook, dedupe. The single create dialog, the
  * edit dialog and the batch dialog share one editor state and one body builder; an edit sends only what changed.
- * @typedef {{ expires: string, maxClicks: string, tags: string, note: string, permanent: boolean, utm: string, utmParams: Record<string, string>, targets: import('./link-targets.js').TargetRow[], domain: string, interstitial: boolean, webhookUrl: string, passwordMode: string, password: string, dedupe: boolean }} LinkSettingsState
+ * @typedef {{ expires: string, maxClicks: number|null, tags: string, note: string, permanent: boolean, utm: string, utmParams: Record<string, string>, targets: import('./link-targets.js').TargetRow[], domain: string, interstitial: boolean, webhookUrl: string, passwordMode: string, password: string, dedupe: boolean }} LinkSettingsState
  */
 export class LinkSettings {
   static UTM_KEYS = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content', 'utm_id'];
 
+  /** Empty = no click limit. */
+  static MAX_CLICKS = { min: 1, optional: true };
+
   /** @returns {LinkSettingsState} */
   static from(/** @type {any} */ initial = null) {
     return {
-      expires: Fmt.localInput(initial?.expiresAt ?? null), maxClicks: initial?.maxClicks == null ? '' : String(initial.maxClicks),
+      expires: Fmt.localInput(initial?.expiresAt ?? null), maxClicks: initial?.maxClicks ?? null,
       tags: (initial?.tags ?? []).join(', '), note: initial?.note ?? '', permanent: initial?.permanent ?? false,
       utm: initial?.utm ?? 'passthrough', utmParams: { ...(initial?.utmParams ?? {}) }, targets: LinkTargets.fromApi(initial?.targets),
       domain: initial?.domain ?? '', interstitial: initial?.interstitial ?? false, webhookUrl: initial?.webhookUrl ?? '',
@@ -33,7 +37,8 @@ export class LinkSettings {
     const utm = v.utm === 'fixed' && !LinkSettings.fixedParams(v).length;
     const password = passwordNeeded && (v.password.length < 4 || v.password.length > 200);
     const webhook = v.webhookUrl.trim() !== '' && !/^https:\/\/\S+$/i.test(v.webhookUrl.trim());
-    return { target, utm, password, webhook, passwordNeeded, any: Boolean(target) || utm || password || webhook };
+    const maxClicks = !NumberField.valid(v.maxClicks, LinkSettings.MAX_CLICKS);
+    return { target, utm, password, webhook, maxClicks, passwordNeeded, any: Boolean(target) || utm || password || webhook || maxClicks };
   }
 
   /** @param {unknown} a @param {unknown} b */
@@ -55,7 +60,7 @@ export class LinkSettings {
       if (Number.isNaN(ts)) return { error: 'date' };
       body.expiresAt = new Date(ts).toISOString();
     } else body.expiresAt = null;
-    body.maxClicks = v.maxClicks.trim() ? Number(v.maxClicks) : null;
+    body.maxClicks = NumberField.value(v.maxClicks);
     const p = LinkSettings.problems(v);
     const params = v.utm === 'fixed' ? Object.fromEntries(LinkSettings.fixedParams(v).map((k) => [k, v.utmParams[k].trim()])) : null;
     const targets = LinkTargets.toApi(v.targets);

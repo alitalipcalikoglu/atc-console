@@ -8,6 +8,7 @@
   import CheckField from '#lib/components/CheckField.svelte';
   import HelpTip from '#lib/components/HelpTip.svelte';
   import FieldLabel from '#lib/components/FieldLabel.svelte';
+  import NumberInput from '#lib/components/NumberInput.svelte';
   import Switch from '#lib/components/Switch.svelte';
   import TargetsEditor from './TargetsEditor.svelte';
   import { LinkSettings } from '#lib/client/link-settings.js';
@@ -26,7 +27,7 @@
 
 <div class="grid field-grid compact">
   <div class="field"><FieldLabel for="{p}-exp" help={t('help.sl.expires')}>{t('sl.expiresAt')} <span class="faint">({t('common.optional')})</span></FieldLabel><input id="{p}-exp" class="input" type="datetime-local" bind:value={v.expires} aria-invalid={dateError ? 'true' : undefined} />{#if dateError}<span class="error">{dateError}</span>{/if}</div>
-  <div class="field"><FieldLabel for="{p}-max" help={t('help.sl.maxClicks')}>{t('sl.maxClicks')} <span class="faint">({t('common.optional')})</span></FieldLabel><input id="{p}-max" class="input" type="number" min="1" step="1" bind:value={v.maxClicks} /></div>
+  <div class="field"><FieldLabel for="{p}-max" help={t('help.sl.maxClicks')}>{t('sl.maxClicks')} <span class="faint">({t('common.optional')})</span></FieldLabel><NumberInput id="{p}-max" {...LinkSettings.MAX_CLICKS} bind:value={v.maxClicks} /></div>
 </div>
 <div class="field"><FieldLabel for="{p}-tags" help={t('help.sl.tags')}>{t('sl.tags')} <span class="faint">({t('sl.tagsHint')})</span></FieldLabel><input id="{p}-tags" class="input" bind:value={v.tags} placeholder="poster, 2026" /></div>
 <div class="field"><FieldLabel for="{p}-note" help={t('help.sl.note')}>{t('sl.note')} <span class="faint">({t('common.optional')})</span></FieldLabel><input id="{p}-note" class="input" bind:value={v.note} maxlength="500" /></div>

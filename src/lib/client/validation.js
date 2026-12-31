@@ -74,6 +74,8 @@ export class FormValidation {
    * @param {HTMLInputElement|HTMLSelectElement|HTMLTextAreaElement} control
    */
   static show(control) {
+    // A component that words its own message (NumberInput) is left to it.
+    if (control.dataset.ownMessage !== undefined) return;
     const field = control.closest('.field') ?? control.parentElement;
     const id = `${control.id || control.name || 'control'}-error`;
     let message = field?.querySelector(`[${FormValidation.MARK}]`);

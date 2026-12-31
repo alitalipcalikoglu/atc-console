@@ -140,3 +140,9 @@ test('ui contracts: the only inline styles are values computed at run time', () 
   }
   assert.deepEqual(offenders, []);
 });
+
+test('ui contracts: every number field is the shared NumberInput', () => {
+  // A bare `bind:value` on a number input gives a number or null, which forms then read as text or 0.
+  const offenders = files.filter((f) => !f.endsWith('NumberInput.svelte') && /type="number"/.test(markup(f))).map(rel);
+  assert.deepEqual(offenders, []);
+});
