@@ -4,6 +4,7 @@
   import Empty from '#lib/components/Empty.svelte';
   import HelpTip from '#lib/components/HelpTip.svelte';
   import FieldLabel from '#lib/components/FieldLabel.svelte';
+  import { FlagHistory } from '#lib/client/flag-history.js';
   import NumberInput from '#lib/components/NumberInput.svelte';
   import { NumberField } from '#lib/client/number-field.js';
   import Panel from '#lib/components/Panel.svelte';
@@ -191,7 +192,7 @@
           {#if !d.history.length}<Empty icon="history" title={t('common.noHistory')} />{:else}
           <div class="table-wrap"><table class="table">
             <thead><tr><th>{t('common.at')}</th><th>{t('audit.action')}</th><th>{t('fl.environment')}</th><th class="hide-m">{t('audit.actor')}</th><th class="hide-m">{t('fl.changed')}</th></tr></thead>
-            <tbody>{#each d.history as h (h.seq)}<tr><td class="nowrap"><Time value={h.at} /></td><td><code>{h.action}</code></td><td>{h.env ?? '–'}</td><td class="mono small hide-m">{h.actor}</td><td class="xs faint hide-m truncate cap-s">{diff(h)}</td></tr>{/each}</tbody>
+            <tbody>{#each d.history as h (h.seq)}<tr><td class="nowrap"><Time value={h.at} /></td><td>{#if FlagHistory.key(h.action)}{t(FlagHistory.key(h.action) ?? '')}{:else}<code>{h.action}</code>{/if}</td><td>{h.env ?? '–'}</td><td class="mono small hide-m">{h.actor}</td><td class="xs faint hide-m truncate cap-s">{diff(h)}</td></tr>{/each}</tbody>
           </table></div>{/if}
         </Panel>
       </div>
