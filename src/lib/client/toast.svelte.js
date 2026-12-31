@@ -1,4 +1,5 @@
 import { ErrorText } from './error-text.js';
+import { i18n } from './i18n.svelte.js';
 
 /** @typedef {{ id: number, kind: 'ok'|'danger'|'info'|'warn', text: string, action?: { label: string, run: () => void }, sticky?: boolean, onDismiss?: () => void }} Toast */
 
@@ -40,15 +41,11 @@ export class Toasts {
 
   /**
    * Show an error in a way the admin can act on.
-   * @param {unknown} err
-   * @param {string} [fallback]
+   * @param {unknown} err  a failed request, or the sentence to show
+   * @param {string} [fallback]  for an error without a message; "Something went wrong" in the interface language
    */
-  error(err, fallback = 'Something went wrong') {
-    const e = /** @type {{ service?: string, details?: any }} */ (err ?? {});
-    const parts = [ErrorText.of(err, fallback)];
-    if (e.service) parts.push(`(${e.service})`);
-    if (Array.isArray(e.details?.problems)) parts.push(e.details.problems.join('; '));
-    return this.push('danger', parts.join(' '));
+  error(err, fallback = i18n.t('common.error')) {
+    return this.push('danger', ErrorText.describe(err, fallback));
   }
 }
 
