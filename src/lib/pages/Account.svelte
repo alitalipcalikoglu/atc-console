@@ -73,8 +73,8 @@
 
       <Panel title={t('account.password')}><form {@attach FormValidation.attach} class="stack" onsubmit={changePassword}>
         <div class="field"><FieldLabel for="cp" help={t('help.account.current')}>{t('account.current')}</FieldLabel><input id="cp" class="input" type="password" autocomplete="current-password" bind:value={cur} required /></div>
-        <div class="field"><FieldLabel for="np" help={t('help.account.new')}>{t('account.new')}</FieldLabel><input id="np" class="input" type="password" autocomplete="new-password" bind:value={next} required />{#if PasswordHint.weak(next)}<span class="hint warn-text">{t('common.weakPassword')}</span>{/if}</div>
-        <div><button class="btn primary" type="submit" disabled={busy || !cur || next.length < 12}>{t('common.save')}</button></div>
+        <div class="field"><FieldLabel for="np" help={t('help.account.new')}>{t('account.new')}</FieldLabel><input id="np" class="input" type="password" autocomplete="new-password" maxlength="256" bind:value={next} required />{#if PasswordHint.weak(next)}<span class="hint warn-text">{t('common.weakPassword')}</span>{/if}</div>
+        <div><button class="btn primary" type="submit" disabled={busy || !cur || !next}>{t('common.save')}</button></div>
       </form></Panel>
     </div>
 

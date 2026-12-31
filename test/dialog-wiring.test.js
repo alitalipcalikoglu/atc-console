@@ -38,3 +38,14 @@ test('geo lookups ask on submit, not on every keystroke, and share the holder th
   assert.doesNotMatch(source, /\$effect\(\(\) => \{ if \(ip\)/);
   assert.equal(source.match(/new Resource\(\(\) => api\.get\(`\$\{base\}\/(ip|phone|distance)\?/g)?.length, 3);
 });
+
+const source = (/** @type {string} */ path) => readFileSync(new URL(`../src/${path}`, import.meta.url), 'utf8');
+
+test('the console asks for a password, not for a length the server does not ask for', () => {
+  for (const name of ['Account.svelte', 'Admins.svelte']) assert.doesNotMatch(page(name), /(next|fPassword)\.length < \d+/);
+});
+
+test('an account state is worded in the interface language', () => {
+  for (const name of ['Admins.svelte', 'auth/Users.svelte', 'auth/UserDetail.svelte']) assert.doesNotMatch(page(name), /label=\{[au]\.lockedUntil[^}]*: [au]\.status\}/);
+  for (const path of ['routes/+error.svelte', 'lib/components/SwaggerReference.svelte']) assert.doesNotMatch(source(path), />(Return to overview|Documentation renderer)|'Page not found'/);
+});

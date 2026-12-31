@@ -30,6 +30,7 @@ const DYNAMIC = {
   'ex.event.': 'sent failed',
   'ex.notify.': 'pending sent failed',
   'ex.status.': 'queued running succeeded failed cancelled',
+  'fl.': 'value offValue percentage rules variations',
   'fl.ch.': 'pending approved rejected expired',
   'fl.kind.': 'update copy flag segment',
   'fl.reason.': 'disabled rule rollout excluded default missing prerequisite variation',

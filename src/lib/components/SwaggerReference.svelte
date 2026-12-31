@@ -1,4 +1,5 @@
 <script>
+  import { t } from '#lib/client/i18n.svelte.js';
   import { onMount } from 'svelte';
   import { swaggerOptions } from '#lib/client/swagger-config.js';
 
@@ -46,7 +47,7 @@
   }
 </script>
 
-{#if failed}<p class="reference-error" role="alert">Documentation renderer could not be loaded.</p>{/if}
+{#if failed}<p class="reference-error" role="alert">{t('apiDocs.rendererFailed')}</p>{/if}
 <div class="reference" bind:this={host} aria-busy={!failed && !ready}></div>
 
 <style>

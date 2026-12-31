@@ -81,7 +81,7 @@
     <div class="stack">
       <div class="card"><div class="card-body">
         <div class="row wrap toolbar apart">
-          <StatusBadge status={u.lockedUntil ? 'locked' : u.status} label={u.lockedUntil ? t('auth.locked') : u.status} />
+          <StatusBadge status={u.lockedUntil ? 'locked' : u.status} label={u.lockedUntil ? t('auth.locked') : undefined} />
           {#if u.emailVerified}<span class="badge ok">{t('auth.verified')}</span>{:else}<span class="badge warn">{t('auth.unverified')}</span>{/if}
           {#if u.mfaEnabled}<span class="badge ok">{t('auth.mfaOn')}</span>{/if}
           {#if u.passkeys}<span class="badge info">{t('auth.passkeysN', { n: u.passkeys })}</span>{/if}

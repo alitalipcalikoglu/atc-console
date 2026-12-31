@@ -1,15 +1,16 @@
 <script lang="ts">
   import { page } from '$app/state';
+  import { t } from '#lib/client/i18n.svelte.js';
 </script>
 
-<svelte:head><title>{page.status === 404 ? 'Page not found' : 'Error'} · Console</title></svelte:head>
+<svelte:head><title>{page.status === 404 ? t('error.pageNotFound') : t('error.short')} · Console</title></svelte:head>
 
 <main class="error-page">
   <section class="card error-card">
     <p class="subhead">{page.status}</p>
-    <h1>{page.status === 404 ? 'Page not found' : 'Something went wrong'}</h1>
-    <p class="muted">{page.status === 404 ? 'This address does not exist in Console.' : page.error?.message}</p>
-    <a class="btn primary" href="/">Return to overview</a>
+    <h1>{page.status === 404 ? t('error.pageNotFound') : t('common.error')}</h1>
+    <p class="muted">{page.status === 404 ? t('error.pageNotFoundDesc') : page.error?.message}</p>
+    <a class="btn primary" href="/">{t('error.backHome')}</a>
   </section>
 </main>
 

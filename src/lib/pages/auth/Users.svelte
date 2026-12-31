@@ -94,7 +94,7 @@
               <LinkRow href={`/atc-auth/${sid}/users/${u.id}`} primaryClass="mono small">
                 {#snippet primary()}{u.email}{/snippet}
                 <td class="hide-m">{u.name ?? ''}</td>
-                <td><StatusBadge status={u.lockedUntil ? 'locked' : u.status} label={u.lockedUntil ? t('auth.locked') : u.status} />{#if u.mustChangePassword}<span class="badge warn locked">{t('auth.mustChange')}</span>{/if}</td>
+                <td><StatusBadge status={u.lockedUntil ? 'locked' : u.status} label={u.lockedUntil ? t('auth.locked') : undefined} />{#if u.mustChangePassword}<span class="badge warn locked">{t('auth.mustChange')}</span>{/if}</td>
                 <td>{#if u.emailVerified}<span class="badge ok">{t('auth.verified')}</span>{:else}<span class="badge warn">{t('auth.unverified')}</span>{/if}</td>
                 <td class="hide-m"><Time value={u.createdAt} /></td>
               </LinkRow>
