@@ -60,9 +60,7 @@
   /** A switch waiting for its confirmation. @type {{ flag: any, env: string, next: boolean }|null} */ let switching = $state(null);
   async function applySwitch() {
     const s = switching;
-    if (!s) return;
-    switching = null;
-    await toggle(s.flag, s.env, s.next);
+    if (s) await toggle(s.flag, s.env, s.next);
   }
   /** @param {any} f @param {string} env @param {boolean} next */
   async function toggle(f, env, next) {
@@ -70,6 +68,7 @@
     busy = { ...busy, [id]: true };
     try {
       const r = /** @type {any} */ (await api.patch(`/services/${sid}/atc-flags/flags/${encodeURIComponent(f.key)}/envs/${env}`, { enabled: next }));
+      switching = null;
       // A protected environment answers 202 with a change request: the flag is still as it was.
       if (r.change) toasts.info(t('fl.chRequested', { env }));
       else {
@@ -146,5 +145,5 @@
 
 <FlagForm {failure} open={createOpen} busy={creating} onsubmit={create} onclose={() => { createOpen = false; }} />
 
-<Confirm {failure} open={switching !== null} title={t(switching?.next ? 'fl.switchOn' : 'fl.switchOff')} message={t(switching?.next ? 'fl.switchOnDesc' : 'fl.switchOffDesc', { key: switching?.flag.key ?? '', env: switching?.env ?? '' })} irreversible={false} danger={!switching?.next} confirmLabel={t(switching?.next ? 'fl.switchOn' : 'fl.switchOff')} onconfirm={applySwitch} oncancel={() => { switching = null; }} />
+<Confirm {failure} open={switching !== null} title={t(switching?.next ? 'fl.switchOn' : 'fl.switchOff')} message={t(switching?.next ? 'fl.switchOnDesc' : 'fl.switchOffDesc', { key: switching?.flag.key ?? '', env: switching?.env ?? '' })} irreversible={false} danger={!switching?.next} confirmLabel={t(switching?.next ? 'fl.switchOn' : 'fl.switchOff')} busy={busy[`${switching?.flag.key}:${switching?.env}`]} onconfirm={applySwitch} oncancel={() => { switching = null; }} />
 

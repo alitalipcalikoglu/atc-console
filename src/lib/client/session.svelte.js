@@ -55,8 +55,15 @@ export class Session {
   /** Ask before signing out; every sign-out button calls this, never `logout()` directly. */
   requestLogout() { this.logoutPending = true; }
 
+  /**
+   * Signed out here only once the server ended the session: after a failure the cookie still works, and
+   * a sign-in page would tell the person otherwise. A session that is gone already counts as ended.
+   */
   async logout() {
-    try { await api.post('/session/logout'); } finally { this.admin = null; this.totpPending = false; this.logoutPending = false; }
+    try { await api.post('/session/logout'); } catch (error) { if (this.admin) throw error; }
+    this.admin = null;
+    this.totpPending = false;
+    this.logoutPending = false;
   }
 
   /**

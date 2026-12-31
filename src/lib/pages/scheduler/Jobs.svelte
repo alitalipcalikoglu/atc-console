@@ -80,15 +80,14 @@
   /** @type {Record<string, boolean>} */ let busy = $state({});
   /** A job about to be switched off, waiting for the confirmation. @type {any} */ let disabling = $state(null);
   async function disable() {
-    const j = disabling;
-    disabling = null;
-    if (j) await toggle(j, false);
+    if (disabling) await toggle(disabling, false);
   }
   /** @param {any} j @param {boolean} next */
   async function toggle(j, next) {
     busy = { ...busy, [j.name]: true };
     try {
       const r = /** @type {any} */ (await api.patch(`/services/${sid}/atc-scheduler/jobs/${encodeURIComponent(j.name)}`, { enabled: next }));
+      disabling = null;
       list.items = list.items.map((x) => (x.name === j.name ? r.job : x));
       toasts.ok(t(next ? 'sc.resumed' : 'sc.pausedOk'));
       stats.load();
@@ -217,7 +216,7 @@
     <button class="btn primary" onclick={() => { pauseConfirm = 'pause'; }} disabled={pauseBusy || Boolean(pauseUntilError)}><Icon name="pause" size={14} /> {t('sc.pauseAll')}</button>
   {/snippet}
 </Dialog>
-<Confirm {failure} open={disabling !== null} title={t('sc.disableJob')} message={t('sc.disableJobDesc', { name: disabling?.name ?? '' })} danger irreversible={false} confirmLabel={t('sc.disableJob')} onconfirm={disable} oncancel={() => { disabling = null; }} />
+<Confirm {failure} open={disabling !== null} title={t('sc.disableJob')} message={t('sc.disableJobDesc', { name: disabling?.name ?? '' })} danger irreversible={false} confirmLabel={t('sc.disableJob')} busy={busy[disabling?.name]} onconfirm={disable} oncancel={() => { disabling = null; }} />
 <Confirm {failure} open={pauseConfirm !== null} title={pauseConfirm === 'resume' ? t('sc.resumeAll') : t('sc.pauseAll')} message={pauseConfirm === 'resume' ? t('sc.resumeAllDesc') : t('sc.pauseAllDesc')} danger={pauseConfirm === 'pause'} irreversible={false} confirmLabel={pauseConfirm === 'resume' ? t('sc.resumeAll') : t('sc.pauseAll')} busy={pauseBusy} onconfirm={applyPause} oncancel={() => { pauseConfirm = null; }} />
 
 <style>

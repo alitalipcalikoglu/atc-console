@@ -49,7 +49,7 @@
   /** A version waiting to replace edited editors. @type {number|null} */ let replacing = $state(null);
   /** @type {{ path: string, message: string }[]} */ let problems = $state([]);
   let busy = $state(false);
-  /** @param {number} v */
+  /** Whether the version is in the editors now. @param {number} v */
   async function loadVersion(v) {
     try {
       const r = /** @type {any} */ (await api.get(`${base}/versions/${v}`));
@@ -59,12 +59,13 @@
       kept = { layout: layoutText, data: r.version.sampleData ? dataText : kept.data };
       editingFrom = v;
       problems = [];
-    } catch (e) { failure.show(e); }
+      return true;
+    } catch (e) { failure.show(e); return false; }
   }
   /** @param {number} v */
   async function open(v) {
+    if (!(await loadVersion(v))) return;
     replacing = null;
-    await loadVersion(v);
     toasts.info(t('rd.loaded', { v }));
   }
   // Fill the editor once with the latest version; reloads of the page data never overwrite edits.

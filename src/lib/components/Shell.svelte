@@ -9,7 +9,14 @@
   import { afterNavigate, goto } from '$app/navigation';
   import { page as route } from '$app/state';
   import { useSession } from '#lib/client/session.svelte.js';
+  import { DialogError } from '#lib/client/dialog-error.svelte.js';
   const session = useSession();
+  const failure = new DialogError();
+  let leaving = $state(false);
+  async function signOut() {
+    leaving = true;
+    try { await session.logout(); await goto('/login', { replace: true, refreshAll: true }); } catch (error) { failure.show(error); } finally { leaving = false; }
+  }
   import { Services, services } from '#lib/client/services.svelte.js';
   import { theme } from '#lib/client/theme.svelte.js';
   import { pwa } from '#lib/client/pwa.svelte.js';
@@ -88,7 +95,7 @@
 
 <GlobalSearch bind:open={searchOpen} />
 
-<Confirm open={session.logoutPending} title={t('account.logout')} message={t('account.logoutDesc')} confirmLabel={t('account.logout')} onconfirm={() => session.logout().then(() => goto('/login', { replace: true, refreshAll: true }))} oncancel={() => { session.logoutPending = false; }} />
+<Confirm {failure} open={session.logoutPending} title={t('account.logout')} message={t('account.logoutDesc')} confirmLabel={t('account.logout')} busy={leaving} onconfirm={signOut} oncancel={() => { session.logoutPending = false; }} />
 
 <style>
   .title-row { display: flex; align-items: center; gap: 2px; min-width: 0; }

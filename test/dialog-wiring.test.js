@@ -25,6 +25,26 @@ test('a page with a dialog reports failures to it, not past it', () => {
   assert.deepEqual(past.map((f) => relative(pages, f)), []);
 });
 
+test('a dialog is closed after the request it confirms, not before it', () => {
+  const early = [];
+  for (const file of files) {
+    const text = readFileSync(file, 'utf8');
+    for (const [, name, call] of text.matchAll(/\n\s*(\w+) = (?:null|false);\n\s*(?:if \(\w+\) )?(?:if \(await |await )([^\n]*)/g)) {
+      // Reading the page again after a success is not part of the request.
+      if (new RegExp(`open=\\{${name}\\b`).test(text) && !/\w*(load|reloadAll)\(/.test(call)) early.push(`${relative(pages, file)}: ${name}, then ${call}`);
+    }
+  }
+  assert.deepEqual(early, []);
+});
+
+test('a failed sign-out is shown and leaves the person signed in', () => {
+  const session = readFileSync(new URL('../src/lib/client/session.svelte.js', import.meta.url), 'utf8');
+  const logout = /async logout\(\)[\s\S]*?\n {2}\}\n/.exec(session)?.[0] ?? '';
+  assert.doesNotMatch(logout, /finally/);
+  assert.match(logout, /catch \(error\) \{ if \(this\.admin\) throw error; \}/);
+  assert.match(readFileSync(new URL('../src/lib/components/Shell.svelte', import.meta.url), 'utf8'), /<Confirm \{failure\} open=\{session\.logoutPending\}/);
+});
+
 const page = (/** @type {string} */ name) => readFileSync(join(pages, name), 'utf8');
 
 test('adding or saving a content key reads the stored key first', () => {

@@ -83,15 +83,11 @@
   /** @type {{ from: string, to: string }|null} */ let copying = $state(null);
   async function applySwitch() {
     const s = switching;
-    if (!s) return;
-    switching = null;
-    await toggle(s.env, s.next);
+    if (s && await toggle(s.env, s.next)) switching = null;
   }
   async function applyCopy() {
     const c = copying;
-    if (!c) return;
-    copying = null;
-    await copy(c.from, c.to);
+    if (c && await copy(c.from, c.to)) copying = null;
   }
   let editOpen = $state(false);
   /** @type {'delete'|'archive'|'reshuffle'|null} */ let confirm = $state(null);
@@ -205,8 +201,8 @@
 </Page>
 
 <FlagForm {failure} open={editOpen} initial={f} busy={busy.flag} onsubmit={(body) => patchFlag(body, t('fl.updated'))} onclose={() => { editOpen = false; }} />
-<Confirm {failure} open={switching !== null} title={t(switching?.next ? 'fl.switchOn' : 'fl.switchOff')} message={t(switching?.next ? 'fl.switchOnDesc' : 'fl.switchOffDesc', { key: id, env: switching?.env ?? '' })} irreversible={false} danger={!switching?.next} confirmLabel={t(switching?.next ? 'fl.switchOn' : 'fl.switchOff')} onconfirm={applySwitch} oncancel={() => { switching = null; }} />
-<Confirm {failure} open={copying !== null} title={t('fl.copyTitle')} message={t('fl.copyDesc', { key: id, from: copying?.from ?? '', to: copying?.to ?? '' })} danger irreversible={false} confirmLabel={t('fl.copyTitle')} onconfirm={applyCopy} oncancel={() => { copying = null; }} />
+<Confirm {failure} open={switching !== null} title={t(switching?.next ? 'fl.switchOn' : 'fl.switchOff')} message={t(switching?.next ? 'fl.switchOnDesc' : 'fl.switchOffDesc', { key: id, env: switching?.env ?? '' })} irreversible={false} danger={!switching?.next} confirmLabel={t(switching?.next ? 'fl.switchOn' : 'fl.switchOff')} busy={busy[switching?.env ?? '']} onconfirm={applySwitch} oncancel={() => { switching = null; }} />
+<Confirm {failure} open={copying !== null} title={t('fl.copyTitle')} message={t('fl.copyDesc', { key: id, from: copying?.from ?? '', to: copying?.to ?? '' })} danger irreversible={false} confirmLabel={t('fl.copyTitle')} busy={busy[copying?.to ?? '']} onconfirm={applyCopy} oncancel={() => { copying = null; }} />
 <Confirm {failure} open={confirm === 'archive'} title={t('fl.archive')} message={t('fl.archiveDesc')} confirmLabel={t('fl.archive')} busy={busy.flag} onconfirm={() => patchFlag({ archived: true }, t('fl.archived'))} oncancel={() => { confirm = null; }} />
 <Confirm {failure} open={confirm === 'reshuffle'} title={t('fl.reshuffle')} message={t('fl.reshuffleDesc')} confirmLabel={t('fl.reshuffle')} busy={busy.flag} onconfirm={() => patchFlag({ reshuffle: true }, t('fl.reshuffled'))} oncancel={() => { confirm = null; }} />
 <Confirm {failure} open={confirm === 'delete'} title={t('fl.delete')} message={t('fl.deleteDesc')} danger typeWord={f?.key} confirmLabel={t('common.delete')} busy={busy.flag} onconfirm={() => run('flag', async () => { const r = /** @type {any} */ (await api.delete(base)); if (r?.change) { confirm = null; return r; } Navigation.follow(`/atc-flags/${sid}`); }, t('fl.deleted'))} oncancel={() => { confirm = null; }} />

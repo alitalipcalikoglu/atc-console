@@ -6,7 +6,9 @@
  *
  * `PAGES_ONLY=<substring>` runs a subset, `PAGES_TABS=<n>` sets the number of tabs. With
  * `M7_ARTIFACT_DIR=<dir>` every page is captured, and with `PAGES_DIALOGS=1` also every dialog and
- * segment that a button of the page opens, for comparing the look before and after a change.
+ * segment that a button of the page opens, for comparing the look before and after a change. In that
+ * run the layout of every dialog is probed, and a dialog that can be sent as it opened is sent: every
+ * change is refused here, so it has to stay open, with the same fields, and say why.
  */
 import assert from 'node:assert/strict';
 import { probe } from './overflow-probe.js';
@@ -51,6 +53,7 @@ class Visitor {
     /** Nothing to list includes the services themselves. */ this.noServices = false;
     /** Requests under way, by id. @type {Map<string, string>} */ this.open = new Map();
     this.quietSince = 0;
+    /** Changes refused since a dialog was sent. */ this.refused = 0;
   }
 
   async prepare() {
@@ -76,7 +79,7 @@ class Visitor {
     const refused = { error: { code: 'UPSTREAM_ERROR', message: 'the service did not answer' } };
     if (responseStatusCode === undefined) {
       // Nothing is ever changed by this run (a search is a read sent as POST), and the failure state refuses every read behind the shell.
-      if (request.method !== 'GET' && !pathname.endsWith('/search')) return reply(502, refused);
+      if (request.method !== 'GET' && !pathname.endsWith('/search')) { this.refused++; return reply(502, refused); }
       if (this.mode === 'fail' && !SHELL.has(pathname)) return reply(502, refused);
       return cdp.send('Fetch.continueRequest', { requestId });
     }
@@ -187,10 +190,32 @@ class Visitor {
         if (!(await this.tab.evaluate(`location.pathname + location.search === ${JSON.stringify(path)}`))) continue;
         await this.settled(path).catch(() => {});
         const opened = await this.tab.evaluate(`Boolean(document.querySelector('[role=dialog]')) || ${JSON.stringify(found[i])}.includes('seg') || document.querySelector('.seg [aria-pressed=true]') !== null`);
-        if (opened) await this.tab.screenshot(`${name}-b${menu ? 'm' : ''}${String(i).padStart(2, '0')}-${width}`);
+        if (!opened) continue;
+        await this.tab.screenshot(`${name}-b${menu ? 'm' : ''}${String(i).padStart(2, '0')}-${width}`);
+        if (await this.tab.evaluate(`Boolean(document.querySelector('[role=dialog] .dialog-foot'))`)) {
+          await this.refusal(`${path} (${width}), dialog of "${found[i].split('|')[1].trim()}"`).catch((error) => { failures.push(/** @type {Error} */ (error).message.slice(0, 600)); });
+        }
       }
     }
     await this.tab.viewport(width, 800);
+  }
+
+  /** The dialog on top: its probed layout, then what a refused save leaves on screen. @param {string} where */
+  async refusal(where) {
+    const top = `[...document.querySelectorAll('[role=dialog]')].at(-1)`;
+    await this.layout(where);
+    const fields = `JSON.stringify([...(${top}?.querySelectorAll('input, select, textarea') ?? [])].map((e) => e.type === 'checkbox' || e.type === 'radio' ? e.checked : e.value))`;
+    const before = await this.tab.evaluate(fields);
+    this.refused = 0;
+    const sent = await this.tab.evaluate(`(() => { const b = [...${top}.querySelectorAll('.dialog-foot button')].findLast((e) => /primary|danger/.test(e.className)); if (!b || b.disabled) return false; b.click(); return true; })()`);
+    if (!sent) return;
+    await Wait.sleep(150);
+    await this.settled(where).catch(() => {});
+    if (!this.refused) return; // a check in the browser, or a dialog that only reads
+    refusals++;
+    assert.ok(await this.tab.evaluate(`Boolean(${top}?.querySelector('.dialog-error'))`), `${where}: a refused save is not shown in the dialog`);
+    assert.equal(await this.tab.evaluate(fields), before, `${where}: a refused save changed what was in the dialog`);
+    await this.layout(`${where}, refused`);
   }
 
   /** @param {string} route @param {'data'|'empty'|'fail'} mode */
@@ -224,6 +249,7 @@ class Visitor {
 const harness = new BrowserHarness('console-pages');
 const services = new FixtureServices();
 /** @type {string[]} */ const failures = [];
+/** Saves that were refused in a dialog. */ let refusals = 0;
 const started = performance.now();
 try {
   const routes = PageRoutes.discover();
@@ -252,6 +278,7 @@ try {
     await stranger.visit('/login', mode).catch((error) => failures.push(`/login (${mode}): ${error.message.slice(0, 900)}`));
   }
   console.log(`pages: ${wanted.length} routes, ${wanted.length * 3} visits at ${WIDTHS.length} widths, ${count} tabs, ${Math.round((performance.now() - started) / 1000)} s`);
+  if (DIALOGS) console.log(`dialogs: ${refusals} refused saves`);
   if (services.misses.length) console.log(`no fixture for:\n  ${[...new Set(services.misses)].join('\n  ')}`);
   if (failures.length) {
     console.log(failures.sort().join('\n\n'));
