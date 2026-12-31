@@ -105,11 +105,20 @@ export class ConsoleRuntime {
     if (this.state === 'ready') return;
     if (this.state !== 'initialized') throw new Error(`runtime cannot start from ${this.state}`);
     this.maintenance.start();
-    if (this.m4) this.m4.forwarder.start();
     this.state = 'ready';
+    // The log is forwarded from the first entry, a sign-in included, not from the first service request.
+    if (this.m4) this.m4.forwarder.start();
+    else {
+      try {
+        this.prepareM4();
+      } catch (err) {
+        // The console still starts: /ready and every service page report it, and each tries again.
+        this.log.error({ err }, 'services file not loaded');
+      }
+    }
   }
 
-  /** Load the fixed downstream registry and clients once, on first M4 request. */
+  /** Load the fixed downstream registry and clients once: at start, or later if that failed. */
   prepareM4() {
     if (this.m4) return this.m4;
     const registry = ServiceRegistry.load(this.config.servicesFile);
