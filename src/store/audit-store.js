@@ -17,7 +17,7 @@ export class AuditStore {
     this.stmt = {
       insert: db.prepare(`INSERT INTO audit (admin_id, admin_username, action, target, meta, ip, at) VALUES (?, ?, ?, ?, ?, ?, ?)`),
       list: db.prepare(`SELECT ${C} FROM audit WHERE id < ? ORDER BY id DESC LIMIT ?`),
-      listByAction: db.prepare(`SELECT ${C} FROM audit WHERE id < ? AND action LIKE ? ORDER BY id DESC LIMIT ?`),
+      listByAction: db.prepare(`SELECT ${C} FROM audit WHERE id < ? AND action LIKE ? ESCAPE '\\' ORDER BY id DESC LIMIT ?`),
       lastOf: db.prepare(`SELECT ${C} FROM audit WHERE action = ? ORDER BY id DESC LIMIT 1`),
       purge: db.prepare(`DELETE FROM audit WHERE at < ?`),
     };
@@ -39,7 +39,7 @@ export class AuditStore {
    * @returns {AuditRow[]}
    */
   list({ limit, beforeId = Number.MAX_SAFE_INTEGER, action }) {
-    if (action) return /** @type {AuditRow[]} */ (this.stmt.listByAction.all(beforeId, `${action.replace(/[%_]/g, '')}%`, limit));
+    if (action) return /** @type {AuditRow[]} */ (this.stmt.listByAction.all(beforeId, `${action.replace(/[\\%_]/g, '\\$&')}%`, limit));
     return /** @type {AuditRow[]} */ (this.stmt.list.all(beforeId, limit));
   }
 

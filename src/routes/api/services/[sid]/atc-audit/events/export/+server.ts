@@ -20,7 +20,7 @@ export const GET = specialRoute({
       });
     }
     const { format: _format, ...filter } = context.query;
-    record(context, 'atc-audit.events.export', context.params.sid, { format, filter });
+    record(context, 'atc-audit.events.export', context.params.sid, { service: context.params.sid, format, filter });
     const fileName = ExportClient.fileName(downstream.headers.get('content-disposition'), `audit-${context.params.sid}`, format);
     // With `limit` the service sends the continuation cursor as a plain header; the trailer is unreadable by fetch.
     const next = downstream.headers.get('x-next-cursor');

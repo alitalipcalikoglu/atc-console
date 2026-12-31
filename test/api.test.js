@@ -821,7 +821,7 @@ test('audit service: events with filters, detail, stats, chain, streamed export 
   assert.deepEqual(log.json().items.map((/** @type {any} */ e) => e.action).slice(0, 2), ['atc-audit.events.export', 'atc-audit.chain.verify']);
   const ndjson = await t.app.inject({ url: '/api/services/atc-audit/atc-audit/events/export?format=ndjson', headers: { cookie } });
   assert.equal(ndjson.headers['content-type'], 'application/x-ndjson; charset=utf-8');
-  assert.deepEqual(log.json().items[0].meta, { format: 'csv', filter: { source: 'atc-auth' } });
+  assert.deepEqual(log.json().items[0].meta, { service: 'atc-audit', format: 'csv', filter: { source: 'atc-auth' } });
   assert.equal((await t.app.inject({ url: '/api/services/atc-notify/atc-audit/events', headers: { cookie } })).statusCode, 404, 'wrong service type');
 });
 
@@ -841,7 +841,7 @@ test('audit service: an admin acknowledges the broken event; refusals are relaye
   const refused = await post({ seq: 88, reason: 'x' });
   assert.deepEqual([refused.statusCode, refused.json().error.code, refused.json().error.message], [409, 'NOT_ACKNOWLEDGEABLE', 'seq 88 is intact']);
   const log = await t.app.inject({ url: '/api/audit?action=atc-audit.chain.acknowledge', headers: { cookie } });
-  assert.deepEqual(log.json().items.map((/** @type {any} */ e) => e.meta), [{ seq: 640, reason: 'compared with the shop log' }]);
+  assert.deepEqual(log.json().items.map((/** @type {any} */ e) => e.meta), [{ service: 'atc-audit', seq: 640, reason: 'compared with the shop log' }]);
 });
 
 test('shortlink: list, create, detail with stats, patch, delete, QR proxy, overview', async () => {

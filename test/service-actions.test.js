@@ -133,8 +133,8 @@ test('backup: the new filters pass through; import and orphan deletion are admin
   assert.equal(seen.length, 0);
   assert.equal((await post(`${svc('atc-backup')}/import`, { allowUnauthenticated: true })).json().imported, 1);
   assert.deepEqual(seen.at(-1)?.body, { allowUnauthenticated: true });
-  assert.deepEqual((await logged('atc-backup.backups.import')).meta, { allowUnauthenticated: true, imported: 1, unauthenticated: 1, skipped: 1 });
+  assert.deepEqual((await logged('atc-backup.backups.import')).meta, { service: 'atc-backup', allowUnauthenticated: true, imported: 1, unauthenticated: 1, skipped: 1 });
   assert.equal((await post(`${svc('atc-backup')}/reconcile`, { deleteOrphans: ['fil_a'] })).statusCode, 200);
   assert.deepEqual(seen.at(-1)?.body, { deleteOrphans: ['fil_a'] });
-  assert.deepEqual((await logged('atc-backup.copies.reconcile')).meta, { checked: 2, requeued: 0, orphans: 0, orphansAsked: 1, orphansDeleted: 1 });
+  assert.deepEqual((await logged('atc-backup.copies.reconcile')).meta, { service: 'atc-backup', checked: 2, requeued: 0, orphans: 0, orphansAsked: 1, orphansDeleted: 1 });
 });
