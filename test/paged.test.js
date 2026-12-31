@@ -86,3 +86,48 @@ test('a failed load is kept as the error', async () => {
   assert.match(list.error.message, /down/);
   assert.equal(list.loading, false);
 });
+
+test('loading the same filter again keeps every page on screen', async () => {
+  const { upstream, list } = setup();
+  const first = list.load();
+  upstream.asked[0].resolve([1], 'c1');
+  await first;
+  const next = list.loadMore();
+  upstream.asked[1].resolve([2], 'c2');
+  await next;
+  const again = list.load();
+  upstream.asked[2].resolve([10], 'd1');
+  await new Promise(setImmediate);
+  assert.deepEqual([list.items, upstream.asked[3]?.cursor], [[1, 2], 'd1'], 'the rows stay until every page is read');
+  upstream.asked[3].resolve([20], 'd2');
+  await again;
+  assert.deepEqual([list.items, list.cursor], [[10, 20], 'd2']);
+});
+
+test('a first page that came with a detail does not take loaded pages away', async () => {
+  const { upstream, list } = setup();
+  list.seed([1], 'c1');
+  const next = list.loadMore();
+  upstream.asked[0].resolve([2], 'c2');
+  await next;
+  list.seed([10], 'd1');
+  assert.deepEqual(list.items, [1, 2]);
+  upstream.asked[1].resolve([10], 'd1');
+  await new Promise(setImmediate);
+  upstream.asked[2].resolve([20]);
+  await new Promise(setImmediate);
+  assert.deepEqual([list.items, list.cursor], [[10, 20], null]);
+});
+
+test('another filter starts at its first page', async () => {
+  const { upstream, filter, list } = setup();
+  list.seed([1], 'c1');
+  const next = list.loadMore();
+  upstream.asked[0].resolve([2], 'c2');
+  await next;
+  filter.value = 'b';
+  const other = list.load();
+  upstream.asked[1].resolve([5], 'e1');
+  await other;
+  assert.deepEqual([upstream.asked.length, list.items, list.cursor], [2, [5], 'e1']);
+});
