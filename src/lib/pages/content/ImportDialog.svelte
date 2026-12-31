@@ -1,4 +1,5 @@
 <script>
+  import { untrack } from 'svelte';
   /** Import a flat or nested JSON object into one locale; shows the service's report afterwards. */
   import Dialog from '#lib/components/Dialog.svelte';
   import HelpTip from '#lib/components/HelpTip.svelte';
@@ -14,7 +15,7 @@
   let text = $state('');
   /** @type {'merge'|'replace'} */ let mode = $state('merge');
   let confirm = $state(false);
-  $effect(() => { if (!open) return; locale = ns?.defaultLocale ?? ''; text = ''; mode = 'merge'; confirm = false; });
+  $effect(() => { if (!open) return; untrack(() => { locale = ns?.defaultLocale ?? ''; text = ''; mode = 'merge'; confirm = false; }); });
   // A report belongs to the mode and file it was made for.
   const stale = $derived(report && (report.mode !== mode || report.locale !== locale));
   const parsed = $derived.by(() => { try { const v = JSON.parse(text); return v && typeof v === 'object' && !Array.isArray(v) ? v : null; } catch { return null; } });

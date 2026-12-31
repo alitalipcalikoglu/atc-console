@@ -24,3 +24,11 @@ test('a page with a dialog reports failures to it, not past it', () => {
   const past = files.filter((f) => /<(Dialog|Confirm) \{failure\}/.test(readFileSync(f, 'utf8')) && /toasts\.error\((e|err|error)\)/.test(readFileSync(f, 'utf8')));
   assert.deepEqual(past.map((f) => relative(pages, f)), []);
 });
+
+const page = (name) => readFileSync(join(pages, name), 'utf8');
+
+test('adding or saving a content key reads the stored key first', () => {
+  const save = /async function saveKey[\s\S]*?\n {2}\}\n/.exec(page('content/NamespaceDetail.svelte'))?.[0] ?? '';
+  assert.match(save, /await storedKey\(key\)[\s\S]*api\.put\(/);
+  assert.match(save, /!keyEntry && stored\) throw/);
+});

@@ -1,4 +1,5 @@
 <script>
+  import { KeyFields } from '#lib/client/key-fields.js';
   import { DialogError } from '#lib/client/dialog-error.svelte.js';
   import { Paged } from '#lib/client/paged.svelte.js';
   import RefreshButton from '#lib/components/RefreshButton.svelte';
@@ -109,16 +110,32 @@
 
   let keyOpen = $state(false);
   /** @type {any} */ let keyEntry = $state(null);
-  /** @param {string} key @param {{ description?: string, values?: Record<string, string|null> }} body */
-  async function saveKey(key, body) {
+  /** @param {string} key @param {{ description?: string, values?: Record<string, string|null> }} body @param {KeyFields} madeFrom */
+  async function saveKey(key, body, madeFrom) {
     if (keyEntry && !Object.keys(body).length) { toasts.info(t('ct.noChanges')); keyOpen = false; return; }
     busy = true;
     try {
+      // Keys carry no version: the stored one is read first, so a save replaces neither another
+      // person's newer text nor, when adding, a key that already exists.
+      const stored = await storedKey(key);
+      if (!keyEntry && stored) throw new Error(t('ct.keyExists', { key }));
+      if (keyEntry && !stored) throw new Error(t('ct.keyGone', { key }));
+      if (keyEntry && KeyFields.of(stored, ns).overtook(madeFrom, body)) {
+        keyEntry = stored;
+        throw new Error(t('ct.keyChanged'));
+      }
       const r = /** @type {any} */ (await api.put(`${base}/keys/${encodeURIComponent(key)}`, body));
       if (r.mismatched.length) toasts.info(t('ct.keyMismatch', { l: r.mismatched.join(', ') })); else toasts.ok(t('ct.keySaved', { key }));
       keyOpen = false; keyEntry = null;
       await Promise.all([res.load(), keys.load()]);
     } catch (err) { failure.show(err); } finally { busy = false; }
+  }
+  /** The key as stored now, or `null` when there is none. @param {string} key @returns {Promise<any>} */
+  async function storedKey(key) {
+    try { return /** @type {any} */ (await api.get(`${base}/keys/${encodeURIComponent(key)}`)).key; } catch (err) {
+      if (err instanceof ApiError && err.status === 404) return null;
+      throw err;
+    }
   }
   const deleteKey = () => run(async () => { await api.delete(`${base}/keys/${encodeURIComponent(target.key)}`); keyOpen = false; keyEntry = null; await Promise.all([res.load(), keys.load()]); }, t('ct.keyDeleted'));
 

@@ -1,4 +1,6 @@
 <script>
+  import Notice from '#lib/components/Notice.svelte';
+  import { EnvDrafts } from '#lib/client/env-drafts.svelte.js';
   import { DialogError } from '#lib/client/dialog-error.svelte.js';
   import RefreshButton from '#lib/components/RefreshButton.svelte';
   import Page from '#lib/components/Page.svelte';
@@ -43,23 +45,11 @@
   const f = $derived(d?.flag);
   const envNames = $derived(/** @type {string[]} */ (f ? Object.keys(f.environments) : []));
   const canEdit = $derived(session.isAdmin && f && !f.archived);
-  /** Fields a panel edits and saves together; `enabled` belongs to the switch and is never part of a draft save. @param {any} s */
-  const pick = (s) => ({ value: s.value, offValue: s.offValue, percentage: s.percentage, rules: s.rules, variations: s.variations ?? [] });
-  /** Draft per environment, edited locally and saved as one PATCH. @type {Record<string, { version: number, value: unknown, offValue: unknown, percentage: number|null, rules: any[], variations: any[] }>} */
-  let drafts = $state({});
-  // Reload keeps a dirty draft as long as the live state it was based on is unchanged (same version);
-  // saving one environment must not throw away unsaved edits in another.
-  $effect(() => {
-    if (!f) return;
-    const next = { ...untrack(() => drafts) };
-    for (const e of envNames) {
-      const live = f.environments[e];
-      const cur = next[e];
-      if (!cur || cur.version !== live.version || JSON.stringify(pick(cur)) === JSON.stringify(pick(live))) next[e] = { version: live.version, ...structuredClone(/** @type {any} */ ($state.snapshot(pick(live)))) };
-    }
-    drafts = next;
-  });
-  const dirty = (/** @type {string} */ e) => Boolean(drafts[e] && f) && JSON.stringify(pick(drafts[e])) !== JSON.stringify(pick(f.environments[e]));
+  /** One draft per environment, edited locally; `enabled` belongs to the switch and is never part of it. */
+  const drafts = new EnvDrafts();
+  // Every read of the flag (after a save here, a switch, a copy, a refresh) is merged into the drafts,
+  // so unsaved edits stay and a change made elsewhere to an edited field is named.
+  $effect(() => { if (f) { const stored = f.environments; untrack(() => drafts.read(stored)); } });
   const PERCENTAGE = { min: 0, max: 100 };
   /** @type {Record<string, boolean>} */ let busy = $state({});
   /** @param {string} e @param {() => Promise<unknown>} fn @param {string} ok */
@@ -68,10 +58,21 @@
     // A protected environment answers 202 with a change request instead of applying the change.
     try { const r = /** @type {any} */ (await fn()); toasts.ok(r?.change ? t('fl.chRequested', { env: r.change.env }) : ok); await res.load(); return true; } catch (err) { failure.show(err); return false; } finally { busy = { ...busy, [e]: false }; }
   }
-  /** @param {string} e */
-  const save = (e) => run(e, () => { const s = drafts[e]; return api.patch(`${base}/envs/${e}`, { value: s.value, offValue: s.offValue, percentage: s.percentage, rules: s.rules, variations: s.variations }); }, t('fl.saved', { env: e }));
+  /** Sends the fields that changed, after reading the flag again: a newer value of one of them is shown, not overwritten. @param {string} e */
+  const save = (e) => run(e, async () => {
+    const fresh = /** @type {any} */ (await api.get(base)).flag;
+    if (drafts.overtaken(e, fresh.environments[e])) {
+      drafts.read(fresh.environments);
+      throw new Error(t('fl.changedElsewhere', { env: e }));
+    }
+    const patch = drafts.changes(e);
+    const out = /** @type {any} */ (await api.patch(`${base}/envs/${e}`, patch));
+    // A change request leaves the stored flag as it was, so the draft stays an unsaved edit.
+    if (!out?.change) drafts.saved(e, patch);
+    return out;
+  }, t('fl.saved', { env: e }));
   /** A draft is saveable when its numbers are filled in, its rule ids are unique and its variations pass the shared check. @param {string} e */
-  const invalid = (e) => { const s = drafts[e]; return !NumberField.valid(s.percentage, PERCENTAGE)
+  const invalid = (e) => { const s = drafts.at(e); return !NumberField.valid(s.percentage, PERCENTAGE)
     || !Variations.numbersOk(f.kind, [s.value, s.offValue, ...s.rules.map((/** @type {any} */ r) => r.value), ...s.variations.map((/** @type {any} */ v) => v.value)])
     || s.rules.some((/** @type {any} */ r, /** @type {number} */ i) => s.rules.findIndex((/** @type {any} */ x) => x.id === r.id) !== i) || Variations.check(s.variations) !== null; };
   /** @param {string} e @param {boolean} next */
@@ -143,7 +144,7 @@
 
       <div class="grid field-grid half spaced">
         {#each envNames as e (e)}
-          {const s = $derived(drafts[e])}
+          {const s = $derived(drafts.at(e))}
           {const live = $derived(f.environments[e])}
           {#if s}
             <Panel title={e} bodyClass="stack">
@@ -152,18 +153,19 @@
                 <Switch checked={live.enabled} disabled={!canEdit} busy={busy[e]} label="{e} {t('fl.enabledShort')}" onchange={(next) => { switching = { env: e, next }; }} />
               {/snippet}
               <div class="grid field-grid mini">
-                <div class="field"><FieldLabel for="{e}-value" help={t('help.fl.value')}>{t('fl.value')}</FieldLabel><ValueInput id="{e}-value" kind={f.kind} value={s.value} disabled={!canEdit} onchange={(v) => { drafts[e].value = v; }} /></div>
-                <div class="field"><FieldLabel for="{e}-off" help={t('help.fl.offValue')}>{t('fl.offValue')}</FieldLabel><ValueInput id="{e}-off" kind={f.kind} value={s.offValue} disabled={!canEdit} onchange={(v) => { drafts[e].offValue = v; }} /></div>
+                <div class="field"><FieldLabel for="{e}-value" help={t('help.fl.value')}>{t('fl.value')}</FieldLabel><ValueInput id="{e}-value" kind={f.kind} value={s.value} disabled={!canEdit} onchange={(v) => { drafts.at(e).value = v; }} /></div>
+                <div class="field"><FieldLabel for="{e}-off" help={t('help.fl.offValue')}>{t('fl.offValue')}</FieldLabel><ValueInput id="{e}-off" kind={f.kind} value={s.offValue} disabled={!canEdit} onchange={(v) => { drafts.at(e).offValue = v; }} /></div>
               </div>
               <div class="field"><FieldLabel for="{e}-pct" help={t('help.fl.percentage')}>{t('fl.percentage')}: <strong>{NumberField.value(s.percentage) ?? '–'}%</strong></FieldLabel>
-                <div class="row"><input class="slider" id="{e}-pct" type="range" min="0" max="100" step="1" bind:value={s.percentage} disabled={!canEdit} /><NumberInput id="{e}-pct-n" class="percent" {...PERCENTAGE} bind:value={s.percentage} disabled={!canEdit} aria-label={t('fl.percentage')} /><HelpTip text={t('help.fl.percentageNumber')} for="{e}-pct-n" /></div>
+                <div class="row"><input class="slider" id="{e}-pct" type="range" min="0" max="100" step="1" bind:value={drafts.drafts[e].percentage} disabled={!canEdit} /><NumberInput id="{e}-pct-n" class="percent" {...PERCENTAGE} bind:value={drafts.drafts[e].percentage} disabled={!canEdit} aria-label={t('fl.percentage')} /><HelpTip text={t('help.fl.percentageNumber')} for="{e}-pct-n" /></div>
                 <span class="hint">{t('fl.percentageHint')}</span></div>
-              <div class="field"><span class="small group-label">{t('fl.rules')}<HelpTip text={t('help.fl.rules')} /></span><RuleEditor idPrefix="{e}-r" kind={f.kind} rules={s.rules} disabled={!canEdit} defaultValue={s.value} segments={segmentKeys} onchange={(rules) => { drafts[e].rules = rules; }} /></div>
-              {#if f.kind !== 'boolean'}<div class="field"><span class="small group-label">{t('fl.variations')}<HelpTip text={t('help.fl.variations')} /></span><VariationsEditor idPrefix={e} kind={f.kind} variations={s.variations} disabled={!canEdit} defaultValue={s.value} onchange={(variations) => { drafts[e].variations = variations; }} /></div>{/if}
+              <div class="field"><span class="small group-label">{t('fl.rules')}<HelpTip text={t('help.fl.rules')} /></span><RuleEditor idPrefix="{e}-r" kind={f.kind} rules={s.rules} disabled={!canEdit} defaultValue={s.value} segments={segmentKeys} onchange={(rules) => { drafts.at(e).rules = rules; }} /></div>
+              {#if f.kind !== 'boolean'}<div class="field"><span class="small group-label">{t('fl.variations')}<HelpTip text={t('help.fl.variations')} /></span><VariationsEditor idPrefix={e} kind={f.kind} variations={s.variations} disabled={!canEdit} defaultValue={s.value} onchange={(variations) => { drafts.at(e).variations = variations; }} /></div>{/if}
+              {#if drafts.conflicts(e).length}<Notice tone="warn" icon="alert">{t('fl.conflict', { fields: drafts.conflicts(e).map((k) => t(`fl.${k}`)).join(', ') })}</Notice>{/if}
               {#if canEdit}
                 <div class="row wrap">
-                  <button class="btn primary" onclick={() => save(e)} disabled={busy[e] || !dirty(e) || invalid(e)}><Icon name="check" size={14} /> {t('common.save')}</button>
-                  {#if dirty(e)}<button class="btn ghost" onclick={() => { drafts[e] = { version: live.version, ...structuredClone(/** @type {any} */ ($state.snapshot(pick(live)))) }; }}>{t('fl.discard')}</button>{/if}
+                  <button class="btn primary" onclick={() => save(e)} disabled={busy[e] || !drafts.dirty(e) || invalid(e)}><Icon name="check" size={14} /> {t('common.save')}</button>
+                  {#if drafts.dirty(e)}<button class="btn ghost" onclick={() => drafts.discard(e)}>{t('fl.discard')}</button>{/if}
                   <span class="grow"></span>
                   {#if envNames.length > 1}<select id="{e}-copy" class="select fit" aria-label={t('fl.copyTo')} disabled={busy[e]} onchange={(ev) => { const to = /** @type {HTMLSelectElement} */ (ev.currentTarget).value; if (to) copying = { from: e, to }; /** @type {HTMLSelectElement} */ (ev.currentTarget).value = ''; }}><option value="">{t('fl.copyTo')}…</option>{#each envNames.filter((x) => x !== e) as x (x)}<option value={x}>{x}</option>{/each}</select><HelpTip text={t('help.fl.copyTo')} for="{e}-copy" />{/if}
                 </div>
