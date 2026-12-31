@@ -156,7 +156,8 @@ const fake = createServer((req, res) => {
     if (p === '/v1/messages/m1/retry') return json(200, { id: 'm1', status: 'queued' });
     if (p === '/v1/messages' && req.method === 'POST') return json(202, { id: 'm2', status: 'queued' });
     // v1.37: cancel, bulk retry, operator templates.
-    if (p === '/v1/messages/m1/cancel') return json(200, { id: 'm1', status: 'cancelled' });
+    // Notify cancels with DELETE on the message itself; it has no `/cancel` route.
+    if (p === '/v1/messages/m1' && req.method === 'DELETE') return json(200, { id: 'm1', status: 'cancelled' });
     if (p === '/v1/messages/retry') return json(200, { retried: 3, stoppedByQuota: false });
     if (p === '/v1/templates' && req.method === 'POST') return json(201, { template: { name: JSON.parse(body).name, source: 'db', version: 1 } });
     if (p === '/v1/templates/welcome' && req.method === 'GET') return json(200, { template: { name: 'welcome', source: 'db', version: 2, content: { appName: 'App', subject: 's', title: 't', paragraphs: ['p'] }, sample: {} }, versions: [{ version: 2, createdBy: 'key:console', createdAt: '2026-01-01T00:00:00.000Z' }] });
@@ -507,6 +508,7 @@ test('notify: list filters are forwarded and validated; cancel, bulk retry and t
   res = await t.app.inject({ method: 'POST', url: '/api/services/atc-notify/atc-notify/messages/m1/cancel', headers });
   assert.equal(res.statusCode, 200, res.body);
   assert.equal(res.json().status, 'cancelled');
+  assert.deepEqual([seen.at(-1)?.method, seen.at(-1)?.url], ['DELETE', '/v1/messages/m1']);
   assert.equal((await t.app.inject({ method: 'POST', url: '/api/services/atc-notify/atc-notify/messages/m1/cancel', headers: { cookie: viewer.cookie, ...CSRF } })).statusCode, 403);
 
   res = await t.app.inject({ method: 'POST', url: '/api/services/atc-notify/atc-notify/messages/retry', headers, payload: { status: 'failed', template: 'order-shipped', limit: 500 } });

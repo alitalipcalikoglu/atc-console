@@ -1472,7 +1472,7 @@ paths:
       summary: Cancel a scheduled or queued message.
       description: >-
         Typed pass-through to the **notify** service instance named by `sid` — console relays this to its
-        `POST /v1/messages/{id}/cancel`. There is no generic proxy anywhere in console: this route is hand-written, individually
+        `DELETE /v1/messages/{id}`. There is no generic proxy anywhere in console: this route is hand-written, individually
         schema-validated and individually role-gated. A message that is already `processing`, `sent`, `failed` or `cancelled` answers `409 NOT_CANCELLABLE`, relayed as is.
 
 
@@ -1488,7 +1488,7 @@ paths:
       x-stack-visibility: operator
       responses:
         "200":
-          description: Pass-through of the notify service's own `POST /v1/messages/{id}/cancel` response body, relayed unchanged. See the notify service's own OpenAPI document for the authoritative body.
+          description: Pass-through of the notify service's own `DELETE /v1/messages/{id}` response body, relayed unchanged. See the notify service's own OpenAPI document for the authoritative body.
           content:
             application/json:
               schema:

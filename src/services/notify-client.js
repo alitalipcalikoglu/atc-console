@@ -28,7 +28,7 @@ export class NotifyClient extends ServiceClient {
 
   /** A `scheduled` or `queued` message is cancelled; anything further along answers `409 NOT_CANCELLABLE`. @param {string} id */
   cancel(id) {
-    return this.json('POST', `/v1/messages/${encodeURIComponent(id)}/cancel`);
+    return this.json('DELETE', `/v1/messages/${encodeURIComponent(id)}`);
   }
 
   templates() {
