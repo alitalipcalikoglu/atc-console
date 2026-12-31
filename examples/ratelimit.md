@@ -35,3 +35,7 @@ Actions in the app bar: **Edit** (description and windows; only changed fields a
 **Bulk reset.** Under ⋯, **Reset counters in bulk** takes up to 500 subjects (one per line) or every subject, then asks for confirmation. Overrides and blocks stay.
 
 Recorded: `atc-ratelimit.block.create` (with `replaced`), `atc-ratelimit.block.delete`, `atc-ratelimit.subject.reset_bulk` (counts only, never the subject list).
+
+## Subjects
+
+A subject may be any printable text up to 200 characters (an e-mail address, a path, non-ASCII). A subject that is exactly `.` or `..` cannot be addressed in a URL, so the console refuses to look it up, reset it or change its override.

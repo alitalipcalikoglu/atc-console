@@ -35,3 +35,9 @@ Console log: `atc-search.index.synonyms`, `atc-search.index.stopwords`, `atc-sea
 `atc-search.index.create`, `atc-search.index.update` (the patch), `atc-search.index.clear` (removed count), `atc-search.index.delete`, `atc-search.documents.upsert` (count), `atc-search.document.delete` (index in meta).
 
 `atc-search.content.sync` records the namespace, the release and the counts.
+
+## Ids and large uploads
+
+The add-documents dialog sends a long list in requests of at most 500 documents and 8 MiB (the service's default `BODY_LIMIT`). A document too large for any request is named and nothing is sent; a request that fails stops the upload and the ones before it stay stored.
+
+An id may be any text up to 200 characters, `/`, `%` and non-ASCII included. The exception is an id that is exactly `.` or `..`: every URL parser resolves it away, so `…/documents/..` would mean the index itself. The console refuses it before sending; manage such a document with a client that sends the path as it is, or clear and reload the index.

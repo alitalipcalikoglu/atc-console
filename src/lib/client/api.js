@@ -29,6 +29,17 @@ export class Api {
   }
 
   /**
+   * A `.` or `..` segment (encoded or not) is resolved away by every URL parser, so the request would
+   * reach the parent resource: deleting the document `..` would delete its index. Refused before it is sent.
+   * @param {string} path
+   */
+  static assertAddressable(path) {
+    if (path.split('?')[0].split('/').some((segment) => /^(\.|%2e){1,2}$/i.test(segment))) {
+      throw new ApiError(400, { code: 'UNADDRESSABLE_ID', message: 'an id of . or .. cannot be addressed in a URL' });
+    }
+  }
+
+  /**
    * @template T
    * @param {string} method
    * @param {string} path
@@ -44,6 +55,7 @@ export class Api {
       headers['content-type'] = 'application/json';
       body = JSON.stringify(o.body);
     }
+    Api.assertAddressable(path);
     const res = await fetch(`/api${path}`, { method, headers, body, credentials: 'same-origin', signal: o.signal });
     if (res.status === 204) return /** @type {T} */ (null);
     const text = await res.text();

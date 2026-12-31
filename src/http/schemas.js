@@ -54,6 +54,12 @@ export class Schemas {
   static notifySuppressionQuery = { type: 'object', additionalProperties: false, properties: { limit: { type: 'string', pattern: '^([1-9]|[1-9][0-9]|1[0-9][0-9]|200)$' }, cursor: Schemas.cursor, q: { type: 'string', maxLength: 254 } } };
   static notifySuppression = Schemas.body(['email'], { email: { type: 'string', format: 'email', maxLength: 254 }, reason: { type: 'string', enum: ['hard_bounce', 'complaint', 'soft_bounce', 'unsubscribe', 'manual'] }, note: { type: 'string', maxLength: 500 } });
   static serviceIdSubParams = { type: 'object', properties: { sid: Schemas.sid, id: Schemas.id, sub: Schemas.id }, required: ['sid', 'id', 'sub'] };
+  /**
+   * A record id the service takes as any text (a search document, a geo place). `.` and `..` are refused:
+   * in a URL path they name the parent resource, however they are written.
+   */
+  static itemId = { type: 'string', minLength: 1, maxLength: 200, not: { enum: ['.', '..'] } };
+  static serviceItemParams = { type: 'object', properties: { sid: Schemas.sid, id: Schemas.id, sub: Schemas.itemId }, required: ['sid', 'id', 'sub'] };
   static mediaQuarantineParams = { type: 'object', properties: { sid: Schemas.sid, id: { type: 'string', pattern: Ids.pattern('qua') } }, required: ['sid', 'id'] };
   static mediaTag = { type: 'string', minLength: 1, maxLength: 40, pattern: '^[^\\s,\\p{C}][^,\\p{C}]{0,39}$' };
   static mediaFilesQuery = {
@@ -190,7 +196,7 @@ export class Schemas {
   static rlBlock = Schemas.body(['subject'], { subject: Schemas.rlSubject, reason: { type: 'string', maxLength: 500 }, expiresAt: { type: ['string', 'null'], maxLength: 40 } });
   /** Exactly one of `subjects` (at most 500) or `all: true` (admin key at the service). */
   static rlResetMany = { type: 'object', additionalProperties: false, properties: { subjects: { type: 'array', minItems: 1, maxItems: 500, items: Schemas.rlSubject }, all: { const: true } }, oneOf: [{ required: ['subjects'] }, { required: ['all'] }] };
-  static rlSubjectParams = { type: 'object', properties: { sid: Schemas.sid, id: Schemas.id, sub: Schemas.rlSubject }, required: ['sid', 'id', 'sub'] };
+  static rlSubjectParams = { type: 'object', properties: { sid: Schemas.sid, id: Schemas.id, sub: { ...Schemas.rlSubject, not: { enum: ['.', '..'] } } }, required: ['sid', 'id', 'sub'] };
   static rlCheck = Schemas.body(['policy', 'subject'], { policy: Schemas.rlName, subject: Schemas.rlSubject, cost: { type: 'integer', minimum: 0, maximum: 1000000 }, peek: { type: 'boolean' } });
   static rlStatsQuery = { type: 'object', additionalProperties: false, properties: { hours: { type: 'string', pattern: '^([1-9]|[1-9][0-9]|[1-6][0-9][0-9]|7[0-1][0-9]|720)$' } } };
   static rlTopQuery = { type: 'object', additionalProperties: false, properties: { window: { type: 'string', pattern: '^[1-9][0-9]{0,7}$' }, limit: { type: 'string', pattern: '^([1-9]|[1-9][0-9]|1[0-9][0-9]|200)$' }, cursor: Schemas.cursor } };

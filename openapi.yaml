@@ -7238,7 +7238,7 @@ paths:
       parameters:
         - $ref: "#/components/parameters/SidParam"
         - $ref: "#/components/parameters/IdParam"
-        - $ref: "#/components/parameters/SubParam"
+        - $ref: "#/components/parameters/ItemIdParam"
       x-required-role: session
       x-stack-visibility: operator
       responses:
@@ -7279,7 +7279,7 @@ paths:
       parameters:
         - $ref: "#/components/parameters/SidParam"
         - $ref: "#/components/parameters/IdParam"
-        - $ref: "#/components/parameters/SubParam"
+        - $ref: "#/components/parameters/ItemIdParam"
         - $ref: "#/components/parameters/CsrfHeader"
       x-required-role: admin
       x-stack-visibility: operator
@@ -8025,7 +8025,7 @@ paths:
       parameters:
         - $ref: "#/components/parameters/SidParam"
         - $ref: "#/components/parameters/IdParam"
-        - $ref: "#/components/parameters/SubParam"
+        - $ref: "#/components/parameters/SubjectParam"
         - $ref: "#/components/parameters/CsrfHeader"
       x-required-role: admin
       x-stack-visibility: operator
@@ -8119,7 +8119,7 @@ paths:
       parameters:
         - $ref: "#/components/parameters/SidParam"
         - $ref: "#/components/parameters/IdParam"
-        - $ref: "#/components/parameters/SubParam"
+        - $ref: "#/components/parameters/SubjectParam"
         - $ref: "#/components/parameters/CsrfHeader"
       x-required-role: admin
       x-stack-visibility: operator
@@ -8272,7 +8272,7 @@ paths:
       parameters:
         - $ref: "#/components/parameters/SidParam"
         - $ref: "#/components/parameters/IdParam"
-        - $ref: "#/components/parameters/SubParam"
+        - $ref: "#/components/parameters/SubjectParam"
         - $ref: "#/components/parameters/CsrfHeader"
       x-required-role: admin
       x-stack-visibility: operator
@@ -8376,7 +8376,7 @@ paths:
       parameters:
         - $ref: "#/components/parameters/SidParam"
         - $ref: "#/components/parameters/IdParam"
-        - $ref: "#/components/parameters/SubParam"
+        - $ref: "#/components/parameters/SubjectParam"
       x-required-role: session
       x-stack-visibility: operator
       responses:
@@ -8418,7 +8418,7 @@ paths:
       parameters:
         - $ref: "#/components/parameters/SidParam"
         - $ref: "#/components/parameters/IdParam"
-        - $ref: "#/components/parameters/SubParam"
+        - $ref: "#/components/parameters/SubjectParam"
         - $ref: "#/components/parameters/CsrfHeader"
       x-required-role: admin
       x-stack-visibility: operator
@@ -9617,7 +9617,7 @@ paths:
       parameters:
         - $ref: "#/components/parameters/SidParam"
         - $ref: "#/components/parameters/IdParam"
-        - $ref: "#/components/parameters/SubParam"
+        - $ref: "#/components/parameters/ItemIdParam"
         - $ref: "#/components/parameters/CsrfHeader"
       x-required-role: admin
       x-stack-visibility: operator
@@ -17900,6 +17900,30 @@ components:
         minLength: 1
         maxLength: 128
         pattern: ^[A-Za-z0-9_.:-]+$
+    SubjectParam:
+      name: sub
+      in: path
+      required: true
+      description: A rate-limit subject, URL-encoded. `.` and `..` cannot be addressed in a URL path and are refused.
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 200
+        pattern: ^[^\u0000-\u001f\u007f]+$
+        not:
+          enum: [".", ".."]
+    ItemIdParam:
+      name: sub
+      in: path
+      required: true
+      description: A search document or geo place id, URL-encoded. `.` and `..` cannot be addressed in a URL path and are
+        refused.
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 200
+        not:
+          enum: [".", ".."]
     ThirdParam:
       name: third
       in: path
