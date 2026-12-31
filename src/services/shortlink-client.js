@@ -69,7 +69,7 @@ export class ShortlinkClient extends ServiceClient {
    * @returns {Promise<Response>}
    */
   async exportClicks(code, q) {
-    const res = await this.request('GET', `/v1/links/${encodeURIComponent(code)}/clicks/export?${ShortlinkClient.params(q, ['format', 'from', 'to'])}`, { timeoutMs: ShortlinkClient.EXPORT_TIMEOUT_MS });
+    const res = await this.request('GET', `/v1/links/${encodeURIComponent(code)}/clicks/export?${ShortlinkClient.params(q, ['format', 'from', 'to'])}`, { relay: true, timeoutMs: ShortlinkClient.EXPORT_TIMEOUT_MS });
     if (!res.ok) throw await this.refused(res);
     return res;
   }

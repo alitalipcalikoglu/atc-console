@@ -137,7 +137,7 @@ export class MediaClient extends ServiceClient {
     if (!entry) throw new ServiceError(`variant "${variant}" not available`, { statusCode: 404, code: 'UNKNOWN_VARIANT', service: this.def.id });
     const u = new URL(entry.url);
     const headers = range && MediaClient.RANGE.test(range) ? { range } : undefined;
-    const res = await this.request('GET', `${u.pathname}${u.search}`, { auth: 'none', timeoutMs: 60_000, headers });
+    const res = await this.request('GET', `${u.pathname}${u.search}`, { auth: 'none', relay: true, timeoutMs: 60_000, headers });
     if (!res.ok && res.status !== 416) throw new ServiceError(`${this.def.id} delivery responded ${res.status}`, { statusCode: res.status, service: this.def.id });
     return res;
   }

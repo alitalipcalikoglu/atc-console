@@ -16,7 +16,7 @@ App bar:
 - **Publish as new version** (admin, confirmation naming the next number): the editor content, with the optional note, becomes the new latest version. Callers that do not pin a version use it at once.
 - ⋯ (admin): **Edit description** and **Delete template** (typed confirmation with the template name; every version goes, callers get 404, PDFs already stored in media stay).
 
-Previews accept up to 2 MiB through the console (other console requests stay at 64 KiB), enough for layouts with a few embedded base64 images; larger ones are previewed directly against the service.
+Layouts, sample data and render data go through the console up to 4 MiB, the service's default `BODY_LIMIT` (other console requests stay at 64 KiB); the service's own `MAX_LAYOUT_BYTES` still applies to a layout. The PDF download has no total time limit, only a limit on pauses, and `atc-render.job.download` records that it started, not that it completed.
 
 ## Render jobs
 

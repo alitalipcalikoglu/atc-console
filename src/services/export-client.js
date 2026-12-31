@@ -1,4 +1,5 @@
 import { ServiceClient, ServiceError } from './client.js';
+import { RelayedResponse } from './relayed-response.js';
 
 /** Typed wrapper over the export API. */
 export class ExportClient extends ServiceClient {
@@ -56,7 +57,7 @@ export class ExportClient extends ServiceClient {
     if (target.protocol !== 'http:' && target.protocol !== 'https:') throw new ServiceError(`${this.def.id} returned a non-http download URL`, { statusCode: 502, code: 'UPSTREAM_ERROR', service: this.def.id });
     let res;
     try {
-      res = await this.fetch(target, { method: 'GET', redirect: 'error', signal: AbortSignal.timeout(60_000) });
+      res = await RelayedResponse.fetch(this.fetch, target, { method: 'GET', redirect: 'error' }, 60_000);
     } catch (err) {
       const timeout = err instanceof Error && (err.name === 'TimeoutError' || err.name === 'AbortError');
       throw new ServiceError(`export file ${timeout ? 'timed out' : 'unreachable'}`, { statusCode: timeout ? 504 : 502, code: timeout ? 'UPSTREAM_TIMEOUT' : 'UPSTREAM_UNREACHABLE', service: this.def.id });

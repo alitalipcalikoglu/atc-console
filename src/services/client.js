@@ -2,6 +2,7 @@ import { RequestContext } from '@atc-web/atc-service-core/request-context';
 import { ActorToken } from '@atc-web/atc-service-core/actor';
 import { ResponseBody, ResponseTooLargeError } from '@atc-web/atc-service-core/http';
 import { ActingAdmin } from './acting-admin.js';
+import { RelayedResponse } from './relayed-response.js';
 
 /** @typedef {import('../types.js').ServiceDef} ServiceDef */
 
@@ -96,7 +97,8 @@ export class ServiceClient {
   /**
    * @param {string} method
    * @param {string} path
-   * @param {{ body?: unknown, raw?: BodyInit|null, headers?: Record<string, string>, auth?: 'apiKey'|'metrics'|'none', timeoutMs?: number, distinguishTimeout?: boolean, signal?: AbortSignal }} [o]
+   * @param {{ body?: unknown, raw?: BodyInit|null, headers?: Record<string, string>, auth?: 'apiKey'|'metrics'|'none', timeoutMs?: number, distinguishTimeout?: boolean, signal?: AbortSignal, relay?: boolean }} [o]
+   *   `relay`: the answer's body is passed on to the browser, so the timeout covers the headers and then each pause in the body, not the whole transfer.
    * @returns {Promise<Response>}
    */
   async request(method, path, o = {}) {
@@ -113,12 +115,15 @@ export class ServiceClient {
       body = JSON.stringify(o.body);
     }
     try {
-      const timeoutSignal = AbortSignal.timeout(o.timeoutMs ?? this.timeoutMs);
-      const signal = o.signal ? AbortSignal.any([o.signal, timeoutSignal]) : timeoutSignal;
-      return await this.fetch(`${this.def.url}${path}`, {
-        method, headers, body, redirect: 'error', signal,
+      const ms = o.timeoutMs ?? this.timeoutMs;
+      /** @type {RequestInit} */
+      const init = {
+        method, headers, body, redirect: 'error',
         ...(body && typeof body === 'object' && ('pipe' in /** @type {any} */ (body) || 'getReader' in /** @type {any} */ (body)) ? { duplex: 'half' } : {}),
-      });
+      };
+      if (o.relay) return await RelayedResponse.fetch(this.fetch, `${this.def.url}${path}`, { ...init, signal: o.signal }, ms);
+      const timeoutSignal = AbortSignal.timeout(ms);
+      return await this.fetch(`${this.def.url}${path}`, { ...init, signal: o.signal ? AbortSignal.any([o.signal, timeoutSignal]) : timeoutSignal });
     } catch (err) {
       throw this.#failed(err, o);
     }
@@ -137,7 +142,7 @@ export class ServiceClient {
   }
 
   /**
-   * The body of an answer to {@link request}, whose timeout covers it as well. A body that breaks off or
+   * The body of an answer to {@link request}, whose timeout covers it as well (a relayed one: each pause in it). A body that breaks off or
    * does not end in time is the same ServiceError as no answer, one over `maxBytes` is `UPSTREAM_TOO_LARGE`.
    * @param {Response} res @param {{ maxBytes?: number, distinguishTimeout?: boolean }} [o]
    */

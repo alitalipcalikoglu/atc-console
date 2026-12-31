@@ -66,7 +66,7 @@ export class AuditClient extends ServiceClient {
   export(q, format) {
     const p = AuditClient.params(q, [...AuditClient.FILTERS, 'limit', 'cursor']);
     p.set('format', format);
-    return this.request('GET', `/v1/events/export?${p}`, { timeoutMs: AuditClient.EXPORT_TIMEOUT_MS });
+    return this.request('GET', `/v1/events/export?${p}`, { relay: true, timeoutMs: AuditClient.EXPORT_TIMEOUT_MS });
   }
 
   async summary() {

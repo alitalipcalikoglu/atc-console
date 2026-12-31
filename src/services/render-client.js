@@ -48,7 +48,7 @@ export class RenderClient extends ServiceClient {
    * @returns {Promise<Response>}
    */
   async preview(body) {
-    const res = await this.request('POST', '/v1/render/preview', { body, timeoutMs: 60_000, headers: { accept: 'application/pdf, application/json' } });
+    const res = await this.request('POST', '/v1/render/preview', { body, relay: true, timeoutMs: 60_000, headers: { accept: 'application/pdf, application/json' } });
     if (!res.ok) throw await this.refused(res);
     return res;
   }
@@ -60,7 +60,7 @@ export class RenderClient extends ServiceClient {
    * @returns {Promise<Response>}
    */
   async previewTemplate(name, body) {
-    const res = await this.request('POST', `/v1/templates/${RenderClient.seg(name)}/preview`, { body, timeoutMs: 60_000, headers: { accept: 'application/pdf, application/json' } });
+    const res = await this.request('POST', `/v1/templates/${RenderClient.seg(name)}/preview`, { body, relay: true, timeoutMs: 60_000, headers: { accept: 'application/pdf, application/json' } });
     if (!res.ok) throw await this.refused(res);
     return res;
   }
@@ -96,7 +96,7 @@ export class RenderClient extends ServiceClient {
 
   /** The finished PDF of a job, for relaying. @param {string} id @returns {Promise<Response>} */
   async renderPdf(id) {
-    const res = await this.request('GET', `/v1/renders/${RenderClient.seg(id)}/pdf`, { headers: { accept: 'application/pdf, application/json' } });
+    const res = await this.request('GET', `/v1/renders/${RenderClient.seg(id)}/pdf`, { relay: true, headers: { accept: 'application/pdf, application/json' } });
     if (!res.ok) throw await this.refused(res);
     return res;
   }

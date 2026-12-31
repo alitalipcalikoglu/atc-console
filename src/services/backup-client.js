@@ -53,7 +53,7 @@ export class BackupClient extends ServiceClient {
    * @returns {Promise<Response>}
    */
   async file(id) {
-    const res = await this.request('GET', `/v1/backups/${BackupClient.seg(id)}/download`, { timeoutMs: BackupClient.LONG_MS, headers: { accept: 'application/vnd.sqlite3, application/json;q=0.5' } });
+    const res = await this.request('GET', `/v1/backups/${BackupClient.seg(id)}/download`, { relay: true, timeoutMs: BackupClient.LONG_MS, headers: { accept: 'application/vnd.sqlite3, application/json;q=0.5' } });
     if (!res.ok) throw await this.refused(res);
     return res;
   }
